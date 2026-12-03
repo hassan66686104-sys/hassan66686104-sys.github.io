@@ -90,6 +90,14 @@ textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:
 .review li.ok{border-color:var(--ok)}
 .review .ans{font-weight:700;color:var(--ok)}
 .review .yours{color:var(--bad)}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.stg{border:2px solid var(--line);background:#fff;border-radius:14px;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--ink);font-weight:700;font-size:12px;line-height:1.3}
+.stg .e{font-size:26px;line-height:1.15}
+.stg .s{font-size:11px;color:#e0a100;letter-spacing:1px}
+.stg[aria-pressed="true"]{border-color:var(--orange);background:#fff1e0;box-shadow:0 3px 0 var(--orange)}
+.stg:disabled{opacity:.5;cursor:default}
+.stg:disabled .s{color:var(--muted);letter-spacing:0}
+.unlock{background:#e9f7ec;color:#1f6b3a;border-radius:14px;padding:10px;text-align:center;font-weight:700;margin:8px 0}
 </style>
 </head>
 <body>
@@ -129,7 +137,11 @@ textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:
 <div class="screen" id="menu">
   <div class="card">
     <h1 class="title">مشوار <span>العباقرة</span></h1>
-    <p class="lead">قُد سيارتك الصغيرة بين البصل العملاق والأشجار والخيزران… واعبر من بوابة <b>الإجابة الصحيحة</b>!</p>
+    <p class="lead">قُد سيارتك الصغيرة في الحديقة والغابة والصحراء والبحر والأنفاق والثلج… واعبر من بوابة <b>الإجابة الصحيحة</b>!</p>
+
+    <div class="label">المرحلة</div>
+    <div class="stages" id="stages"></div>
+    <div style="text-align:center"><button class="link" id="unlockBtn"></button></div>
 
     <div class="label">المواد</div>
     <div class="seg" id="subjects">
@@ -191,6 +203,7 @@ textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:
 <!-- Results -->
 <div class="screen hidden" id="results">
   <div class="card">
+    <div class="lead" id="resStage" style="margin:0 0 2px"></div>
     <h2 class="title" id="resTitle" style="font-size:40px">أحسنت!</h2>
     <div class="stars" id="resStars"></div>
     <div class="stats">
@@ -198,6 +211,8 @@ textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:
       <div class="stat"><b id="resScore">0</b><span>النقاط</span></div>
       <div class="stat"><b id="resStarsN">0</b><span>النجوم</span></div>
     </div>
+    <div class="unlock hidden" id="resUnlock"></div>
+    <button class="go" id="nextBtn">المرحلة التالية ◀</button>
     <div class="label" id="revLabel">مراجعة الأسئلة</div>
     <ul class="review" id="review"></ul>
     <div class="row"><button class="go alt" id="againBtn">العب مجددًا</button><button class="go" id="menuBtn" style="background:#9a8a66;box-shadow:0 6px 0 #6b5f47">القائمة</button></div>
@@ -489,9 +504,9 @@ function brickTexture() {
     }
   });
 }
-function waterTexture() {
+function waterTexture(col) {
   return canvasTex(128, 256, (g, w, h) => {
-    g.fillStyle = '#6e9fa6'; g.fillRect(0, 0, w, h);
+    g.fillStyle = col; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 120; i++) { g.strokeStyle = `rgba(255,255,255,${rand(0.15, 0.5)})`; g.lineWidth = rand(1, 3); const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-3, 3), y + rand(8, 30)); g.stroke(); }
   });
 }
@@ -532,16 +547,101 @@ const LANE_W = 2.3, TRACK_W = 8.6, CHUNK = 30, AHEAD = 6;
 const G = -28, JUMP_V = 10.2, RAMP_V = 11.5;
 const GATE_COLORS = ['#7b5cff', '#ff7a1a', '#13a597'];
 
-const BIOMES = [
-  { name: 'onion', sky: 0xc9d3a0, track: '#a5764c', wall: '#8b5b33', top: '#7d7a3c', dots: ['#6d8f34', '#8aa646', '#5b4a2a'], wallTop: 2.6, pit: 0x3c2a18 },
-  { name: 'forest', sky: 0xb9c58a, track: '#a97d52', wall: '#6e4628', top: '#6f6232', dots: ['#c98a2e', '#8a5a20', '#5d7a2a'], wallTop: 2.6, pit: 0x2e2012 },
-  { name: 'bamboo', sky: 0xa8bcae, track: '#7f5b3d', wall: '#5d5532', top: '#4f6b33', dots: ['#3e6b2c', '#6a8f3a', '#2f4a22'], wallTop: 0.9, pit: 0x3c6670 },
+/* ---- المراحل ---- */
+const STAGES = [
+  { id: 'garden', name: 'الحديقة العملاقة', emoji: '🧅', style: 'onion', sky: 0xc9d3a0, fog: [45, 165], hemi: [0xfff4d6, 0x4a4030, 0.72], sun: [0xffe2b0, 0.78],
+    track: '#a5764c', trackStyle: 'dirt', wall: '#8b5b33', wallStyle: 'dirt', top: '#7d7a3c', dots: ['#6d8f34', '#8aa646', '#5b4a2a'], wallTop: 2.6, pit: 0x3c2a18,
+    dodge: ['rock', 'mushroom'], jump: ['bricks', 'log'], particles: { color: 0xfff2a8, size: 0.09, fall: -0.15, drift: 0.3, n: 160 } },
+  { id: 'forest', name: 'الغابة', emoji: '🌳', style: 'forest', sky: 0xb9c58a, fog: [40, 160], hemi: [0xfff4d6, 0x3f3826, 0.7], sun: [0xffe2b0, 0.8],
+    track: '#a97d52', trackStyle: 'dirt', wall: '#6e4628', wallStyle: 'dirt', top: '#6f6232', dots: ['#c98a2e', '#8a5a20', '#5d7a2a'], wallTop: 2.6, pit: 0x2e2012,
+    dodge: ['mushroom', 'rock'], jump: ['log', 'bricks'], particles: { color: 0xffe9a0, size: 0.08, fall: 0.25, drift: 0.5, n: 140 } },
+  { id: 'desert', name: 'الصحراء', emoji: '🏜️', style: 'desert', sky: 0xf0d7a0, fog: [55, 210], hemi: [0xfff3d8, 0x8a6a3a, 0.78], sun: [0xfff0c8, 0.85],
+    track: '#d6ad72', trackStyle: 'sand', wall: '#c98d52', wallStyle: 'strata', top: '#ddb779', dots: ['#cfa364', '#e9c98e', '#b98b50'], wallTop: 1.5, pit: 0x8a6034,
+    dodge: ['cactus', 'rock'], jump: ['crate', 'bricks'], particles: { color: 0xe6bf80, size: 0.07, fall: 0.2, drift: 4, wind: true, n: 260 } },
+  { id: 'sea', name: 'البحر', emoji: '🌊', style: 'sea', sky: 0xbfe3ef, fog: [55, 220], hemi: [0xf4fbff, 0x3a6a80, 0.8], sun: [0xfff6e0, 0.8],
+    track: '#a0703f', trackStyle: 'planks', wall: '#7a5530', wallStyle: 'dirt', top: '#e7d29a', dots: ['#d8c084', '#f0e0b0'], wallTop: 0, pit: 0x2d6f8a,
+    dodge: ['barrel'], jump: ['crate'], particles: null },
+  { id: 'bamboo', name: 'غابة الخيزران', emoji: '🎋', style: 'bamboo', sky: 0xa8bcae, fog: [35, 150], hemi: [0xf4fff0, 0x3a4430, 0.72], sun: [0xf2f0dc, 0.7],
+    track: '#7f5b3d', trackStyle: 'dirt', wall: '#5d5532', wallStyle: 'dirt', top: '#4f6b33', dots: ['#3e6b2c', '#6a8f3a', '#2f4a22'], wallTop: 0.9, pit: 0x3c6670,
+    dodge: ['rock', 'mushroom'], jump: ['log'], particles: { color: 0xdfeee8, size: 0.06, fall: 6, drift: 0.2, n: 420 } },
+  { id: 'tunnel', name: 'الأنفاق', emoji: '⛏️', style: 'tunnel', sky: 0x1e1b26, fog: [12, 95], hemi: [0xa89aff, 0x2a2018, 0.6], sun: [0xffd59a, 0.5],
+    track: '#4c4640', trackStyle: 'rails', wall: '#4a443e', wallStyle: 'rock', top: '#3b3631', dots: ['#2c2925', '#575049'], wallTop: 6.2, pit: 0x0e0c10,
+    dodge: ['crystal', 'rock'], jump: ['crate', 'log'], particles: { color: 0xffd88a, size: 0.09, fall: -0.1, drift: 0.2, n: 160 } },
+  { id: 'snow', name: 'الجبال الثلجية', emoji: '❄️', style: 'snow', sky: 0xdbe6ef, fog: [40, 170], hemi: [0xffffff, 0x7f93ab, 0.72], sun: [0xfff8ee, 0.7],
+    track: '#dbe3ec', trackStyle: 'snow', wall: '#e2eaf3', wallStyle: 'snow', top: '#eef3f8', dots: ['#d6e1ec', '#ffffff', '#c3d1df'], wallTop: 1.9, pit: 0x5a6f86,
+    dodge: ['snowman', 'rock'], jump: ['ice', 'log'], particles: { color: 0xffffff, size: 0.16, fall: 1.8, drift: 0.6, n: 700 } },
 ];
+function stage() { return STAGES[settings.stage] || STAGES[0]; }
+
+function laneTracks(g, w, h, col, a) {
+  for (const lane of [-1, 0, 1]) for (const off of [-0.5, 0.5]) {
+    const u = ((lane * LANE_W + off) + TRACK_W / 2) / TRACK_W * w;
+    const grd = g.createLinearGradient(u - 7, 0, u + 7, 0);
+    grd.addColorStop(0, `rgba(${col},0)`); grd.addColorStop(0.5, `rgba(${col},${a})`); grd.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = grd; g.fillRect(u - 7, 0, 14, h);
+    for (let y = 0; y < h; y += 5) { g.fillStyle = `rgba(${col},${a * 0.55})`; g.fillRect(u - 4, y, 8, 2); }
+  }
+}
+function trackTex(b) {
+  const s = b.trackStyle;
+  if (s === 'dirt') return trackTexture(b.track);
+  return canvasTex(256, 256, (g, w, h) => {
+    if (s === 'sand') {
+      speckle(g, w, h, b.track, 900, 0.12, 0.5, 2);
+      for (let i = 0; i < 26; i++) { const y0 = Math.random() * h; g.strokeStyle = `rgba(150,100,40,${rand(0.08, 0.18)})`; g.lineWidth = rand(1.5, 3); g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, y0 + Math.sin(x / 22 + i) * 4); g.stroke(); }
+      laneTracks(g, w, h, '120,80,30', 0.18);
+    } else if (s === 'planks') {
+      const bh = 32;
+      for (let y = 0; y < h; y += bh) {
+        g.fillStyle = `hsl(${rand(26, 34)},${rand(38, 50)}%,${rand(34, 44)}%)`; g.fillRect(0, y, w, bh);
+        for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(40,20,5,${rand(0.08, 0.2)})`; g.lineWidth = 1; const yy = y + rand(3, bh - 3); g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(w * 0.3, yy + rand(-3, 3), w * 0.6, yy + rand(-3, 3), w, yy + rand(-2, 2)); g.stroke(); }
+        g.fillStyle = 'rgba(30,15,5,.75)'; g.fillRect(0, y, w, 3);
+        g.fillStyle = 'rgba(255,230,190,.12)'; g.fillRect(0, y + 3, w, 2);
+        g.fillStyle = '#3a2a1a'; for (const x of [10, w - 10, w / 2]) { g.beginPath(); g.arc(x, y + bh / 2, 2.2, 0, 7); g.fill(); }
+      }
+    } else if (s === 'rails') {
+      speckle(g, w, h, b.track, 1200, 0.3, 0.6, 3);
+      for (const lane of [-1, 0, 1]) {
+        const cu = (lane * LANE_W + TRACK_W / 2) / TRACK_W * w, half = 0.62 / TRACK_W * w;
+        for (let y = 4; y < h; y += 32) { g.fillStyle = '#5a3d24'; g.fillRect(cu - half - 6, y, half * 2 + 12, 12); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(cu - half - 6, y + 10, half * 2 + 12, 2); }
+        for (const s2 of [-1, 1]) { const x = cu + s2 * half; g.fillStyle = '#2b2b2e'; g.fillRect(x - 3, 0, 6, h); g.fillStyle = '#b9bcc4'; g.fillRect(x - 2, 0, 3, h); }
+      }
+    } else {
+      speckle(g, w, h, b.track, 900, 0.08, 0.6, 3);
+      laneTracks(g, w, h, '110,140,180', 0.3);
+    }
+  });
+}
+function wallTex(b) {
+  const s = b.wallStyle;
+  if (s === 'dirt') return wallTexture(b.wall, b.style === 'bamboo' ? 'rgba(80,110,40,.35)' : null);
+  return canvasTex(256, 256, (g, w, h) => {
+    if (s === 'strata') {
+      speckle(g, w, h, b.wall, 600, 0.15, 0.8, 3);
+      for (let y = 0; y < h; y += rand(10, 26)) { g.fillStyle = Math.random() < 0.5 ? `rgba(120,60,20,${rand(0.1, 0.25)})` : `rgba(255,220,160,${rand(0.1, 0.25)})`; g.fillRect(0, y, w, rand(4, 14)); }
+    } else if (s === 'rock') {
+      speckle(g, w, h, b.wall, 900, 0.3, 1, 5);
+      for (let i = 0; i < 22; i++) { g.strokeStyle = `rgba(10,8,6,${rand(0.3, 0.6)})`; g.lineWidth = rand(1, 3); g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += rand(-18, 18); y += rand(4, 22); g.lineTo(x, y); } g.stroke(); }
+    } else {
+      speckle(g, w, h, b.wall, 600, 0.08, 1, 4);
+      for (let i = 0; i < 50; i++) { g.fillStyle = `rgba(140,170,210,${rand(0.08, 0.2)})`; g.fillRect(Math.random() * w, Math.random() * h, rand(10, 40), rand(2, 5)); }
+    }
+  });
+}
+function crateTexture() {
+  return canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#b07a3e'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) { g.fillStyle = `hsl(30,${rand(40, 50)}%,${rand(40, 48)}%)`; g.fillRect(0, y + 2, w, 28); }
+    g.strokeStyle = '#6b4520'; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12);
+    g.beginPath(); g.moveTo(10, 10); g.lineTo(w - 10, h - 10); g.stroke();
+  });
+}
+
 const MAT = {};
 function initMaterials() {
-  BIOMES.forEach((b, i) => {
-    b.trackTex = trackTexture(b.track);
-    b.wallTex = wallTexture(b.wall, i === 2 ? 'rgba(80,110,40,.35)' : null);
+  STAGES.forEach(b => {
+    b.trackTex = trackTex(b);
+    b.wallTex = wallTex(b);
     b.topTex = grassTexture(b.top, b.dots);
     b.trackMats = {};
     b.wallMat = new THREE.MeshLambertMaterial({ map: cloneRep(b.wallTex, 5, 2) });
@@ -565,12 +665,18 @@ function initMaterials() {
   MAT.mushStem = new THREE.MeshLambertMaterial({ color: 0xf1e4c8 });
   MAT.star = new THREE.MeshPhongMaterial({ color: 0xffcf33, emissive: 0x7a5200, shininess: 90 });
   MAT.deco = new THREE.MeshLambertMaterial({ vertexColors: true });
-  MAT.water = new THREE.MeshLambertMaterial({ map: cloneRep(waterTexture(), 3, 6), transparent: true, opacity: 0.9 });
+  MAT.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  MAT.water = new THREE.MeshLambertMaterial({ map: cloneRep(waterTexture('#6e9fa6'), 3, 6), transparent: true, opacity: 0.9 });
+  MAT.sea = new THREE.MeshLambertMaterial({ map: cloneRep(waterTexture('#3f93b3'), 40, 4) });
   MAT.shaft = new THREE.MeshBasicMaterial({ map: shaftTexture(), transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   MAT.post = new THREE.MeshLambertMaterial({ color: 0xf5ecd6 });
   MAT.dust = new THREE.MeshBasicMaterial({ map: softDot(), color: 0xd9b27e, transparent: true, depthWrite: false });
   MAT.white = new THREE.MeshLambertMaterial({ color: 0xffffff });
   MAT.dark = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
+  MAT.crate = new THREE.MeshLambertMaterial({ map: crateTexture() });
+  MAT.ice = new THREE.MeshLambertMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.82, emissive: 0x1a3a55 });
+  MAT.wood = new THREE.MeshLambertMaterial({ color: 0x6b4a2c });
+  MAT.rope = new THREE.MeshLambertMaterial({ color: 0xd8c08a });
 }
 function cloneRep(tex, rx, ry) { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return t; }
 function trackMat(b, len) {
@@ -683,6 +789,117 @@ function buildTemplates() {
   }
   // صخرة زخرفية
   TPL.stone = merge([part(new THREE.DodecahedronGeometry(1, 0), 0x6f7062, M(0, 0.3, 0, 0, 0, 0, 1.3, 0.7, 1)), part(new THREE.IcosahedronGeometry(0.6, 0), 0x6a8a3a, M(0.2, 0.8, 0.1, 0, 0, 0, 1, 0.35, 1))]);
+  // ---- قوالب مراحل جديدة ----
+  // صبّار
+  {
+    const parts = [], rib = (x, y, z) => 0.82 + 0.18 * Math.abs(Math.sin(Math.atan2(z, x) * 6));
+    const body = new THREE.CylinderGeometry(0.45, 0.5, 4, 12); body.translate(0, 2, 0); parts.push(part(body, 0x4f8f3d, null, rib));
+    const cap = new THREE.SphereGeometry(0.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2); cap.translate(0, 4, 0); parts.push(part(cap, 0x4f8f3d, null, rib));
+    for (const s of [-1, 1]) {
+      const h = rand(1, 1.6), y0 = rand(1.4, 2.2);
+      const arm = new THREE.CylinderGeometry(0.28, 0.28, 0.9, 10); arm.rotateZ(Math.PI / 2); arm.translate(s * 0.8, y0, 0); parts.push(part(arm, 0x4a8838));
+      const up = new THREE.CylinderGeometry(0.28, 0.28, h, 10); up.translate(s * 1.2, y0 + h / 2, 0); parts.push(part(up, 0x4a8838, null, rib));
+      const c2 = new THREE.SphereGeometry(0.28, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); c2.translate(s * 1.2, y0 + h, 0); parts.push(part(c2, 0x4a8838));
+    }
+    parts.push(part(new THREE.SphereGeometry(0.17, 8, 6), 0xff6fa0, M(0, 4.42, 0)));
+    TPL.cactus = merge(parts);
+  }
+  // نخلة (وجزيرة بنخلة)
+  const palm = (parts, ox, oy, oz, h) => {
+    const m = M(ox, oy, oz, 0, rand(0, 6.28), rand(0.1, 0.25));
+    const tr = new THREE.CylinderGeometry(0.2, 0.32, h, 8, 6); tr.translate(0, h / 2, 0);
+    parts.push(part(tr, 0x8a6a42, m, (x, y) => 0.75 + 0.25 * Math.abs(Math.sin(y * 4))));
+    const top = new THREE.Vector3(0, h, 0).applyMatrix4(m);
+    const leaf = new THREE.ConeGeometry(0.4, 3.6, 4); leaf.translate(0, 1.8, 0);
+    for (let i = 0; i < 8; i++) parts.push(part(leaf, i % 2 ? 0x3f9a3a : 0x5cb84a, M(top.x, top.y, top.z, 0, i / 8 * Math.PI * 2, Math.PI / 2 + rand(0.3, 0.6), 0.25, 1, 1)));
+    for (let i = 0; i < 3; i++) parts.push(part(new THREE.SphereGeometry(0.2, 8, 6), 0x5a3a1e, M(top.x + rand(-0.3, 0.3), top.y - 0.3, top.z + rand(-0.3, 0.3))));
+  };
+  { const p = []; palm(p, 0, 0, 0, 7); TPL.palm = merge(p); }
+  {
+    const p = [part(new THREE.SphereGeometry(4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8cf92, M(0, 0, 0, 0, 0, 0, 1, 0.35, 1))];
+    palm(p, -0.8, 1.2, 0.4, 6.5); palm(p, 1.2, 1.0, -0.6, 5);
+    TPL.island = merge(p);
+  }
+  // كثيب رملي وهرم
+  TPL.dune = merge([part(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xe3bb7d, M(0, 0, 0, 0, 0, 0, 10, 2.6, 7), (x, y) => 0.88 + 0.12 * y)]);
+  TPL.pyramid = merge([part(new THREE.ConeGeometry(1, 1, 4), 0xd8b072, M(0, 9, 0, 0, Math.PI / 4, 0, 20, 18, 20), (x, y) => 0.85 + 0.1 * Math.sin(y * 40))]);
+  // قارب شراعي وعوّامة ومنارة
+  {
+    const p = [];
+    p.push(part(new THREE.BoxGeometry(1.8, 0.8, 4.2), 0xd94a3a, M(0, 0.2, 0), (x, y) => y > 0.2 ? 1.3 : 1));
+    p.push(part(new THREE.CylinderGeometry(0.07, 0.07, 5, 6), 0x6b4a2c, M(0, 3, 0)));
+    const sail = new THREE.Shape(); sail.moveTo(0, 0); sail.lineTo(2.6, 0); sail.lineTo(0, 4.2); sail.closePath();
+    p.push(part(new THREE.ExtrudeGeometry(sail, { depth: 0.04, bevelEnabled: false }), 0xfffaf0, M(0, 1, 0.1, 0, Math.PI / 2, 0)));
+    const sail2 = new THREE.Shape(); sail2.moveTo(0, 0); sail2.lineTo(1.6, 0); sail2.lineTo(0, 3); sail2.closePath();
+    p.push(part(new THREE.ExtrudeGeometry(sail2, { depth: 0.04, bevelEnabled: false }), 0xffc83d, M(0, 1, -0.1, 0, -Math.PI / 2, 0)));
+    TPL.boat = merge(p);
+  }
+  {
+    const p = [];
+    p.push(part(new THREE.CylinderGeometry(0.45, 0.5, 1.2, 12), 0xe23b2e, M(0, 0.3, 0)));
+    p.push(part(new THREE.CylinderGeometry(0.47, 0.47, 0.3, 12), 0xffffff, M(0, 0.45, 0)));
+    p.push(part(new THREE.ConeGeometry(0.35, 0.8, 10), 0xe23b2e, M(0, 1.3, 0)));
+    p.push(part(new THREE.SphereGeometry(0.14, 8, 6), 0xffe066, M(0, 1.75, 0)));
+    TPL.buoy = merge(p);
+  }
+  {
+    const p = [part(new THREE.CylinderGeometry(3.5, 4, 2, 12), 0x8a8a80, M(0, 0, 0))];
+    for (let i = 0; i < 6; i++) p.push(part(new THREE.CylinderGeometry(1.55 - i * 0.08, 1.6 - i * 0.08, 2.2, 14), i % 2 ? 0xffffff : 0xd8342c, M(0, 1 + i * 2.2 + 1.1, 0)));
+    p.push(part(new THREE.CylinderGeometry(1.1, 1.1, 1.4, 12), 0xffe9a0, M(0, 15.1, 0)));
+    p.push(part(new THREE.ConeGeometry(1.5, 1.6, 12), 0x333333, M(0, 16.6, 0)));
+    TPL.lighthouse = merge(p);
+  }
+  // برميل (مكدّس)
+  {
+    const p = [], stave = (x, y, z) => 0.85 + 0.15 * Math.abs(Math.sin(Math.atan2(z, x) * 8));
+    for (const [y, ox] of [[0.6, 0], [1.82, 0.12]]) {
+      p.push(part(new THREE.CylinderGeometry(0.55, 0.55, 1.2, 14), 0x9a6534, M(ox, y, 0), stave));
+      for (const dy of [-0.4, 0.4]) p.push(part(new THREE.CylinderGeometry(0.58, 0.58, 0.1, 14), 0x3a3a3a, M(ox, y + dy, 0)));
+    }
+    TPL.barrel = merge(p);
+  }
+  // كريستالات متوهّجة
+  {
+    const p = [], oct = new THREE.OctahedronGeometry(0.5, 0);
+    const cols = [0x5ff0ff, 0xb57bff, 0xff7ad9, 0x7dffb0];
+    for (let i = 0; i < 6; i++) { const c = pick(cols), sy = rand(1.4, 3), a = rand(0, 6.28), r = i ? rand(0.2, 0.6) : 0; p.push(part(oct, c, M(Math.cos(a) * r, sy * 0.4, Math.sin(a) * r, rand(-0.4, 0.4), 0, rand(-0.4, 0.4), rand(0.5, 0.8), sy, rand(0.5, 0.8)), (x, y) => 0.65 + 0.35 * (y + 0.5))); }
+    TPL.crystal = merge(p);
+  }
+  {
+    const p = [], cone = new THREE.ConeGeometry(0.4, 2, 6);
+    for (let i = 0; i < 3; i++) p.push(part(cone, 0x4f4943, M(rand(-0.6, 0.6), -1 * rand(0.7, 1), rand(-0.6, 0.6), Math.PI, 0, 0, rand(0.6, 1), rand(0.6, 1.1), rand(0.6, 1))));
+    TPL.stalactite = merge(p);
+  }
+  {
+    const p = [];
+    p.push(part(new THREE.BoxGeometry(0.34, 0.46, 0.34), 0xffd36b));
+    p.push(part(new THREE.BoxGeometry(0.42, 0.07, 0.42), 0x2b2620, M(0, 0.26, 0)));
+    p.push(part(new THREE.BoxGeometry(0.42, 0.07, 0.42), 0x2b2620, M(0, -0.26, 0)));
+    p.push(part(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 4), 0x2b2620, M(0, 0.5, 0)));
+    TPL.lantern = merge(p);
+  }
+  // صنوبر مثلج ورجل ثلج
+  {
+    const p = [part(new THREE.CylinderGeometry(0.25, 0.35, 2, 7), 0x5a3d26, M(0, 1, 0))];
+    [[2.3, 3, 2.4], [1.8, 2.7, 4.1], [1.2, 2.3, 5.7]].forEach(([r, h, y]) => {
+      p.push(part(new THREE.ConeGeometry(r, h, 9), 0x2f6b45, M(0, y, 0), (x, yy) => 0.8 + 0.15 * yy));
+      p.push(part(new THREE.ConeGeometry(r * 0.62, h * 0.45, 9), 0xf6fbff, M(0, y + h * 0.3, 0)));
+    });
+    TPL.pine = merge(p);
+  }
+  {
+    const p = [];
+    p.push(part(new THREE.SphereGeometry(0.9, 14, 10), 0xf7fbff, M(0, 0.8, 0)));
+    p.push(part(new THREE.SphereGeometry(0.65, 14, 10), 0xf7fbff, M(0, 2.0, 0)));
+    p.push(part(new THREE.SphereGeometry(0.45, 14, 10), 0xf7fbff, M(0, 2.95, 0)));
+    p.push(part(new THREE.ConeGeometry(0.08, 0.5, 8), 0xff8a1a, M(0, 2.95, 0.6, Math.PI / 2, 0, 0)));
+    for (const s of [-1, 1]) p.push(part(new THREE.SphereGeometry(0.06, 6, 5), 0x111111, M(s * 0.16, 3.08, 0.4)));
+    for (const y of [1.8, 2.05, 2.3]) p.push(part(new THREE.SphereGeometry(0.07, 6, 5), 0x111111, M(0, y, 0.62)));
+    p.push(part(new THREE.TorusGeometry(0.47, 0.11, 6, 14), 0xd8342c, M(0, 2.55, 0, Math.PI / 2, 0, 0)));
+    p.push(part(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 12), 0x222222, M(0, 3.32, 0)));
+    p.push(part(new THREE.CylinderGeometry(0.28, 0.3, 0.55, 12), 0x222222, M(0, 3.6, 0)));
+    TPL.snowman = merge(p);
+  }
 }
 
 /* ---------------- السيارة ---------------- */
@@ -757,10 +974,8 @@ const car = { x: 0, y: 0, z: 0, vy: 0, lane: 0, onGround: true, falling: false, 
 let chunks = [], nextIdx = 0, deck = [], qSpawned = 0, lastQIdx = 0, lastType = 'plain', finishSpawned = false;
 let lives = 3, score = 0, starsN = 0, answered = 0, correctN = 0, streak = 0, distance = 0, results = [];
 let shake = 0, endTimer = -1, endWin = false;
-let settings = { subjects: ['math', 'sci', 'ar'], level: 0, count: 10 };
+let settings = { subjects: ['math', 'sci', 'ar'], level: 0, count: 10, stage: 0 };
 const gatesActive = [];
-
-function biomeOf(idx) { return Math.floor(idx / 10) % 3; }
 
 /* ---------------- بناء المقاطع ---------------- */
 function planType(idx) {
@@ -772,14 +987,14 @@ function planType(idx) {
   if (qSpawned >= deck.length && since >= 3) return 'finish';
   if (since <= 1 || since >= 5) return 'stars';
   const r = Math.random();
-  if (r < 0.24 && lastType !== 'gap') return 'gap';
+  if (r < 0.18 + settings.stage * 0.025 && lastType !== 'gap') return 'gap';
   return r < 0.82 ? 'obst' : 'stars';
 }
 
 function buildChunk(idx) {
   const type = planType(idx);
   lastType = type;
-  const b = BIOMES[biomeOf(idx)];
+  const b = stage();
   const z0 = -idx * CHUNK;
   const g = new THREE.Group(); g.position.z = z0; scene.add(g);
   const ch = { idx, z0, group: g, type, obst: [], stars: [], ramps: [], pads: [], gaps: [], gates: null, finish: null, disposables: [] };
@@ -787,6 +1002,12 @@ function buildChunk(idx) {
   // الأرضية (مع الحفرة إن وجدت)
   const floor = (a, c) => {
     const len = c - a;
+    if (b.style === 'sea') {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(TRACK_W, 0.5, len), [MAT.wood, MAT.wood, trackMat(b, len), MAT.wood, MAT.wood, MAT.wood]);
+      m.position.set(0, -0.25, -(a + c) / 2); m.receiveShadow = true; g.add(m); ch.disposables.push(m.geometry);
+      for (let z = a + 1.5; z < c - 0.5; z += 5) for (const s of [-1, 1]) { const p = new THREE.Mesh(GEO.piling, MAT.wood); p.position.set(s * (TRACK_W / 2 - 0.35), -2.4, -z); g.add(p); }
+      return;
+    }
     const m = new THREE.Mesh(new THREE.BoxGeometry(TRACK_W, 6, len), [b.cliffMat, b.cliffMat, trackMat(b, len), b.cliffMat, b.cliffMat, b.cliffMat]);
     m.position.set(0, -3, -(a + c) / 2); m.receiveShadow = true; g.add(m); ch.disposables.push(m.geometry);
   };
@@ -794,11 +1015,12 @@ function buildChunk(idx) {
     const gs = 14, ge = 22;
     floor(0, gs); floor(ge, CHUNK);
     ch.gaps.push({ zs: z0 - gs, ze: z0 - ge });
-    const pit = new THREE.Mesh(new THREE.BoxGeometry(TRACK_W, 0.4, ge - gs), b.pitMat); pit.position.set(0, -6.2, -(gs + ge) / 2); g.add(pit); ch.disposables.push(pit.geometry);
-    if (b.name === 'bamboo') { const w = new THREE.Mesh(new THREE.PlaneGeometry(TRACK_W, ge - gs), MAT.water); w.rotation.x = -Math.PI / 2; w.position.set(0, -4.6, -(gs + ge) / 2); g.add(w); ch.disposables.push(w.geometry); }
+    if (b.style !== 'sea') {
+      const pit = new THREE.Mesh(new THREE.BoxGeometry(TRACK_W, 0.4, ge - gs), b.pitMat); pit.position.set(0, -6.2, -(gs + ge) / 2); g.add(pit); ch.disposables.push(pit.geometry);
+    }
+    if (b.style === 'bamboo') { const w = new THREE.Mesh(new THREE.PlaneGeometry(TRACK_W, ge - gs), MAT.water); w.rotation.x = -Math.PI / 2; w.position.set(0, -4.6, -(gs + ge) / 2); g.add(w); ch.disposables.push(w.geometry); }
     const lanes = shuffle([-1, 0, 1]).slice(0, Math.random() < 0.5 ? 2 : 3);
     lanes.forEach(l => addRamp(ch, l, gs - 4.4, gs));
-    // نجوم فوق الحفرة
     const sl = pick(lanes);
     [0, 1, 2, 3].forEach(i => addStar(ch, sl, gs + 1 + i * 2, 2.2 + Math.sin((i + 0.5) / 4 * Math.PI) * 1.2));
   } else floor(0, CHUNK);
@@ -806,7 +1028,7 @@ function buildChunk(idx) {
   buildWalls(ch, b);
   buildDecor(ch, b, idx);
 
-  if (type === 'obst') fillObstacles(ch);
+  if (type === 'obst') fillObstacles(ch, b);
   else if (type === 'stars') {
     const l = pick([-1, 0, 1]); for (let i = 0; i < 5; i++) addStar(ch, l, 6 + i * 2.6, 0.9);
     if (mode === 'game' && Math.random() < 0.5) addPad(ch, pick([-1, 0, 1]), 22);
@@ -816,54 +1038,100 @@ function buildChunk(idx) {
 }
 
 function buildWalls(ch, b) {
-  const g = ch.group, h = b.wallTop + 7;
+  const g = ch.group;
+  if (b.style === 'sea') {
+    const sea = new THREE.Mesh(GEO.sea, MAT.sea); sea.rotation.x = -Math.PI / 2; sea.position.set(0, -0.9, -CHUNK / 2); g.add(sea);
+    for (const s of [-1, 1]) {
+      for (let z = 1; z < CHUNK; z += 3) { const p = new THREE.Mesh(GEO.railPost, MAT.wood); p.position.set(s * (TRACK_W / 2 - 0.12), 0.5, -z); p.castShadow = true; g.add(p); }
+      for (const y of [0.55, 0.95]) { const r = new THREE.Mesh(GEO.rope, MAT.rope); r.position.set(s * (TRACK_W / 2 - 0.12), y, -CHUNK / 2); g.add(r); }
+    }
+    return;
+  }
+  const h = b.wallTop + 7;
   for (const s of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(1.2, h, CHUNK), [b.wallMat, b.wallMat, b.wallTopMat, b.wallMat, b.wallMat, b.wallMat]);
     w.position.set(s * (TRACK_W / 2 + 0.6), (b.wallTop - 7) / 2, -CHUNK / 2); w.receiveShadow = true; g.add(w); ch.disposables.push(w.geometry);
-    const groundY = b.name === 'bamboo' ? 1.0 : b.wallTop;
-    const gx = b.name === 'bamboo' ? 9.2 : TRACK_W / 2 + 1.2;
+    if (b.style === 'tunnel') continue;
+    const groundY = b.style === 'bamboo' ? 1.0 : b.wallTop;
+    const gx = b.style === 'bamboo' ? 9.2 : TRACK_W / 2 + 1.2;
     const gr = new THREE.Mesh(new THREE.PlaneGeometry(60, CHUNK), b.groundMat);
     gr.rotation.x = -Math.PI / 2; gr.position.set(s * (gx + 30), groundY, -CHUNK / 2); g.add(gr); ch.disposables.push(gr.geometry);
-    if (b.name === 'bamboo') {
+    if (b.style === 'bamboo') {
       const wat = new THREE.Mesh(new THREE.PlaneGeometry(gx - TRACK_W / 2 - 1.2, CHUNK), MAT.water);
       wat.rotation.x = -Math.PI / 2; wat.position.set(s * ((gx + TRACK_W / 2 + 1.2) / 2), 0.35, -CHUNK / 2); g.add(wat); ch.disposables.push(wat.geometry);
       const bank = new THREE.Mesh(new THREE.BoxGeometry(1, 4, CHUNK), b.wallMat); bank.position.set(s * (gx - 0.5), -1, -CHUNK / 2); g.add(bank); ch.disposables.push(bank.geometry);
     }
   }
+  if (b.style === 'tunnel') {
+    ch.open = ch.idx % 6 === 3;
+    if (!ch.open) { const c = new THREE.Mesh(GEO.ceiling, b.wallMat); c.position.set(0, b.wallTop + 0.6, -CHUNK / 2); g.add(c); }
+  }
 }
 
-function deco(ch, geo, x, y, z, s = 1, ry = 0) {
-  const m = new THREE.Mesh(geo, MAT.deco); m.position.set(x, y, -z); m.scale.setScalar(s); m.rotation.y = ry; ch.group.add(m); return m;
+function deco(ch, geo, x, y, z, s = 1, ry = 0, mat = MAT.deco) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, -z); m.scale.setScalar(s); m.rotation.y = ry; ch.group.add(m); return m;
+}
+function shafts(ch, n, y = 9) {
+  for (let i = 0; i < n; i++) {
+    const sh = new THREE.Mesh(GEO.shaft, MAT.shaft);
+    sh.scale.x = rand(0.7, 1.2); sh.position.set(rand(-4, 4), y, -rand(4, 26)); sh.rotation.set(0, rand(-0.4, 0.4), rand(0.35, 0.55) * (Math.random() < 0.5 ? -1 : 1));
+    ch.group.add(sh);
+  }
 }
 function buildDecor(ch, b, idx) {
-  const top = b.wallTop;
-  if (b.name === 'onion') {
+  const top = b.wallTop, R = () => rand(0, 6.28);
+  if (b.style === 'onion') {
     for (const s of [-1, 1]) {
-      for (let z = rand(0, 3); z < CHUNK; z += rand(5, 6.5)) deco(ch, pick(TPL.onion), s * rand(6.3, 7.4), top - 0.15, z, rand(1.35, 1.9), rand(0, 6.28));
-      for (let z = rand(0, 5); z < CHUNK; z += rand(8, 11)) deco(ch, pick(TPL.onion), s * rand(11, 14), top - 0.2, z, rand(2.1, 2.8), rand(0, 6.28));
-      for (let z = rand(0, 2); z < CHUNK; z += rand(2.5, 4)) deco(ch, TPL.sprout, s * rand(5.3, 5.6), top, z, rand(0.8, 1.4), rand(0, 6.28));
+      for (let z = rand(0, 3); z < CHUNK; z += rand(5, 6.5)) deco(ch, pick(TPL.onion), s * rand(6.3, 7.4), top - 0.15, z, rand(1.35, 1.9), R());
+      for (let z = rand(0, 5); z < CHUNK; z += rand(8, 11)) deco(ch, pick(TPL.onion), s * rand(11, 14), top - 0.2, z, rand(2.1, 2.8), R());
+      for (let z = rand(0, 2); z < CHUNK; z += rand(2.5, 4)) deco(ch, TPL.sprout, s * rand(5.3, 5.6), top, z, rand(0.8, 1.4), R());
     }
-    if (idx % 10 === 0) deco(ch, TPL.arch, 0, 0, 2, 1, 0); // بوابة بداية المنطقة
-  } else if (b.name === 'forest') {
+    if (idx % 10 === 0) deco(ch, TPL.arch, 0, 0, 2, 1, 0);
+  } else if (b.style === 'forest') {
     deco(ch, TPL.arch, 0, 0, 12 + rand(-2, 2), rand(0.95, 1.05), 0);
     for (const s of [-1, 1]) {
-      for (let z = rand(0, 6); z < CHUNK; z += rand(12, 16)) deco(ch, pick(TPL.tree), s * rand(10, 14), top - 0.3, z, rand(0.8, 1.1), rand(0, 6.28));
-      for (let z = rand(0, 4); z < CHUNK; z += rand(5, 8)) deco(ch, TPL.bush, s * rand(5.8, 7.5), top, z, rand(0.7, 1.3), rand(0, 6.28));
-      if (Math.random() < 0.6) deco(ch, TPL.stone, s * rand(6, 8), top, rand(0, CHUNK), rand(0.8, 1.3), rand(0, 6.28));
+      for (let z = rand(0, 6); z < CHUNK; z += rand(12, 16)) deco(ch, pick(TPL.tree), s * rand(10, 14), top - 0.3, z, rand(0.8, 1.1), R());
+      for (let z = rand(0, 4); z < CHUNK; z += rand(5, 8)) deco(ch, TPL.bush, s * rand(5.8, 7.5), top, z, rand(0.7, 1.3), R());
+      if (Math.random() < 0.6) deco(ch, TPL.stone, s * rand(6, 8), top, rand(0, CHUNK), rand(0.8, 1.3), R());
     }
-    for (let i = 0; i < 2; i++) {
-      const sh = new THREE.Mesh(new THREE.PlaneGeometry(rand(2, 3.5), 26), MAT.shaft);
-      sh.position.set(rand(-4, 4), 9, -rand(4, 26)); sh.rotation.set(0, rand(-0.4, 0.4), rand(0.35, 0.55) * (Math.random() < 0.5 ? -1 : 1));
-      ch.group.add(sh); ch.disposables.push(sh.geometry);
-    }
-  } else {
+    shafts(ch, 2);
+  } else if (b.style === 'bamboo') {
     for (const s of [-1, 1]) {
-      for (let z = rand(0, 5); z < CHUNK; z += rand(7, 10)) deco(ch, TPL.bamboo, s * rand(11.5, 15), 1.0, z, rand(0.9, 1.15), rand(0, 6.28));
-      for (let z = rand(0, 4); z < CHUNK; z += rand(6, 9)) deco(ch, TPL.bush, s * rand(9.5, 10.5), 1.0, z, rand(0.8, 1.4), rand(0, 6.28));
-      for (let z = rand(0, 6); z < CHUNK; z += rand(9, 14)) deco(ch, TPL.stone, s * rand(6, 8.2), 0.15, z, rand(0.6, 1.1), rand(0, 6.28));
-      for (let z = rand(0, 2); z < CHUNK; z += rand(3, 5)) deco(ch, TPL.sprout, s * rand(5.3, 5.5), top, z, rand(0.7, 1.1), rand(0, 6.28));
+      for (let z = rand(0, 5); z < CHUNK; z += rand(7, 10)) deco(ch, TPL.bamboo, s * rand(11.5, 15), 1.0, z, rand(0.9, 1.15), R());
+      for (let z = rand(0, 4); z < CHUNK; z += rand(6, 9)) deco(ch, TPL.bush, s * rand(9.5, 10.5), 1.0, z, rand(0.8, 1.4), R());
+      for (let z = rand(0, 6); z < CHUNK; z += rand(9, 14)) deco(ch, TPL.stone, s * rand(6, 8.2), 0.15, z, rand(0.6, 1.1), R());
+      for (let z = rand(0, 2); z < CHUNK; z += rand(3, 5)) deco(ch, TPL.sprout, s * rand(5.3, 5.5), top, z, rand(0.7, 1.1), R());
     }
-    if (idx % 3 === 0) deco(ch, TPL.bamboo, pick([-1, 1]) * 8, 0.2, rand(5, 25), 0.6, rand(0, 6.28));
+    if (idx % 3 === 0) deco(ch, TPL.bamboo, pick([-1, 1]) * 8, 0.2, rand(5, 25), 0.6, R());
+  } else if (b.style === 'desert') {
+    for (const s of [-1, 1]) {
+      for (let z = rand(0, 8); z < CHUNK; z += rand(10, 15)) deco(ch, TPL.dune, s * rand(15, 34), top - 0.3, z, rand(0.7, 1.4), R());
+      for (let z = rand(0, 5); z < CHUNK; z += rand(6, 10)) deco(ch, TPL.cactus, s * rand(6.5, 10), top, z, rand(0.8, 1.3), R());
+      if (Math.random() < 0.55) deco(ch, TPL.palm, s * rand(9, 13), top, rand(0, CHUNK), rand(0.9, 1.3), R());
+      if (Math.random() < 0.5) deco(ch, TPL.stone, s * rand(6, 9), top, rand(0, CHUNK), rand(0.6, 1.2), R());
+    }
+    if (idx % 4 === 1) deco(ch, TPL.pyramid, pick([-1, 1]) * rand(55, 75), top - 1, rand(0, CHUNK), rand(0.8, 1.2), 0);
+  } else if (b.style === 'sea') {
+    for (const s of [-1, 1]) {
+      for (let z = rand(0, 8); z < CHUNK; z += rand(9, 14)) deco(ch, TPL.buoy, s * rand(6.5, 11), -1.0, z, rand(0.8, 1.1), R());
+      if (Math.random() < 0.45) deco(ch, TPL.boat, s * rand(16, 40), -0.9, rand(0, CHUNK), rand(1, 1.6), R());
+      if (Math.random() < 0.3) deco(ch, TPL.island, s * rand(26, 50), -1.0, rand(0, CHUNK), rand(0.9, 1.4), R());
+    }
+    if (idx % 8 === 4) deco(ch, TPL.lighthouse, pick([-1, 1]) * rand(28, 36), -1.5, rand(5, 25), 1, 0);
+  } else if (b.style === 'tunnel') {
+    for (const s of [-1, 1]) {
+      for (let z = rand(1, 4); z < CHUNK; z += 7.5) deco(ch, TPL.lantern, s * (TRACK_W / 2 - 0.15), 3.2, z, 1, 0, MAT.glow);
+      for (let z = rand(0, 4); z < CHUNK; z += rand(4, 7)) deco(ch, TPL.crystal, s * rand(3.65, 4.0), 0, z, rand(0.4, 0.75), R(), MAT.glow);
+    }
+    if (!ch.open) for (let z = rand(0, 3); z < CHUNK; z += rand(3, 5)) deco(ch, TPL.stalactite, rand(-3.6, 3.6), top, z, rand(0.6, 1.1), R());
+    else { shafts(ch, 3, 12); for (const s of [-1, 1]) deco(ch, TPL.bush, s * 5, top, rand(5, 25), 1.2, R()); }
+  } else if (b.style === 'snow') {
+    for (const s of [-1, 1]) {
+      for (let z = rand(0, 4); z < CHUNK; z += rand(5, 8)) deco(ch, TPL.pine, s * rand(6.5, 9), top - 0.1, z, rand(0.8, 1.2), R());
+      for (let z = rand(0, 6); z < CHUNK; z += rand(7, 11)) deco(ch, TPL.pine, s * rand(11, 17), top - 0.1, z, rand(1.4, 2.1), R());
+      if (Math.random() < 0.3) deco(ch, TPL.snowman, s * rand(6.5, 9), top, rand(0, CHUNK), rand(0.8, 1), s > 0 ? -1.2 : 1.2);
+      if (Math.random() < 0.4) deco(ch, TPL.stone, s * rand(6, 9), top, rand(0, CHUNK), rand(0.6, 1.1), R());
+    }
   }
 }
 
@@ -875,6 +1143,8 @@ function initGeos() {
   GEO.star = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 1 }); GEO.star.center();
   GEO.rock = new THREE.DodecahedronGeometry(0.85, 0);
   GEO.brick = new THREE.BoxGeometry(LANE_W - 0.15, 0.7, 0.7);
+  GEO.crate = new THREE.BoxGeometry(LANE_W - 0.3, 0.85, 0.85);
+  GEO.ice = new THREE.BoxGeometry(LANE_W - 0.2, 0.8, 0.8);
   GEO.log = new THREE.CylinderGeometry(0.42, 0.42, 1, 12);
   GEO.mushStem = new THREE.CylinderGeometry(0.28, 0.38, 1.1, 10);
   GEO.mushCap = new THREE.SphereGeometry(0.95, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -884,7 +1154,12 @@ function initGeos() {
   GEO.post = new THREE.CylinderGeometry(0.09, 0.11, 3.2, 8);
   GEO.panel = new THREE.PlaneGeometry(2.15, 1.07);
   GEO.dust = new THREE.PlaneGeometry(1, 1);
-  // منحدر (إسفين)
+  GEO.shaft = new THREE.PlaneGeometry(2.6, 26);
+  GEO.sea = new THREE.PlaneGeometry(400, CHUNK);
+  GEO.piling = new THREE.CylinderGeometry(0.22, 0.26, 4.4, 8);
+  GEO.railPost = new THREE.CylinderGeometry(0.07, 0.08, 1.1, 6);
+  GEO.rope = new THREE.CylinderGeometry(0.035, 0.035, CHUNK, 5); GEO.rope.rotateX(Math.PI / 2);
+  GEO.ceiling = new THREE.BoxGeometry(TRACK_W + 2.6, 1.2, CHUNK);
   const w = new THREE.Shape(); w.moveTo(0, 0); w.lineTo(1, 0); w.lineTo(1, 1); w.closePath();
   GEO.wedge = new THREE.ExtrudeGeometry(w, { depth: 1, bevelEnabled: false });
 }
@@ -894,7 +1169,7 @@ function addStar(ch, lane, lz, y) {
   ch.stars.push({ m, x: laneX(lane), y, z: ch.z0 - lz, taken: false });
 }
 function addRock(ch, lane, lz) {
-  const m = new THREE.Mesh(GEO.rock, Math.random() < 0.5 ? MAT.rock : MAT.mossRock);
+  const m = new THREE.Mesh(GEO.rock, stage().style === 'bamboo' || stage().style === 'forest' ? MAT.mossRock : MAT.rock);
   m.scale.set(1.15, rand(1.1, 1.4), 1); m.rotation.set(rand(0, 3), rand(0, 3), 0); m.position.set(laneX(lane), 0.75, -lz); m.castShadow = true; ch.group.add(m);
   ch.obst.push({ m, x: laneX(lane), half: 1.0, z: ch.z0 - lz, depth: 1.6, h: 1.35 });
 }
@@ -905,12 +1180,17 @@ function addMushroom(ch, lane, lz) {
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + rand(0, 0.5), r = rand(0.45, 0.75); const d = new THREE.Mesh(GEO.mushDot, MAT.mushDot); d.position.set(Math.cos(a) * r, 1.0 + Math.sqrt(Math.max(0, 0.9 - r * r)) * 0.8, Math.sin(a) * r); d.scale.y = 0.5; grp.add(d); }
   ch.obst.push({ m: grp, x: laneX(lane), half: 1.0, z: ch.z0 - lz, depth: 1.5, h: 2.6 });
 }
-function addBricks(ch, lanes, lz) {
+function addTplObst(ch, lane, lz, geo, mat, s, h, spin) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(laneX(lane), 0, -lz); m.scale.setScalar(s); if (spin) m.rotation.y = rand(0, 6.28); m.castShadow = true; ch.group.add(m);
+  ch.obst.push({ m, x: laneX(lane), half: 1.0, z: ch.z0 - lz, depth: 1.4, h });
+}
+function addBoxRow(ch, lanes, lz, geo, mat, h) {
   for (const l of lanes) {
-    const m = new THREE.Mesh(GEO.brick, MAT.brick); m.position.set(laneX(l), 0.35, -lz); m.castShadow = true; m.receiveShadow = true; ch.group.add(m);
-    ch.obst.push({ m, x: laneX(l), half: LANE_W / 2, z: ch.z0 - lz, depth: 0.7, h: 0.7 });
+    const m = new THREE.Mesh(geo, mat); m.position.set(laneX(l), h / 2, -lz); m.castShadow = true; m.receiveShadow = true; ch.group.add(m);
+    ch.obst.push({ m, x: laneX(l), half: LANE_W / 2, z: ch.z0 - lz, depth: 0.85, h });
   }
 }
+function addBricks(ch, lanes, lz) { addBoxRow(ch, lanes, lz, GEO.brick, MAT.brick, 0.7); }
 function addLog(ch, lz) {
   const len = TRACK_W - 0.2;
   const grp = new THREE.Group(); grp.position.set(0, 0.42, -lz); ch.group.add(grp);
@@ -918,6 +1198,20 @@ function addLog(ch, lz) {
   for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(0.42, 12), MAT.logEnd); e.position.x = s * len / 2; e.rotation.y = s * Math.PI / 2; grp.add(e); ch.disposables.push(e.geometry); }
   ch.obst.push({ m: grp, x: 0, half: TRACK_W / 2, z: ch.z0 - lz, depth: 0.85, h: 0.84 });
 }
+const jumpLanes = () => Math.random() < 0.5 ? [-1, 0, 1] : shuffle([-1, 0, 1]).slice(0, 2);
+const DODGE = {
+  rock: addRock, mushroom: addMushroom,
+  cactus: (ch, l, lz) => addTplObst(ch, l, lz, TPL.cactus, MAT.deco, 0.75, 3.4, true),
+  barrel: (ch, l, lz) => addTplObst(ch, l, lz, TPL.barrel, MAT.deco, 1, 2.4, true),
+  crystal: (ch, l, lz) => addTplObst(ch, l, lz, TPL.crystal, MAT.glow, 1.1, 2.6, true),
+  snowman: (ch, l, lz) => addTplObst(ch, l, lz, TPL.snowman, MAT.deco, 0.85, 3.2, false),
+};
+const JUMP = {
+  bricks: (ch, lz) => addBricks(ch, jumpLanes(), lz),
+  log: addLog,
+  crate: (ch, lz) => addBoxRow(ch, jumpLanes(), lz, GEO.crate, MAT.crate, 0.85),
+  ice: (ch, lz) => addBoxRow(ch, jumpLanes(), lz, GEO.ice, MAT.ice, 0.8),
+};
 function addRamp(ch, lane, a, c) {
   const L = c - a, H = 0.95, W = LANE_W - 0.25;
   const grp = new THREE.Group(); grp.position.set(laneX(lane), 0, -a); ch.group.add(grp);
@@ -931,17 +1225,16 @@ function addPad(ch, lane, lz) {
   const p = new THREE.Mesh(GEO.pad, MAT.pad); p.rotation.x = -Math.PI / 2; p.position.set(laneX(lane), 0.05, -lz); ch.group.add(p);
   ch.pads.push({ x: laneX(lane), z: ch.z0 - lz, used: false });
 }
-function fillObstacles(ch) {
+function fillObstacles(ch, b) {
   for (const lz of [6, 15, 24]) {
     const r = Math.random();
     if (r < 0.38) {
       const lanes = shuffle([-1, 0, 1]).slice(0, Math.random() < 0.55 ? 1 : 2);
-      lanes.forEach(l => (Math.random() < 0.55 ? addRock : addMushroom)(ch, l, lz));
-      const free = [-1, 0, 1].filter(l => !lanes.includes(l));
-      const sl = pick(free); [0, 1, 2].forEach(i => addStar(ch, sl, lz - 3 + i * 1.6, 0.9));
+      lanes.forEach(l => DODGE[pick(b.dodge)](ch, l, lz));
+      const free = [-1, 0, 1].filter(l => !lanes.includes(l)), sl = pick(free);
+      [0, 1, 2].forEach(i => addStar(ch, sl, lz - 3 + i * 1.6, 0.9));
     } else if (r < 0.66) {
-      if (Math.random() < 0.5) addLog(ch, lz);
-      else addBricks(ch, Math.random() < 0.5 ? [-1, 0, 1] : shuffle([-1, 0, 1]).slice(0, 2), lz);
+      JUMP[pick(b.jump)](ch, lz);
       const l = pick([-1, 0, 1]);
       [-3, -1.5, 0, 1.5, 3].forEach((o, i) => addStar(ch, l, lz + o, 1.0 + Math.sin(i / 4 * Math.PI) * 0.9));
     } else if (r < 0.8) addPad(ch, pick([-1, 0, 1]), lz);
@@ -1026,6 +1319,60 @@ function confetti(n = 40) {
   }
 }
 
+/* ---------------- جزيئات الجو (ثلج، رمل، غبار طلع…) ---------------- */
+let pts = null;
+function initParticles() {
+  const n = 700, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { p[i * 3] = rand(-16, 16); p[i * 3 + 1] = rand(-1, 14); p[i * 3 + 2] = rand(-45, 8); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.15, map: MAT.dust.map, transparent: true, opacity: 0.9, depthWrite: false }));
+  pts.frustumCulled = false; scene.add(pts);
+}
+function updateParticles(dt, dz) {
+  const cfg = stage().particles; pts.visible = !!cfg; if (!cfg) return;
+  const a = pts.geometry.attributes.position, p = a.array, n = Math.min(cfg.n, p.length / 3), t = performance.now() / 1000;
+  pts.geometry.setDrawRange(0, n);
+  for (let i = 0; i < n; i++) {
+    const k = i * 3;
+    p[k + 1] -= cfg.fall * dt * (0.7 + (i % 5) * 0.15);
+    p[k] += cfg.drift * dt * (cfg.wind ? 1 : Math.sin(t + i));
+    p[k + 2] += dz;
+    if (p[k + 2] > 8) p[k + 2] -= 53;
+    if (p[k + 1] < -1) p[k + 1] += 15; else if (p[k + 1] > 14) p[k + 1] -= 15;
+    if (p[k] > 16) p[k] -= 32; else if (p[k] < -16) p[k] += 32;
+  }
+  a.needsUpdate = true; pts.position.set(0, 0, car.z);
+}
+function applyStage() {
+  const b = stage();
+  scene.fog.color.setHex(b.sky); scene.fog.near = b.fog[0]; scene.fog.far = b.fog[1]; scene.background.copy(scene.fog.color);
+  hemi.color.setHex(b.hemi[0]); hemi.groundColor.setHex(b.hemi[1]); hemi.intensity = b.hemi[2];
+  sun.color.setHex(b.sun[0]); sun.intensity = b.sun[1];
+  if (b.particles) { pts.material.color.setHex(b.particles.color); pts.material.size = b.particles.size; }
+  MAT.dust.color.setHex(b.style === 'snow' ? 0xffffff : b.style === 'sea' ? 0xeaf6ff : b.style === 'tunnel' ? 0x6a625a : 0xd9b27e);
+  dust.forEach(d => d.m.material.color.copy(MAT.dust.color));
+}
+
+/* ---------------- المراحل والتقدّم ---------------- */
+const PROG_KEY = 'mishwar.progress';
+const progress = Object.assign({ stars: {}, all: false }, store.get(PROG_KEY, {}));
+function isUnlocked(i) { return progress.all || i === 0 || progress.stars[STAGES[i - 1].id] !== undefined; }
+function renderStages() {
+  const box = $('#stages'); box.innerHTML = '';
+  STAGES.forEach((s, i) => {
+    const b = document.createElement('button'); b.className = 'stg';
+    const un = isUnlocked(i), st = progress.stars[s.id];
+    b.disabled = !un; b.setAttribute('aria-pressed', String(i === settings.stage));
+    b.innerHTML = `<span class="e"></span><span class="n"></span><span class="s"></span>`;
+    b.querySelector('.e').textContent = un ? s.emoji : '🔒';
+    b.querySelector('.n').textContent = s.name;
+    b.querySelector('.s').textContent = un ? (st !== undefined ? '★'.repeat(st) + '☆'.repeat(3 - st) : '☆☆☆') : 'مقفلة';
+    b.onclick = () => { if (settings.stage === i) return; settings.stage = i; store.set('mishwar.settings', settings); renderStages(); if (state === 'menu') resetWorld('menu'); };
+    box.appendChild(b);
+  });
+  $('#unlockBtn').textContent = progress.all ? '🔒 أعد قفل المراحل' : '🔓 فتح كل المراحل (للمعلم)';
+}
+
 /* ---------------- واجهة اللعب ---------------- */
 let toastTimer = 0;
 function toast(big, small, ms = 1500) {
@@ -1073,13 +1420,13 @@ function jump() {
   if (state !== 'play' || car.falling) return;
   if (car.onGround || car.coyote > 0) { car.vy = JUMP_V; car.onGround = false; car.coyote = 0; Sound.jump(); for (let i = 0; i < 4; i++) emitDust(car.x, 0, car.z + 0.8, true); }
 }
-function hurt() {
+function hurt(msg) {
   if (endTimer > 0) return;
   lives--; car.invul = 1.8; car.slow = 1.0; shake = 0.45; streak = 0;
   Sound.crash(); updateHUD();
   if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
   if (lives <= 0) { endTimer = 1.0; endWin = false; toast('انتهت المحاولات!', 'لا بأس… حاول مرة أخرى 💪', 1600); }
-  else toast('آخ! 💥', null, 800);
+  else toast(msg || 'آخ! 💥', null, 900);
 }
 
 function answerGate(g) {
@@ -1104,7 +1451,7 @@ function answerGate(g) {
 
 function update(dt) {
   // السرعة
-  const base = mode === 'menu' ? 11 : 16 + Math.min(answered * 0.7, 10);
+  const base = mode === 'menu' ? 11 : 16 + settings.stage * 0.5 + Math.min(answered * 0.7, 10);
   let target = base + (car.boost > 0 ? 9 : 0);
   if (car.slow > 0) target *= 0.55;
   if (car.falling) target = base * 0.25;
@@ -1133,7 +1480,7 @@ function update(dt) {
       const gp = gapAhead(car.z) || gapAhead(car.z - 2);
       if (gp) car.z = gp.ze - 1.5;
       car.y = 0; car.vy = 0; car.falling = false; car.onGround = true;
-      if (mode === 'game') hurt();
+      if (mode === 'game') hurt(stage().style === 'sea' ? 'سقطت في الماء! 💦' : 'سقطت في الحفرة! 🕳️');
     }
   } else {
     if (car.onGround) {
@@ -1195,6 +1542,7 @@ function update(dt) {
   dustT -= dt;
   if (car.onGround && dustT <= 0) { dustT = 0.05; emitDust(car.x + rand(-0.6, 0.6), car.y, car.z + 1.1, false); }
   updateDust(dt);
+  updateParticles(dt, dz);
 
   ensureChunks();
   if (mode === 'game') { updateQCard(); Sound.engine(car.speed, state === 'play'); }
@@ -1224,7 +1572,6 @@ function update(dt) {
 }
 
 /* ---------------- الكاميرا والإضاءة والمناخ ---------------- */
-const fogTarget = new THREE.Color();
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function updateCamera(dt, snap) {
   const a = camera.aspect;
@@ -1245,11 +1592,8 @@ function updateCamera(dt, snap) {
   sun.position.set(car.x - 7, 16, car.z - 9);
   sun.target.position.set(car.x, 0, car.z + 1);
 
-  const b = BIOMES[biomeOf(Math.max(0, Math.floor(-car.z / CHUNK + 1.5)))];
-  fogTarget.setHex(b.sky);
-  scene.fog.color.lerp(fogTarget, Math.min(1, dt * 0.8));
-  scene.background.copy(scene.fog.color);
   MAT.water.map.offset.y -= dt * 0.6;
+  MAT.sea.map.offset.x += dt * 0.05; MAT.sea.map.offset.y += dt * 0.08;
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -1269,10 +1613,12 @@ function resetWorld(newMode) {
   mode = newMode;
   chunks.forEach(removeChunk); chunks = []; gatesActive.length = 0; nextIdx = 0;
   qSpawned = 0; lastQIdx = 0; lastType = 'plain'; finishSpawned = false;
-  Object.assign(car, { x: 0, y: 0, z: -2, vy: 0, lane: 0, onGround: true, falling: false, speed: mode === 'menu' ? 11 : 0, invul: 0, boost: 0, slow: 0, pitch: 0 });
+  Object.assign(car, { x: 0, y: 0, z: -12, vy: 0, lane: 0, onGround: true, falling: false, speed: mode === 'menu' ? 11 : 0, invul: 0, boost: 0, slow: 0, pitch: 0 });
   lives = 3; score = 0; starsN = 0; answered = 0; correctN = 0; streak = 0; distance = 0; results = []; endTimer = -1; shownGate = null;
   dust.forEach(d => { d.life = 0; d.m.visible = false; });
-  scene.fog.color.setHex(BIOMES[0].sky); scene.background.copy(scene.fog.color);
+  applyStage();
+  car.mesh.position.set(car.x, car.y, car.z); car.mesh.rotation.set(0, 0, 0); car.mesh.visible = true;
+  car.mesh.userData.blob.position.set(car.x, 0.03, car.z);
   ensureChunks();
   updateCamera(0, true);
 }
@@ -1291,6 +1637,11 @@ async function startGame() {
   updateHUD();
   state = 'countdown';
   const cd = $('#countdown'); cd.classList.remove('hidden');
+  const sg = stage();
+  cd.innerHTML = '<div style="font-size:min(10vw,58px);line-height:1.25;text-align:center"><div style="font-size:1.5em"></div><div></div><div style="font-size:.55em"></div></div>';
+  const cdl = cd.firstChild.children; cdl[0].textContent = sg.emoji; cdl[1].textContent = sg.name; cdl[2].textContent = `المرحلة ${settings.stage + 1} من ${STAGES.length}`;
+  cd.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 350, easing: 'ease-out' });
+  await new Promise(r => setTimeout(r, 1400));
   for (const n of ['3', '2', '1', 'انطلق!']) {
     cd.textContent = n; Sound.tone(n.length > 1 ? 880 : 440, n.length > 1 ? 880 : 440, 0.15, 'square', 0.15);
     cd.animate([{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300, easing: 'ease-out' });
@@ -1310,6 +1661,13 @@ function finishGame(win) {
   $('#resCorrect').textContent = `${correctN}/${total}`;
   $('#resScore').textContent = Math.floor(score);
   $('#resStarsN').textContent = starsN;
+  const nextI = settings.stage + 1, hasNext = nextI < STAGES.length;
+  const wasLocked = hasNext && !isUnlocked(nextI);
+  if (win) { const id = stage().id; progress.stars[id] = Math.max(progress.stars[id] ?? 0, st); store.set(PROG_KEY, progress); }
+  const un = $('#resUnlock');
+  if (win && wasLocked && isUnlocked(nextI)) { un.textContent = `🔓 فُتحت مرحلة جديدة: ${STAGES[nextI].emoji} ${STAGES[nextI].name}`; un.classList.remove('hidden'); } else un.classList.add('hidden');
+  $('#nextBtn').classList.toggle('hidden', !(win && hasNext && isUnlocked(nextI)));
+  $('#resStage').textContent = `${stage().emoji} ${stage().name}`;
   const best = store.get('mishwar.best', 0);
   if (score > best) store.set('mishwar.best', Math.floor(score));
   const ul = $('#review'); ul.innerHTML = '';
@@ -1379,12 +1737,20 @@ function applySettingsUI() {
   document.querySelectorAll('#counts .opt').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === settings.count));
 }
 settings = Object.assign(settings, store.get('mishwar.settings', {}));
+if (!(settings.stage >= 0 && settings.stage < STAGES.length) || !isUnlocked(settings.stage)) settings.stage = 0;
 applySettingsUI();
 bindSeg('#subjects', true, on => settings.subjects = on.map(b => b.dataset.s));
 bindSeg('#levels', false, on => settings.level = +on[0].dataset.l);
 bindSeg('#counts', false, on => settings.count = +on[0].dataset.n);
 function renderBest() { const b = store.get('mishwar.best', 0); $('#best').textContent = b ? `🏆 أفضل نتيجة: ${b}` : ''; }
 renderBest();
+renderStages();
+$('#unlockBtn').onclick = () => {
+  progress.all = !progress.all; store.set(PROG_KEY, progress);
+  if (!isUnlocked(settings.stage)) { settings.stage = 0; store.set('mishwar.settings', settings); resetWorld('menu'); }
+  renderStages();
+};
+$('#nextBtn').onclick = () => { if (settings.stage + 1 < STAGES.length) { settings.stage++; store.set('mishwar.settings', settings); renderStages(); } startGame(); };
 
 $('#startBtn').onclick = startGame;
 $('#againBtn').onclick = startGame;
@@ -1408,7 +1774,7 @@ $('#closeMine').onclick = () => show('menu');
 
 /* ---------------- التشغيل ---------------- */
 const clock = new THREE.Clock();
-initMaterials(); initGeos(); buildTemplates(); initDust();
+initMaterials(); initGeos(); buildTemplates(); initDust(); initParticles();
 car.mesh = buildCar(); scene.add(car.mesh);
 resize();
 resetWorld('menu');
@@ -1417,7 +1783,7 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
   if (state === 'play' || state === 'menu') update(dt);
-  else if (state === 'countdown' || state === 'over') updateDust(dt);
+  else if (state === 'countdown' || state === 'over') { updateDust(dt); updateParticles(dt, 0); }
   if (state !== 'paused') updateCamera(dt, false);
   renderer.render(scene, camera);
 }
