@@ -8,15 +8,15 @@
 <meta name="description" content="لعبة تعليمية ثلاثية الأبعاد: قُد سيارتك الصغيرة في الحديقة العملاقة واعبر بوابة الإجابة الصحيحة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lalezar&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;900&display=swap">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233d5a22'/%3E%3Crect x='14' y='26' width='36' height='16' rx='6' fill='%23ff7a1a'/%3E%3Ccircle cx='22' cy='44' r='6' fill='%23222'/%3E%3Ccircle cx='42' cy='44' r='6' fill='%23222'/%3E%3Ccircle cx='32' cy='20' r='6' fill='%23ffc83d'/%3E%3C/svg%3E">
 <style>
 :root{
   --ink:#2a2418; --muted:#6b5f47; --cream:#fff8e8; --cream2:#f3ead3; --line:#e2d6b8;
   --leaf:#3d5a22; --leaf2:#5c8a2f; --sun:#ffc83d; --orange:#ff7a1a;
   --g0:#7b5cff; --g1:#ff7a1a; --g2:#13a597; --ok:#2e9e57; --bad:#d64545;
-  --display:"Lalezar","IBM Plex Sans Arabic",system-ui,sans-serif;
-  --body:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --display:"Cairo",system-ui,sans-serif;
+  --body:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#bfd29a;font-family:var(--body);color:var(--ink);touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
@@ -28,7 +28,7 @@ button{font-family:inherit;cursor:pointer}
 .hud-top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;display:flex;gap:6px;align-items:center;justify-content:space-between;pointer-events:none;z-index:5}
 .hud-group{display:flex;gap:6px;align-items:center}
 .pill{background:rgba(255,248,232,.93);border-radius:999px;padding:5px 11px;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(40,30,10,.18);display:flex;gap:5px;align-items:center;white-space:nowrap}
-.pill b{font-family:var(--display);font-weight:400;font-size:18px;line-height:1}
+.pill b{font-family:var(--display);font-weight:900;font-size:18px;line-height:1}
 .hearts{letter-spacing:1px;font-size:16px}
 .ibtn{pointer-events:auto;border:none;width:38px;height:38px;border-radius:50%;background:rgba(255,248,232,.93);box-shadow:0 3px 0 rgba(40,30,10,.18);font-size:17px;display:grid;place-items:center;color:var(--ink)}
 .ibtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(40,30,10,.18)}
@@ -36,7 +36,7 @@ button{font-family:inherit;cursor:pointer}
 .qcard{position:fixed;top:calc(env(safe-area-inset-top) + 58px);left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));background:var(--cream);border-radius:18px;padding:10px 10px 10px;box-shadow:0 6px 0 rgba(60,40,10,.22);text-align:center;z-index:4;pointer-events:none;transition:opacity .25s,transform .25s}
 .qcard.off{opacity:0;transform:translate(-50%,-12px)}
 .qsub{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:2px}
-.qtext{font-family:var(--display);font-size:clamp(20px,5.6vw,28px);line-height:1.35}
+.qtext{font-family:var(--display);font-weight:900;font-size:clamp(20px,5.6vw,28px);line-height:1.35}
 .chips{display:flex;direction:ltr;gap:7px;margin-top:8px}
 .chip{flex:1;border-radius:12px;color:#fff;font-weight:700;padding:8px 4px;font-size:clamp(14px,4.1vw,18px);direction:rtl;line-height:1.25;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
 .chip.none{flex:.35;background:#8f8a80!important}.chip.c0{background:var(--g0)}.chip.c1{background:var(--g1)}.chip.c2{background:var(--g2)}
@@ -44,7 +44,7 @@ button{font-family:inherit;cursor:pointer}
 
 .toast{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(.7);opacity:0;z-index:6;pointer-events:none;text-align:center;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
 .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.toast .big{font-family:var(--display);font-size:clamp(34px,10vw,54px);color:#fff;-webkit-text-stroke:2px rgba(40,30,10,.55);text-shadow:0 4px 0 rgba(40,30,10,.35)}
+.toast .big{font-family:var(--display);font-weight:900;font-size:clamp(34px,10vw,54px);color:#fff;-webkit-text-stroke:2px rgba(40,30,10,.55);text-shadow:0 4px 0 rgba(40,30,10,.35)}
 .toast .small{display:inline-block;margin-top:6px;background:var(--cream);border-radius:12px;padding:6px 12px;font-weight:700;font-size:16px;box-shadow:0 4px 0 rgba(40,30,10,.2);max-width:88vw}
 
 .controls{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 14px);left:0;right:0;display:flex;direction:ltr;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none;z-index:5}
@@ -53,7 +53,7 @@ button{font-family:inherit;cursor:pointer}
 .cbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(40,30,10,.25)}
 .cbtn svg{width:34px;height:34px}
 
-.countdown{position:fixed;inset:0;display:grid;place-items:center;z-index:7;pointer-events:none;font-family:var(--display);font-size:min(30vw,170px);color:#fff;-webkit-text-stroke:3px rgba(40,30,10,.5);text-shadow:0 8px 0 rgba(40,30,10,.3)}
+.countdown{position:fixed;inset:0;display:grid;place-items:center;z-index:7;pointer-events:none;font-family:var(--display);font-weight:900;font-size:min(30vw,170px);color:#fff;-webkit-text-stroke:3px rgba(40,30,10,.5);text-shadow:0 8px 0 rgba(40,30,10,.3)}
 
 #fx{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
 .conf{position:absolute;width:10px;height:14px;border-radius:2px;will-change:transform}
@@ -61,14 +61,14 @@ button{font-family:inherit;cursor:pointer}
 /* ---------- Screens ---------- */
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);z-index:10;background:linear-gradient(180deg,rgba(40,55,20,.15),rgba(40,55,20,.45))}
 .card{background:var(--cream);border-radius:26px;width:100%;max-width:470px;max-height:100%;overflow:auto;padding:20px 18px 18px;box-shadow:0 10px 0 rgba(50,35,10,.25),0 20px 50px rgba(0,0,0,.25);touch-action:pan-y;-webkit-user-select:text;user-select:text}
-.title{font-family:var(--display);font-size:clamp(38px,11vw,52px);line-height:1.05;margin:0;text-align:center;color:var(--leaf)}
+.title{font-family:var(--display);font-weight:900;font-size:clamp(38px,11vw,52px);line-height:1.05;margin:0;text-align:center;color:var(--leaf)}
 .title span{color:var(--orange)}
 .lead{text-align:center;color:var(--muted);margin:6px 0 14px;font-size:15px;line-height:1.6}
 .label{font-weight:700;font-size:14px;margin:14px 0 7px;color:var(--ink)}
 .seg{display:flex;flex-wrap:wrap;gap:7px}
 .opt{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:15px;font-weight:700;color:var(--ink)}
 .opt[aria-pressed="true"]{background:var(--leaf);border-color:var(--leaf);color:#fff}
-.go{display:block;width:100%;margin-top:18px;border:none;border-radius:18px;background:var(--orange);color:#fff;font-family:var(--display);font-size:28px;padding:10px;box-shadow:0 6px 0 #b8520c}
+.go{display:block;width:100%;margin-top:18px;border:none;border-radius:18px;background:var(--orange);color:#fff;font-family:var(--display);font-weight:900;font-size:28px;padding:10px;box-shadow:0 6px 0 #b8520c}
 .go:active{transform:translateY(3px);box-shadow:0 3px 0 #b8520c}
 .go.alt{background:var(--leaf2);box-shadow:0 6px 0 #3b5c1c}
 .row{display:flex;gap:10px}
@@ -83,7 +83,7 @@ textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:
 .stars .off{filter:grayscale(1);opacity:.35}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .stat{background:#fff;border-radius:14px;padding:8px;text-align:center;border:2px solid var(--line)}
-.stat b{display:block;font-family:var(--display);font-weight:400;font-size:26px;line-height:1.2}
+.stat b{display:block;font-family:var(--display);font-weight:900;font-size:26px;line-height:1.2}
 .stat span{font-size:12px;color:var(--muted);font-weight:700}
 .review{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 .review li{background:#fff;border-radius:12px;padding:8px 10px;border-inline-start:5px solid var(--bad);font-size:14px;line-height:1.6}
@@ -414,7 +414,7 @@ function panelTexture(text, color, sub) {
     g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.95)'; roundRect(g, 18, 18, w - 36, h - 46, 34); g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
     const maxW = w - 70; let size = 120, lines = [text];
-    const font = s => `${s}px Lalezar, "IBM Plex Sans Arabic", Tahoma, sans-serif`;
+    const font = s => `900 ${s}px Cairo, Tahoma, sans-serif`;
     g.font = font(size);
     while (size > 64 && g.measureText(text).width > maxW) { size -= 6; g.font = font(size); }
     if (g.measureText(text).width > maxW) {
@@ -1260,7 +1260,7 @@ function buildFinish(ch) {
   const lz = 15;
   const tex = canvasTex(512, 128, (g, w, h) => {
     const s = 32; for (let y = 0; y < 2; y++) for (let x = 0; x < w / s; x++) { g.fillStyle = (x + y) % 2 ? '#222' : '#fff'; g.fillRect(x * s, y * s + 64, s, s); }
-    g.fillStyle = '#ff7a1a'; g.fillRect(0, 0, w, 64); g.fillStyle = '#fff'; g.font = '54px Lalezar, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('خط النهاية 🏁', w / 2, 36);
+    g.fillStyle = '#ff7a1a'; g.fillRect(0, 0, w, 64); g.fillStyle = '#fff'; g.font = '900 50px Cairo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.fillText('خط النهاية 🏁', w / 2, 36);
   });
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
@@ -1632,7 +1632,7 @@ function show(id) { ['menu', 'pause', 'results'].forEach(s => $('#' + s).classLi
 
 async function startGame() {
   Sound.init();
-  try { await Promise.race([document.fonts.load('60px Lalezar'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  try { await Promise.race([document.fonts.load('900 60px Cairo'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   deck = buildDeck(settings.count);
   if (!deck.length) { alert('لا توجد أسئلة في المواد المختارة. أضف أسئلتك أو اختر مادة أخرى.'); return; }
   show(null);
