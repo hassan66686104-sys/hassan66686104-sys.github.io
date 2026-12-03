@@ -39,7 +39,7 @@ button{font-family:inherit;cursor:pointer}
 .qtext{font-family:var(--display);font-size:clamp(20px,5.6vw,28px);line-height:1.35}
 .chips{display:flex;direction:ltr;gap:7px;margin-top:8px}
 .chip{flex:1;border-radius:12px;color:#fff;font-weight:700;padding:8px 4px;font-size:clamp(14px,4.1vw,18px);direction:rtl;line-height:1.25;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
-.chip.c0{background:var(--g0)}.chip.c1{background:var(--g1)}.chip.c2{background:var(--g2)}
+.chip.none{flex:.35;background:#8f8a80!important}.chip.c0{background:var(--g0)}.chip.c1{background:var(--g1)}.chip.c2{background:var(--g2)}
 .qhint{font-size:12px;color:var(--muted);margin-top:6px}
 
 .toast{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(.7);opacity:0;z-index:6;pointer-events:none;text-align:center;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
@@ -137,37 +137,23 @@ textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:
 <div class="screen" id="menu">
   <div class="card">
     <h1 class="title">مشوار <span>العباقرة</span></h1>
-    <p class="lead">قُد سيارتك الصغيرة في الحديقة والغابة والصحراء والبحر والأنفاق والثلج… واعبر من بوابة <b>الإجابة الصحيحة</b>!</p>
+    <p class="lead">قُد سيارتك الصغيرة في الحديقة والغابة والصحراء والبحر والأنفاق والثلج… واعبر من بوابة <b>الإجابة الصحيحة</b> في أسئلة مراجعة التربية الإسلامية!</p>
 
     <div class="label">المرحلة</div>
     <div class="stages" id="stages"></div>
     <div style="text-align:center"><button class="link" id="unlockBtn"></button></div>
 
-    <div class="label">المواد</div>
-    <div class="seg" id="subjects">
-      <button class="opt" data-s="math" aria-pressed="true">🔢 رياضيات</button>
-      <button class="opt" data-s="sci" aria-pressed="true">🔬 علوم</button>
-      <button class="opt" data-s="ar" aria-pressed="true">📖 لغتي</button>
-      <button class="opt" data-s="gen" aria-pressed="false">🌍 ثقافة عامة</button>
-      <button class="opt" data-s="mine" aria-pressed="false">✏️ أسئلتي</button>
-    </div>
-
-    <div class="label">المستوى</div>
-    <div class="seg" id="levels">
-      <button class="opt" data-l="0" aria-pressed="true">سهل</button>
-      <button class="opt" data-l="1" aria-pressed="false">متوسط</button>
-      <button class="opt" data-l="2" aria-pressed="false">صعب</button>
-    </div>
+    <div class="label">الأسئلة</div>
+    <p class="note" style="text-align:center;margin:0">📗 مراجعة الفصل الأول – التربية الإسلامية – الصف السابع<br><b id="qTotal"></b></p>
 
     <div class="label">عدد الأسئلة</div>
     <div class="seg" id="counts">
-      <button class="opt" data-n="5" aria-pressed="false">5</button>
       <button class="opt" data-n="10" aria-pressed="true">10</button>
-      <button class="opt" data-n="15" aria-pressed="false">15</button>
+      <button class="opt" data-n="20" aria-pressed="false">20</button>
+      <button class="opt" data-n="999" aria-pressed="false">الكل</button>
     </div>
 
     <button class="go" id="startBtn">انطلق! 🏁</button>
-    <div style="text-align:center"><button class="link" id="editBtn">✏️ أضف أسئلتك الخاصة (للمعلم)</button></div>
     <div class="best" id="best"></div>
 
     <div class="help">
@@ -175,19 +161,6 @@ textarea{width:100%;min-height:190px;border:2px solid var(--line);border-radius:
       اقفز فوق الطوب والجذوع، وتجنّب الصخور والفطر، واستخدم <b>المنحدرات الصفراء</b> لعبور الحُفر.
       اجمع النجوم ⭐ وعندما يظهر السؤال اختر مسار البوابة الصحيحة.
     </div>
-  </div>
-</div>
-
-<!-- Custom questions editor -->
-<div class="screen hidden" id="editor">
-  <div class="card">
-    <h2 class="title" style="font-size:34px">أسئلتي</h2>
-    <p class="note">اكتب كل سؤال في سطر مستقل بهذا الشكل:<br><b>السؤال | الإجابة الصحيحة | إجابة خاطئة | إجابة خاطئة</b><br>اجعل الإجابات قصيرة (كلمة أو كلمتين) لتظهر بوضوح على البوابات.</p>
-    <textarea id="mineText" dir="rtl" spellcheck="false" placeholder="عاصمة قطر؟ | الدوحة | الرياض | مسقط
-5 × 6 = ؟ | 30 | 36 | 25
-ضد كلمة كبير؟ | صغير | طويل | واسع"></textarea>
-    <p class="note" id="mineCount"></p>
-    <div class="row"><button class="go alt" id="saveMine">حفظ</button><button class="go" id="closeMine" style="background:#9a8a66;box-shadow:0 6px 0 #6b5f47">رجوع</button></div>
   </div>
 </div>
 
@@ -237,137 +210,52 @@ const store = {
 };
 
 /* ---------------- بنك الأسئلة ---------------- */
-// [السؤال, الصحيح, خطأ, خطأ]
-const BANK = {
-  sci: [
-    ['أكبر كوكب في المجموعة الشمسية؟', 'المشتري', 'زحل', 'الأرض'],
-    ['ما الغاز الذي يأخذه النبات ليصنع غذاءه؟', 'ثاني أكسيد الكربون', 'الأكسجين', 'النيتروجين'],
-    ['كم عدد أرجل الحشرة؟', '6', '8', '4'],
-    ['يتجمّد الماء عند درجة حرارة…', '0°', '100°', '50°'],
-    ['أيّ عضو يضخّ الدم في الجسم؟', 'القلب', 'الرئتان', 'المعدة'],
-    ['أين ينمو البصل الذي نأكله؟', 'تحت التربة', 'على الأغصان', 'في الأزهار'],
-    ['يمتصّ النبات الماء بواسطة…', 'الجذور', 'الأوراق', 'الأزهار'],
-    ['نبات الخيزران (البامبو) من فصيلة…', 'الأعشاب', 'الأشجار المثمرة', 'الطحالب'],
-    ['أقرب نجم إلى الأرض هو…', 'الشمس', 'القمر', 'المريخ'],
-    ['أيّ حيوان يتنفّس بالخياشيم؟', 'السمكة', 'القطة', 'الحمامة'],
-    ['الثلج هو الماء في الحالة…', 'الصلبة', 'السائلة', 'الغازية'],
-    ['ما الكوكب الأحمر؟', 'المريخ', 'عطارد', 'نبتون'],
-    ['تتحوّل اليرقة إلى…', 'فراشة', 'نحلة', 'نملة'],
-    ['الجهاز المسؤول عن التنفّس هو…', 'الرئتان', 'الكبد', 'الكليتان'],
-    ['كيف نعرف عمر الشجرة؟', 'عدّ الحلقات', 'طول الأوراق', 'لون اللحاء'],
-    ['يغلي الماء عند درجة…', '100°', '0°', '37°'],
-    ['يجذب المغناطيس…', 'الحديد', 'الخشب', 'البلاستيك'],
-    ['ما الذي يعطي الأوراق لونها الأخضر؟', 'الكلوروفيل', 'الماء', 'التربة'],
-    ['أيّ هذه الحيوانات من الثدييات؟', 'الحوت', 'السمكة', 'التمساح'],
-    ['كم يومًا تحتاج الأرض لتدور حول الشمس؟', '365', '30', '24'],
-    ['مصدر الطاقة الرئيس لكوكب الأرض…', 'الشمس', 'القمر', 'الرياح'],
-    ['أيّ حاسّة نستخدم فيها الأنف؟', 'الشمّ', 'التذوّق', 'السمع'],
-  ],
-  ar: [
-    ['جمع كلمة «كتاب»؟', 'كُتُب', 'كاتب', 'مكتبة'],
-    ['مفرد كلمة «أشجار»؟', 'شجرة', 'شجر', 'مشجّر'],
-    ['ضدّ كلمة «طويل»؟', 'قصير', 'عالٍ', 'كبير'],
-    ['مرادف كلمة «سعيد»؟', 'فرحان', 'حزين', 'غاضب'],
-    ['كم عدد حروف الهجاء العربية؟', '28', '26', '30'],
-    ['الفعل في جملة «يقرأُ الطالبُ الدرسَ»؟', 'يقرأ', 'الطالب', 'الدرس'],
-    ['نوع كلمة «مدرسة»؟', 'اسم', 'فعل', 'حرف'],
-    ['علامة رفع الفاعل الأصلية؟', 'الضمّة', 'الفتحة', 'الكسرة'],
-    ['ضدّ كلمة «سريع»؟', 'بطيء', 'قويّ', 'خفيف'],
-    ['جمع كلمة «سيارة»؟', 'سيارات', 'سيّار', 'مسار'],
-    ['مؤنّث كلمة «معلّم»؟', 'معلّمة', 'معلّمون', 'تعليم'],
-    ['حرف الجرّ في «ذهبتُ إلى الحديقة»؟', 'إلى', 'ذهبتُ', 'الحديقة'],
-    ['«الشمسُ مشرقةٌ» جملة…', 'اسمية', 'فعلية', 'شرطية'],
-    ['مرادف كلمة «شجاع»؟', 'جريء', 'خائف', 'كسول'],
-    ['ضدّ كلمة «نهار»؟', 'ليل', 'صباح', 'شمس'],
-    ['الكلمة التي تبدأ بلام شمسية؟', 'الشمس', 'القمر', 'الباب'],
-    ['جمع كلمة «ولد»؟', 'أولاد', 'والد', 'ولادة'],
-    ['ما المثنّى من «قلم»؟', 'قلمان', 'أقلام', 'قلمي'],
-    ['ضدّ كلمة «نظيف»؟', 'متّسخ', 'جميل', 'جديد'],
-    ['اسم الإشارة للمفرد المذكّر القريب؟', 'هذا', 'هذه', 'هؤلاء'],
-  ],
-  gen: [
-    ['عاصمة دولة قطر؟', 'الدوحة', 'الرياض', 'مسقط'],
-    ['كم عدد أيام الأسبوع؟', '7', '5', '10'],
-    ['كم عدد أشهر السنة؟', '12', '10', '14'],
-    ['أكبر قارّات العالم؟', 'آسيا', 'أفريقيا', 'أوروبا'],
-    ['أكبر محيط في العالم؟', 'الهادئ', 'الأطلسي', 'الهندي'],
-    ['كم عدد القارّات؟', '7', '5', '9'],
-    ['عاصمة المملكة العربية السعودية؟', 'الرياض', 'جدّة', 'الدمام'],
-    ['عاصمة جمهورية مصر العربية؟', 'القاهرة', 'الإسكندرية', 'عمّان'],
-    ['لونا علم دولة قطر؟', 'العنابي والأبيض', 'الأحمر والأخضر', 'الأزرق والأبيض'],
-    ['كم عدد ألوان قوس قزح؟', '7', '5', '3'],
-    ['يُلقَّب بـ«سفينة الصحراء»؟', 'الجمل', 'الحصان', 'الفيل'],
-    ['الحيوان الملقَّب بملك الغابة؟', 'الأسد', 'النمر', 'الذئب'],
-    ['كم عدد سور القرآن الكريم؟', '114', '110', '120'],
-    ['أول سورة في المصحف الشريف؟', 'الفاتحة', 'البقرة', 'الناس'],
-    ['كم عدد أركان الإسلام؟', '5', '6', '4'],
-    ['كم دقيقة في الساعة الواحدة؟', '60', '100', '30'],
-    ['كم ساعة في اليوم؟', '24', '12', '30'],
-    ['أطول حيوان في العالم؟', 'الزرافة', 'الفيل', 'الحصان'],
-  ]
-};
-const SUBJ_NAME = { math: 'رياضيات', sci: 'علوم', ar: 'لغتي', gen: 'ثقافة عامة', mine: 'أسئلتي' };
+// [السؤال, الصحيح, خطأ, (خطأ)] — من عرض «مراجعة الفصل الأول – الصف السابع – التربية الإسلامية»
+const BANK = [
+  ["المقصود بكلمة (نبأ) في قوله تعالى: ﴿إِن جَاءَكُمْ فَاسِقٌ بِنَبَإٍ فَتَبَيَّنُوا﴾:", "خبر", "عذاب", "كتاب"],
+  ["الصحابي الذي أرسله النبي ﷺ ليتأكد من أخبار بني المصطلق هو:", "خالد بن الوليد رضي الله عنه", "علي بن أبي طالب رضي الله عنه", "عثمان بن عفان رضي الله عنه"],
+  ["أمر الله ﷻ المؤمنين في قوله: ﴿فَتَبَيَّنُوا﴾ بـ:", "التثبّت من الأخبار", "نشر الأخبار بسرعة", "تصديق كل خبر"],
+  ["أمرنا الله بالتثبّت من الأخبار؛ لأن تصديق الشائعات:", "يؤدي إلى الظلم والعداوة", "يزيد المحبة بين الناس", "يحفظ أمن المجتمع"],
+  ["وصلتك رسالة تتّهم زميلك بأمرٍ سيئ، التصرف الصحيح:", "أتثبّت منها ولا أنقلها", "أنشرها في المجموعات", "أصدّقها وأقاطع زميلي"],
+  ["معنى كلمة ﴿تَفِيءَ﴾ في قوله تعالى: ﴿حَتَّىٰ تَفِيءَ إِلَىٰ أَمْرِ اللَّهِ﴾:", "ترجع", "تقاتل", "تظلم"],
+  ["يجب العدل عند الإصلاح بين المسلمين؛ لأن:", "الله ﷻ يحب المقسطين", "العدل يُطيل الخصام", "الصلح للأقارب فقط"],
+  ["تشاجر زميلان لك في الفصل، واجبك في ضوء الآية الكريمة:", "أصلح بينهما بالعدل", "أنحاز لصديقي منهما", "أتركهما يتشاجران"],
+  ["قوله تعالى: ﴿إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ فَأَصْلِحُوا بَيْنَ أَخَوَيْكُمْ﴾ يدل على:", "وجوب الإصلاح بين المؤمنين", "أن الأخوّة بالنسب فقط", "جواز الخصام بين المؤمنين"],
+  ["من صور الإحسان إلى الجار:", "بدؤه بالسلام", "عدم الحديث معه", "تركه وعدم السؤال عنه"],
+  ["معنى قول النبي ﷺ: «لا يؤمن» في حديث حق الجوار:", "لا يكتمل إيمانه", "لا يصلّي", "لا يسلم من أذاه"],
+  ["أكمل: «الذي لا يأمنُ جارُه ......»:", "بوائقَه", "طعامَه", "مالَه"],
+  ["المقصود بالجار: القريب منك في السكن أو العمل", "صواب", "خطأ"],
+  ["راوي حديث «واللهِ لا يؤمن» في حق الجار هو:", "أبو شُريح رضي الله عنه", "أنس بن مالك رضي الله عنه", "عبد الله بن عمر رضي الله عنهما"],
+  ["من صفات الصحابي أبي شُريح رضي الله عنه:", "العقل والرأي والزهد", "كثرة الأسفار والتجارة", "الغنى والجاه والسلطان"],
+  ["الجار غير المسلم له:", "حقٌّ واحد", "حقّان", "ثلاثة حقوق"],
+  ["الجار المسلم ذو القرابة له:", "ثلاثة حقوق", "حقٌّ واحد", "حقّان"],
+  ["زميلك يرفع صوت التلفاز ليلًا فيُزعج جيرانه، دورك:", "أنصحه بلطف بعدم إيذائهم", "أشاركه في ذلك", "أسكت ولا أتدخّل"],
+  ["الكتاب الذي أنزله الله ﷻ على نبيه داود عليه السلام:", "الزبور", "التوراة", "الإنجيل"],
+  ["من معجزات نبي الله داود عليه السلام: إلانة الحديد له", "صواب", "خطأ"],
+  ["من معجزات نبي الله سليمان عليه السلام: نزول الزبور عليه", "خطأ", "صواب"],
+  ["من معجزات نبي الله سليمان عليه السلام:", "تسخير الريح تجري بأمره", "إلانة الحديد له", "تسبيح الجبال معه"],
+  ["أرسل سليمان عليه السلام كتابًا إلى ملكة سبأ؛ ليدعوها إلى:", "عبادة الله وحده", "دفع الأموال له", "التحالف معه في الحرب"],
+  ["كانت ملكة سبأ وقومها يعبدون:", "الشمس", "القمر", "الأصنام"],
+  ["عرف الجنّ أنهم لا يعلمون الغيب حين:", "أكلت دابة الأرض عصا سليمان", "أخبرهم الهدهد بموته", "سمعوا بكاء أهله"],
+  ["المقصود بقصر الصلاة:", "أداء الرباعية ركعتين في السفر", "جمع صلاتين في وقت واحد", "ترك الصلاة في السفر"],
+  ["الصلوات التي تُقصر في السفر:", "الظهر والعصر والعشاء", "الفجر والمغرب", "جميع الصلوات"],
+  ["حكم قصر الصلاة في السفر:", "سنة مؤكدة", "واجب", "مكروه"],
+  ["مسافة السفر التي يجوز فيها قصر الصلاة:", "81 كيلومترًا فأكثر", "20 كيلومترًا فأكثر", "5 كيلومترات فأكثر"],
+  ["صلاة المغرب تُقصر في السفر فتُصلّى ركعتين", "خطأ", "صواب"],
+  ["من شروط قصر الصلاة أن يتجاوز المسافر عمران بلده", "صواب", "خطأ"],
+  ["نوى مسافرٌ الإقامة في بلدٍ ستة أيام، فإنه في صلاته الرباعية:", "يُتمّها", "يقصرها", "يقصرها يومين ثم يُتمّها"],
+  ["جمع التقديم هو أداء الصلاتين:", "في وقت الأولى منهما", "في وقت الثانية منهما", "قبل دخول وقتيهما"],
+  ["صديقك لا يُجيد السباحة، وسبح بعيدًا دون أن يسمع نصحك، تصرّفه يدل على:", "الغرور", "التواضع", "الثقة بالنفس"],
+  ["من أسباب انعدام الثقة بالنفس:", "الخوف والإحساس بالضعف", "معرفة نقاط القوة", "تشجيع الآخرين له"],
+  ["أكثر الناس ثقةً بأنفسهم:", "الأنبياء عليهم السلام", "الأغنياء"],
+  ["ثبت النبي ﷺ على بغلته يقول: «أنا النبي لا كذب» في غزوة:", "حُنين", "بدر", "أُحد"],
+  ["قول عمر بن عبد العزيز: «رحم الله من عرف قدر نفسه» يشير إلى:", "معرفة نقاط القوة والضعف", "التكبّر على الآخرين", "الاعتماد على الغير"],
+];
+const SUBJ_NAME = { islamic: 'التربية الإسلامية' };
 
-function mathQ(level) {
-  let q, a, t;
-  if (level === 0) {
-    t = randi(0, 2);
-    if (t === 0) { const x = randi(1, 10), y = randi(1, 10); q = `${x} + ${y} = ?`; a = x + y; }
-    else if (t === 1) { const x = randi(5, 20), y = randi(1, x); q = `${x} − ${y} = ?`; a = x - y; }
-    else { const x = randi(2, 5), y = randi(1, 5); q = `${x} × ${y} = ?`; a = x * y; }
-  } else if (level === 1) {
-    t = randi(0, 3);
-    if (t === 0) { const x = randi(2, 10), y = randi(2, 10); q = `${x} × ${y} = ?`; a = x * y; }
-    else if (t === 1) { const x = randi(12, 60), y = randi(10, 39); q = `${x} + ${y} = ?`; a = x + y; }
-    else if (t === 2) { const y = randi(2, 9); a = randi(2, 10); q = `${y * a} ÷ ${y} = ?`; }
-    else { const x = randi(30, 99), y = randi(10, x - 5); q = `${x} − ${y} = ?`; a = x - y; }
-  } else {
-    t = randi(0, 3);
-    if (t === 0) { const x = randi(6, 12), y = randi(6, 12); q = `${x} × ${y} = ?`; a = x * y; }
-    else if (t === 1) { const y = randi(3, 12); a = randi(3, 12); q = `${y * a} ÷ ${y} = ?`; }
-    else if (t === 2) { const x = randi(2, 9), y = randi(2, 9), z = randi(1, 20); q = `${x} × ${y} + ${z} = ?`; a = x * y + z; }
-    else { const x = randi(101, 499), y = randi(101, 499); q = `${x} + ${y} = ?`; a = x + y; }
-  }
-  const wrong = new Set();
-  const offs = a > 20 ? [-10, -2, -1, 1, 2, 10, 11, -11] : [-3, -2, -1, 1, 2, 3];
-  while (wrong.size < 2) { const d = a + pick(offs); if (d >= 0 && d !== a) wrong.add(d); }
-  return { q, a: String(a), wrong: [...wrong].map(String), ltr: true, subj: 'math' };
-}
-
-function parseMine(text) {
-  const out = [];
-  for (const line of String(text || '').split(/\n+/)) {
-    const p = line.split('|').map(s => s.trim()).filter(Boolean);
-    if (p.length >= 2) out.push({ q: p[0], a: p[1], wrong: p.slice(2, 4), subj: 'mine' });
-  }
-  // كمّل الإجابات الخاطئة الناقصة من إجابات الأسئلة الأخرى
-  const pool = out.map(o => o.a);
-  for (const o of out) {
-    const extra = shuffle(pool.filter(x => x !== o.a && !o.wrong.includes(x)));
-    while (o.wrong.length < 2 && extra.length) o.wrong.push(extra.pop());
-    while (o.wrong.length < 2) o.wrong.push(o.wrong.length ? '—' : 'لا أعرف');
-  }
-  return out;
-}
-
-function buildDeck(subjects, level, n) {
-  const pools = {};
-  for (const s of subjects) {
-    if (s === 'math') continue;
-    if (s === 'mine') pools.mine = shuffle(parseMine(store.get('mishwar.mine', '')));
-    else pools[s] = shuffle(BANK[s].map(r => ({ q: r[0], a: r[1], wrong: [r[2], r[3]], subj: s })));
-  }
-  const avail = subjects.filter(s => s === 'math' || (pools[s] && pools[s].length));
-  if (!avail.length) avail.push('math');
-  const deck = [];
-  let guard = 0;
-  while (deck.length < n && guard++ < 500) {
-    const s = pick(avail);
-    if (s === 'math') deck.push(mathQ(level));
-    else if (pools[s].length) deck.push(pools[s].pop());
-    else if (avail.every(x => x !== 'math' && !pools[x].length)) break;
-  }
-  return deck;
+function buildDeck(n) {
+  const all = shuffle(BANK.map(r => ({ q: r[0], a: r[1], wrong: r.slice(2), subj: 'islamic' })));
+  return all.slice(0, Math.min(n, all.length));
 }
 
 /* ---------------- الصوت ---------------- */
@@ -1049,7 +937,7 @@ const car = { x: 0, y: 0, z: 0, vy: 0, lane: 0, onGround: true, falling: false, 
 let chunks = [], nextIdx = 0, deck = [], qSpawned = 0, lastQIdx = 0, lastType = 'plain', finishSpawned = false;
 let lives = 3, score = 0, starsN = 0, answered = 0, correctN = 0, streak = 0, distance = 0, results = [];
 let shake = 0, endTimer = -1, endWin = false;
-let settings = { subjects: ['math', 'sci', 'ar'], level: 0, count: 10, stage: 0 };
+let settings = { count: 10, stage: 0 };
 const gatesActive = [];
 
 /* ---------------- بناء المقاطع ---------------- */
@@ -1343,20 +1231,22 @@ function fillObstacles(ch, b) {
 function buildGates(ch) {
   const q = deck[qSpawned];
   const num = ++qSpawned; lastQIdx = ch.idx;
-  const options = shuffle([q.a, ...q.wrong.slice(0, 2)]);
+  let options = shuffle([q.a, ...q.wrong.slice(0, 2)]);
+  if (options.length === 2) options = [options[0], '', options[1]];
   const lz = 20;
   const gate = { q, num, options, correct: options.indexOf(q.a), z: ch.z0 - lz, done: false, panels: [], t: 0, chosen: -1 };
   options.forEach((txt, i) => {
     const x = laneX(i - 1);
-    const tex = panelTexture(txt, GATE_COLORS[i]);
+    const col = txt ? GATE_COLORS[i] : '#8f8a80';
+    const tex = panelTexture(txt || '⬅ اختر ➡', col);
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide });
     const p = new THREE.Mesh(GEO.panel, mat); p.position.set(x, 2.85, -lz); ch.group.add(p);
     if (stage().style === 'sky') {
-      const ringMat = new THREE.MeshLambertMaterial({ color: GATE_COLORS[i], emissive: GATE_COLORS[i], emissiveIntensity: 0.35 });
+      const ringMat = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.35 });
       const ring = new THREE.Mesh(GEO.ring, ringMat); ring.position.set(x, 1.15, -lz); ch.group.add(ring); ch.disposables.push(ringMat);
     } else for (const s of [-1, 1]) { const post = new THREE.Mesh(GEO.post, MAT.post); post.position.set(x + s * 1.02, 1.6, -lz); post.castShadow = true; ch.group.add(post); }
     // شريط ملوّن على الأرض أمام البوابة
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W - 0.3, 0.5), new THREE.MeshBasicMaterial({ color: GATE_COLORS[i], transparent: true, opacity: 0.85 }));
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(LANE_W - 0.3, 0.5), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 }));
     strip.rotation.x = -Math.PI / 2; strip.position.set(x, 0.03, -lz + 0.4); ch.group.add(strip);
     ch.disposables.push(tex, mat, strip.geometry, strip.material);
     gate.panels.push(p);
@@ -1503,7 +1393,7 @@ function updateQCard() {
   if (!g) { card.classList.add('off'); return; }
   $('#qsub').textContent = `سؤال ${g.num} من ${deck.length} · ${SUBJ_NAME[g.q.subj] || ''}`;
   const qt = $('#qtext'); qt.textContent = g.q.q; qt.dir = g.q.ltr ? 'ltr' : 'rtl';
-  g.options.forEach((o, i) => $('#ch' + i).textContent = o);
+  g.options.forEach((o, i) => { const c = $('#ch' + i); c.textContent = o || '↔'; c.classList.toggle('none', !o); });
   card.classList.remove('off');
   Sound.tick();
 }
@@ -1542,7 +1432,7 @@ function answerGate(g) {
   const lane = clamp(Math.round(car.x / LANE_W), -1, 1) + 1;
   g.chosen = lane; answered++;
   const ok = lane === g.correct;
-  results.push({ q: g.q, ok, chosen: g.options[lane] });
+  results.push({ q: g.q, ok, chosen: g.options[lane] || 'لم تختر' });
   if (ok) {
     correctN++; streak++; score += 100 + streak * 20; car.boost = 1.6;
     Sound.correct(); confetti(46);
@@ -1738,12 +1628,12 @@ function resetWorld(newMode) {
   updateCamera(0, true);
 }
 
-function show(id) { ['menu', 'editor', 'pause', 'results'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); }
+function show(id) { ['menu', 'pause', 'results'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); }
 
 async function startGame() {
   Sound.init();
   try { await Promise.race([document.fonts.load('60px Lalezar'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
-  deck = buildDeck(settings.subjects, settings.level, settings.count);
+  deck = buildDeck(settings.count);
   if (!deck.length) { alert('لا توجد أسئلة في المواد المختارة. أضف أسئلتك أو اختر مادة أخرى.'); return; }
   show(null);
   resetWorld('game');
@@ -1847,15 +1737,14 @@ function bindSeg(sel, multi, onChange) {
   }));
 }
 function applySettingsUI() {
-  document.querySelectorAll('#subjects .opt').forEach(b => b.setAttribute('aria-pressed', settings.subjects.includes(b.dataset.s)));
-  document.querySelectorAll('#levels .opt').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === settings.level));
   document.querySelectorAll('#counts .opt').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === settings.count));
 }
 settings = Object.assign(settings, store.get('mishwar.settings', {}));
+if (![10, 20, 999].includes(settings.count)) settings.count = 10;
+delete settings.subjects; delete settings.level;
+$('#qTotal').textContent = `${BANK.length} سؤالًا`;
 if (!(settings.stage >= 0 && settings.stage < STAGES.length) || !isUnlocked(settings.stage)) settings.stage = 0;
 applySettingsUI();
-bindSeg('#subjects', true, on => settings.subjects = on.map(b => b.dataset.s));
-bindSeg('#levels', false, on => settings.level = +on[0].dataset.l);
 bindSeg('#counts', false, on => settings.count = +on[0].dataset.n);
 function renderBest() { const b = store.get('mishwar.best', 0); $('#best').textContent = b ? `🏆 أفضل نتيجة: ${b}` : ''; }
 renderBest();
@@ -1876,16 +1765,6 @@ $('#pauseBtn').onclick = pauseGame;
 const muteBtn = $('#muteBtn');
 const syncMute = () => muteBtn.textContent = Sound.muted ? '🔇' : '🔊';
 muteBtn.onclick = () => { Sound.setMuted(!Sound.muted); syncMute(); }; syncMute();
-const mineTA = $('#mineText');
-const countMine = () => { const n = parseMine(mineTA.value).length; $('#mineCount').textContent = n ? `عدد الأسئلة الصالحة: ${n}` : 'لا توجد أسئلة بعد.'; };
-$('#editBtn').onclick = () => { mineTA.value = store.get('mishwar.mine', ''); countMine(); show('editor'); };
-mineTA.addEventListener('input', countMine);
-$('#saveMine').onclick = () => {
-  store.set('mishwar.mine', mineTA.value);
-  if (parseMine(mineTA.value).length && !settings.subjects.includes('mine')) { settings.subjects.push('mine'); store.set('mishwar.settings', settings); applySettingsUI(); }
-  show('menu');
-};
-$('#closeMine').onclick = () => show('menu');
 
 /* ---------------- التشغيل ---------------- */
 const clock = new THREE.Clock();
