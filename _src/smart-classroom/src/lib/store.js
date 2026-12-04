@@ -126,7 +126,15 @@ const pendingIds = () => new Set(outbox.flatMap((o) => (o.rows ? o.rows.map((r) 
 
 const isNetworkError = (e) => !e?.code || e?.message?.includes('Failed to fetch') || e?.message?.includes('NetworkError')
 
-async function exec(item) {
+const NOCOL = JSON.parse(localStorage.getItem('sc-nocol') || '{}') // columns the server table does not have
+const dropCols = (item) => {
+  const bad = NOCOL[item.t] || []
+  if (!bad.length) return item
+  const clean = (o) => { if (!o) return o; const c = { ...o }; for (const k of bad) delete c[k]; return c }
+  return { ...item, row: clean(item.row), patch: clean(item.patch), rows: item.rows?.map(clean) }
+}
+async function exec(raw) {
+  const item = dropCols(raw)
   const q = supabase.from(item.t)
   if (item.op === 'insert') {
     const { error } = await q.insert(item.row)
@@ -162,6 +170,13 @@ async function flush() {
     const item = outbox[0]
     let error
     try { error = await exec(item) } catch (e) { error = e }
+    const mc = error && /Could not find the '([\w]+)' column of '([\w]+)'/.exec(error.message || '')
+    if (mc && mc[1] !== 'id' && mc[1] !== 'owner_id') {
+      // the server table lacks this column: remember it, drop it from writes and retry this item
+      NOCOL[mc[2]] = [...new Set([...(NOCOL[mc[2]] || []), mc[1]])]
+      localStorage.setItem('sc-nocol', JSON.stringify(NOCOL))
+      continue
+    }
     if (error && isNetworkError(error)) {
       setState({ online: false })
       flushing = false
@@ -241,7 +256,10 @@ async function loadAll() {
     const skip = pendingIds()
     const data = emptyData()
     TABLES.forEach((t, i) => {
-      for (const r of results[i]) data[t].set(r.id, r)
+      for (const r of results[i]) {
+        const loc = state.data[t].get(r.id)
+        data[t].set(r.id, loc && loc.updated_at && r.updated_at && loc.updated_at > r.updated_at ? loc : r)
+      }
       // keep optimistic rows that are not on the server yet
       for (const [id, r] of state.data[t]) if (skip.has(id)) data[t].set(id, r)
     })

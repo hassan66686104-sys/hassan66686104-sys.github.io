@@ -57,9 +57,21 @@ export function Drawer({ open, onClose, children, title }) {
   )
 }
 
+// Decode each photo once into a stable blob URL so images never flicker or reload on re-render.
+const photoCache = new Map()
+export function photoSrc(p) {
+  if (!p || !p.startsWith('data:')) return p
+  const key = p.length + ':' + p.slice(-48)
+  let u = photoCache.get(key)
+  if (!u) {
+    try { const [h, b] = p.split(','); const bin = atob(b); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); u = URL.createObjectURL(new Blob([a], { type: /:(.*?);/.exec(h)[1] })) } catch { u = p }
+    photoCache.set(key, u)
+  }
+  return u
+}
 export function Avatar({ student, size = 40, className = '' }) {
   const st = { width: size, height: size, fontSize: size * 0.36 }
-  if (student?.photo) return <img src={student.photo} alt="" style={st} className={`rounded-full object-cover shrink-0 ${className}`} draggable={false} />
+  if (student?.photo) return <img src={photoSrc(student.photo)} decoding="sync" alt="" style={st} className={`rounded-full object-cover shrink-0 ${className}`} draggable={false} />
   const hue = [...(student?.full_name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
   return (
     <div style={{ ...st, background: `hsl(${hue} 45% 88%)`, color: `hsl(${hue} 45% 30%)` }} className={`rounded-full grid place-items-center font-bold shrink-0 ${className}`}>

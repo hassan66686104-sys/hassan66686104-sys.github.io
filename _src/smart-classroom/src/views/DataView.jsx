@@ -8,6 +8,7 @@ import { addStudents } from '../components/AddStudentsModal'
 import { Btn, Card, inputCls, Modal } from '../components/ui'
 import { readRosterFile, applyRoster, exportContacts } from '../lib/contacts'
 import { decodeRoster, toRosterList } from '../lib/linkImport'
+import { findDuplicates, mergeDuplicates } from '../lib/dedupe'
 import { parsePackRef, importPack, packMsg } from '../lib/pack'
 import IndicatorManager from '../components/IndicatorManager'
 
@@ -32,6 +33,16 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
     if (!json) return toast('الرابط أو الرمز غير صالح', 'error')
     const list = toRosterList(json); const r = applyRoster(list); setCode('')
     toast(`تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
+  }
+  const cleanDupes = () => {
+    const f = findDuplicates()
+    const n = f.reduce((a, g) => a + g.safe.length, 0), b = f.reduce((a, g) => a + g.blocked.length, 0)
+    if (!f.length) return toast('لا توجد أسماء مكررة', 'success')
+    const names = f.slice(0, 8).map((g) => g.keep.full_name).join('، ')
+    if (!n) return toast(`وُجد ${b} مكرر لكن لديهم درجات أو حضور، لم أحذف شيئًا (${names})`, 'error')
+    if (!confirm(`وُجد ${n} طالب مكرر بدون أي درجات أو حضور أو ملاحظات: ${names}. سأحذف المكرر وأبقي النسخة الأكمل وأنقل الصورة والمقعد إن لزم.${b ? ` (و${b} آخرين لديهم بيانات: لن أمسهم)` : ''} متابعة؟`)) return
+    const r = mergeDuplicates(f)
+    toast(`تم حذف ${r.removed} مكرر${r.left ? `، وبقي ${r.left} لديهم بيانات` : ''}`, 'success')
   }
   const confirmRoster = () => { const r = applyRoster(roster); toast(`تم: ${r.added} طالب جديد، ${r.updated} تحديث، ${r.classes} فصل جديد`, 'success'); setRoster(null) }
   const indicators = [...data.sc_indicators.values()].sort((a, b) => a.sort - b.sort)
@@ -115,6 +126,11 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
           <textarea dir="ltr" rows={2} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} placeholder="https://…#roster=…" />
           <Btn variant="primary" className="mt-2" onClick={pasteRoster} disabled={!code.trim()}>استيراد من الرابط</Btn>
         </div>
+      </Card>
+
+      <Card title="🧹 تنظيف الأسماء المكررة">
+        <p className="text-sm text-slate-500 mb-3">يبحث عن طلاب مكررين في الفصل نفسه (نفس رقم الطالب أو نفس الاسم الكامل). يحذف فقط المكرر الذي ليس له درجات أو حضور أو ملاحظات، ويحتفظ بالنسخة الأكمل مع الصورة والمقعد. يسألك قبل الحذف.</p>
+        <Btn onClick={cleanDupes}>🧹 فحص وتنظيف المكررات</Btn>
       </Card>
 
       <Card title="📤 تصدير البيانات">

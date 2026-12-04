@@ -6,6 +6,7 @@ import { byName, todayISO, initials } from '../lib/utils'
 import Stage from '../components/Stage'
 import { usePrefs, PALETTES } from '../lib/prefs'
 import { sfx, speakName, isMuted, setMuted, playPoints } from '../lib/sound'
+import { photoSrc } from '../components/ui'
 
 const CLS_COLORS = ['#1f6fc5', '#ef5f5a', '#fdd835', '#27ae60', '#8e44ad', '#f39c12', '#16a085', '#e84393']
 const CLS_ICONS = ['❄️', '💪', '🎯', '🚀', '🦁', '⭐', '📘', '🌙', '🏆', '🔥', '🌿', '🧠']
@@ -74,7 +75,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
 const MODES = [['badges', 'عرض الفرق كبطاقات', '▦'], ['small', 'بطاقات صغيرة', '▤'], ['teams', 'قائمة حسب الفريق', '☰'], ['name', 'قائمة حسب الاسم', '≣']]
 
 function Photo({ s, size, show }) {
-  if (show && s.photo) return <img src={s.photo} alt="" style={{ width: size, height: size }} className="rounded-full object-cover shrink-0 border border-white shadow" draggable={false} />
+  if (show && s.photo) return <img src={photoSrc(s.photo)} decoding="sync" alt="" style={{ width: size, height: size }} className="rounded-full object-cover shrink-0 border border-white shadow" draggable={false} />
   const hue = [...(s.full_name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
   return <div style={{ width: size, height: size, background: `hsl(${hue} 45% 88%)`, color: `hsl(${hue} 45% 30%)`, fontSize: size * 0.34 }} className="rounded-full grid place-items-center font-bold shrink-0">{initials(s.full_name)}</div>
 }
@@ -271,7 +272,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
     ctx.fillStyle = '#555'; ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', cx, cx + 2)
   }
   useEffect(() => {
-    if (kind === 'student') for (const s of pool) if (s.photo && !imgs.current[s.id]) { const im = new Image(); im.onload = () => draw(); im.src = s.photo; imgs.current[s.id] = im }
+    if (kind === 'student') for (const s of pool) if (s.photo && !imgs.current[s.id]) { const im = new Image(); im.onload = () => draw(); im.src = photoSrc(s.photo); imgs.current[s.id] = im }
     draw()
   }, [pool, names, kind])
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
