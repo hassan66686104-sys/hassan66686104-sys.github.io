@@ -7,6 +7,7 @@ import { downloadBlob, todayISO, fmtDateTime } from '../lib/utils'
 import { addStudents } from '../components/AddStudentsModal'
 import { Btn, Card, inputCls, Modal } from '../components/ui'
 import { readRosterFile, applyRoster, exportContacts } from '../lib/contacts'
+import { decodeRoster, toRosterList } from '../lib/linkImport'
 import IndicatorManager from '../components/IndicatorManager'
 
 const TABLE_NAMES = { sc_classrooms: 'فصل', sc_students: 'طالب', sc_groups: 'مجموعة', sc_tasks: 'مهمة', sc_task_assignments: 'حالة مهمة', sc_grade_columns: 'عمود تقييم', sc_grades: 'درجة', sc_notes: 'ملاحظة', sc_attendance: 'حضور' }
@@ -21,6 +22,13 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
   const onRoster = async (file) => {
     if (!file) return
     try { const l = await readRosterFile(file); if (!l.length) return toast('لم أجد طلابًا في الملف', 'error'); setRoster(l) } catch (e) { toast('تعذّر قراءة الملف: ' + e.message, 'error') }
+  }
+  const [code, setCode] = useState('')
+  const pasteRoster = async () => {
+    const json = await decodeRoster(code)
+    if (!json) return toast('الرابط أو الرمز غير صالح', 'error')
+    const list = toRosterList(json); const r = applyRoster(list); setCode('')
+    toast(`تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
   }
   const confirmRoster = () => { const r = applyRoster(roster); toast(`تم: ${r.added} طالب جديد، ${r.updated} تحديث، ${r.classes} فصل جديد`, 'success'); setRoster(null) }
   const indicators = [...data.sc_indicators.values()].sort((a, b) => a.sort - b.sort)
@@ -99,6 +107,11 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
         <p className="text-sm text-slate-500 mb-3">ملف Excel فيه الفصل والاسم وأرقام الهواتف. ينشئ الفصول الناقصة ويضيف الطلاب ويربط أرقامهم بأزرار واتساب. تُحفظ الأرقام والبيانات الشخصية في متصفح هذا الجهاز فقط (ليست في الموقع العام ولا في السحابة). على جهاز آخر استورد الملف نفسه، أو نزّل نسخة من هنا.</p>
         <label className="inline-flex"><span className="cursor-pointer px-3.5 py-2 rounded-lg bg-brand-600 text-white text-sm">اختيار ملف القائمة…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onRoster(e.target.files[0]); e.target.value = '' }} /></label>
         <Btn className="ms-2" onClick={() => exportContacts(classrooms, data)}>⬇️ نسخة من الأرقام</Btn>
+        <div className="mt-3 pt-3 border-t border-slate-100">
+          <p className="text-sm text-slate-500 mb-2">أو الصق رابط الاستيراد الخاص هنا:</p>
+          <textarea dir="ltr" rows={2} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} placeholder="https://…#roster=…" />
+          <Btn variant="primary" className="mt-2" onClick={pasteRoster} disabled={!code.trim()}>استيراد من الرابط</Btn>
+        </div>
       </Card>
 
       <Card title="📤 تصدير البيانات">

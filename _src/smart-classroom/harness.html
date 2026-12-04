@@ -1,0 +1,8 @@
+<!doctype html><html><body><pre id="o">pending</pre><script type="module">
+import { captureRosterLink, takePendingRoster, decodeRoster } from '/src/lib/linkImport.js'
+const L = location.hash
+await captureRosterLink()
+const l = takePendingRoster()
+const j = await decodeRoster('https://x/y?r=2' + L)
+document.getElementById('o').textContent = 'RESULT ' + (l ? l.length + ' ' + l[0].cls : 'none') + ' paste=' + (j ? JSON.parse(j).length : 'none')
+</script></body></html>
