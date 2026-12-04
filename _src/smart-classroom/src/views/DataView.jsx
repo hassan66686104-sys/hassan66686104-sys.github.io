@@ -8,6 +8,7 @@ import { addStudents } from '../components/AddStudentsModal'
 import { Btn, Card, inputCls, Modal } from '../components/ui'
 import { readRosterFile, applyRoster, exportContacts } from '../lib/contacts'
 import { decodeRoster, toRosterList } from '../lib/linkImport'
+import { parsePackRef, importPack, packMsg } from '../lib/pack'
 import IndicatorManager from '../components/IndicatorManager'
 
 const TABLE_NAMES = { sc_classrooms: 'فصل', sc_students: 'طالب', sc_groups: 'مجموعة', sc_tasks: 'مهمة', sc_task_assignments: 'حالة مهمة', sc_grade_columns: 'عمود تقييم', sc_grades: 'درجة', sc_notes: 'ملاحظة', sc_attendance: 'حضور' }
@@ -25,6 +26,8 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
   }
   const [code, setCode] = useState('')
   const pasteRoster = async () => {
+    const pr = parsePackRef(code)
+    if (pr) { try { const r = await importPack(pr); setCode(''); return toast(packMsg(r), 'success') } catch (e) { return toast('تعذّر الاستيراد: ' + e.message, 'error') } }
     const json = await decodeRoster(code)
     if (!json) return toast('الرابط أو الرمز غير صالح', 'error')
     const list = toRosterList(json); const r = applyRoster(list); setCode('')

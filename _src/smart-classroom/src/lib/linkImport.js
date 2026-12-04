@@ -20,6 +20,8 @@ export const toRosterList = (json) => JSON.parse(json).map(([cls, full_name, stu
 }))
 
 export async function captureRosterLink() {
+  const pk = /pack=([0-9a-f]{8,32}\.[A-Za-z0-9_-]{40,})/.exec(location.hash)
+  if (pk) { sessionStorage.setItem('sc-pending-pack', pk[1]); history.replaceState(null, '', location.pathname + location.search); return }
   if (!/roster=/.test(location.hash)) return
   const json = await decodeRoster(location.hash)
   if (json) sessionStorage.setItem(KEY, json); else sessionStorage.setItem('sc-bad-roster', '1')
@@ -45,3 +47,5 @@ export async function ensureLatestBuild() {
     if (m && !cur.endsWith(m[1])) { sessionStorage.setItem('sc-reloaded', '1'); location.reload(); await new Promise(() => {}) }
   } catch { /* offline */ }
 }
+
+export const takePendingPack = () => { const v = sessionStorage.getItem('sc-pending-pack'); sessionStorage.removeItem('sc-pending-pack'); if (!v) return null; const [name, key] = v.split('.'); return { name, key } }
