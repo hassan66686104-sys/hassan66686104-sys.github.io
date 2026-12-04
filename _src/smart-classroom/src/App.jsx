@@ -6,6 +6,9 @@ import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import RandomPicker from './components/RandomPicker'
 import ClassTools from './components/ClassTools'
 import { isMuted, setMuted, sfx } from './lib/sound'
+import RoulettesView from './views/RoulettesView'
+import SettingsView from './views/SettingsView'
+import { usePrefs, tr } from './lib/prefs'
 import Auth from './views/Auth'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
@@ -17,17 +20,17 @@ import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
 const ReportsView = lazy(() => import('./views/ReportsView'))
 
-const TABS = [
-  { key: 'classes', label: 'الفصول', icon: '🏠' },
-  { key: 'teams', label: 'الفرق', icon: '🏅' },
-  { key: 'class', label: 'الفصل', icon: '🪑' },
-  { key: 'live', label: 'المراقبة المباشرة', icon: '📡' },
-  { key: 'tasks', label: 'المهام', icon: '📋' },
-  { key: 'grades', label: 'الدرجات', icon: '🧮' },
-  { key: 'groups', label: 'المجموعات', icon: '👥' },
-  { key: 'reports', label: 'التقارير', icon: '📊' },
-  { key: 'data', label: 'الإعدادات والبيانات', icon: '⚙️' },
+const GROUPS = [
+  { title: 'إدارة الصف', items: [
+    { key: 'classes', label: 'الفصول', icon: '🏠' }, { key: 'teams', label: 'الفرق', icon: '🏅' },
+    { key: 'class', label: 'الفصل', icon: '🪑' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
+  { title: 'التعليم والمتابعة', items: [
+    { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
+    { key: 'groups', label: 'المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }] },
+  { title: 'الأدوات', items: [{ key: 'roulettes', label: 'الروليت', icon: '🎡' }] },
+  { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
+const TABS = GROUPS.flatMap((g) => g.items)
 
 export default function App() {
   const st = useStore()
@@ -40,6 +43,10 @@ export default function App() {
   const [tools, setTools] = useState(false)
   const [muted, setMut] = useState(isMuted())
   const meta = useClassMeta()
+  const [menu, setMenu] = useState(false)
+  const [prefs] = usePrefs()
+  const L = (x) => tr(prefs.lang, x)
+  const curTab = TABS.find((t) => t.key === tab)
 
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
   useEffect(() => { if (classId) localStorage.setItem('sc-class', classId) }, [classId])
@@ -62,7 +69,8 @@ export default function App() {
     <div className="min-h-full flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
         <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5">
-          <div className="font-bold text-brand-700 text-lg whitespace-nowrap">🏫 <span className="hidden sm:inline">الفصل الذكي</span></div>
+          <button onClick={() => setMenu(true)} className="w-10 h-10 rounded-xl hover:bg-slate-100 text-2xl" aria-label="القائمة">☰</button>
+          <div className="font-bold text-brand-700 text-lg whitespace-nowrap"><span className="hidden sm:inline">🏫 الفصل الذكي · </span>{curTab ? `${curTab.icon} ${L(curTab.label)}` : ''}</div>
           <div className="flex items-center gap-1.5 min-w-0">
             <select className={inputCls + ' !py-1.5 font-semibold max-w-[46vw] sm:max-w-xs'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
               {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
@@ -72,25 +80,13 @@ export default function App() {
             <Btn size="sm" variant="primary" onClick={() => setClassModal('new')} title="فصل جديد">＋<span className="hidden md:inline">فصل</span></Btn>
           </div>
           <div className="flex-1" />
-          {cls && <Btn size="sm" onClick={() => setTools(true)} title="أدوات الصف: عجلة، ضجيج، هدوء، نقاط، استطلاع">🧰<span className="hidden sm:inline">أدوات</span></Btn>}
-          {cls && <Btn size="sm" variant="primary" onClick={() => setPicker(true)} title="اختيار عشوائي لطالب أو مجموعة">🎲<span className="hidden sm:inline">اختيار عشوائي</span></Btn>}
           <Btn size="sm" variant="ghost" onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }} title={muted ? 'تشغيل الأصوات' : 'كتم الأصوات'}>{muted ? '🔇' : '🔊'}</Btn>
           <SyncBadge pending={st.pending} online={st.online} />
-          <div className="hidden md:block text-xs text-slate-500 max-w-[180px] truncate" dir="ltr">{st.user?.email}</div>
-          <Btn size="sm" variant="ghost" onClick={signOut} title="تسجيل الخروج">⎋<span className="hidden sm:inline">خروج</span></Btn>
         </div>
-        <nav className="flex gap-1 px-2 sm:px-4 overflow-x-auto scroll-thin">
-          {TABS.map((t) => (
-            <button key={t.key} onClick={() => setTab(t.key)}
-              className={`px-3 py-2 text-sm whitespace-nowrap border-b-2 transition ${tab === t.key ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
-              <span className="ml-1">{t.icon}</span>{t.label}
-            </button>
-          ))}
-        </nav>
       </header>
 
       <main className="flex-1 min-h-0">
-        {!cls && tab !== 'data' && tab !== 'classes' ? (
+        {!cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab) ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
             <div className="flex gap-2 justify-center">
@@ -108,11 +104,40 @@ export default function App() {
             {tab === 'grades' && <GradesView {...props} />}
             {tab === 'groups' && <GroupsView {...props} />}
             {tab === 'reports' && <Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense>}
+            {tab === 'roulettes' && <RoulettesView cls={cls} idx={idx} />}
+            {tab === 'settings' && <SettingsView setTab={setTab} />}
             {tab === 'data' && <DataView {...props} classrooms={classrooms} setClassId={setClassId} />}
           </>
         )}
       </main>
 
+      {menu && (
+        <div className="fixed inset-0 z-[55] no-print" onClick={() => setMenu(false)}>
+          <div className="absolute inset-0 bg-slate-900/45" />
+          <aside className="absolute top-0 bottom-0 right-0 w-[82vw] max-w-sm bg-white shadow-2xl overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-5 text-white" style={{ background: 'linear-gradient(135deg,#286c67,#1d4f4b)' }}>
+              <div className="text-xl font-bold">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
+              <div className="text-xs opacity-80 mt-1 truncate" dir="ltr">{st.user?.email}</div>
+              {cls && <div className="mt-2 text-sm bg-white/15 rounded-lg px-3 py-1.5 inline-block">{cls.name}</div>}
+            </div>
+            {GROUPS.map((g) => (
+              <div key={g.title} className="py-2">
+                <div className="px-5 pt-2 pb-1 text-xs font-bold text-slate-400">{L(g.title)}</div>
+                {g.items.map((t) => (
+                  <button key={t.key} onClick={() => { setTab(t.key); setMenu(false) }}
+                    className={`w-full flex items-center gap-3 px-5 py-3 text-start text-base ${tab === t.key ? 'bg-teal-50 text-teal-900 font-bold border-e-4 border-teal-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+                    <span className="text-2xl w-8 text-center">{t.icon}</span>{L(t.label)}</button>
+                ))}
+              </div>
+            ))}
+            <div className="border-t mt-1 py-2">
+              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="text-2xl w-8 text-center">🧰</span>{L('أدوات الصف')}</button>}
+              {cls && <button onClick={() => { setMenu(false); setPicker(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="text-2xl w-8 text-center">🎲</span>{L('اختيار عشوائي')}</button>}
+              <button onClick={signOut} className="w-full flex items-center gap-3 px-5 py-3 text-start text-red-600"><span className="text-2xl w-8 text-center">⎋</span>{L('خروج')}</button>
+            </div>
+          </aside>
+        </div>
+      )}
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} data={st.data} classrooms={classrooms} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
       {cls && <RandomPicker open={picker} onClose={() => setPicker(false)} cls={cls} idx={idx} data={st.data} />}

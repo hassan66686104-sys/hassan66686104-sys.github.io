@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast } from '../lib/store'
 import { setAttendance } from '../lib/actions'
 import { byName, todayISO, initials } from '../lib/utils'
+import Stage from '../components/Stage'
+import { usePrefs, PALETTES } from '../lib/prefs'
 import { sfx, speakName, isMuted, setMuted, playPoints } from '../lib/sound'
 
 const CLS_COLORS = ['#1f6fc5', '#ef5f5a', '#fdd835', '#27ae60', '#8e44ad', '#f39c12', '#16a085', '#e84393']
@@ -231,7 +233,9 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
     return left.length ? left : all
   }, [kind, students, groups, hist])
   const label = (x) => (kind === 'team' ? x.name : x.full_name.split(/\s+/).slice(0, 2).join(' '))
-  const colorOf = (x, i) => (kind === 'team' ? x.color : SLICE[i % SLICE.length])
+  const [prefs] = usePrefs()
+  const PAL = (PALETTES[prefs.palette] || PALETTES.bright).list
+  const colorOf = (x, i) => (kind === 'team' ? x.color : PAL[i % PAL.length])
   const photoOf = (x) => (kind === 'team' ? null : x.photo)
 
   const draw = () => {
@@ -255,7 +259,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       }
       if (names) {
         ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 3
-        const fs = Math.max(11, Math.min(26, (R * a0) * 0.42)); ctx.font = `bold ${fs}px "IBM Plex Sans Arabic",sans-serif`
+        const fs = Math.max(11, Math.min(26, (R * a0) * 0.42)); ctx.font = `bold ${fs}px Cairo,"IBM Plex Sans Arabic",sans-serif`
         const maxW = R * (kind === 'student' && R * a0 > 26 ? 0.55 : 0.8)
         let t = label(x); while (ctx.measureText(t).width > maxW && t.length > 2) t = t.slice(0, -1)
         ctx.fillText(t === label(x) ? t : t + '…', R - (kind === 'student' && R * a0 > 26 ? 2 * pr + 22 : 22), 0)
@@ -281,9 +285,9 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
     const cur = rot.current
     let end = target - Math.ceil((5 + Math.random() * 3)) * 2 * Math.PI
     while (end > cur) end -= 2 * Math.PI
-    const dur = 4200, t0 = performance.now(); let lastTick = Math.floor(-cur / a0)
+    const dur = prefs.slow ? 7200 : 4200, t0 = performance.now(); let lastTick = Math.floor(-cur / a0)
     const step = (t) => {
-      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3)
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, prefs.slow ? 4 : 3)
       rot.current = cur + (end - cur) * e; draw()
       const k = Math.floor((-rot.current + a0 / 2) / a0); if (k !== lastTick) { lastTick = k; if (snd) sfx.tick(k) }
       if (p < 1) raf.current = requestAnimationFrame(step)
@@ -294,23 +298,22 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
 
   const btn = 'w-11 h-11 rounded-full border-2 border-white/90 text-white grid place-items-center text-xl bg-black/20'
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden select-none" style={{ background: 'linear-gradient(#000 0,#000 2%,transparent 2%), repeating-linear-gradient(90deg,#7d0f12 0,#a3171b 38px,#6a0a0d 70px,#8f1216 100px)' }}>
-      <div className="absolute inset-x-0 bottom-0 h-[34%]" style={{ background: 'repeating-linear-gradient(90deg,#c58a54 0,#b97d47 60px,#d29a62 62px,#c58a54 122px)', boxShadow: 'inset 0 20px 30px rgba(0,0,0,.35)' }} />
-      <div className="absolute inset-0 flex flex-col items-center justify-center pb-2">
+    <Stage>
+      <div className="absolute inset-0 z-[7] flex flex-col items-center justify-center pb-2">
         <div className="relative" style={{ width: 'min(92vw,64vh)' }}>
           <div className="absolute left-1/2 -translate-x-1/2 -top-3 z-10 text-4xl text-red-600 drop-shadow" style={{ lineHeight: 1 }}>▼</div>
           <canvas ref={cv} width={720} height={720} onClick={spin} className="w-full h-auto cursor-pointer" />
-          <div className="mx-auto -mt-6 w-1/3 text-center text-xs text-amber-900/70 pt-3 pb-1" style={{ background: 'linear-gradient(#c8924f,#a8713a)', clipPath: 'polygon(12% 0,88% 0,100% 100%,0 100%)' }}>{cls.name}</div>
+          <div className={`mx-auto -mt-6 text-center pt-3 pb-1 text-amber-900/80 ${prefs.badgePos === 'top' ? '!absolute left-1/2 -translate-x-1/2 -top-10 !mt-0' : ''} ${{ sm: 'w-1/4 text-xs', md: 'w-1/3 text-sm', lg: 'w-1/2 text-lg font-bold' }[prefs.badgeSize] || 'w-1/3 text-sm'}`} style={{ background: 'linear-gradient(#c8924f,#a8713a)', clipPath: 'polygon(12% 0,88% 0,100% 100%,0 100%)' }}>{cls.name}</div>
         </div>
         <button onClick={spin} disabled={spinning} className="mt-3 rounded-full bg-amber-400 text-amber-950 font-bold px-8 py-2.5 shadow-lg disabled:opacity-60">{spinning ? '...' : kind === 'team' ? '🎲 لفّ لاختيار فريق' : '🎲 لفّ لاختيار طالب'}</button>
       </div>
-      <div className="absolute top-3 left-3 flex flex-col gap-3">
+      <div className="absolute top-3 left-3 z-10 flex flex-col gap-3">
         <button className={btn} onClick={onClose} title="إغلاق">✕</button>
         <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب">{kind === 'team' ? '👥' : '🧑‍🎓'}</button>
         <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء">{names ? '👁' : '🙈'}</button>
         <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت">{snd ? '🔊' : '🔇'}</button>
       </div>
-      <div className="absolute top-3 right-3 text-white/90 text-xs bg-black/30 rounded-lg px-2.5 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
+      <div className="absolute top-3 right-3 z-10 text-white/90 text-xs bg-black/30 rounded-lg px-2.5 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
       {win && (
         <div className="absolute inset-0 bg-black/55 grid place-items-center p-4" onClick={() => setWin(null)}>
           <div className="bg-white rounded-3xl p-6 text-center w-full max-w-xs shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -324,6 +327,6 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
           </div>
         </div>
       )}
-    </div>
+    </Stage>
   )
 }

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-body { font-family: 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { font-family: Cairo, 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
 input[type=number]::-webkit-inner-spin-button { opacity: .4; }
 .fade-in { animation: fade .18s ease-out; }
 .pop-in { animation: pop .2s cubic-bezier(.2,.9,.3,1.2); }
