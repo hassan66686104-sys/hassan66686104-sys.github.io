@@ -1,13 +1,22 @@
-// الفصل الذكي: offline cache (cache-first, network refresh in background)
-const CACHE = 'smart-classroom-v1'
+// الفصل الذكي: offline cache. Pages (HTML) are network-first so a new version and
+// private import links (#roster=...) always load the latest code; other files are cache-first.
+const CACHE = 'smart-classroom-v2'
 self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (e) => e.waitUntil(clients.claim()))
+self.addEventListener('activate', (e) => e.waitUntil(
+  caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim())
+))
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return
+  const req = e.request
+  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return
+  const isPage = req.mode === 'navigate' || req.destination === 'document'
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const hit = await cache.match(e.request)
-      const net = fetch(e.request).then((r) => { if (r.ok) cache.put(e.request, r.clone()); return r }).catch(() => hit)
+      if (isPage) {
+        try { const r = await fetch(req, { cache: 'no-store' }); if (r.ok) cache.put(req, r.clone()); return r }
+        catch { return (await cache.match(req)) || (await cache.match('./index.html')) || Response.error() }
+      }
+      const hit = await cache.match(req)
+      const net = fetch(req).then((r) => { if (r.ok) cache.put(req, r.clone()); return r }).catch(() => hit)
       return hit || net
     })
   )
