@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
-import { useStore, signOut, insert, update, remove, rows } from './lib/store'
+import { useStore, signOut, insert, update, remove, rows, toast } from './lib/store'
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
@@ -10,6 +10,8 @@ import RoulettesView from './views/RoulettesView'
 import SettingsView from './views/SettingsView'
 import { usePrefs, tr } from './lib/prefs'
 import Auth from './views/Auth'
+import { takePendingRoster } from './lib/linkImport'
+import { applyRoster } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
@@ -49,6 +51,14 @@ export default function App() {
   const L = (x) => tr(prefs.lang, x)
   const curTab = TABS.find((t) => t.key === tab)
 
+  useEffect(() => {
+    if (st.status !== 'ready') return
+    const list = takePendingRoster()
+    if (!list) return
+    const r = applyRoster(list)
+    toast(`تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
+    setTab('contacts')
+  }, [st.status])
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
   useEffect(() => { if (classId) localStorage.setItem('sc-class', classId) }, [classId])
   useEffect(() => {
