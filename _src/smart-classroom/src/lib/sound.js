@@ -23,6 +23,10 @@ export const sfx = {
   chime: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.35, { vol: 0.2 })),
   fanfare: () => { [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.2, { type: 'triangle', vol: 0.22 })); [784, 988, 1319].forEach((f) => tone(f, 0.4, 0.7, { type: 'triangle', vol: 0.18 })) },
   down: () => tone(400, 0, 0.3, { type: 'sawtooth', vol: 0.12, to: 150 }),
+  warn: () => { tone(880, 0, 0.18, { type: 'square', vol: 0.15 }); tone(660, 0.22, 0.18, { type: 'square', vol: 0.15 }); tone(880, 0.44, 0.18, { type: 'square', vol: 0.15 }) },
+  hush: () => { tone(700, 0, 0.5, { vol: 0.15, to: 300 }); tone(500, 0.1, 0.5, { vol: 0.1, to: 200 }) },
+  pop: (i = 0) => tone(600 + i * 60, 0, 0.09, { type: 'triangle', vol: 0.18 }),
+  go: () => [523, 784].forEach((f, i) => tone(f, i * 0.1, 0.2, { type: 'triangle', vol: 0.18 })),
   whoosh: () => tone(200, 0, 0.5, { type: 'sine', vol: 0.12, to: 900 }),
 }
 // Points added to a group: one rising "coin" per point (up to 10), then a chime for big amounts.

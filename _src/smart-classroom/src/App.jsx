@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import RandomPicker from './components/RandomPicker'
+import ClassTools from './components/ClassTools'
 import { isMuted, setMuted, sfx } from './lib/sound'
 import Auth from './views/Auth'
 import ClassroomView from './views/ClassroomView'
@@ -33,6 +34,7 @@ export default function App() {
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)
   const [picker, setPicker] = useState(false)
+  const [tools, setTools] = useState(false)
   const [muted, setMut] = useState(isMuted())
 
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
@@ -66,6 +68,7 @@ export default function App() {
             <Btn size="sm" variant="primary" onClick={() => setClassModal('new')} title="فصل جديد">＋<span className="hidden md:inline">فصل</span></Btn>
           </div>
           <div className="flex-1" />
+          {cls && <Btn size="sm" onClick={() => setTools(true)} title="أدوات الصف: عجلة، ضجيج، هدوء، نقاط، استطلاع">🧰<span className="hidden sm:inline">أدوات</span></Btn>}
           {cls && <Btn size="sm" variant="primary" onClick={() => setPicker(true)} title="اختيار عشوائي لطالب أو مجموعة">🎲<span className="hidden sm:inline">اختيار عشوائي</span></Btn>}
           <Btn size="sm" variant="ghost" onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }} title={muted ? 'تشغيل الأصوات' : 'كتم الأصوات'}>{muted ? '🔇' : '🔊'}</Btn>
           <SyncBadge pending={st.pending} online={st.online} />
@@ -107,6 +110,7 @@ export default function App() {
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} data={st.data} classrooms={classrooms} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
       {cls && <RandomPicker open={picker} onClose={() => setPicker(false)} cls={cls} idx={idx} data={st.data} />}
+      {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
       <RecoveryModal open={recovery} onClose={() => setRecovery(false)} />
       <Toasts toasts={st.toasts} />
     </div>

@@ -2,7 +2,8 @@ import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
-import { STATUS, fmt, level, byName } from '../lib/utils'
+import { STATUS, fmt, level, byName, todayISO } from '../lib/utils'
+import { sfx } from '../lib/sound'
 import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
 import IndicatorManager from '../components/IndicatorManager'
 import AddStudentsModal from '../components/AddStudentsModal'
@@ -49,6 +50,13 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const q = search.trim()
   const matches = useMemo(() => (q ? new Set(idx.students.filter((s) => s.full_name.includes(q) || (s.student_code || '').includes(q)).map((s) => s.id)) : null), [q, idx.students])
 
+  const attMap = useMemo(() => {
+    const day = todayISO(), m = new Map()
+    for (const a of data.sc_attendance.values()) if (a.day === day) m.set(a.student_id, a.status)
+    return m
+  }, [data.sc_attendance])
+  const attCount = useMemo(() => { let p = 0, a = 0; for (const s of idx.students) { const v = attMap.get(s.id); if (v === 'present') p++; else if (v === 'absent') a++ } return { p, a } }, [attMap, idx.students])
+
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }))
 
   const setZ = (z) => { const v = Math.max(0.5, Math.min(1.8, z)); setZoom(v); localStorage.setItem('sc-zoom', v) }
@@ -56,8 +64,13 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const onSeatClick = useCallback((s) => {
     if (mode === 'open') return openStudent(s.id)
     if (mode === 'brush' && brush) { applyIndicator([s.id], brush === 'clear' ? null : brush); return }
+    if (mode === 'attend') {
+      const cur = attMap.get(s.id)
+      const next = cur === 'present' ? 'absent' : 'present'
+      setAttendance([s.id], next); next === 'present' ? sfx.pop(2) : sfx.down(); return
+    }
     setSelected((prev) => { const n = new Set(prev); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n })
-  }, [mode, brush, openStudent])
+  }, [mode, brush, openStudent, attMap])
 
   const pickIndicator = (ind) => {
     if (selected.size) {
@@ -159,6 +172,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         </div>
         <input className={inputCls + ' !w-40 !py-1.5'} placeholder="🔍 بحث عن طالب" value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="flex-1" />
+        <Btn size="sm" variant={mode === 'attend' ? 'primary' : 'default'} onClick={() => { if (mode === 'attend') { setMode('open') } else { setMode('attend'); setBrush(null); setSelected(new Set()) } }} title="اضغط على المقعد لتسجيل حاضر/غائب">✅ تحضير باللمس</Btn>
         <Btn size="sm" onClick={layout44} title="4 مجموعات × 4 طلاب">🧩 تقسيمة 4×4</Btn>
         <Btn size="sm" onClick={() => setShowArrange(true)}>🔀 ترتيب المقاعد</Btn>
         <Btn size="sm" onClick={addRow}>➕ صف</Btn>
@@ -179,7 +193,15 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         <Btn size="sm" variant="ghost" onClick={() => setShowInd(true)} className="whitespace-nowrap">⚙️ إدارة</Btn>
       </div>
 
-      {(mode !== 'open' || selCount > 0) && (
+      {mode === 'attend' && (
+        <div className="flex flex-wrap items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-sm fade-in">
+          <span>✅ اضغط على مقعد الطالب: يتحول إلى <b>حاضر</b>، وضغطة ثانية <b>غائب</b>. اليوم: حاضر <b>{attCount.p}</b> • غائب <b>{attCount.a}</b> • لم يُسجَّل <b>{idx.students.length - attCount.p - attCount.a}</b></span>
+          <div className="flex-1" />
+          <Btn size="sm" onClick={() => { setAttendance(idx.students.map((x) => x.id), 'present'); sfx.chime(); toast('تم تحضير الجميع', 'success') }}>✔ الكل حاضر</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => setMode('open')}>✕ إنهاء</Btn>
+        </div>
+      )}
+      {mode !== 'attend' && (mode !== 'open' || selCount > 0) && (
         <div className="flex flex-wrap items-center gap-2 bg-brand-50 border border-brand-200 text-brand-800 rounded-xl px-3 py-2 text-sm fade-in">
           {mode === 'brush' && brush ? (
             <span>🖌️ اضغط على أي طالب لتطبيق: <b>{brush === 'clear' ? 'إزالة المؤشر' : `${brush.emoji} ${brush.name}`}</b></span>
@@ -262,7 +284,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                             stat={idx.stats.get(s.id)}
                             group={s.group_id ? groupsMap.get(s.group_id) : null}
                             activeStatus={activeTask ? (idx.assignmentsByStudent.get(s.id) || []).find((a) => a.task_id === activeTask.id)?.status : null}
-                            selected={selected.has(s.id)} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
+                            selected={selected.has(s.id)} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
                         )}
                       </SeatSlot>
                     )
@@ -299,7 +321,7 @@ function SeatSlot({ id, w, children }) {
   )
 }
 
-const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, activeStatus, selected, dim, onClick, overlay }) {
+const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, activeStatus, selected, att, dim, onClick, overlay }) {
   const drag = useDraggable({ id: s.id, disabled: overlay })
   const pct = stat?.pct
   const lv = level(pct)
@@ -313,6 +335,8 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
       className={`seat desk relative cursor-pointer select-none rounded-xl border-2 ${ind ? '' : 'border-slate-200'} shadow-sm flex flex-col items-center pt-2 pb-1.5 px-1 ${selected ? 'ring-4 ring-brand-400' : ''} ${help ? 'pulse-ring' : ''}`}>
       {ind && <span className="absolute -top-2 -left-1.5 text-base leading-none drop-shadow" title={ind.name} style={{ fontSize: 16 * Math.max(zoom, 0.8) }}>{ind.emoji}</span>}
       {activeStatus && <span className="absolute -top-2 -right-1.5 rounded-full text-[10px] px-1 leading-4 text-white" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
+      {att && <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 z-10 rounded-full text-[11px] px-2 leading-5 text-white font-bold shadow ${att === 'present' ? 'bg-emerald-500' : att === 'absent' ? 'bg-rose-500' : 'bg-slate-400'}`}>{att === 'present' ? '✔ حاضر' : att === 'absent' ? '✖ غائب' : '؟'}</span>}
+      {att === 'absent' && <div className="absolute inset-0 rounded-xl bg-rose-100/60 pointer-events-none" />}
       {selected && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-brand-600 text-white text-[10px] grid place-items-center">✓</span>}
       <Avatar student={s} size={Math.round(w * 0.46)} />
       <div className="mt-1 text-center font-semibold text-slate-700 leading-tight line-clamp-2" style={{ fontSize: fs }}>{name}</div>
