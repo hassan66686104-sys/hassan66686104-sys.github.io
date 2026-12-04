@@ -1,6 +1,6 @@
 import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
-import { update, rows, toast } from '../lib/store'
+import { update, rows, toast, insert } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
 import { STATUS, fmt, level, byName } from '../lib/utils'
 import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
@@ -124,6 +124,20 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     const l = [...labels]; l.splice(r, 1)
     update('sc_classrooms', cls.id, { rows_count: cls.rows_count - 1, row_labels: l })
   }
+  const layout44 = () => {
+    if (!confirm('تجهيز الفصل بتقسيمة 4 مجموعات × 4 طلاب (16 طالبًا) بأربعة صفوف، كل صف مجموعة؟\nأول 16 طالبًا فقط يُرتّبون؛ الباقون يبقون في منطقة الانتظار بلا مجموعة، ولا يُحذف أحد.')) return
+    const COL = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7']
+    const gs = [...idx.groups]
+    for (let i = gs.length; i < 4; i++) gs.push(insert('sc_groups', { classroom_id: cls.id, name: `المجموعة ${i + 1}`, color: COL[i], sort: i }))
+    const pick = [...idx.students].sort((a, b) => ((a.seat_row ?? 99) * 100 + (a.seat_col ?? 99)) - ((b.seat_row ?? 99) * 100 + (b.seat_col ?? 99)) || byName(a, b)).slice(0, 16)
+    const ids = new Set(pick.map((x) => x.id))
+    update('sc_classrooms', cls.id, { rows_count: 4, seats_per_row: 4, row_labels: gs.slice(0, 4).map((g) => g.name) })
+    pick.forEach((st, i) => update('sc_students', st.id, { group_id: gs[Math.floor(i / 4)].id, seat_row: Math.floor(i / 4), seat_col: i % 4 }))
+    for (const st of idx.students) if (!ids.has(st.id)) update('sc_students', st.id, { group_id: null, seat_row: null, seat_col: null })
+    gs.slice(0, 4).forEach((g) => g.leader_id && update('sc_groups', g.id, { leader_id: null }))
+    localStorage.removeItem('sc-zoom'); setTimeout(fit, 50)
+    toast('تم تجهيز تقسيمة 4×4', 'success')
+  }
   const addRow = () => update('sc_classrooms', cls.id, { rows_count: cls.rows_count + 1 })
 
   const seatW = Math.round(104 * zoom)
@@ -145,6 +159,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         </div>
         <input className={inputCls + ' !w-40 !py-1.5'} placeholder="🔍 بحث عن طالب" value={search} onChange={(e) => setSearch(e.target.value)} />
         <div className="flex-1" />
+        <Btn size="sm" onClick={layout44} title="4 مجموعات × 4 طلاب">🧩 تقسيمة 4×4</Btn>
         <Btn size="sm" onClick={() => setShowArrange(true)}>🔀 ترتيب المقاعد</Btn>
         <Btn size="sm" onClick={addRow}>➕ صف</Btn>
         <Btn size="sm" variant="primary" onClick={() => setShowAdd(true)}>＋ طالب</Btn>
@@ -192,11 +207,25 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
-        <div ref={gridRef} className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-auto scroll-thin">
+        <div ref={gridRef} className="rounded-2xl border border-amber-200 shadow-card overflow-auto scroll-thin" style={{ background: 'repeating-linear-gradient(90deg,#fdf6e7 0,#fdf6e7 78px,#f8edd6 78px,#f8edd6 80px)' }}>
           <div className="inline-block min-w-full p-3 sm:p-4">
-            {/* teacher / board */}
-            <div className="flex justify-center mb-3">
-              <div className="px-8 py-1.5 rounded-b-2xl bg-gradient-to-l from-slate-700 to-slate-800 text-white text-sm shadow">🧑‍🏫 مكتب المعلم والسبورة {activeTask && <span className="opacity-80">— المهمة الحالية: {activeTask.title}</span>}</div>
+            {/* front of the classroom: door, whiteboard, teacher desk */}
+            <div className="flex items-end justify-between gap-3 mb-4">
+              <div className="flex flex-col items-center shrink-0" title="باب الفصل">
+                <div className="relative w-14 h-24 rounded-t-lg border-4 border-amber-900 bg-gradient-to-b from-amber-700 to-amber-800 shadow-md">
+                  <div className="absolute inset-x-2 top-2 h-7 rounded bg-sky-200/80 border-2 border-amber-900" />
+                  <div className="absolute left-1.5 top-14 w-2.5 h-2.5 rounded-full bg-yellow-300 border border-amber-900" />
+                </div>
+                <div className="text-[10px] text-slate-500 mt-0.5">🚪 الباب</div>
+              </div>
+              <div className="flex-1 max-w-3xl mx-auto">
+                <div className="rounded-lg border-[6px] border-slate-400 bg-white shadow-lg px-4 py-3 text-center" style={{ boxShadow: 'inset 0 0 18px #cbd5e1, 0 4px 10px #94a3b855' }}>
+                  <div className="text-slate-700 font-bold text-lg">{cls.name}{cls.subject ? ` – ${cls.subject}` : ''}</div>
+                  <div className="text-sm text-slate-500 mt-0.5">{activeTask ? <>المهمة الحالية: <b className="text-brand-700">{activeTask.title}</b></> : 'السبورة'}</div>
+                </div>
+                <div className="mx-auto w-40 h-2 rounded-b bg-slate-400 flex gap-1 justify-center items-center"><span className="w-4 h-1 bg-rose-500 rounded" /><span className="w-4 h-1 bg-sky-600 rounded" /><span className="w-4 h-1 bg-emerald-600 rounded" /></div>
+              </div>
+              <div className="shrink-0 px-3 py-2 rounded-lg bg-gradient-to-b from-amber-100 to-amber-200 border-2 border-amber-700 text-amber-900 text-xs font-semibold shadow">🧑‍🏫 مكتب المعلم</div>
             </div>
             {/* column headers */}
             <div className="flex items-center gap-2 mb-1">

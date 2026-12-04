@@ -110,7 +110,7 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
       </Card>
 
       <Card title="🧪 بيانات تجريبية (اختيارية)">
-        <p className="text-sm text-slate-500 mb-3">ينشئ فصلًا تجريبيًا منفصلًا فيه 32 طالبًا ومجموعات ومهام ودرجات وملاحظات وحضور لتجربة كل الميزات. لا يمس فصولك الحقيقية.</p>
+        <p className="text-sm text-slate-500 mb-3">ينشئ فصلًا تجريبيًا منفصلًا فيه 16 طالبًا في 4 مجموعات (كل مجموعة 4 طلاب) ومهام ومهام ودرجات وملاحظات وحضور لتجربة كل الميزات. لا يمس فصولك الحقيقية.</p>
         <Btn onClick={sample}>🧪 إنشاء فصل تجريبي</Btn>
       </Card>
 

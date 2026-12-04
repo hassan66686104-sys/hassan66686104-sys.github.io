@@ -3,6 +3,8 @@ import { useStore, signOut, insert, update, remove, rows } from './lib/store'
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
+import RandomPicker from './components/RandomPicker'
+import { isMuted, setMuted, sfx } from './lib/sound'
 import Auth from './views/Auth'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
@@ -30,6 +32,8 @@ export default function App() {
   const [studentId, setStudentId] = useState(null)
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)
+  const [picker, setPicker] = useState(false)
+  const [muted, setMut] = useState(isMuted())
 
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
   useEffect(() => { if (classId) localStorage.setItem('sc-class', classId) }, [classId])
@@ -62,6 +66,8 @@ export default function App() {
             <Btn size="sm" variant="primary" onClick={() => setClassModal('new')} title="فصل جديد">＋<span className="hidden md:inline">فصل</span></Btn>
           </div>
           <div className="flex-1" />
+          {cls && <Btn size="sm" variant="primary" onClick={() => setPicker(true)} title="اختيار عشوائي لطالب أو مجموعة">🎲<span className="hidden sm:inline">اختيار عشوائي</span></Btn>}
+          <Btn size="sm" variant="ghost" onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }} title={muted ? 'تشغيل الأصوات' : 'كتم الأصوات'}>{muted ? '🔇' : '🔊'}</Btn>
           <SyncBadge pending={st.pending} online={st.online} />
           <div className="hidden md:block text-xs text-slate-500 max-w-[180px] truncate" dir="ltr">{st.user?.email}</div>
           <Btn size="sm" variant="ghost" onClick={signOut} title="تسجيل الخروج">⎋<span className="hidden sm:inline">خروج</span></Btn>
@@ -100,6 +106,7 @@ export default function App() {
 
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} data={st.data} classrooms={classrooms} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
+      {cls && <RandomPicker open={picker} onClose={() => setPicker(false)} cls={cls} idx={idx} data={st.data} />}
       <RecoveryModal open={recovery} onClose={() => setRecovery(false)} />
       <Toasts toasts={st.toasts} />
     </div>

@@ -6,17 +6,17 @@ const FIRST = ['محمد', 'أحمد', 'عبدالله', 'يوسف', 'خالد',
 const LAST = ['الكعبي', 'المري', 'الهاجري', 'العلي', 'السليطي', 'النعيمي', 'الدوسري', 'الكواري', 'المهندي', 'العطية', 'الأنصاري', 'الخليفي', 'الشمري', 'البوعينين', 'المناعي', 'السويدي']
 
 // Creates an optional demo classroom so the teacher can try every feature.
-export function createSampleClass(count = 32) {
+export function createSampleClass(count = 16) {
   const uid = getState().user.id
-  const cls = insert('sc_classrooms', { name: 'فصل تجريبي 🧪', subject: 'العلوم', rows_count: Math.ceil(count / 16), seats_per_row: 16, row_labels: ['الصف الأمامي', 'الصف الثاني', 'الصف الثالث'], sort: rows('sc_classrooms').length })
+  const cls = insert('sc_classrooms', { name: 'فصل تجريبي 🧪', subject: 'العلوم', rows_count: 4, seats_per_row: 4, row_labels: ['النجوم', 'المبدعون', 'المستكشفون', 'الصقور'], sort: rows('sc_classrooms').length })
   const inds = rows('sc_indicators').sort((a, b) => a.sort - b.sort)
   const groups = bulkInsert('sc_groups', ['النجوم', 'المبدعون', 'المستكشفون', 'الصقور'].map((name, i) => ({ classroom_id: cls.id, name, color: ['#0ea5e9', '#f97316', '#22c55e', '#a855f7'][i], points: Math.floor(Math.random() * 20), sort: i })))
   const students = bulkInsert('sc_students', Array.from({ length: count }, (_, i) => ({
     classroom_id: cls.id, full_name: `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`, student_code: String(20250 + i),
-    seat_row: Math.floor(i / 16), seat_col: i % 16, group_id: groups[i % 4].id, photo: avatarSVG(i),
+    seat_row: Math.floor(i / 4), seat_col: i % 4, group_id: groups[Math.floor(i / 4)].id, photo: avatarSVG(i),
     indicator_id: inds.length ? inds[[0, 1, 1, 0, 2, 1, 5, 0, 3, 1, 4, 6][i % 12] % inds.length].id : null,
   })))
-  groups.forEach((g, i) => update('sc_groups', g.id, { leader_id: students[i].id }))
+  groups.forEach((g, i) => update('sc_groups', g.id, { leader_id: students[i * 4].id }))
   const ability = students.map(() => 0.45 + Math.random() * 0.55)
   const colNames = [['الاختبار القصير 1', 10, -21], ['الواجبات', 10, -14], ['المشاركة الصفية', 5, -10], ['الاختبار القصير 2', 10, -7], ['العمل الجماعي', 5, -2]]
   const cols = bulkInsert('sc_grade_columns', colNames.map(([name, max, days], i) => { const d = new Date(); d.setDate(d.getDate() + days); return { classroom_id: cls.id, name, max_score: max, taken_on: d.toISOString().slice(0, 10), sort: i } }))

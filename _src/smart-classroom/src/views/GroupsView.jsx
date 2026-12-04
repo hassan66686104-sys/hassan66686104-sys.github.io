@@ -3,6 +3,7 @@ import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensor
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { insert, update, remove, toast } from '../lib/store'
 import { fmt, level, byName } from '../lib/utils'
+import { playPoints } from '../lib/sound'
 import { Btn, Avatar, inputCls, Empty, Progress, Modal, Field } from '../components/ui'
 
 const COLORS = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#ec4899', '#6366f1', '#84cc16']
@@ -75,7 +76,8 @@ export default function GroupsView({ cls, idx, openStudent }) {
 function GroupCard({ p, rank, list, idx, openStudent }) {
   const { g } = p
   const { setNodeRef, isOver } = useDroppable({ id: g.id })
-  const pts = (d) => update('sc_groups', g.id, { points: (g.points || 0) + d })
+  const pts = (d) => { update('sc_groups', g.id, { points: (g.points || 0) + d }); playPoints(d) }
+  const [custom, setCustom] = useState('')
   return (
     <div ref={setNodeRef} className={`bg-white rounded-2xl border-2 shadow-card transition ${isOver ? 'scale-[1.01]' : ''}`} style={{ borderColor: isOver ? g.color : g.color + '40' }}>
       <div className="p-3 rounded-t-2xl flex items-center gap-2" style={{ background: g.color + '14' }}>
@@ -88,7 +90,11 @@ function GroupCard({ p, rank, list, idx, openStudent }) {
         <div className="flex items-center gap-2">
           <div className="text-3xl font-bold text-amber-500 tabular-nums">{g.points || 0}</div><div className="text-xs text-slate-500">نقطة</div>
           <div className="flex-1" />
-          <Btn size="sm" onClick={() => pts(-1)}>−1</Btn><Btn size="sm" onClick={() => pts(1)}>+1</Btn><Btn size="sm" variant="primary" onClick={() => pts(5)}>+5</Btn>
+          <Btn size="sm" onClick={() => pts(-1)}>−1</Btn><Btn size="sm" onClick={() => pts(1)}>+1</Btn><Btn size="sm" onClick={() => pts(2)}>+2</Btn><Btn size="sm" variant="primary" onClick={() => pts(5)}>+5</Btn><Btn size="sm" variant="primary" onClick={() => pts(10)}>+10</Btn>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+          <input type="number" placeholder="درجة أخرى (مثلاً 3 أو -2)" className={inputCls + ' !py-1 text-xs flex-1'} value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && +custom && (pts(Math.round(+custom)), setCustom(''))} />
+          <Btn size="sm" onClick={() => { if (+custom) { pts(Math.round(+custom)); setCustom('') } }}>إضافة</Btn>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center text-xs">
           <div className="bg-slate-50 rounded-lg p-1.5"><div className="font-bold" style={{ color: level(p.avg).color }}>{p.avg == null ? '—' : fmt(p.avg, 0) + '%'}</div><div className="text-slate-500">الدرجات</div></div>
