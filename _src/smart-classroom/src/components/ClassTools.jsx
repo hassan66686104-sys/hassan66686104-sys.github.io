@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Modal, Btn, Avatar, inputCls } from './ui'
-import { sfx, playPoints } from '../lib/sound'
-import { todayISO } from '../lib/utils'
-import { insert, remove } from '../lib/store'
+import { Modal, Btn, Avatar, inputCls, Field } from './ui'
+import { sfx, playPoints, speakName } from '../lib/sound'
+import { todayISO, fmtDateTime, byName } from '../lib/utils'
+import { insert, remove, update, toast } from '../lib/store'
+import { QBANK_CATS, loadCustomQuestions, saveCustomQuestion, deleteCustomQuestion, pickQuestion } from '../lib/qbank'
 
 const TABS = [
   ['wheel', '🎡', 'عجلة الأسماء'],
   ['points', '⭐', 'نقاط الطلاب'],
   ['sotd', '🌟', 'طالب اليوم'],
+  ['race', '🏁', 'سباق الأسئلة'],
+  ['qbank', '📖', 'بنك الأسئلة'],
+  ['gtimers', '⏱️', 'مؤقتات المجموعات'],
+  ['badges', '🎖️', 'الشارات'],
+  ['finale', '🏆', 'ختام الحصة'],
   ['noise', '🔊', 'عداد الضجيج'],
   ['quiet', '🚦', 'إشارة الهدوء'],
   ['poll', '📊', 'استطلاع سريع'],
@@ -17,16 +23,17 @@ const COLORS = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444', '#eab308'
 export default function ClassTools({ open, onClose, cls, idx, data }) {
   const [tab, setTab] = useState('wheel')
   const [light, setLight] = useState(null) // fullscreen quiet light
+  const [finale, setFinale] = useState(false) // fullscreen end-of-lesson
   const absent = useMemo(() => {
     const day = todayISO(), set = new Set()
     for (const a of data.sc_attendance.values()) if (a.day === day && a.status === 'absent') set.add(a.student_id)
     return set
   }, [data, open])
   const present = useMemo(() => idx.students.filter((s) => !absent.has(s.id)), [idx.students, absent])
-  if (!open && !light) return null
+  if (!open && !light && !finale) return null
   return (
     <>
-      <Modal open={open && !light} onClose={onClose} wide title="🧰 أدوات الصف" footer={<Btn onClick={onClose}>إغلاق</Btn>}>
+      <Modal open={open && !light && !finale} onClose={onClose} wide title="🧰 أدوات الصف" footer={<Btn onClick={onClose}>إغلاق</Btn>}>
         <div className="flex gap-1 overflow-x-auto scroll-thin mb-4 -mt-1">
           {TABS.map(([k, ic, l]) => (
             <button key={k} onClick={() => setTab(k)}
@@ -36,11 +43,17 @@ export default function ClassTools({ open, onClose, cls, idx, data }) {
         {tab === 'wheel' && <Wheel present={present} absentCount={absent.size} />}
         {tab === 'points' && <StudentPoints idx={idx} data={data} present={present} />}
         {tab === 'sotd' && <Sotd cls={cls} idx={idx} present={present} />}
+        {tab === 'race' && <Race idx={idx} />}
+        {tab === 'qbank' && <QBank />}
+        {tab === 'gtimers' && <GroupTimers idx={idx} />}
+        {tab === 'badges' && <Badges idx={idx} data={data} present={present} />}
+        {tab === 'finale' && <FinaleTab idx={idx} data={data} onShow={() => setFinale(true)} />}
         {tab === 'noise' && <Noise active={open && tab === 'noise'} />}
         {tab === 'quiet' && <Quiet onShow={(l) => { setLight(l); sfx.hush() }} />}
         {tab === 'poll' && <Poll />}
       </Modal>
       {light && <QuietOverlay level={light} setLevel={(l) => { setLight(l); sfx.hush() }} onClose={() => setLight(null)} />}
+      {finale && <FinaleOverlay cls={cls} idx={idx} data={data} onClose={() => setFinale(false)} />}
     </>
   )
 }
@@ -96,7 +109,7 @@ function Wheel({ present, absentCount }) {
       const slice = Math.floor((((-a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * n)
       if (slice !== lastSlice) { lastSlice = slice; sfx.tick(slice) }
       if (p < 1) raf.current = requestAnimationFrame(step)
-      else { setSpinning(false); setWinner(items[pick]); sfx.fanfare() }
+      else { setSpinning(false); setWinner(items[pick]); sfx.fanfare(); speakName(items[pick].full_name) }
     }
     raf.current = requestAnimationFrame(step)
   }
@@ -182,7 +195,7 @@ function Sotd({ cls, idx, present }) {
     let i = 0
     const next = () => {
       i++
-      if (i > 22) { setShown(null); setSpin(false); setSel(win.id); localStorage.setItem(key, JSON.stringify({ day: todayISO(), id: win.id })); sfx.fanfare(); return }
+      if (i > 22) { setShown(null); setSpin(false); setSel(win.id); localStorage.setItem(key, JSON.stringify({ day: todayISO(), id: win.id })); sfx.fanfare(); speakName(win.full_name); return }
       setShown(present[Math.floor(Math.random() * present.length)]); sfx.tick(i)
       timer.current = setTimeout(next, 60 + i * 12)
     }
@@ -347,6 +360,390 @@ function Poll() {
         ))}
       </div>
       <div className="flex items-center justify-between mt-3 text-sm text-slate-500"><span>إجمالي الأصوات: <b>{total}</b></span><Btn size="sm" onClick={() => setVotes(opts.map(() => 0))}>تصفير</Btn></div>
+    </div>
+  )
+}
+
+/* ---------- question race between groups ---------- */
+function Race({ idx }) {
+  const [cat, setCat] = useState('')
+  const [pts, setPts] = useState(5)
+  const [secs, setSecs] = useState(30)
+  const [q, setQ] = useState(null)
+  const [showA, setShowA] = useState(false)
+  const [left, setLeft] = useState(0)
+  const [gains, setGains] = useState({}) // groupId -> points won in this race
+  const [rounds, setRounds] = useState(0)
+  const timer = useRef(null)
+  const stopTimer = () => { clearInterval(timer.current); timer.current = null }
+  useEffect(() => stopTimer, [])
+
+  const next = () => {
+    const question = pickQuestion(cat)
+    if (!question) { toast('لا توجد أسئلة في هذا التصنيف', 'error'); return }
+    stopTimer()
+    setQ(question); setShowA(false); setLeft(secs); sfx.go()
+    const t0 = Date.now()
+    timer.current = setInterval(() => {
+      const l = Math.max(0, secs - Math.floor((Date.now() - t0) / 1000))
+      setLeft(l)
+      if (l <= 5 && l > 0) sfx.tick(l)
+      if (l === 0) { stopTimer(); sfx.warn() }
+    }, 250)
+  }
+  const answer = (g) => {
+    stopTimer()
+    update('sc_groups', g.id, { points: (g.points || 0) + pts })
+    setGains((m) => ({ ...m, [g.id]: (m[g.id] || 0) + pts }))
+    setRounds((r) => r + 1)
+    playPoints(pts)
+    setTimeout(sfx.fanfare, Math.min(pts, 10) * 110 + 100)
+    setQ(null); setShowA(false)
+  }
+  const nobody = () => { stopTimer(); sfx.down(); setShowA(true); setRounds((r) => r + 1) }
+  const board = idx.groups.map((g) => ({ g, won: gains[g.id] || 0 })).sort((a, b) => b.won - a.won)
+  const maxWon = Math.max(0, ...board.map((b) => b.won))
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 items-center mb-3">
+        <select className={inputCls + ' !w-auto !py-1.5 text-sm'} value={cat} onChange={(e) => setCat(e.target.value)}>
+          <option value="">كل التصنيفات</option>
+          {QBANK_CATS.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <label className="text-sm text-slate-600 flex items-center gap-1">نقاط الإجابة <input type="number" min="1" max="50" className={inputCls + ' !w-16 !py-1 text-sm no-spin'} value={pts} onChange={(e) => setPts(Math.max(1, +e.target.value || 1))} /></label>
+        <label className="text-sm text-slate-600 flex items-center gap-1">الوقت (ثانية) <input type="number" min="5" max="300" className={inputCls + ' !w-16 !py-1 text-sm no-spin'} value={secs} onChange={(e) => setSecs(Math.max(5, +e.target.value || 30))} /></label>
+        <div className="flex-1" />
+        <Btn variant="primary" onClick={next}>❓ سؤال جديد</Btn>
+      </div>
+
+      {q ? (
+        <div className="rounded-2xl border-2 border-brand-300 bg-brand-50 p-4 text-center fade-in">
+          <div className="text-xs text-slate-500 mb-1">{q.cat}{q.custom ? ' • سؤال المعلم' : ''}</div>
+          <div className="text-xl font-bold text-slate-800 leading-relaxed">{q.q}</div>
+          <div className="mt-3 h-3 rounded-full bg-white overflow-hidden border border-slate-200">
+            <div className={`h-full transition-all duration-300 ${left <= 5 ? 'bg-rose-500' : 'bg-brand-500'}`} style={{ width: (left / secs) * 100 + '%' }} />
+          </div>
+          <div className={`mt-1 text-sm font-bold tabular-nums ${left <= 5 ? 'text-rose-600' : 'text-slate-500'}`}>{left} ثانية</div>
+          {showA && <div className="mt-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 p-3 text-right fade-in">✅ {q.a}</div>}
+          <div className="flex flex-wrap gap-2 justify-center mt-4">
+            {!showA && <Btn onClick={() => setShowA(true)}>👁 إظهار الإجابة</Btn>}
+            <Btn onClick={nobody}>🚫 لا أحد أجاب</Btn>
+          </div>
+          <div className="text-sm font-semibold text-slate-600 mt-4 mb-2">من أجاب صحيحًا؟ (+{pts})</div>
+          <div className="flex flex-wrap gap-2 justify-center">
+            {idx.groups.map((g) => (
+              <button key={g.id} onClick={() => answer(g)} className="px-4 py-2.5 rounded-xl text-white font-bold shadow hover:scale-105 active:scale-95 transition" style={{ background: g.color }}>{g.name}</button>
+            ))}
+            {!idx.groups.length && <div className="text-sm text-slate-400">لا توجد مجموعات. أنشئها من صفحة المجموعات أو بتقسيمة 4×4.</div>}
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-slate-200 p-4">
+          <div className="font-semibold text-slate-700 mb-2">🏁 نتائج السباق {rounds ? `(${rounds} أسئلة)` : ''}</div>
+          {board.length ? (
+            <div className="space-y-1.5">
+              {board.map((b, i) => (
+                <div key={b.g.id} className="flex items-center gap-2">
+                  <span className="w-6 text-center">{b.won > 0 && b.won === maxWon ? '🥇' : i + 1}</span>
+                  <span className="w-28 truncate font-semibold text-sm" style={{ color: b.g.color }}>{b.g.name}</span>
+                  <div className="flex-1 h-6 rounded-lg bg-slate-100 overflow-hidden"><div className="h-full rounded-lg transition-all" style={{ width: maxWon ? (b.won / maxWon) * 100 + '%' : '0%', background: b.g.color }} /></div>
+                  <span className="font-bold tabular-nums text-amber-600 w-10 text-left">{b.won}</span>
+                </div>
+              ))}
+            </div>
+          ) : <div className="text-sm text-slate-400 text-center py-4">أنشئ مجموعات أولًا، ثم اضغط «سؤال جديد» لتبدأ المنافسة.</div>}
+          <div className="text-xs text-slate-400 mt-2">نقاط السباق تُضاف مباشرة إلى نقاط المجموعات في صفحة المجموعات.</div>
+          {rounds > 0 && <Btn size="sm" className="mt-2" onClick={() => { setGains({}); setRounds(0) }}>سباق جديد من الصفر</Btn>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ---------- question bank ---------- */
+function QBank() {
+  const [cat, setCat] = useState('')
+  const [q, setQ] = useState(null)
+  const [showA, setShowA] = useState(false)
+  const [custom, setCustom] = useState(loadCustomQuestions())
+  const [addOpen, setAddOpen] = useState(false)
+  const [f, setF] = useState({ cat: QBANK_CATS[0], q: '', a: '' })
+  const draw = () => { const question = pickQuestion(cat); if (!question) return toast('لا توجد أسئلة', 'error'); setQ(question); setShowA(false); sfx.whoosh() }
+  const save = () => {
+    if (!f.q.trim() || !f.a.trim()) return
+    setCustom(saveCustomQuestion({ cat: f.cat, q: f.q.trim(), a: f.a.trim() }))
+    setF({ cat: f.cat, q: '', a: '' }); setAddOpen(false); sfx.chime(); toast('أُضيف سؤالك إلى البنك', 'success')
+  }
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 items-center mb-3">
+        <select className={inputCls + ' !w-auto !py-1.5 text-sm'} value={cat} onChange={(e) => setCat(e.target.value)}>
+          <option value="">كل التصنيفات</option>
+          {QBANK_CATS.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <Btn variant="primary" onClick={draw}>🎲 سؤال عشوائي</Btn>
+        <div className="flex-1" />
+        <Btn size="sm" onClick={() => setAddOpen(true)}>＋ أضف سؤالك</Btn>
+      </div>
+      {q ? (
+        <div className="rounded-2xl border-[6px] border-slate-400 bg-white shadow-inner p-6 text-center fade-in" style={{ boxShadow: 'inset 0 0 18px #cbd5e1' }}>
+          <div className="text-xs text-slate-400 mb-2">{q.cat}{q.custom ? ' • سؤال المعلم' : ''} • يُعرض على السبورة</div>
+          <div className="text-2xl font-bold text-slate-800 leading-relaxed">{q.q}</div>
+          {showA ? <div className="mt-4 text-lg text-emerald-700 font-semibold leading-relaxed fade-in">✅ {q.a}</div> : (
+            <div className="mt-4"><Btn onClick={() => { setShowA(true); sfx.bell() }}>👁 إظهار الإجابة</Btn></div>
+          )}
+          <div className="mt-4"><Btn size="sm" onClick={draw}>🎲 سؤال آخر</Btn></div>
+        </div>
+      ) : (
+        <div className="text-center text-slate-400 py-8 border border-dashed border-slate-200 rounded-2xl">اضغط «سؤال عشوائي» ليظهر السؤال بشكل كبير مناسب للعرض على السبورة.</div>
+      )}
+      {custom.length > 0 && (
+        <div className="mt-4">
+          <div className="font-semibold text-slate-700 text-sm mb-1.5">أسئلتي ({custom.length}) — تُحفظ على هذا الجهاز</div>
+          <div className="max-h-44 overflow-y-auto scroll-thin space-y-1">
+            {custom.map((c, i) => (
+              <div key={i} className="flex items-center gap-2 text-sm bg-slate-50 rounded-lg px-2.5 py-1.5">
+                <span className="text-xs text-slate-400 shrink-0">{c.cat}</span>
+                <span className="flex-1 truncate">{c.q}</span>
+                <button className="text-slate-400 hover:text-red-500" onClick={() => setCustom(deleteCustomQuestion(i))}>🗑</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {addOpen && (
+        <Modal open onClose={() => setAddOpen(false)} title="إضافة سؤال إلى بنكي" footer={<><Btn onClick={() => setAddOpen(false)}>إلغاء</Btn><Btn variant="primary" onClick={save} disabled={!f.q.trim() || !f.a.trim()}>حفظ</Btn></>}>
+          <Field label="التصنيف">
+            <select className={inputCls} value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>{QBANK_CATS.map((c) => <option key={c}>{c}</option>)}</select>
+          </Field>
+          <Field label="السؤال"><textarea className={inputCls} rows={2} value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} /></Field>
+          <Field label="الإجابة"><textarea className={inputCls} rows={3} value={f.a} onChange={(e) => setF({ ...f, a: e.target.value })} /></Field>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+/* ---------- per-group timers ---------- */
+function GroupTimers({ idx }) {
+  const [timers, setTimers] = useState({}) // groupId -> {dur, left, running, done}
+  const tick = useRef(null)
+  useEffect(() => {
+    tick.current = setInterval(() => {
+      setTimers((m) => {
+        let changed = false
+        const n = { ...m }
+        for (const k of Object.keys(n)) {
+          const t = n[k]
+          if (!t.running) continue
+          changed = true
+          const left = t.left - 1
+          if (left <= 0) { n[k] = { ...t, left: 0, running: false, done: true } } else n[k] = { ...t, left }
+        }
+        return changed ? n : m
+      })
+    }, 1000)
+    return () => clearInterval(tick.current)
+  }, [])
+  const lastDone = useRef(null)
+  useEffect(() => {
+    const d = Object.entries(timers).find(([k, t]) => t.done && lastDone.current !== k + t.dur)
+    if (d) { lastDone.current = d[0] + d[1].dur; sfx.warn(); setTimeout(sfx.bell, 700) }
+  }, [timers])
+  const setT = (id, patch) => setTimers((m) => ({ ...m, [id]: { dur: 300, left: 300, running: false, done: false, ...m[id], ...patch } }))
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  if (!idx.groups.length) return <div className="text-center text-slate-400 py-8">أنشئ مجموعات أولًا (من صفحة المجموعات أو بتقسيمة 4×4) ليظهر مؤقت لكل مجموعة.</div>
+  return (
+    <div>
+      <div className="text-sm text-slate-500 mb-3">مؤقت مستقل لكل مجموعة: للنقاش أو النشاط الجماعي. يصدر تنبيهًا عند انتهاء الوقت.</div>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {idx.groups.map((g) => {
+          const t = { dur: 300, left: 300, running: false, done: false, ...timers[g.id] }
+          const pct = t.dur ? (t.left / t.dur) * 100 : 0
+          return (
+            <div key={g.id} className={`rounded-2xl border-2 p-3 ${t.done ? 'flash-done border-rose-400 bg-rose-50' : 'border-slate-200 bg-white'}`} style={t.done ? {} : { borderColor: g.color + '55' }}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-3 h-3 rounded-full" style={{ background: g.color }} />
+                <span className="font-bold text-slate-700 flex-1 truncate">{g.name}</span>
+                <span className={`text-2xl font-bold tabular-nums ${t.done ? 'text-rose-600' : t.left <= 30 && t.running ? 'text-rose-500' : 'text-slate-700'}`}>{t.done ? 'انتهى!' : mmss(t.left)}</span>
+              </div>
+              <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden mb-2.5"><div className="h-full rounded-full transition-all duration-500" style={{ width: pct + '%', background: t.done ? '#dc2626' : g.color }} /></div>
+              <div className="flex items-center gap-1.5">
+                <input type="number" min="1" max="120" className={inputCls + ' !w-16 !py-1 text-xs no-spin'} value={Math.round(t.dur / 60)} disabled={t.running}
+                  onChange={(e) => { const m = Math.max(1, +e.target.value || 1); setT(g.id, { dur: m * 60, left: m * 60, done: false }) }} title="الدقائق" />
+                <span className="text-xs text-slate-400">دقيقة</span>
+                <div className="flex-1" />
+                {!t.running ? <Btn size="sm" variant="primary" onClick={() => { setT(g.id, { running: true, done: false }); sfx.go() }}>▶</Btn> : <Btn size="sm" onClick={() => setT(g.id, { running: false })}>⏸</Btn>}
+                <Btn size="sm" onClick={() => setT(g.id, { left: t.dur, running: false, done: false })}>↺</Btn>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      <div className="flex gap-2 justify-center mt-3">
+        <Btn size="sm" onClick={() => setTimers((m) => Object.fromEntries(Object.entries(m).map(([k, t]) => [k, { ...t, running: true, done: false }] )))}>▶ تشغيل الكل</Btn>
+        <Btn size="sm" onClick={() => setTimers((m) => Object.fromEntries(Object.entries(m).map(([k, t]) => [k, { ...t, left: t.dur, running: false, done: false }])))}>↺ إعادة الكل</Btn>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- badges and rewards ---------- */
+const BADGES = [
+  { icon: '⭐', name: 'نجمة الأسبوع', pts: 5 },
+  { icon: '📚', name: 'الأكثر التزامًا', pts: 3 },
+  { icon: '🤝', name: 'الأكثر تعاونًا', pts: 3 },
+  { icon: '🎯', name: 'المتميز في الدرس', pts: 4 },
+  { icon: '👑', name: 'القائد المتمكن', pts: 4 },
+  { icon: '🕌', name: 'الخلق الحسن', pts: 3 },
+  { icon: '🚀', name: 'الأكثر تقدمًا', pts: 4 },
+  { icon: '📖', name: 'حافظ الأسبوع', pts: 5 },
+]
+function Badges({ idx, data, present }) {
+  const [badge, setBadge] = useState(null)
+  const [last, setLast] = useState(null)
+  const award = (s) => {
+    if (!badge) return toast('اختر الشارة أولًا ثم اضغط على الطالب', 'error')
+    const row = insert('sc_notes', { student_id: s.id, kind: 'positive', body: `شارة ${badge.icon} ${badge.name}`, points: badge.pts })
+    setLast({ row, s, badge }); playPoints(badge.pts); setTimeout(sfx.fanfare, Math.min(badge.pts, 10) * 110 + 100)
+  }
+  const undo = () => { if (last) { remove('sc_notes', last.row.id); setLast(null); sfx.down() } }
+  const week = useMemo(() => {
+    const since = Date.now() - 7 * 864e5, out = []
+    for (const n of data.sc_notes.values()) {
+      if (n.kind !== 'positive' || !String(n.body || '').startsWith('شارة')) continue
+      if (new Date(n.created_at).getTime() < since) continue
+      const s = data.sc_students.get(n.student_id)
+      if (s && idx.students.some((x) => x.id === s.id)) out.push({ n, s })
+    }
+    return out.sort((a, b) => b.n.created_at.localeCompare(a.n.created_at))
+  }, [data.sc_notes, data.sc_students, idx.students])
+  return (
+    <div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+        {BADGES.map((b) => (
+          <button key={b.name} onClick={() => { setBadge(badge?.name === b.name ? null : b); sfx.pop(2) }}
+            className={`rounded-xl border-2 p-2.5 text-center transition ${badge?.name === b.name ? 'border-amber-400 bg-amber-50 scale-105 shadow' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+            <div className="text-2xl">{b.icon}</div>
+            <div className="text-xs font-bold text-slate-700 mt-0.5">{b.name}</div>
+            <div className="text-[10px] text-amber-600 font-bold">+{b.pts} نقاط</div>
+          </button>
+        ))}
+      </div>
+      {last && <div className="flex items-center gap-2 text-sm bg-emerald-50 text-emerald-800 rounded-lg px-3 py-2 mb-2 fade-in"><span>{last.badge.icon} {last.badge.name} ← {last.s.full_name}</span><div className="flex-1" /><Btn size="sm" onClick={undo}>↩ تراجع</Btn></div>}
+      <div className="text-sm font-semibold text-slate-600 mb-1.5">{badge ? <>اضغط على الطالب لمنحه «{badge.icon} {badge.name}»:</> : 'اختر شارة من الأعلى ثم اضغط على الطالب:'}</div>
+      <div className="flex flex-wrap gap-1.5 max-h-52 overflow-y-auto scroll-thin">
+        {[...present].sort(byName).map((s) => (
+          <button key={s.id} onClick={() => award(s)} className={`flex items-center gap-1.5 rounded-full pl-3 pr-1 py-1 text-sm border transition ${badge ? 'border-amber-300 bg-amber-50 hover:bg-amber-100' : 'border-slate-200 bg-slate-50'}`}>
+            <Avatar student={s} size={26} />{s.full_name}
+          </button>
+        ))}
+        {!present.length && <div className="text-sm text-slate-400 py-3">لا يوجد طلاب حاضرون</div>}
+      </div>
+      {week.length > 0 && (
+        <div className="mt-4">
+          <div className="font-semibold text-slate-700 text-sm mb-1.5">🗓 شارات هذا الأسبوع ({week.length})</div>
+          <div className="max-h-44 overflow-y-auto scroll-thin space-y-1">
+            {week.map(({ n, s }) => (
+              <div key={n.id} className="flex items-center gap-2 text-sm bg-slate-50 rounded-lg px-2.5 py-1.5">
+                <Avatar student={s} size={24} /><span className="font-semibold flex-1 truncate">{s.full_name}</span>
+                <span>{n.body.replace('شارة ', '')}</span>
+                <span className="text-[11px] text-slate-400">{fmtDateTime(n.created_at)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="text-xs text-slate-400 mt-3">الشارة تُسجَّل في ملف الطالب كملاحظة إيجابية مع نقاطها وتظهر في التقارير.</div>
+    </div>
+  )
+}
+
+/* ---------- end-of-lesson finale ---------- */
+function FinaleTab({ idx, data, onShow }) {
+  const total = useMemo(() => {
+    const m = new Map()
+    for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points)
+    return m
+  }, [data.sc_notes])
+  const top = [...idx.students].map((s) => ({ s, t: total.get(s.id) || 0 })).sort((a, b) => b.t - a.t).slice(0, 5)
+  const board = [...idx.groups].sort((a, b) => (b.points || 0) - (a.points || 0))
+  return (
+    <div className="text-center">
+      <div className="text-sm text-slate-500 mb-3">عرض ختامي بملء الشاشة (للسبورة): ترتيب المجموعات ونقاطها، والمجموعة الفائزة، وأفضل الطلاب، مع أصوات احتفالية.</div>
+      <div className="grid sm:grid-cols-2 gap-3 text-right mb-4">
+        <div className="rounded-xl border border-slate-200 p-3">
+          <div className="font-bold text-slate-700 text-sm mb-2">👥 المجموعات</div>
+          {board.map((g, i) => <div key={g.id} className="flex items-center gap-2 text-sm py-0.5"><span>{['🥇', '🥈', '🥉'][i] || i + 1}</span><span className="flex-1 font-semibold" style={{ color: g.color }}>{g.name}</span><span className="font-bold text-amber-600 tabular-nums">{g.points || 0}</span></div>)}
+          {!board.length && <div className="text-xs text-slate-400">لا توجد مجموعات</div>}
+        </div>
+        <div className="rounded-xl border border-slate-200 p-3">
+          <div className="font-bold text-slate-700 text-sm mb-2">🌟 أفضل الطلاب (نقاط)</div>
+          {top.filter((x) => x.t > 0).map((x, i) => <div key={x.s.id} className="flex items-center gap-2 text-sm py-0.5"><span>{['🥇', '🥈', '🥉'][i] || i + 1}</span><span className="flex-1 font-semibold truncate">{x.s.full_name}</span><span className="font-bold text-amber-600 tabular-nums">{x.t}</span></div>)}
+          {!top.some((x) => x.t > 0) && <div className="text-xs text-slate-400">لا توجد نقاط طلاب بعد</div>}
+        </div>
+      </div>
+      <Btn variant="primary" size="lg" onClick={() => { onShow(); setTimeout(sfx.fanfare, 350); setTimeout(sfx.chime, 900) }}>🏆 عرض ختام الحصة</Btn>
+      <div>
+        <Btn size="sm" className="mt-3" onClick={() => { if (confirm('تصفير نقاط كل المجموعات لحصة جديدة؟')) { idx.groups.forEach((g) => g.points && update('sc_groups', g.id, { points: 0 })); sfx.down() } }}>🔄 تصفير نقاط المجموعات</Btn>
+      </div>
+    </div>
+  )
+}
+
+const CONFETTI = ['🎉', '⭐', '🎊', '✨', '🏅', '🟡', '🔵', '🟢']
+function FinaleOverlay({ cls, idx, data, onClose }) {
+  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+  const total = useMemo(() => {
+    const m = new Map()
+    for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points)
+    return m
+  }, [data.sc_notes])
+  const top = [...idx.students].map((s) => ({ s, t: total.get(s.id) || 0 })).filter((x) => x.t > 0).sort((a, b) => b.t - a.t).slice(0, 5)
+  const board = [...idx.groups].sort((a, b) => (b.points || 0) - (a.points || 0))
+  const winner = board[0]
+  const pieces = useMemo(() => Array.from({ length: 40 }, (_, i) => ({
+    left: Math.random() * 100, delay: Math.random() * 2.5, dur: 3 + Math.random() * 3, size: 18 + Math.random() * 22, ch: CONFETTI[i % CONFETTI.length],
+  })), [])
+  return (
+    <div className="fixed inset-0 z-[60] overflow-hidden text-white text-center fade-in" style={{ background: 'linear-gradient(160deg,#134e4a,#286c67 55%,#134e4a)' }}>
+      {pieces.map((p, i) => <span key={i} className="confetti" style={{ left: p.left + '%', animationDelay: p.delay + 's', animationDuration: p.dur + 's', fontSize: p.size }}>{p.ch}</span>)}
+      <div className="relative h-full flex flex-col items-center justify-center gap-4 px-6">
+        <div className="text-amber-300 font-bold tracking-wide">🏁 ختام حصة {cls.name}</div>
+        {winner && (winner.points || 0) > 0 ? (
+          <div className="pop-in">
+            <div className="text-7xl">🏆</div>
+            <div className="text-5xl font-extrabold mt-2" style={{ color: '#fde68a' }}>{winner.name}</div>
+            <div className="text-xl mt-1 text-amber-100">المجموعة الفائزة • {winner.points} نقطة</div>
+            <div className="text-sm mt-2 text-teal-100">{idx.students.filter((s) => s.group_id === winner.id).map((s) => s.full_name.split(' ')[0]).join(' • ')}</div>
+          </div>
+        ) : <div className="text-3xl font-bold">لا توجد نقاط مجموعات اليوم</div>}
+        <div className="grid sm:grid-cols-2 gap-4 w-full max-w-3xl mt-4">
+          <div className="rounded-2xl bg-white/10 backdrop-blur p-4">
+            <div className="font-bold mb-2 text-amber-200">👥 ترتيب المجموعات</div>
+            {board.map((g, i) => (
+              <div key={g.id} className="flex items-center gap-2 py-1 text-lg">
+                <span className="w-8">{['🥇', '🥈', '🥉'][i] || i + 1}</span>
+                <span className="flex-1 text-right font-bold">{g.name}</span>
+                <span className="font-extrabold tabular-nums text-amber-300">{g.points || 0}</span>
+              </div>
+            ))}
+            {!board.length && <div className="text-teal-100 text-sm">لا توجد مجموعات</div>}
+          </div>
+          <div className="rounded-2xl bg-white/10 backdrop-blur p-4">
+            <div className="font-bold mb-2 text-amber-200">🌟 نجوم الحصة</div>
+            {top.map((x, i) => (
+              <div key={x.s.id} className="flex items-center gap-2 py-1 text-lg">
+                <span className="w-8">{['🥇', '🥈', '🥉'][i] || i + 1}</span>
+                <span className="flex-1 text-right font-bold truncate">{x.s.full_name}</span>
+                <span className="font-extrabold tabular-nums text-amber-300">{x.t}</span>
+              </div>
+            ))}
+            {!top.length && <div className="text-teal-100 text-sm">لا توجد نقاط طلاب بعد</div>}
+          </div>
+        </div>
+        <button onClick={onClose} className="mt-4 px-8 py-2.5 rounded-full bg-white/20 hover:bg-white/30 font-bold">✕ إغلاق</button>
+      </div>
     </div>
   )
 }

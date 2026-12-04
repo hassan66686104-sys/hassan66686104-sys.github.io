@@ -28,6 +28,23 @@ export const sfx = {
   pop: (i = 0) => tone(600 + i * 60, 0, 0.09, { type: 'triangle', vol: 0.18 }),
   go: () => [523, 784].forEach((f, i) => tone(f, i * 0.1, 0.2, { type: 'triangle', vol: 0.18 })),
   whoosh: () => tone(200, 0, 0.5, { type: 'sine', vol: 0.12, to: 900 }),
+  bell: () => { tone(1568, 0, 0.4, { vol: 0.2 }); tone(2093, 0.08, 0.5, { vol: 0.15 }) },
+}
+// Spoken greeting with the student's name when picked (Arabic TTS; silent when muted).
+export function speakName(fullName) {
+  if (isMuted()) return
+  try {
+    if (!('speechSynthesis' in window)) return
+    const first = String(fullName || '').trim().split(/\s+/)[0]
+    if (!first) return
+    const u = new SpeechSynthesisUtterance(`أحسنت يا ${first}`)
+    u.lang = 'ar'
+    u.rate = 0.95
+    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith('ar'))
+    if (v) u.voice = v
+    speechSynthesis.cancel()
+    speechSynthesis.speak(u)
+  } catch { /* no TTS */ }
 }
 // Points added to a group: one rising "coin" per point (up to 10), then a chime for big amounts.
 export function playPoints(d) {

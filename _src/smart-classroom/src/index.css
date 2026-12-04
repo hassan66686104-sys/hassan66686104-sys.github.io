@@ -21,3 +21,7 @@ input[type=number]::-webkit-inner-spin-button { opacity: .4; }
 @media print { .no-print { display: none !important } }
 .no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
 .no-spin { -moz-appearance: textfield }
+.confetti { position: absolute; top: -8vh; animation: confetti-fall linear forwards; pointer-events: none; }
+@keyframes confetti-fall { to { transform: translateY(115vh) rotate(720deg); } }
+.flash-done { animation: flash 1s infinite; }
+@keyframes flash { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,.0) } 50% { box-shadow: 0 0 0 6px rgba(220,38,38,.45) } }

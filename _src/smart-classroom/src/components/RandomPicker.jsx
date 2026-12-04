@@ -42,7 +42,7 @@ export default function RandomPicker({ open, onClose, cls, idx, data }) {
       if (i >= steps) {
         setShown(pick); setWinner(pick); setSpinning(false)
         setDone((d) => ({ ...d, [mode]: new Set([...(cand === pool ? [] : d[mode]), pick.id]) }))
-        sfx.fanfare(); return
+        sfx.fanfare(); if (mode === 'student') speakName(pick.label); return
       }
       setShown(pool[Math.floor(Math.random() * pool.length)])
       sfx.tick(i)
