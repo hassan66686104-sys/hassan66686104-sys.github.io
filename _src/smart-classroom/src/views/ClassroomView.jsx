@@ -1,0 +1,369 @@
+import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
+import { update, rows, toast } from '../lib/store'
+import { applyIndicator, setAttendance } from '../lib/actions'
+import { STATUS, fmt, level, byName } from '../lib/utils'
+import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
+import IndicatorManager from '../components/IndicatorManager'
+import AddStudentsModal from '../components/AddStudentsModal'
+
+export default function ClassroomView({ cls, idx, data, openStudent }) {
+  const [mode, setMode] = useState('open') // open | select | brush
+  const [brush, setBrush] = useState(null) // indicator or 'clear'
+  const [selected, setSelected] = useState(() => new Set())
+  const [zoom, setZoom] = useState(() => +localStorage.getItem('sc-zoom') || 1)
+  const gridRef = useRef(null)
+  const fit = useCallback(() => {
+    const el = gridRef.current
+    if (!el) return
+    const n = cls.seats_per_row
+    const avail = el.clientWidth - 32 - 104
+    const z = Math.max(0.5, Math.min(1.4, (avail - 8 * (n - 1)) / (104 * n)))
+    setZoom(Math.floor(z * 100) / 100)
+    localStorage.removeItem('sc-zoom')
+  }, [cls.seats_per_row])
+  useEffect(() => {
+    if (!localStorage.getItem('sc-zoom')) fit()
+    const onResize = () => { if (!localStorage.getItem('sc-zoom')) fit() }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [fit])
+  const [dragId, setDragId] = useState(null)
+  const [showInd, setShowInd] = useState(false)
+  const [showAdd, setShowAdd] = useState(false)
+  const [showArrange, setShowArrange] = useState(false)
+  const [search, setSearch] = useState('')
+  const [editingRow, setEditingRow] = useState(null)
+
+  const indicators = useMemo(() => [...data.sc_indicators.values()].sort((a, b) => a.sort - b.sort), [data.sc_indicators])
+  const indMap = data.sc_indicators
+  const activeTask = cls.active_task_id ? data.sc_tasks.get(cls.active_task_id) : null
+  const groupsMap = useMemo(() => new Map(idx.groups.map((g) => [g.id, g])), [idx.groups])
+
+  const seatMap = useMemo(() => {
+    const m = new Map()
+    for (const s of idx.students) if (s.seat_row != null && s.seat_row < cls.rows_count && s.seat_col < cls.seats_per_row) m.set(s.seat_row + ':' + s.seat_col, s)
+    return m
+  }, [idx.students, cls.rows_count, cls.seats_per_row])
+  const unseated = useMemo(() => idx.students.filter((s) => s.seat_row == null || s.seat_row >= cls.rows_count || s.seat_col >= cls.seats_per_row).sort(byName), [idx.students, cls])
+  const q = search.trim()
+  const matches = useMemo(() => (q ? new Set(idx.students.filter((s) => s.full_name.includes(q) || (s.student_code || '').includes(q)).map((s) => s.id)) : null), [q, idx.students])
+
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }))
+
+  const setZ = (z) => { const v = Math.max(0.5, Math.min(1.8, z)); setZoom(v); localStorage.setItem('sc-zoom', v) }
+
+  const onSeatClick = useCallback((s) => {
+    if (mode === 'open') return openStudent(s.id)
+    if (mode === 'brush' && brush) { applyIndicator([s.id], brush === 'clear' ? null : brush); return }
+    setSelected((prev) => { const n = new Set(prev); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n })
+  }, [mode, brush, openStudent])
+
+  const pickIndicator = (ind) => {
+    if (selected.size) {
+      applyIndicator([...selected], ind)
+      toast(`${ind ? ind.emoji + ' ' + ind.name : 'إعادة الحالة الافتراضية'} ← ${selected.size} طالب`, 'success')
+      setSelected(new Set())
+      setMode('open')
+      return
+    }
+    if (mode === 'brush' && ((ind && brush?.id === ind.id) || (ind === null && brush === 'clear'))) { setMode('open'); setBrush(null); return }
+    setBrush(ind || 'clear'); setMode('brush')
+  }
+
+  const selectIds = (ids) => {
+    setMode('select')
+    setSelected((prev) => {
+      const allIn = ids.every((id) => prev.has(id))
+      const n = new Set(prev)
+      ids.forEach((id) => (allIn ? n.delete(id) : n.add(id)))
+      return n
+    })
+  }
+  const selectColumn = (c) => selectIds([...seatMap.entries()].filter(([k]) => +k.split(':')[1] === c).map(([, s]) => s.id))
+  const selectRow = (r) => selectIds([...seatMap.entries()].filter(([k]) => +k.split(':')[0] === r).map(([, s]) => s.id))
+
+  const onDragEnd = ({ active, over }) => {
+    setDragId(null)
+    if (!over) return
+    const s = data.sc_students.get(active.id)
+    if (!s) return
+    if (over.id === 'tray') { if (s.seat_row != null) update('sc_students', s.id, { seat_row: null, seat_col: null }); return }
+    const [, r, c] = over.id.split(':').map(Number)
+    if (s.seat_row === r && s.seat_col === c) return
+    const occupant = seatMap.get(r + ':' + c)
+    if (occupant && occupant.id !== s.id) {
+      const inGrid = s.seat_row != null && s.seat_row < cls.rows_count && s.seat_col < cls.seats_per_row
+      update('sc_students', occupant.id, inGrid ? { seat_row: s.seat_row, seat_col: s.seat_col } : { seat_row: null, seat_col: null })
+    }
+    update('sc_students', s.id, { seat_row: r, seat_col: c })
+  }
+
+  const labels = cls.row_labels || []
+  const rowLabel = (r) => labels[r] || `الصف ${r + 1}`
+  const setLabel = (r, v) => { const l = [...labels]; while (l.length <= r) l.push(''); l[r] = v; update('sc_classrooms', cls.id, { row_labels: l }) }
+  const moveRow = (r, d) => {
+    const t = r + d
+    if (t < 0 || t >= cls.rows_count) return
+    for (const s of idx.students) {
+      if (s.seat_row === r) update('sc_students', s.id, { seat_row: t })
+      else if (s.seat_row === t) update('sc_students', s.id, { seat_row: r })
+    }
+    const l = [...labels]; while (l.length < cls.rows_count) l.push('')
+    ;[l[r], l[t]] = [l[t], l[r]]
+    update('sc_classrooms', cls.id, { row_labels: l })
+  }
+  const deleteRow = (r) => {
+    const n = idx.students.filter((s) => s.seat_row === r).length
+    if (cls.rows_count <= 1) return
+    if (!confirm(n ? `في هذا الصف ${n} طالب سينتقلون إلى منطقة الانتظار. حذف الصف؟` : 'حذف هذا الصف؟')) return
+    for (const s of idx.students) {
+      if (s.seat_row === r) update('sc_students', s.id, { seat_row: null, seat_col: null })
+      else if (s.seat_row > r) update('sc_students', s.id, { seat_row: s.seat_row - 1 })
+    }
+    const l = [...labels]; l.splice(r, 1)
+    update('sc_classrooms', cls.id, { rows_count: cls.rows_count - 1, row_labels: l })
+  }
+  const addRow = () => update('sc_classrooms', cls.id, { rows_count: cls.rows_count + 1 })
+
+  const seatW = Math.round(104 * zoom)
+  const dragStudent = dragId ? data.sc_students.get(dragId) : null
+  const selCount = selected.size
+
+  return (
+    <div className="p-3 sm:p-5 space-y-3">
+      {/* toolbar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented value={mode} onChange={(m) => { setMode(m); if (m !== 'brush') setBrush(null); if (m === 'open') setSelected(new Set()) }}
+          options={[{ value: 'open', label: '👆 فتح الملف' }, { value: 'select', label: '☑️ تحديد' }, { value: 'brush', label: '🖌️ تطبيق مؤشر' }]} />
+        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1">
+          <Btn size="sm" variant="ghost" onClick={() => setZ(zoom - 0.1)} title="تصغير">－</Btn>
+          <input type="range" min="0.5" max="1.8" step="0.05" value={zoom} onChange={(e) => setZ(+e.target.value)} className="w-20 sm:w-28 accent-brand-600" />
+          <Btn size="sm" variant="ghost" onClick={() => setZ(zoom + 0.1)} title="تكبير">＋</Btn>
+          <span className="text-xs text-slate-500 w-9">{Math.round(zoom * 100)}%</span>
+          <Btn size="sm" variant="ghost" onClick={fit} title="ملاءمة الفصل للشاشة">⤢ ملاءمة</Btn>
+        </div>
+        <input className={inputCls + ' !w-40 !py-1.5'} placeholder="🔍 بحث عن طالب" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <div className="flex-1" />
+        <Btn size="sm" onClick={() => setShowArrange(true)}>🔀 ترتيب المقاعد</Btn>
+        <Btn size="sm" onClick={addRow}>➕ صف</Btn>
+        <Btn size="sm" variant="primary" onClick={() => setShowAdd(true)}>＋ طالب</Btn>
+      </div>
+
+      {/* indicator palette */}
+      <div className="bg-white border border-slate-200 rounded-2xl px-3 py-2 flex items-center gap-1.5 overflow-x-auto scroll-thin shadow-card">
+        <span className="text-xs font-semibold text-slate-500 whitespace-nowrap ml-1">المؤشرات:</span>
+        {indicators.map((ind) => (
+          <button key={ind.id} onClick={() => pickIndicator(ind)} title={selCount ? `تطبيق على ${selCount} طالب` : 'اختر ثم اضغط على الطلاب'}
+            className={`flex items-center gap-1 whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm border transition ${brush?.id === ind.id ? 'ring-2 ring-offset-1' : 'hover:bg-slate-50'}`}
+            style={{ borderColor: ind.color + '66', color: ind.color, ...(brush?.id === ind.id ? { '--tw-ring-color': ind.color, background: ind.color + '14' } : {}) }}>
+            <span>{ind.emoji}</span><span className="font-medium">{ind.name}</span>
+          </button>
+        ))}
+        <button onClick={() => pickIndicator(null)} className={`whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm border border-slate-200 text-slate-500 hover:bg-slate-50 ${brush === 'clear' ? 'ring-2 ring-slate-400' : ''}`}>⚪ إزالة المؤشر</button>
+        <Btn size="sm" variant="ghost" onClick={() => setShowInd(true)} className="whitespace-nowrap">⚙️ إدارة</Btn>
+      </div>
+
+      {(mode !== 'open' || selCount > 0) && (
+        <div className="flex flex-wrap items-center gap-2 bg-brand-50 border border-brand-200 text-brand-800 rounded-xl px-3 py-2 text-sm fade-in">
+          {mode === 'brush' && brush ? (
+            <span>🖌️ اضغط على أي طالب لتطبيق: <b>{brush === 'clear' ? 'إزالة المؤشر' : `${brush.emoji} ${brush.name}`}</b></span>
+          ) : (
+            <span>☑️ محدد: <b>{selCount}</b> — اضغط على الطلاب، أو على رقم العمود/زر الصف لتحديد الكل، ثم اختر مؤشرًا.</span>
+          )}
+          <div className="flex-1" />
+          {selCount > 0 && (
+            <>
+              <Btn size="sm" onClick={() => setSelected(new Set(idx.students.map((s) => s.id)))}>تحديد الكل</Btn>
+              <Btn size="sm" onClick={() => { setAttendance([...selected], 'present'); toast('تم تسجيل الحضور', 'success') }}>✔ حاضر</Btn>
+              <Btn size="sm" onClick={() => { setAttendance([...selected], 'absent'); toast('تم تسجيل الغياب', 'success') }}>✖ غائب</Btn>
+              {idx.groups.length > 0 && (
+                <select className={inputCls + ' !w-auto !py-1 text-xs'} value="" onChange={(e) => { [...selected].forEach((id) => update('sc_students', id, { group_id: e.target.value || null })); toast('تم النقل إلى المجموعة', 'success') }}>
+                  <option value="">نقل إلى مجموعة…</option>
+                  {idx.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                  <option value="">بدون مجموعة</option>
+                </select>
+              )}
+              <Btn size="sm" variant="ghost" onClick={() => setSelected(new Set())}>إلغاء التحديد</Btn>
+            </>
+          )}
+          <Btn size="sm" variant="ghost" onClick={() => { setMode('open'); setBrush(null); setSelected(new Set()) }}>✕ إنهاء</Btn>
+        </div>
+      )}
+
+      <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
+        <div ref={gridRef} className="bg-white rounded-2xl border border-slate-200 shadow-card overflow-auto scroll-thin">
+          <div className="inline-block min-w-full p-3 sm:p-4">
+            {/* teacher / board */}
+            <div className="flex justify-center mb-3">
+              <div className="px-8 py-1.5 rounded-b-2xl bg-gradient-to-l from-slate-700 to-slate-800 text-white text-sm shadow">🧑‍🏫 مكتب المعلم والسبورة {activeTask && <span className="opacity-80">— المهمة الحالية: {activeTask.title}</span>}</div>
+            </div>
+            {/* column headers */}
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-24 shrink-0" />
+              <div className="flex gap-2">
+                {Array.from({ length: cls.seats_per_row }, (_, c) => (
+                  <button key={c} onClick={() => selectColumn(c)} title="تحديد العمود" style={{ width: seatW }} className="text-[11px] text-slate-400 hover:text-brand-700 hover:bg-brand-50 rounded py-0.5">عمود {c + 1}</button>
+                ))}
+              </div>
+            </div>
+            {Array.from({ length: cls.rows_count }, (_, r) => (
+              <div key={r} className="flex items-stretch gap-2 mb-2">
+                <div className="w-24 shrink-0 flex flex-col justify-center gap-1 text-xs">
+                  {editingRow === r ? (
+                    <input autoFocus defaultValue={rowLabel(r)} className={inputCls + ' !px-1.5 !py-1 text-xs'} onBlur={(e) => { setLabel(r, e.target.value.trim()); setEditingRow(null) }} onKeyDown={(e) => e.key === 'Enter' && e.target.blur()} />
+                  ) : (
+                    <button onClick={() => setEditingRow(r)} className="font-semibold text-slate-600 text-right truncate hover:text-brand-700" title="إعادة التسمية">{rowLabel(r)}</button>
+                  )}
+                  <div className="flex gap-0.5 text-slate-400">
+                    <button onClick={() => selectRow(r)} title="تحديد الصف" className="hover:text-brand-700 px-0.5">☑</button>
+                    <button onClick={() => moveRow(r, -1)} title="تحريك للأمام" className="hover:text-brand-700 px-0.5">▲</button>
+                    <button onClick={() => moveRow(r, 1)} title="تحريك للخلف" className="hover:text-brand-700 px-0.5">▼</button>
+                    <button onClick={() => deleteRow(r)} title="حذف الصف" className="hover:text-red-600 px-0.5">✕</button>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {Array.from({ length: cls.seats_per_row }, (_, c) => {
+                    const s = seatMap.get(r + ':' + c)
+                    return (
+                      <SeatSlot key={c} id={`seat:${r}:${c}`} w={seatW}>
+                        {s && (
+                          <StudentSeat s={s} w={seatW} zoom={zoom}
+                            ind={s.indicator_id ? indMap.get(s.indicator_id) : null}
+                            stat={idx.stats.get(s.id)}
+                            group={s.group_id ? groupsMap.get(s.group_id) : null}
+                            activeStatus={activeTask ? (idx.assignmentsByStudent.get(s.id) || []).find((a) => a.task_id === activeTask.id)?.status : null}
+                            selected={selected.has(s.id)} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
+                        )}
+                      </SeatSlot>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <Tray students={unseated} onOpen={openStudent} indMap={indMap} />
+
+        <DragOverlay dropAnimation={null}>
+          {dragStudent && <div className="opacity-90 rotate-2"><StudentSeat s={dragStudent} w={seatW} zoom={zoom} ind={dragStudent.indicator_id ? indMap.get(dragStudent.indicator_id) : null} stat={idx.stats.get(dragStudent.id)} overlay /></div>}
+        </DragOverlay>
+      </DndContext>
+
+      <Legend indicators={indicators} />
+
+      <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
+      <AddStudentsModal open={showAdd} onClose={() => setShowAdd(false)} cls={cls} />
+      <ArrangeModal open={showArrange} onClose={() => setShowArrange(false)} cls={cls} idx={idx} />
+    </div>
+  )
+}
+
+function SeatSlot({ id, w, children }) {
+  const { setNodeRef, isOver } = useDroppable({ id })
+  return (
+    <div ref={setNodeRef} style={{ width: w, minHeight: Math.round(w * 1.12) }}
+      className={`rounded-xl transition ${children ? '' : 'border-2 border-dashed border-slate-200 bg-slate-50/60'} ${isOver ? 'ring-2 ring-brand-400 bg-brand-50' : ''}`}>
+      {children}
+    </div>
+  )
+}
+
+const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, activeStatus, selected, dim, onClick, overlay }) {
+  const drag = useDraggable({ id: s.id, disabled: overlay })
+  const pct = stat?.pct
+  const lv = level(pct)
+  const help = activeStatus === 'help' || (!activeStatus && stat?.help)
+  const name = s.full_name.split(/\s+/).slice(0, 2).join(' ')
+  const fs = Math.max(10, 12 * zoom)
+  return (
+    <div ref={overlay ? undefined : drag.setNodeRef} {...(overlay ? {} : drag.listeners)} {...(overlay ? {} : drag.attributes)}
+      onClick={() => onClick?.(s)}
+      style={{ width: w, minHeight: Math.round(w * 1.12), opacity: drag.isDragging ? 0.3 : dim ? 0.25 : 1, borderColor: ind ? ind.color : undefined, touchAction: 'manipulation' }}
+      className={`seat desk relative cursor-pointer select-none rounded-xl border-2 ${ind ? '' : 'border-slate-200'} shadow-sm flex flex-col items-center pt-2 pb-1.5 px-1 ${selected ? 'ring-4 ring-brand-400' : ''} ${help ? 'pulse-ring' : ''}`}>
+      {ind && <span className="absolute -top-2 -left-1.5 text-base leading-none drop-shadow" title={ind.name} style={{ fontSize: 16 * Math.max(zoom, 0.8) }}>{ind.emoji}</span>}
+      {activeStatus && <span className="absolute -top-2 -right-1.5 rounded-full text-[10px] px-1 leading-4 text-white" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
+      {selected && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-brand-600 text-white text-[10px] grid place-items-center">✓</span>}
+      <Avatar student={s} size={Math.round(w * 0.46)} />
+      <div className="mt-1 text-center font-semibold text-slate-700 leading-tight line-clamp-2" style={{ fontSize: fs }}>{name}</div>
+      {zoom >= 0.7 && (
+        <div className="mt-auto w-full px-1 pt-1">
+          <div className="flex items-center justify-between" style={{ fontSize: fs * 0.82 }}>
+            <span className="font-bold" style={{ color: lv.color }}>{pct == null ? '—' : fmt(pct, 0) + '%'}</span>
+            {group && <span className="w-2 h-2 rounded-full" style={{ background: group.color }} title={group.name} />}
+            <span className="text-slate-400" title="المهام المنجزة">{stat?.tasksTotal ? `${stat.tasksDone}/${stat.tasksTotal}` : ''}</span>
+          </div>
+          <div className="h-1 bg-slate-100 rounded-full mt-0.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${stat?.taskPct || 0}%`, background: '#348780' }} /></div>
+        </div>
+      )}
+    </div>
+  )
+})
+
+function Tray({ students, onOpen, indMap }) {
+  const { setNodeRef, isOver } = useDroppable({ id: 'tray' })
+  return (
+    <div ref={setNodeRef} className={`rounded-2xl border-2 border-dashed p-3 transition ${isOver ? 'border-brand-400 bg-brand-50' : 'border-slate-200 bg-white'}`}>
+      <div className="text-sm font-semibold text-slate-600 mb-2">🪑 منطقة الانتظار — طلاب بلا مقعد ({students.length}) <span className="font-normal text-slate-400 text-xs">اسحب الطالب إلى أي مقعد أو أسقطه هنا لإزالته من مقعده</span></div>
+      <div className="flex flex-wrap gap-2">
+        {students.map((s) => <TrayChip key={s.id} s={s} onOpen={onOpen} ind={s.indicator_id ? indMap.get(s.indicator_id) : null} />)}
+        {!students.length && <span className="text-xs text-slate-400">لا يوجد</span>}
+      </div>
+    </div>
+  )
+}
+function TrayChip({ s, onOpen, ind }) {
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: s.id })
+  return (
+    <div ref={setNodeRef} {...listeners} {...attributes} onClick={() => onOpen(s.id)} style={{ opacity: isDragging ? 0.3 : 1 }}
+      className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-full pl-3 pr-1 py-1 cursor-grab text-sm">
+      <Avatar student={s} size={26} />{s.full_name}{ind && <span>{ind.emoji}</span>}
+    </div>
+  )
+}
+
+function Legend({ indicators }) {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 px-1">
+      <span>💡 اسحب الطلاب لتغيير المقاعد (اضغط مطولًا على اللمس).</span>
+      <span>الرقم = النسبة المئوية للدرجات، والشريط = إنجاز المهام.</span>
+      <span>الإطار النابض = يحتاج إلى مساعدة.</span>
+    </div>
+  )
+}
+
+function ArrangeModal({ open, onClose, cls, idx }) {
+  const [by, setBy] = useState('name')
+  if (!open) return null
+  const run = () => {
+    let list = [...idx.students]
+    if (by === 'name') list.sort(byName)
+    if (by === 'grade_desc') list.sort((a, b) => (idx.stats.get(b.id)?.pct ?? -1) - (idx.stats.get(a.id)?.pct ?? -1))
+    if (by === 'grade_asc') list.sort((a, b) => (idx.stats.get(a.id)?.pct ?? 999) - (idx.stats.get(b.id)?.pct ?? 999))
+    if (by === 'group') list.sort((a, b) => (a.group_id || '~').localeCompare(b.group_id || '~') || byName(a, b))
+    if (by === 'random') list = list.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1])
+    if (by === 'compact') list.sort((a, b) => ((a.seat_row ?? 1e6) * 1000 + (a.seat_col ?? 0)) - ((b.seat_row ?? 1e6) * 1000 + (b.seat_col ?? 0)))
+    const per = cls.seats_per_row
+    const need = Math.ceil(list.length / per)
+    if (need > cls.rows_count) update('sc_classrooms', cls.id, { rows_count: need })
+    list.forEach((s, i) => {
+      const r = Math.floor(i / per), c = i % per
+      if (s.seat_row !== r || s.seat_col !== c) update('sc_students', s.id, { seat_row: r, seat_col: c })
+    })
+    toast('تمت إعادة ترتيب المقاعد', 'success')
+    onClose()
+  }
+  const opts = [['name', 'أبجديًا حسب الاسم'], ['grade_desc', 'حسب الدرجة (الأعلى في الأمام)'], ['grade_asc', 'حسب الدرجة (الأقل في الأمام للمتابعة)'], ['group', 'حسب المجموعات'], ['random', 'عشوائيًا'], ['compact', 'ملء المقاعد الفارغة مع الحفاظ على الترتيب']]
+  return (
+    <Modal open onClose={onClose} title="ترتيب المقاعد تلقائيًا" footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={run}>تطبيق</Btn></>}>
+      <div className="space-y-2">
+        {opts.map(([v, l]) => (
+          <label key={v} className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer ${by === v ? 'border-brand-400 bg-brand-50' : 'border-slate-200'}`}>
+            <input type="radio" checked={by === v} onChange={() => setBy(v)} className="accent-brand-600" />{l}
+          </label>
+        ))}
+      </div>
+    </Modal>
+  )
+}

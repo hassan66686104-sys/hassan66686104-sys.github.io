@@ -1,0 +1,164 @@
+import { useMemo, useState } from 'react'
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
+import { insert, update, remove, toast } from '../lib/store'
+import { fmt, level, byName } from '../lib/utils'
+import { Btn, Avatar, inputCls, Empty, Progress, Modal, Field } from '../components/ui'
+
+const COLORS = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#ec4899', '#6366f1', '#84cc16']
+
+export default function GroupsView({ cls, idx, openStudent }) {
+  const [dragId, setDragId] = useState(null)
+  const [auto, setAuto] = useState(false)
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }))
+  const members = useMemo(() => {
+    const m = new Map(idx.groups.map((g) => [g.id, []]))
+    m.set(null, [])
+    for (const s of [...idx.students].sort(byName)) (m.get(s.group_id) || m.get(null)).push(s)
+    return m
+  }, [idx])
+  const perf = useMemo(() => idx.groups.map((g) => {
+    const list = members.get(g.id) || []
+    const pcts = list.map((s) => idx.stats.get(s.id)?.pct).filter((v) => v != null)
+    const tasksT = list.reduce((a, s) => a + (idx.stats.get(s.id)?.tasksTotal || 0), 0)
+    const tasksD = list.reduce((a, s) => a + (idx.stats.get(s.id)?.tasksDone || 0), 0)
+    const part = list.reduce((a, s) => a + (idx.stats.get(s.id)?.participation || 0), 0)
+    return { g, count: list.length, avg: pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null, taskPct: tasksT ? (tasksD / tasksT) * 100 : null, part }
+  }), [idx, members])
+
+  const addGroup = () => insert('sc_groups', { classroom_id: cls.id, name: `المجموعة ${idx.groups.length + 1}`, color: COLORS[idx.groups.length % COLORS.length], sort: idx.groups.length })
+  const onDragEnd = ({ active, over }) => {
+    setDragId(null)
+    if (!over) return
+    const gid = over.id === 'none' ? null : over.id
+    const s = idx.students.find((x) => x.id === active.id)
+    if (!s || s.group_id === gid) return
+    const old = idx.groups.find((g) => g.leader_id === s.id)
+    if (old) update('sc_groups', old.id, { leader_id: null })
+    update('sc_students', s.id, { group_id: gid })
+  }
+  const dragS = dragId ? idx.students.find((s) => s.id === dragId) : null
+  const chart = perf.map((p) => ({ name: p.g.name, 'النقاط': p.g.points, 'متوسط الدرجات %': p.avg == null ? 0 : +p.avg.toFixed(1), 'إنجاز المهام %': p.taskPct == null ? 0 : +p.taskPct.toFixed(1) }))
+
+  return (
+    <div className="p-3 sm:p-5 space-y-3">
+      <div className="flex flex-wrap gap-2 items-center">
+        <div className="text-sm text-slate-500">اسحب الطلاب بين المجموعات لنقلهم.</div>
+        <div className="flex-1" />
+        <Btn size="sm" onClick={() => setAuto(true)}>🎲 توزيع تلقائي</Btn>
+        <Btn size="sm" variant="primary" onClick={addGroup}>＋ مجموعة</Btn>
+      </div>
+      <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
+        {idx.groups.length === 0 ? <Empty icon="👥" title="لا توجد مجموعات">أنشئ مجموعات يدويًا أو وزّع الطلاب تلقائيًا.</Empty> : (
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {perf.map((p, i) => <GroupCard key={p.g.id} p={p} rank={[...perf].sort((a, b) => b.g.points - a.g.points).findIndex((x) => x.g.id === p.g.id) + 1} list={members.get(p.g.id) || []} idx={idx} openStudent={openStudent} />)}
+          </div>
+        )}
+        <Pool list={members.get(null)} openStudent={openStudent} />
+        <DragOverlay dropAnimation={null}>{dragS && <Chip s={dragS} overlay />}</DragOverlay>
+      </DndContext>
+
+      {idx.groups.length > 1 && (
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-4">
+          <div className="font-bold text-slate-700 text-sm mb-2">مقارنة أداء المجموعات</div>
+          <div className="h-72" dir="ltr">
+            <ResponsiveContainer><BarChart data={chart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" tick={{ fontSize: 11 }} width={36} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} />
+              <Bar dataKey="النقاط" fill="#f59e0b" radius={[6, 6, 0, 0]} /><Bar dataKey="متوسط الدرجات %" fill="#348780" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#6366f1" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer>
+          </div>
+        </div>
+      )}
+      <AutoModal open={auto} onClose={() => setAuto(false)} cls={cls} idx={idx} />
+    </div>
+  )
+}
+
+function GroupCard({ p, rank, list, idx, openStudent }) {
+  const { g } = p
+  const { setNodeRef, isOver } = useDroppable({ id: g.id })
+  const pts = (d) => update('sc_groups', g.id, { points: (g.points || 0) + d })
+  return (
+    <div ref={setNodeRef} className={`bg-white rounded-2xl border-2 shadow-card transition ${isOver ? 'scale-[1.01]' : ''}`} style={{ borderColor: isOver ? g.color : g.color + '40' }}>
+      <div className="p-3 rounded-t-2xl flex items-center gap-2" style={{ background: g.color + '14' }}>
+        <input type="color" value={g.color} onChange={(e) => update('sc_groups', g.id, { color: e.target.value })} className="w-7 h-7 rounded border-0 bg-transparent" />
+        <input className="font-bold bg-transparent flex-1 min-w-0 focus:bg-white rounded px-1" defaultValue={g.name} key={g.name} onBlur={(e) => e.target.value.trim() && e.target.value !== g.name && update('sc_groups', g.id, { name: e.target.value.trim() })} />
+        {rank <= 3 && g.points > 0 && <span title="الترتيب">{['🥇', '🥈', '🥉'][rank - 1]}</span>}
+        <button className="text-slate-400 hover:text-red-500 text-sm" onClick={() => confirm(`حذف «${g.name}»؟ يبقى الطلاب بدون مجموعة.`) && remove('sc_groups', g.id)}>🗑</button>
+      </div>
+      <div className="p-3 space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="text-3xl font-bold text-amber-500 tabular-nums">{g.points || 0}</div><div className="text-xs text-slate-500">نقطة</div>
+          <div className="flex-1" />
+          <Btn size="sm" onClick={() => pts(-1)}>−1</Btn><Btn size="sm" onClick={() => pts(1)}>+1</Btn><Btn size="sm" variant="primary" onClick={() => pts(5)}>+5</Btn>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center text-xs">
+          <div className="bg-slate-50 rounded-lg p-1.5"><div className="font-bold" style={{ color: level(p.avg).color }}>{p.avg == null ? '—' : fmt(p.avg, 0) + '%'}</div><div className="text-slate-500">الدرجات</div></div>
+          <div className="bg-slate-50 rounded-lg p-1.5"><div className="font-bold text-indigo-600">{p.taskPct == null ? '—' : fmt(p.taskPct, 0) + '%'}</div><div className="text-slate-500">المهام</div></div>
+          <div className="bg-slate-50 rounded-lg p-1.5"><div className="font-bold text-sky-600">{p.part}</div><div className="text-slate-500">مشاركات</div></div>
+        </div>
+        <Progress value={p.taskPct} color={g.color} h={5} />
+        <select className={inputCls + ' !py-1 text-xs'} value={g.leader_id || ''} onChange={(e) => update('sc_groups', g.id, { leader_id: e.target.value || null })}>
+          <option value="">👑 اختر قائد المجموعة</option>
+          {list.map((s) => <option key={s.id} value={s.id}>👑 {s.full_name}</option>)}
+        </select>
+        <div className="flex flex-wrap gap-1.5 min-h-[40px]">
+          {list.map((s) => <Chip key={s.id} s={s} leader={g.leader_id === s.id} onOpen={openStudent} />)}
+          {!list.length && <div className="text-xs text-slate-400 py-2">اسحب الطلاب إلى هنا</div>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Pool({ list, openStudent }) {
+  const { setNodeRef, isOver } = useDroppable({ id: 'none' })
+  return (
+    <div ref={setNodeRef} className={`rounded-2xl border-2 border-dashed p-3 ${isOver ? 'border-brand-400 bg-brand-50' : 'border-slate-200 bg-white'}`}>
+      <div className="text-sm font-semibold text-slate-600 mb-2">طلاب بدون مجموعة ({list.length})</div>
+      <div className="flex flex-wrap gap-1.5">{list.map((s) => <Chip key={s.id} s={s} onOpen={openStudent} />)}</div>
+    </div>
+  )
+}
+
+function Chip({ s, leader, onOpen, overlay }) {
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: s.id, disabled: overlay })
+  return (
+    <div ref={overlay ? undefined : setNodeRef} {...(overlay ? {} : listeners)} {...(overlay ? {} : attributes)} onClick={() => onOpen?.(s.id)}
+      style={{ opacity: isDragging ? 0.3 : 1, touchAction: 'manipulation' }}
+      className={`flex items-center gap-1.5 rounded-full pl-2.5 pr-0.5 py-0.5 text-xs cursor-grab border ${leader ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} ${overlay ? 'shadow-lg' : ''}`}>
+      <Avatar student={s} size={22} />{leader && '👑'}{s.full_name.split(' ').slice(0, 2).join(' ')}
+    </div>
+  )
+}
+
+function AutoModal({ open, onClose, cls, idx }) {
+  const [n, setN] = useState(4)
+  const [how, setHow] = useState('balanced')
+  if (!open) return null
+  const run = () => {
+    const count = Math.max(1, Math.min(50, +n || 1))
+    const groups = [...idx.groups]
+    for (let i = groups.length; i < count; i++) groups.push(insert('sc_groups', { classroom_id: cls.id, name: `المجموعة ${i + 1}`, color: COLORS[i % COLORS.length], sort: i }))
+    let list = [...idx.students]
+    if (how === 'random') list = list.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1])
+    else list.sort((a, b) => (idx.stats.get(b.id)?.pct ?? 50) - (idx.stats.get(a.id)?.pct ?? 50) || Math.random() - 0.5)
+    // snake order keeps groups balanced by level
+    list.forEach((s, i) => {
+      const round = Math.floor(i / count), pos = i % count
+      const gi = how === 'balanced' && round % 2 ? count - 1 - pos : pos
+      update('sc_students', s.id, { group_id: groups[gi].id })
+    })
+    groups.slice(0, count).forEach((g) => g.leader_id && update('sc_groups', g.id, { leader_id: null }))
+    toast('تم توزيع الطلاب على المجموعات', 'success')
+    onClose()
+  }
+  return (
+    <Modal open onClose={onClose} title="توزيع تلقائي" footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={run}>توزيع</Btn></>}>
+      <Field label="عدد المجموعات"><input type="number" min="1" className={inputCls} value={n} onChange={(e) => setN(e.target.value)} /></Field>
+      <div className="space-y-2">
+        <label className="flex items-center gap-2"><input type="radio" checked={how === 'balanced'} onChange={() => setHow('balanced')} className="accent-brand-600" />متوازن حسب المستوى (كل مجموعة فيها متفوقون ومحتاجون للدعم)</label>
+        <label className="flex items-center gap-2"><input type="radio" checked={how === 'random'} onChange={() => setHow('random')} className="accent-brand-600" />عشوائي</label>
+      </div>
+      <p className="text-xs text-slate-400 mt-3">يعيد توزيع جميع طلاب الفصل، وتُنشأ المجموعات الناقصة تلقائيًا.</p>
+    </Modal>
+  )
+}

@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { font-family: 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+input[type=number]::-webkit-inner-spin-button { opacity: .4; }
+.fade-in { animation: fade .18s ease-out; }
+.pop-in { animation: pop .2s cubic-bezier(.2,.9,.3,1.2); }
+.slide-in { animation: slide .25s cubic-bezier(.2,.8,.2,1); }
+@keyframes fade { from { opacity: 0 } }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(6px) } }
+@keyframes slide { from { transform: translateX(-100%) } }
+.scroll-thin::-webkit-scrollbar { height: 8px; width: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+.seat { transition: transform .15s, box-shadow .15s; }
+.seat:hover { transform: translateY(-2px); }
+.pulse-ring { animation: ring 1.6s infinite; }
+@keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.55) } 70% { box-shadow: 0 0 0 9px rgba(220,38,38,0) } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0) } }
+.desk { background: linear-gradient(180deg,#fff, #f8fafc); }
+@media print { .no-print { display: none !important } }
+.no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0 }
+.no-spin { -moz-appearance: textfield }
