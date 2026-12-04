@@ -1,0 +1,326 @@
+// Central data store: in-memory tables, optimistic writes, a persistent outbox
+// (so nothing is lost when the page closes or the network drops) and Supabase
+// realtime so several devices stay in sync.
+import { useSyncExternalStore } from 'react'
+import { supabase } from './supabase'
+
+export const TABLES = [
+  'sc_classrooms', 'sc_indicators', 'sc_groups', 'sc_students', 'sc_indicator_history',
+  'sc_tasks', 'sc_task_assignments', 'sc_grade_columns', 'sc_grades', 'sc_notes', 'sc_attendance',
+]
+
+// children to remove locally when a parent row disappears
+const CASCADE = {
+  sc_classrooms: [['sc_students', 'classroom_id'], ['sc_groups', 'classroom_id'], ['sc_tasks', 'classroom_id'], ['sc_grade_columns', 'classroom_id']],
+  sc_students: [['sc_indicator_history', 'student_id'], ['sc_task_assignments', 'student_id'], ['sc_grades', 'student_id'], ['sc_notes', 'student_id'], ['sc_attendance', 'student_id']],
+  sc_tasks: [['sc_task_assignments', 'task_id']],
+  sc_grade_columns: [['sc_grades', 'column_id']],
+}
+const SET_NULL = {
+  sc_groups: [['sc_students', 'group_id']],
+  sc_indicators: [['sc_students', 'indicator_id']],
+}
+// unique keys used to turn a duplicate insert into an update
+const UNIQUE = {
+  sc_grades: ['column_id', 'student_id'],
+  sc_task_assignments: ['task_id', 'student_id'],
+  sc_attendance: ['student_id', 'day'],
+}
+
+const emptyData = () => Object.fromEntries(TABLES.map((t) => [t, new Map()]))
+
+let state = {
+  status: 'loading', // loading | signed-out | syncing | ready
+  user: null,
+  data: emptyData(),
+  pending: 0,
+  online: true,
+  version: 0,
+  toasts: [],
+}
+const listeners = new Set()
+let emitQueued = false
+const dirty = new Set() // tables already copied during this emit cycle
+function emit() {
+  if (emitQueued) return
+  emitQueued = true
+  queueMicrotask(() => {
+    emitQueued = false
+    dirty.clear()
+    state = { ...state, version: state.version + 1 }
+    listeners.forEach((l) => l())
+  })
+}
+function setState(patch) { state = { ...state, ...patch }; emit() }
+
+export function useStore() {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
+}
+export const getState = () => state
+export const rows = (t) => Array.from(state.data[t].values())
+export const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16) }))
+
+// ---------- toasts ----------
+let toastId = 0
+export function toast(msg, kind = 'info') {
+  const id = ++toastId
+  setState({ toasts: [...state.toasts, { id, msg, kind }] })
+  setTimeout(() => setState({ toasts: state.toasts.filter((t) => t.id !== id) }), 3500)
+}
+
+// ---------- local table helpers ----------
+function touchTable(t) {
+  if (dirty.has(t)) return
+  dirty.add(t)
+  state.data = { ...state.data, [t]: new Map(state.data[t]) }
+}
+function localSet(t, row) { touchTable(t); state.data[t].set(row.id, row); emit() }
+function localDel(t, id) {
+  if (!state.data[t].has(id)) return
+  touchTable(t); state.data[t].delete(id)
+  for (const [ct, key] of CASCADE[t] || []) {
+    for (const r of rows(ct)) if (r[key] === id) localDel(ct, r.id)
+  }
+  for (const [ct, key] of SET_NULL[t] || []) {
+    let touched = false
+    for (const r of rows(ct)) if (r[key] === id) { if (!touched) { touchTable(ct); touched = true } state.data[ct].set(r.id, { ...r, [key]: null }) }
+  }
+  emit()
+}
+
+// ---------- outbox ----------
+let outbox = []
+let flushing = false
+const outboxKey = () => `smart-classroom-outbox-${state.user?.id}`
+function saveOutbox() {
+  try { localStorage.setItem(outboxKey(), JSON.stringify(outbox)) } catch (e) { /* storage full */ }
+  setState({ pending: outbox.length })
+}
+function loadOutbox() {
+  try { outbox = JSON.parse(localStorage.getItem(outboxKey()) || '[]') } catch { outbox = [] }
+}
+function enqueue(item) {
+  // coalesce with items that have not started sending
+  const start = flushing ? 1 : 0
+  if (item.op === 'update') {
+    for (let i = outbox.length - 1; i >= start; i--) {
+      const o = outbox[i]
+      if (o.t !== item.t || (o.id || o.row?.id) !== item.id) continue
+      if (o.op === 'insert') { o.row = { ...o.row, ...item.patch }; saveOutbox(); return }
+      if (o.op === 'update') { o.patch = { ...o.patch, ...item.patch }; saveOutbox(); return }
+      break
+    }
+  }
+  if (item.op === 'delete') {
+    const idx = outbox.findIndex((o, i) => i >= start && o.op === 'insert' && o.t === item.t && o.row.id === item.id)
+    if (idx >= 0) {
+      outbox = outbox.filter((o, i) => i < start || !(o.t === item.t && (o.id || o.row?.id) === item.id))
+      saveOutbox(); return
+    }
+  }
+  outbox.push(item)
+  saveOutbox()
+  flush()
+}
+const pendingIds = () => new Set(outbox.flatMap((o) => (o.rows ? o.rows.map((r) => r.id) : [o.id || o.row?.id])))
+
+const isNetworkError = (e) => !e?.code || e?.message?.includes('Failed to fetch') || e?.message?.includes('NetworkError')
+
+async function exec(item) {
+  const q = supabase.from(item.t)
+  if (item.op === 'insert') {
+    const { error } = await q.insert(item.row)
+    if (error?.code === '23505' && UNIQUE[item.t]) {
+      // somebody (another device) already created the row: update it instead
+      let u = supabase.from(item.t).update(strip(item.row))
+      for (const k of UNIQUE[item.t]) u = u.eq(k, item.row[k])
+      const r = await u.select()
+      if (r.error) return r.error
+      const real = r.data?.[0]
+      if (real && real.id !== item.row.id) { localDel(item.t, item.row.id); localSet(item.t, real) }
+      return null
+    }
+    return error
+  }
+  if (item.op === 'update') return (await q.update(item.patch).eq('id', item.id)).error
+  if (item.op === 'delete') return (await q.delete().eq('id', item.id)).error
+  if (item.op === 'bulk') {
+    for (let i = 0; i < item.rows.length; i += 400) {
+      const chunk = item.rows.slice(i, i + 400)
+      const { error } = item.upsert ? await supabase.from(item.t).upsert(chunk, { onConflict: 'id' }) : await supabase.from(item.t).insert(chunk)
+      if (error) return error
+    }
+  }
+  return null
+}
+const strip = (row) => { const { id, created_at, ...rest } = row; return rest }
+
+async function flush() {
+  if (flushing || !state.user) return
+  flushing = true
+  while (outbox.length) {
+    const item = outbox[0]
+    let error
+    try { error = await exec(item) } catch (e) { error = e }
+    if (error && isNetworkError(error)) {
+      setState({ online: false })
+      flushing = false
+      setTimeout(flush, 4000)
+      return
+    }
+    if (error) {
+      console.error('sync error', item, error)
+      toast('تعذّر حفظ تعديل: ' + (error.message || ''), 'error')
+    }
+    outbox.shift()
+    saveOutbox()
+    if (!state.online) setState({ online: true })
+  }
+  flushing = false
+}
+window.addEventListener('online', () => { setState({ online: true }); flush() })
+window.addEventListener('beforeunload', (e) => { if (outbox.length) { e.preventDefault(); e.returnValue = '' } })
+
+// ---------- public mutation API ----------
+export function insert(t, values) {
+  const now = new Date().toISOString()
+  const row = { id: uuid(), owner_id: state.user.id, created_at: now, updated_at: now, ...values }
+  localSet(t, row)
+  enqueue({ op: 'insert', t, row })
+  return row
+}
+export function update(t, id, patch) {
+  const cur = state.data[t].get(id)
+  if (!cur) return
+  localSet(t, { ...cur, ...patch, updated_at: new Date().toISOString() })
+  enqueue({ op: 'update', t, id, patch })
+}
+export function remove(t, id) {
+  localDel(t, id)
+  enqueue({ op: 'delete', t, id })
+}
+// many rows in one request (import, sample data, restore)
+export function bulkInsert(t, list, { upsert = false } = {}) {
+  if (!list.length) return []
+  const now = new Date().toISOString()
+  const out = list.map((v) => ({ id: uuid(), created_at: now, updated_at: now, ...v, owner_id: state.user.id }))
+  touchTable(t)
+  for (const r of out) state.data[t].set(r.id, r)
+  emit()
+  enqueue({ op: 'bulk', t, rows: out, upsert })
+  return out
+}
+// insert-or-update by a unique key combination (grades, attendance, assignments)
+export function upsertBy(t, keys, values) {
+  const hit = rows(t).find((r) => UNIQUE[t].every((k) => r[k] === keys[k]))
+  if (hit) { update(t, hit.id, values); return hit.id }
+  return insert(t, { ...keys, ...values }).id
+}
+export function findBy(t, keys) {
+  return rows(t).find((r) => Object.keys(keys).every((k) => r[k] === keys[k]))
+}
+
+// ---------- loading & realtime ----------
+async function fetchAll(t) {
+  const out = []
+  const size = 1000
+  for (let from = 0; ; from += size) {
+    const { data, error } = await supabase.from(t).select('*').order('created_at').range(from, from + size - 1)
+    if (error) throw error
+    out.push(...data)
+    if (data.length < size) break
+  }
+  return out
+}
+
+let channel = null
+async function loadAll() {
+  setState({ status: state.status === 'ready' ? 'ready' : 'syncing' })
+  try {
+    const results = await Promise.all(TABLES.map(fetchAll))
+    const skip = pendingIds()
+    const data = emptyData()
+    TABLES.forEach((t, i) => {
+      for (const r of results[i]) data[t].set(r.id, r)
+      // keep optimistic rows that are not on the server yet
+      for (const [id, r] of state.data[t]) if (skip.has(id)) data[t].set(id, r)
+    })
+    state.data = data
+    setState({ status: 'ready', online: true })
+    return true
+  } catch (e) {
+    console.error(e)
+    setState({ status: 'ready', online: false })
+    toast('تعذّر تحميل البيانات، تحقق من الاتصال', 'error')
+    return false
+  }
+}
+
+function subscribeRealtime() {
+  if (channel) supabase.removeChannel(channel)
+  const uid = state.user.id
+  channel = supabase.channel('sc-' + uid)
+  for (const t of TABLES) {
+    channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: t, filter: `owner_id=eq.${uid}` }, (p) => onChange(t, p))
+    channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: t, filter: `owner_id=eq.${uid}` }, (p) => onChange(t, p))
+    channel.on('postgres_changes', { event: 'DELETE', schema: 'public', table: t }, (p) => onChange(t, p))
+  }
+  channel.subscribe((s) => {
+    if (s === 'SUBSCRIBED' && state.status === 'ready') loadAll() // catch up after reconnect
+  })
+}
+function onChange(t, p) {
+  const id = p.new?.id || p.old?.id
+  if (!id || pendingIds().has(id)) return
+  if (p.eventType === 'DELETE') localDel(t, id)
+  else {
+    const cur = state.data[t].get(id)
+    if (cur && cur.updated_at > p.new.updated_at) return
+    localSet(t, p.new)
+  }
+}
+
+const DEFAULT_INDICATORS = [
+  ['ممتاز', '🟢', '#16a34a'], ['يعمل بتركيز', '🔵', '#2563eb'], ['يحتاج إلى متابعة', '🟡', '#ca8a04'],
+  ['لم ينجز المهمة', '🟠', '#ea580c'], ['يحتاج إلى تدخل المعلم', '🔴', '#dc2626'], ['طالب متميز', '⭐', '#7c3aed'], ['إنجاز استثنائي', '🏆', '#b45309'],
+]
+
+async function startSession(user) {
+  state.user = user
+  state.data = emptyData()
+  loadOutbox()
+  setState({ user, pending: outbox.length })
+  const ok = await loadAll()
+  if (ok && state.data.sc_indicators.size === 0) {
+    DEFAULT_INDICATORS.forEach(([name, emoji, color], i) => insert('sc_indicators', { name, emoji, color, sort: i }))
+  }
+  subscribeRealtime()
+  flush()
+}
+
+export function initAuth() {
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session?.user) startSession(data.session.user)
+    else setState({ status: 'signed-out' })
+  })
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && session?.user && session.user.id !== state.user?.id) startSession(session.user)
+    if (event === 'SIGNED_OUT') {
+      if (channel) supabase.removeChannel(channel)
+      channel = null
+      outbox = []
+      state.user = null
+      state.data = emptyData()
+      setState({ status: 'signed-out', user: null, pending: 0 })
+    }
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.user) { flush(); loadAll() }
+  })
+}
+
+export async function signOut() {
+  if (outbox.length && !confirm('توجد تعديلات لم تُحفظ على الخادم بعد. هل تريد تسجيل الخروج؟')) return
+  await supabase.auth.signOut()
+}
+export const reload = loadAll

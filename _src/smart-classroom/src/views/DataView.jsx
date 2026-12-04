@@ -1,0 +1,178 @@
+import { useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { TABLES, rows, getState, reload, toast, bulkInsert, update } from '../lib/store'
+import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
+import { createSampleClass } from '../lib/sample'
+import { downloadBlob, todayISO, fmtDateTime } from '../lib/utils'
+import { addStudents } from '../components/AddStudentsModal'
+import { Btn, Card, inputCls, Modal } from '../components/ui'
+import IndicatorManager from '../components/IndicatorManager'
+
+const TABLE_NAMES = { sc_classrooms: 'فصل', sc_students: 'طالب', sc_groups: 'مجموعة', sc_tasks: 'مهمة', sc_task_assignments: 'حالة مهمة', sc_grade_columns: 'عمود تقييم', sc_grades: 'درجة', sc_notes: 'ملاحظة', sc_attendance: 'حضور' }
+const ACTIONS = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' }
+
+export default function DataView({ cls, idx, data, classrooms, setClassId }) {
+  const [preview, setPreview] = useState(null)
+  const [showInd, setShowInd] = useState(false)
+  const [audit, setAudit] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const indicators = [...data.sc_indicators.values()].sort((a, b) => a.sort - b.sort)
+
+  const onImport = async (file) => {
+    if (!file) return
+    try {
+      const list = await readStudentsFile(file)
+      if (!list.length) return toast('لم يتم العثور على أسماء في الملف', 'error')
+      setPreview(list)
+    } catch (e) { toast('تعذّر قراءة الملف: ' + e.message, 'error') }
+  }
+  const confirmImport = () => {
+    const existing = new Set(idx.students.map((s) => s.full_name.trim()))
+    const fresh = preview.filter((p) => !existing.has(p.full_name))
+    addStudentsBulk(cls, fresh)
+    toast(`تم استيراد ${fresh.length} طالب${preview.length - fresh.length ? ` (تجاهل ${preview.length - fresh.length} مكرر)` : ''}`, 'success')
+    setPreview(null)
+  }
+
+  const backup = () => {
+    const out = { app: 'smart-classroom', version: 1, exported_at: new Date().toISOString(), tables: Object.fromEntries(TABLES.map((t) => [t, rows(t)])) }
+    downloadBlob(new Blob([JSON.stringify(out)], { type: 'application/json' }), `نسخة-احتياطية-الفصل-الذكي-${todayISO()}.json`)
+    toast('تم تنزيل النسخة الاحتياطية', 'success')
+  }
+  const restore = async (file) => {
+    if (!file) return
+    let json
+    try { json = JSON.parse(await file.text()) } catch { return toast('ملف غير صالح', 'error') }
+    if (json.app !== 'smart-classroom' || !json.tables) return toast('هذا ليس ملف نسخة احتياطية للفصل الذكي', 'error')
+    const n = (json.tables.sc_students || []).length
+    if (!confirm(`استعادة ${(json.tables.sc_classrooms || []).length} فصل و${n} طالب؟ سيتم دمجها مع بياناتك الحالية (السجلات المتطابقة تُستبدل بنسخة الملف).`)) return
+    setBusy(true)
+    const uid = getState().user.id
+    try {
+      for (const t of TABLES) {
+        const list = (json.tables[t] || []).map((r) => ({ ...r, owner_id: uid }))
+        for (let i = 0; i < list.length; i += 400) {
+          const { error } = await supabase.from(t).upsert(list.slice(i, i + 400), { onConflict: 'id' })
+          if (error) throw error
+        }
+      }
+      await reload()
+      toast('تمت الاستعادة بنجاح', 'success')
+    } catch (e) { toast('فشلت الاستعادة: ' + e.message, 'error') } finally { setBusy(false) }
+  }
+  const loadAudit = async () => {
+    const { data: a, error } = await supabase.from('sc_audit').select('*').order('created_at', { ascending: false }).limit(300)
+    if (error) return toast(error.message, 'error')
+    setAudit(a)
+  }
+  const sample = () => {
+    const c = createSampleClass()
+    setClassId(c.id)
+    toast('تم إنشاء فصل تجريبي يمكنك حذفه لاحقًا من إعدادات الفصل', 'success')
+  }
+  const changePw = async () => {
+    const pw = prompt('كلمة المرور الجديدة (6 أحرف على الأقل)')
+    if (!pw) return
+    const { error } = await supabase.auth.updateUser({ password: pw })
+    toast(error ? error.message : 'تم تغيير كلمة المرور', error ? 'error' : 'success')
+  }
+
+  return (
+    <div className="p-3 sm:p-5 grid lg:grid-cols-2 gap-4 max-w-6xl">
+      <Card title="📥 استيراد الطلاب من Excel">
+        {cls ? (
+          <>
+            <p className="text-sm text-slate-500 mb-3">ملف Excel أو CSV يحتوي عمود «الاسم» وعمود «الرقم» (اختياري). يُضاف الطلاب إلى فصل <b>{cls.name}</b> في المقاعد الفارغة.</p>
+            <label className="inline-flex"><span className="cursor-pointer px-3.5 py-2 rounded-lg bg-brand-600 text-white text-sm">اختيار ملف…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onImport(e.target.files[0]); e.target.value = '' }} /></label>
+          </>
+        ) : <p className="text-sm text-slate-500">أنشئ فصلًا أولًا.</p>}
+      </Card>
+
+      <Card title="📤 تصدير البيانات">
+        <div className="flex flex-wrap gap-2">
+          <Btn onClick={() => exportStudentsExcel(classrooms, data)}>📗 قوائم الطلاب (كل الفصول)</Btn>
+          {cls && <Btn onClick={() => exportGradesExcel(cls, idx, idx.students)}>📗 درجات {cls.name}</Btn>}
+        </div>
+      </Card>
+
+      <Card title="💾 النسخ الاحتياطي والاستعادة">
+        <p className="text-sm text-slate-500 mb-3">كل تعديل يُحفظ تلقائيًا في السحابة فورًا (ويُحتفظ به على الجهاز إن انقطع الاتصال حتى يُرفع). يمكنك أيضًا تنزيل نسخة كاملة لحفظها لديك.</p>
+        <div className="flex flex-wrap gap-2">
+          <Btn variant="primary" onClick={backup}>⬇️ تنزيل نسخة احتياطية</Btn>
+          <label className="inline-flex"><span className={`cursor-pointer px-3.5 py-2 rounded-lg border border-slate-200 text-sm ${busy ? 'opacity-50' : 'hover:bg-slate-50'}`}>{busy ? 'جارٍ الاستعادة…' : '⬆️ استعادة من ملف'}</span><input type="file" accept=".json" className="hidden" disabled={busy} onChange={(e) => { restore(e.target.files[0]); e.target.value = '' }} /></label>
+          <Btn onClick={() => reload().then((ok) => ok && toast('تمت المزامنة', 'success'))}>🔄 مزامنة الآن</Btn>
+        </div>
+      </Card>
+
+      <Card title="🚦 المؤشرات">
+        <div className="flex flex-wrap gap-1.5 mb-3">{indicators.map((i) => <span key={i.id} className="text-sm px-2 py-1 rounded-full" style={{ background: i.color + '18', color: i.color }}>{i.emoji} {i.name}</span>)}</div>
+        <Btn onClick={() => setShowInd(true)}>⚙️ إدارة المؤشرات</Btn>
+      </Card>
+
+      <Card title="🧪 بيانات تجريبية (اختيارية)">
+        <p className="text-sm text-slate-500 mb-3">ينشئ فصلًا تجريبيًا منفصلًا فيه 32 طالبًا ومجموعات ومهام ودرجات وملاحظات وحضور لتجربة كل الميزات. لا يمس فصولك الحقيقية.</p>
+        <Btn onClick={sample}>🧪 إنشاء فصل تجريبي</Btn>
+      </Card>
+
+      <Card title="📜 سجل التعديلات">
+        <p className="text-sm text-slate-500 mb-3">يحتفظ النظام تلقائيًا بسجل لكل إضافة وتعديل وحذف على الطلاب والدرجات والمهام والتقييمات.</p>
+        <Btn onClick={loadAudit}>عرض آخر 300 تعديل</Btn>
+      </Card>
+
+      <Card title="👤 الحساب والأمان">
+        <div className="text-sm text-slate-500 mb-3" dir="ltr">{getState().user?.email}</div>
+        <p className="text-xs text-slate-400 mb-3">بياناتك محمية بسياسات أمان على مستوى قاعدة البيانات: لا يستطيع أي زائر أو معلم آخر رؤيتها.</p>
+        <Btn onClick={changePw}>🔑 تغيير كلمة المرور</Btn>
+      </Card>
+
+      <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
+      <Modal open={!!preview} onClose={() => setPreview(null)} title={`معاينة الاستيراد (${preview?.length || 0})`} footer={<><Btn onClick={() => setPreview(null)}>إلغاء</Btn><Btn variant="primary" onClick={confirmImport}>استيراد</Btn></>}>
+        <div className="max-h-80 overflow-y-auto text-sm divide-y">{preview?.map((p, i) => <div key={i} className="py-1.5 flex justify-between"><span>{p.full_name}</span><span className="text-slate-400">{p.student_code}</span></div>)}</div>
+      </Modal>
+      <Modal open={!!audit} onClose={() => setAudit(null)} title="سجل التعديلات" wide>
+        <div className="text-sm divide-y">
+          {audit?.map((a) => (
+            <div key={a.id} className="py-2 flex gap-3">
+              <span className={`text-xs px-2 py-0.5 rounded-full h-fit ${a.action === 'delete' ? 'bg-red-50 text-red-600' : a.action === 'insert' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}`}>{ACTIONS[a.action]}</span>
+              <div className="flex-1 min-w-0"><div>{TABLE_NAMES[a.table_name] || a.table_name}: <span className="text-slate-600">{describe(a, data)}</span></div><div className="text-xs text-slate-400">{fmtDateTime(a.created_at)}</div></div>
+            </div>
+          ))}
+          {audit && !audit.length && <div className="text-slate-400 py-6 text-center">لا يوجد سجل بعد</div>}
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
+function describe(a, data) {
+  const d = a.data || {}
+  const st = (id) => data.sc_students.get(id)?.full_name || 'طالب'
+  switch (a.table_name) {
+    case 'sc_students': return d.full_name
+    case 'sc_classrooms': return d.name
+    case 'sc_groups': return `${d.name} (${d.points} نقطة)`
+    case 'sc_tasks': return d.title
+    case 'sc_grade_columns': return `${d.name} من ${d.max_score}`
+    case 'sc_grades': return `${st(d.student_id)} ← ${d.score ?? '—'} (${data.sc_grade_columns.get(d.column_id)?.name || ''})`
+    case 'sc_task_assignments': return `${st(d.student_id)} ← ${d.status}${d.score != null ? ' · ' + d.score : ''}`
+    case 'sc_notes': return `${st(d.student_id)}: ${d.body || ''}`
+    case 'sc_attendance': return `${st(d.student_id)} ${d.day}: ${d.status}`
+    default: return ''
+  }
+}
+
+// bulk add students into free seats (fast path for imports)
+function addStudentsBulk(cls, list) {
+  if (list.length <= 20) return addStudents(cls, list)
+  const current = rows('sc_students').filter((s) => s.classroom_id === cls.id)
+  const taken = new Set(current.filter((s) => s.seat_row != null).map((s) => s.seat_row + ':' + s.seat_col))
+  const free = []
+  let r = 0
+  while (free.length < list.length) {
+    for (let c = 0; c < cls.seats_per_row && free.length < list.length; c++) if (!taken.has(r + ':' + c)) free.push([r, c])
+    r++
+  }
+  const rowsNeeded = Math.max(cls.rows_count, free[free.length - 1][0] + 1)
+  bulkInsert('sc_students', list.map((s, i) => ({ classroom_id: cls.id, full_name: s.full_name, student_code: s.student_code || null, seat_row: free[i][0], seat_col: free[i][1], info: {} })))
+  if (rowsNeeded !== cls.rows_count) update('sc_classrooms', cls.id, { rows_count: rowsNeeded })
+}

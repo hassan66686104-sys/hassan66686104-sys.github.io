@@ -1,0 +1,52 @@
+import { useEffect, useRef, useState } from 'react'
+import { update } from '../lib/store'
+import { Btn, inputCls } from './ui'
+
+// Lesson/activity timer, stored on the classroom row so every device shows the same countdown.
+export default function Timer({ cls, big }) {
+  const t = cls.timer || {}
+  const [, tick] = useState(0)
+  const beeped = useRef(null)
+  useEffect(() => { const i = setInterval(() => tick((x) => x + 1), 250); return () => clearInterval(i) }, [])
+  const remaining = t.running ? Math.max(0, t.endsAt - Date.now()) : (t.remaining ?? (t.duration || 0))
+  const done = t.duration && remaining === 0
+  useEffect(() => {
+    if (t.running && remaining === 0 && beeped.current !== t.endsAt) { beeped.current = t.endsAt; beep() }
+  }, [remaining, t.running, t.endsAt])
+  const set = (v) => update('sc_classrooms', cls.id, { timer: v })
+  const start = () => { const rem = t.remaining ?? t.duration; if (rem > 0) set({ ...t, running: true, endsAt: Date.now() + rem, remaining: null }) }
+  const pause = () => set({ ...t, running: false, remaining, endsAt: null })
+  const reset = () => set({ duration: t.duration, running: false, remaining: t.duration, endsAt: null })
+  const preset = (m) => set({ duration: m * 60000, running: false, remaining: m * 60000, endsAt: null })
+  const mm = Math.floor(remaining / 60000), ss = Math.floor((remaining % 60000) / 1000)
+  const pct = t.duration ? (remaining / t.duration) * 100 : 0
+  const color = done ? '#dc2626' : pct < 20 ? '#ea580c' : '#286c67'
+  return (
+    <div className={`bg-white rounded-2xl border border-slate-100 shadow-card p-3 ${done ? 'animate-pulse' : ''}`}>
+      <div className="flex items-center gap-3">
+        <div className={`font-bold tabular-nums ${big ? 'text-5xl' : 'text-3xl'}`} style={{ color }} dir="ltr">{String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}</div>
+        <div className="flex gap-1">
+          {t.running ? <Btn size="sm" onClick={pause}>⏸</Btn> : <Btn size="sm" variant="primary" onClick={start} disabled={!t.duration}>▶</Btn>}
+          <Btn size="sm" onClick={reset} disabled={!t.duration}>↺</Btn>
+        </div>
+      </div>
+      <div className="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden"><div className="h-full transition-all" style={{ width: pct + '%', background: color }} /></div>
+      <div className="flex flex-wrap gap-1 mt-2 items-center">
+        {[1, 3, 5, 10, 15, 45].map((m) => <button key={m} onClick={() => preset(m)} className="text-xs px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200">{m}د</button>)}
+        <input type="number" min="1" placeholder="دقائق" className={inputCls + ' !w-16 !py-0.5 !px-1.5 text-xs'} onKeyDown={(e) => e.key === 'Enter' && +e.target.value > 0 && preset(+e.target.value)} />
+      </div>
+    </div>
+  )
+}
+
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    ;[0, 0.35, 0.7].forEach((d) => {
+      const o = ctx.createOscillator(), g = ctx.createGain()
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination)
+      g.gain.setValueAtTime(0.25, ctx.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.3)
+      o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.3)
+    })
+  } catch { /* no audio */ }
+}
