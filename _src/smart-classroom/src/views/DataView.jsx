@@ -6,6 +6,7 @@ import { createSampleClass } from '../lib/sample'
 import { downloadBlob, todayISO, fmtDateTime } from '../lib/utils'
 import { addStudents } from '../components/AddStudentsModal'
 import { Btn, Card, inputCls, Modal } from '../components/ui'
+import { readRosterFile, applyRoster, exportContacts } from '../lib/contacts'
 import IndicatorManager from '../components/IndicatorManager'
 
 const TABLE_NAMES = { sc_classrooms: 'فصل', sc_students: 'طالب', sc_groups: 'مجموعة', sc_tasks: 'مهمة', sc_task_assignments: 'حالة مهمة', sc_grade_columns: 'عمود تقييم', sc_grades: 'درجة', sc_notes: 'ملاحظة', sc_attendance: 'حضور' }
@@ -16,6 +17,12 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
   const [showInd, setShowInd] = useState(false)
   const [audit, setAudit] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [roster, setRoster] = useState(null)
+  const onRoster = async (file) => {
+    if (!file) return
+    try { const l = await readRosterFile(file); if (!l.length) return toast('لم أجد طلابًا في الملف', 'error'); setRoster(l) } catch (e) { toast('تعذّر قراءة الملف: ' + e.message, 'error') }
+  }
+  const confirmRoster = () => { const r = applyRoster(roster); toast(`تم: ${r.added} طالب جديد، ${r.updated} تحديث، ${r.classes} فصل جديد`, 'success'); setRoster(null) }
   const indicators = [...data.sc_indicators.values()].sort((a, b) => a.sort - b.sort)
 
   const onImport = async (file) => {
@@ -88,6 +95,12 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
         ) : <p className="text-sm text-slate-500">أنشئ فصلًا أولًا.</p>}
       </Card>
 
+      <Card title="📇 استيراد قائمة المدرسة (طلاب وأرقام)">
+        <p className="text-sm text-slate-500 mb-3">ملف Excel فيه الفصل والاسم وأرقام الهواتف. ينشئ الفصول الناقصة ويضيف الطلاب ويربط أرقامهم بأزرار واتساب. تُحفظ الأرقام والبيانات الشخصية في متصفح هذا الجهاز فقط (ليست في الموقع العام ولا في السحابة). على جهاز آخر استورد الملف نفسه، أو نزّل نسخة من هنا.</p>
+        <label className="inline-flex"><span className="cursor-pointer px-3.5 py-2 rounded-lg bg-brand-600 text-white text-sm">اختيار ملف القائمة…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onRoster(e.target.files[0]); e.target.value = '' }} /></label>
+        <Btn className="ms-2" onClick={() => exportContacts(classrooms, data)}>⬇️ نسخة من الأرقام</Btn>
+      </Card>
+
       <Card title="📤 تصدير البيانات">
         <div className="flex flex-wrap gap-2">
           <Btn onClick={() => exportStudentsExcel(classrooms, data)}>📗 قوائم الطلاب (كل الفصول)</Btn>
@@ -128,6 +141,9 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
       <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
       <Modal open={!!preview} onClose={() => setPreview(null)} title={`معاينة الاستيراد (${preview?.length || 0})`} footer={<><Btn onClick={() => setPreview(null)}>إلغاء</Btn><Btn variant="primary" onClick={confirmImport}>استيراد</Btn></>}>
         <div className="max-h-80 overflow-y-auto text-sm divide-y">{preview?.map((p, i) => <div key={i} className="py-1.5 flex justify-between"><span>{p.full_name}</span><span className="text-slate-400">{p.student_code}</span></div>)}</div>
+      </Modal>
+      <Modal open={!!roster} onClose={() => setRoster(null)} title="معاينة قائمة المدرسة" footer={<><Btn onClick={() => setRoster(null)}>إلغاء</Btn><Btn variant="primary" onClick={confirmRoster}>استيراد</Btn></>}>
+        <div className="text-sm space-y-1">{[...new Set((roster || []).map((r) => r.cls))].map((c) => { const l = roster.filter((r) => r.cls === c); return <div key={c} className="flex justify-between border-b py-1.5"><b>{c}</b><span>{l.length} طالب · {l.filter((r) => r.info.phones.length).length} لديهم أرقام</span></div> })}</div>
       </Modal>
       <Modal open={!!audit} onClose={() => setAudit(null)} title="سجل التعديلات" wide>
         <div className="text-sm divide-y">

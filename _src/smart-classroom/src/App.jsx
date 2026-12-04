@@ -18,12 +18,13 @@ import TasksView from './views/TasksView'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
+import ContactsView from './views/ContactsView'
 const ReportsView = lazy(() => import('./views/ReportsView'))
 
 const GROUPS = [
   { title: 'إدارة الصف', items: [
     { key: 'classes', label: 'الفصول', icon: '🏠' }, { key: 'teams', label: 'الفرق', icon: '🏅' },
-    { key: 'class', label: 'الفصل', icon: '🪑' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
+    { key: 'class', label: 'الفصل', icon: '🪑' }, { key: 'contacts', label: 'أولياء الأمور', icon: '📞' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
     { key: 'groups', label: 'المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }] },
@@ -99,6 +100,7 @@ export default function App() {
             {tab === 'classes' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
             {tab === 'class' && <ClassroomView {...props} />}
+            {tab === 'contacts' && cls && <ContactsView {...props} />}
             {tab === 'live' && <LiveView {...props} />}
             {tab === 'tasks' && <TasksView {...props} />}
             {tab === 'grades' && <GradesView {...props} />}

@@ -5,6 +5,8 @@ import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
 import { classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
 import { Drawer, Avatar, Btn, inputCls, Progress, Segmented, Card } from '../components/ui'
 import CameraModal from '../components/CameraModal'
+import { ContactButtons } from './ContactsView'
+import { infoOf } from '../lib/contacts'
 
 export default function StudentDrawer({ studentId, onClose, data, classrooms }) {
   const s = studentId ? data.sc_students.get(studentId) : null
@@ -296,6 +298,10 @@ function Manage({ s, idx, classrooms, onClose }) {
           <Btn variant="primary" onClick={move} disabled={!target}>نقل</Btn>
         </div>
         <p className="text-xs text-slate-400 mt-2">يظهر الطالب في منطقة الانتظار بالفصل الجديد. الدرجات المرتبطة بأعمدة الفصل القديم لن تظهر هناك.</p>
+      </Card>
+      <Card title="📞 التواصل (واتساب)">
+        <ContactButtons s={s} />
+        {infoOf(s)?.nameEn && <p className="text-xs text-slate-400 mt-2" dir="ltr">{infoOf(s).nameEn}{infoOf(s).bdate ? ` · ${infoOf(s).bdate}` : ''}{infoOf(s).email ? ` · ${infoOf(s).email}` : ''}</p>}
       </Card>
       <Card title="ملاحظات إدارية">
         <textarea rows={3} className={inputCls} defaultValue={s.info?.notes || ''} placeholder="ولي الأمر، رقم التواصل، ملاحظات صحية..." onBlur={(e) => e.target.value !== (s.info?.notes || '') && update('sc_students', s.id, { info: { ...(s.info || {}), notes: e.target.value } })} />
