@@ -56,7 +56,13 @@ export function applyRoster(list) {
   for (const s of list) if (s.student_code) cmap[s.student_code] = s.info
   saveContacts(cmap)
   for (const [label, studs] of byCls) {
-    let cls = rows('sc_classrooms').find((c) => c.name.replace(/\s/g, '') === label.replace(/\s/g, ''))
+    const cn = (x) => String(x).replace(/\s|[\/\-–_.]/g, '').toLowerCase()
+    const AR = { 7: 'السابع', 8: 'الثامن', 9: 'التاسع', 10: 'العاشر', 11: 'الحاديعشر', 12: 'الثانيعشر' }
+    const mm = /^(\d+)\s*[\/\-]?\s*([A-Za-z\u0621-\u064A])$/.exec(String(label).trim())
+    const alias = mm && AR[+mm[1]] ? cn(AR[+mm[1]] + mm[2]) : null
+    const alias2 = mm ? cn(mm[1] + mm[2]) : null
+    let cls = rows('sc_classrooms').find((c) => cn(c.name) === cn(label))
+      || rows('sc_classrooms').find((c) => { const n = cn(c.name.split(/[–—]| - /)[0]); return n === alias || n === alias2 })
     if (!cls) {
       cls = insert('sc_classrooms', { name: label, subject: 'التربية الإسلامية', rows_count: 4, seats_per_row: 4, row_labels: [], sort: rows('sc_classrooms').length })
       classes++

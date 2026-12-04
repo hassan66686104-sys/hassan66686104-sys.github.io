@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 import { initAuth } from './lib/store'
-import { captureRosterLink } from './lib/linkImport'
+import { captureRosterLink, ensureLatestBuild } from './lib/linkImport'
 
-captureRosterLink().finally(() => {
+ensureLatestBuild().then(captureRosterLink).finally(() => {
   initAuth()
   createRoot(document.getElementById('root')).render(<App />)
 })

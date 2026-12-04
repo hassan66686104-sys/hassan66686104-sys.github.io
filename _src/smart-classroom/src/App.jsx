@@ -10,7 +10,7 @@ import RoulettesView from './views/RoulettesView'
 import SettingsView from './views/SettingsView'
 import { usePrefs, tr } from './lib/prefs'
 import Auth from './views/Auth'
-import { takePendingRoster } from './lib/linkImport'
+import { takePendingRoster, takeBadRoster } from './lib/linkImport'
 import { applyRoster } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
@@ -53,6 +53,7 @@ export default function App() {
 
   useEffect(() => {
     if (st.status !== 'ready') return
+    if (takeBadRoster()) toast('رابط الاستيراد ناقص أو تالف (ربما قصّه واتساب). استخدم مربع اللصق في البيانات والنسخ', 'error')
     const list = takePendingRoster()
     if (!list) return
     const r = applyRoster(list)

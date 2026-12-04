@@ -22,7 +22,7 @@ export const toRosterList = (json) => JSON.parse(json).map(([cls, full_name, stu
 export async function captureRosterLink() {
   if (!/roster=/.test(location.hash)) return
   const json = await decodeRoster(location.hash)
-  if (json) sessionStorage.setItem(KEY, json)
+  if (json) sessionStorage.setItem(KEY, json); else sessionStorage.setItem('sc-bad-roster', '1')
   history.replaceState(null, '', location.pathname + location.search)
 }
 
@@ -33,3 +33,15 @@ export function takePendingRoster() {
   try { return toRosterList(j) } catch { return null }
 }
 export const hasPendingRoster = () => !!sessionStorage.getItem(KEY)
+export const takeBadRoster = () => { const b = sessionStorage.getItem('sc-bad-roster'); sessionStorage.removeItem('sc-bad-roster'); return !!b }
+
+// Stale-build guard: if the cached page is older than the one on the server, reload once.
+export async function ensureLatestBuild() {
+  try {
+    const cur = [...document.scripts].map((x) => x.src).find((u) => /\/assets\/index-[^/]+\.js/.test(u))
+    if (!cur || sessionStorage.getItem('sc-reloaded')) return
+    const html = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text()
+    const m = /assets\/(index-[A-Za-z0-9_-]+\.js)/.exec(html)
+    if (m && !cur.endsWith(m[1])) { sessionStorage.setItem('sc-reloaded', '1'); location.reload(); await new Promise(() => {}) }
+  } catch { /* offline */ }
+}
