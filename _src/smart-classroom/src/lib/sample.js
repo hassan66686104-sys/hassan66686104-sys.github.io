@@ -1,5 +1,6 @@
 import { insert, bulkInsert, rows, getState, update } from './store'
 import { todayISO } from './utils'
+import { avatarSVG } from './avatars'
 
 const FIRST = ['محمد', 'أحمد', 'عبدالله', 'يوسف', 'خالد', 'عمر', 'علي', 'حمد', 'سلطان', 'فهد', 'راشد', 'سعود', 'ناصر', 'جاسم', 'حسن', 'إبراهيم', 'مصطفى', 'زياد', 'مالك', 'آدم', 'تميم', 'سيف', 'عبدالرحمن', 'بدر', 'ماجد', 'طلال', 'فيصل', 'هاني', 'وليد', 'ياسر', 'كريم', 'أنس']
 const LAST = ['الكعبي', 'المري', 'الهاجري', 'العلي', 'السليطي', 'النعيمي', 'الدوسري', 'الكواري', 'المهندي', 'العطية', 'الأنصاري', 'الخليفي', 'الشمري', 'البوعينين', 'المناعي', 'السويدي']
@@ -12,7 +13,7 @@ export function createSampleClass(count = 32) {
   const groups = bulkInsert('sc_groups', ['النجوم', 'المبدعون', 'المستكشفون', 'الصقور'].map((name, i) => ({ classroom_id: cls.id, name, color: ['#0ea5e9', '#f97316', '#22c55e', '#a855f7'][i], points: Math.floor(Math.random() * 20), sort: i })))
   const students = bulkInsert('sc_students', Array.from({ length: count }, (_, i) => ({
     classroom_id: cls.id, full_name: `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`, student_code: String(20250 + i),
-    seat_row: Math.floor(i / 16), seat_col: i % 16, group_id: groups[i % 4].id,
+    seat_row: Math.floor(i / 16), seat_col: i % 16, group_id: groups[i % 4].id, photo: avatarSVG(i),
     indicator_id: inds.length ? inds[[0, 1, 1, 0, 2, 1, 5, 0, 3, 1, 4, 6][i % 12] % inds.length].id : null,
   })))
   groups.forEach((g, i) => update('sc_groups', g.id, { leader_id: students[i].id }))
