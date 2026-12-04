@@ -22,7 +22,12 @@ export async function importPack(ref) {
   let r = { added: 0, updated: 0, classes: 0 }, n = 0
   if (pack.roster?.length) r = applyRoster(toRosterList(JSON.stringify(pack.roster)))
   const photos = pack.photos || {}
-  for (const s of rows('sc_students')) { const p = s.student_code && photos[s.student_code]; if (p && s.photo !== p) { update('sc_students', s.id, { photo: p }); n++ } }
+  const byName = {}
+  for (const x of pack.roster || []) if (photos[x[2]]) byName[String(x[1]).trim()] = photos[x[2]]
+  for (const s of rows('sc_students')) {
+    const p = (s.student_code && photos[s.student_code]) || byName[String(s.full_name).trim()]
+    if (p && s.photo !== p) { update('sc_students', s.id, { photo: p }); n++ }
+  }
   return { ...r, photos: n }
 }
 export const packMsg = (r) => `تم الاستيراد: ${r.added} طالب جديد، ${r.updated} محدّث، ${r.classes} فصل جديد، ${r.photos} صورة`
