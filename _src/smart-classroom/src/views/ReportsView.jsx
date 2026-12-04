@@ -57,11 +57,37 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
     printHTML('تقرير الفصل', html)
   }
 
+  const printWeekly = () => {
+    const since = Date.now() - 7 * 864e5
+    const weekISO = new Date(since).toISOString().slice(0, 10)
+    const att = [...data.sc_attendance.values()].filter((a) => studentSet.has(a.student_id) && a.day >= weekISO)
+    const attOf = (sid) => { const r = att.filter((a) => a.student_id === sid); return { p: r.filter((a) => a.status === 'present').length, l: r.filter((a) => a.status === 'late').length, a: r.filter((a) => a.status === 'absent').length } }
+    const rowsHtml = [...idx.students].sort(byName).map((s, i) => {
+      const notes = (idx.notesByStudent.get(s.id) || []).filter((n) => new Date(n.created_at).getTime() >= since)
+      const pts = notes.reduce((a, n) => a + (n.points || 0), 0)
+      const badges = notes.filter((n) => n.kind === 'positive' && String(n.body || '').startsWith('شارة'))
+      const st = idx.stats.get(s.id)
+      const at = attOf(s.id)
+      const g = idx.groups.find((x) => x.id === s.group_id)
+      return `<tr><td>${i + 1}</td><td class="name">${esc(s.full_name)}</td><td>${esc(g?.name || '—')}</td><td>${at.p}</td><td>${at.l}</td><td>${at.a}</td><td>${pts}</td><td>${badges.length ? badges.map((b) => esc(String(b.body).replace('شارة ', ''))).join('، ') : '—'}</td><td>${st.pct == null ? '—' : fmt(st.pct) + '%'}</td><td>${st.taskPct == null ? '—' : fmt(st.taskPct, 0) + '%'}</td></tr>`
+    }).join('')
+    const gRows = idx.groups.map((g) => {
+      const mem = idx.students.filter((s) => s.group_id === g.id)
+      const pcts = mem.map((s) => idx.stats.get(s.id)?.pct).filter((v) => v != null)
+      return `<tr><td class="name">${esc(g.name)}</td><td>${mem.length}</td><td>${g.points || 0}</td><td>${pcts.length ? fmt(pcts.reduce((a, b) => a + b, 0) / pcts.length) + '%' : '—'}</td></tr>`
+    }).join('')
+    const from = new Date(since).toLocaleDateString('ar'), to = new Date().toLocaleDateString('ar')
+    printHTML('التقرير الأسبوعي', `<h1>🗓 التقرير الأسبوعي: ${esc(cls.name)}${cls.subject ? ' – ' + esc(cls.subject) : ''}</h1><div class="muted">الفترة: ${from} – ${to}</div>
+    <h2>الطلاب</h2><table><tr><th>#</th><th>الطالب</th><th>المجموعة</th><th>حاضر</th><th>متأخر</th><th>غائب</th><th>نقاط الأسبوع</th><th>الشارات</th><th>الدرجات</th><th>إنجاز المهام</th></tr>${rowsHtml}</table>
+    <h2>المجموعات</h2><table><tr><th>المجموعة</th><th>الأعضاء</th><th>نقاط المجموعة</th><th>متوسط الدرجات</th></tr>${gRows}</table>`)
+  }
+
   return (
     <div className="p-3 sm:p-5 space-y-4">
       <div className="flex flex-wrap gap-2 items-center">
         <h2 className="font-bold text-slate-700">📊 تحليلات {cls.name}</h2>
         <div className="flex-1" />
+        <Btn size="sm" onClick={printWeekly}>🗓 التقرير الأسبوعي</Btn>
         <Btn size="sm" onClick={printClass}>📕 تقرير الفصل PDF</Btn>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">

@@ -2,7 +2,7 @@ import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
-import { STATUS, fmt, level, byName, todayISO } from '../lib/utils'
+import { STATUS, fmt, level, byName, todayISO, esc, printHTML } from '../lib/utils'
 import { sfx } from '../lib/sound'
 import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
 import IndicatorManager from '../components/IndicatorManager'
@@ -33,6 +33,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const [showInd, setShowInd] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
   const [showArrange, setShowArrange] = useState(false)
+  const [showExam, setShowExam] = useState(false)
   const [search, setSearch] = useState('')
   const [editingRow, setEditingRow] = useState(null)
 
@@ -153,6 +154,22 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   }
   const addRow = () => update('sc_classrooms', cls.id, { rows_count: cls.rows_count + 1 })
 
+  const printSeating = (title) => {
+    const cells = []
+    for (let r = 0; r < cls.rows_count; r++) {
+      const tds = []
+      for (let c = 0; c < cls.seats_per_row; c++) {
+        const s = seatMap.get(r + ':' + c)
+        tds.push(`<td class="seat">${s ? esc(s.full_name) : '<span class="muted">—</span>'}</td>`)
+      }
+      cells.push(`<tr><th>${esc(rowLabel(r))}</th>${tds.join('')}</tr>`)
+    }
+    printHTML(title, `<h1>${esc(title)}: ${esc(cls.name)}${cls.subject ? ' – ' + esc(cls.subject) : ''}</h1><div class="muted">${new Date().toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · عدد الطلاب: ${idx.students.length}</div>
+    <style>td.seat{min-width:90px;height:44px;font-weight:600;text-align:center}th{background:#f1f5f9}</style>
+    <table><tr><th>الصف \ المقعد</th>${Array.from({ length: cls.seats_per_row }, (_, c) => `<th>مقعد ${c + 1}</th>`).join('')}</tr>${cells.join('')}</table>
+    <div class="muted" style="margin-top:14px">توقيع المعلم: ..............................</div>`)
+  }
+
   const seatW = Math.round(104 * zoom)
   const dragStudent = dragId ? data.sc_students.get(dragId) : null
   const selCount = selected.size
@@ -174,6 +191,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         <div className="flex-1" />
         <Btn size="sm" variant={mode === 'attend' ? 'primary' : 'default'} onClick={() => { if (mode === 'attend') { setMode('open') } else { setMode('attend'); setBrush(null); setSelected(new Set()) } }} title="اضغط على المقعد لتسجيل حاضر/غائب">✅ تحضير باللمس</Btn>
         <Btn size="sm" onClick={layout44} title="4 مجموعات × 4 طلاب">🧩 تقسيمة 4×4</Btn>
+        <Btn size="sm" onClick={() => setShowExam(true)} title="ترتيب مقاعد متباعدة (تبادلي) مع طباعة">📝 وضع الاختبار</Btn>
         <Btn size="sm" onClick={() => setShowArrange(true)}>🔀 ترتيب المقاعد</Btn>
         <Btn size="sm" onClick={addRow}>➕ صف</Btn>
         <Btn size="sm" variant="primary" onClick={() => setShowAdd(true)}>＋ طالب</Btn>
@@ -307,6 +325,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
       <AddStudentsModal open={showAdd} onClose={() => setShowAdd(false)} cls={cls} />
       <ArrangeModal open={showArrange} onClose={() => setShowArrange(false)} cls={cls} idx={idx} />
+      <ExamModal open={showExam} onClose={() => setShowExam(false)} cls={cls} idx={idx} printSeating={printSeating} />
     </div>
   )
 }
@@ -388,8 +407,41 @@ function Legend({ indicators }) {
 
 function ArrangeModal({ open, onClose, cls, idx }) {
   const [by, setBy] = useState('name')
+  const tkey = 'sc-talky-' + cls.id
+  const [talky, setTalky] = useState(() => { try { return new Set(JSON.parse(localStorage.getItem(tkey) || '[]')) } catch { return new Set() } })
   if (!open) return null
+  const toggleTalky = (id) => setTalky((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
   const run = () => {
+    if (by === 'separate') {
+      localStorage.setItem(tkey, JSON.stringify([...talky]))
+      const T = idx.students.filter((s) => talky.has(s.id))
+      const O = [...idx.students.filter((s) => !talky.has(s.id))].sort(byName)
+      const per = cls.seats_per_row
+      let rows = cls.rows_count
+      while (rows * per < idx.students.length) rows += 1
+      if (rows !== cls.rows_count) update('sc_classrooms', cls.id, { rows_count: rows })
+      // talkative students first: greedy farthest-apart seats, with a slight preference for the front
+      const taken = new Set()
+      const chosen = []
+      const free = () => { const p = []; for (let r = 0; r < rows; r++) for (let c = 0; c < per; c++) if (!taken.has(r + ':' + c)) p.push([r, c]); return p }
+      for (const t of T) {
+        let best = null, bestScore = -1
+        for (const [r, c] of free()) {
+          let d = 1e9
+          for (const [rr, cc] of chosen) d = Math.min(d, (r - rr) ** 2 + (c - cc) ** 2)
+          const score = (chosen.length ? d : 0) - r * 0.4 // front rows preferred
+          if (score > bestScore) { bestScore = score; best = [r, c] }
+        }
+        if (!best) break
+        taken.add(best[0] + ':' + best[1]); chosen.push(best)
+        update('sc_students', t.id, { seat_row: best[0], seat_col: best[1] })
+      }
+      const rest = free().sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      O.forEach((s, i) => { if (rest[i] && (s.seat_row !== rest[i][0] || s.seat_col !== rest[i][1])) update('sc_students', s.id, { seat_row: rest[i][0], seat_col: rest[i][1] }) })
+      toast(`أُبعد ${T.length} طالب عن بعضهم ووُزّع الباقون`, 'success')
+      onClose()
+      return
+    }
     let list = [...idx.students]
     if (by === 'name') list.sort(byName)
     if (by === 'grade_desc') list.sort((a, b) => (idx.stats.get(b.id)?.pct ?? -1) - (idx.stats.get(a.id)?.pct ?? -1))
@@ -407,7 +459,7 @@ function ArrangeModal({ open, onClose, cls, idx }) {
     toast('تمت إعادة ترتيب المقاعد', 'success')
     onClose()
   }
-  const opts = [['name', 'أبجديًا حسب الاسم'], ['grade_desc', 'حسب الدرجة (الأعلى في الأمام)'], ['grade_asc', 'حسب الدرجة (الأقل في الأمام للمتابعة)'], ['group', 'حسب المجموعات'], ['random', 'عشوائيًا'], ['compact', 'ملء المقاعد الفارغة مع الحفاظ على الترتيب']]
+  const opts = [['name', 'أبجديًا حسب الاسم'], ['grade_desc', 'حسب الدرجة (الأعلى في الأمام)'], ['grade_asc', 'حسب الدرجة (الأقل في الأمام للمتابعة)'], ['group', 'حسب المجموعات'], ['random', 'عشوائيًا'], ['separate', '🤐 إبعاد كثيري الكلام عن بعضهم'], ['compact', 'ملء المقاعد الفارغة مع الحفاظ على الترتيب']]
   return (
     <Modal open onClose={onClose} title="ترتيب المقاعد تلقائيًا" footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={run}>تطبيق</Btn></>}>
       <div className="space-y-2">
@@ -417,6 +469,56 @@ function ArrangeModal({ open, onClose, cls, idx }) {
           </label>
         ))}
       </div>
+      {by === 'separate' && (
+        <div className="mt-3 rounded-xl border border-slate-200 p-3">
+          <div className="text-sm font-semibold text-slate-600 mb-2">حدّد الطلاب كثيري الكلام (يُجلسون في أبعد المقاعد عن بعضهم قرب الأمام):</div>
+          <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto scroll-thin">
+            {[...idx.students].sort(byName).map((s) => (
+              <button key={s.id} onClick={() => toggleTalky(s.id)}
+                className={`rounded-full px-3 py-1 text-sm border transition ${talky.has(s.id) ? 'bg-rose-100 border-rose-300 text-rose-700 font-semibold' : 'bg-slate-50 border-slate-200'}`}>
+                {talky.has(s.id) ? '🤐 ' : ''}{s.full_name}
+              </button>
+            ))}
+          </div>
+          <div className="text-xs text-slate-400 mt-2">يُحفظ هذا التحديد على الجهاز للمرة القادمة.</div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+// Exam mode: checkerboard (alternating) seats so no two students sit side by side, with print.
+function ExamModal({ open, onClose, cls, idx, printSeating }) {
+  const [order, setOrder] = useState('name')
+  if (!open) return null
+  const run = (doPrint) => {
+    let list = [...idx.students]
+    if (order === 'name') list.sort(byName)
+    else if (order === 'grade') list.sort((a, b) => (idx.stats.get(a.id)?.pct ?? 999) - (idx.stats.get(b.id)?.pct ?? 999))
+    else list = list.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1])
+    let rows = cls.rows_count
+    const cols = cls.seats_per_row
+    const pos = () => { const p = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if ((r + c) % 2 === 0) p.push([r, c]); return p }
+    while (pos().length < list.length && rows < 60) rows += 1
+    if (rows !== cls.rows_count) update('sc_classrooms', cls.id, { rows_count: rows })
+    const seats = pos()
+    list.forEach((s, i) => { if (s.seat_row !== seats[i][0] || s.seat_col !== seats[i][1]) update('sc_students', s.id, { seat_row: seats[i][0], seat_col: seats[i][1] }) })
+    toast('تم ترتيب مقاعد الاختبار بشكل متباعد', 'success')
+    onClose()
+    if (doPrint) setTimeout(() => printSeating('خطة مقاعد الاختبار'), 400)
+  }
+  return (
+    <Modal open onClose={onClose} title="📝 وضع الاختبار"
+      footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn onClick={() => run(false)}>تطبيق فقط</Btn><Btn variant="primary" onClick={() => run(true)}>تطبيق + طباعة الكشف</Btn></>}>
+      <p className="text-sm text-slate-500 mb-3">يوزّع الطلاب على مقاعد متبادلة (مقعد فارغ بين كل طالبين في الصف وبين الصفوف) حتى لا يجلس أحد بجانب أحد، ويُطبع كشف بالمقاعد.</p>
+      <div className="space-y-2">
+        {[['name', 'ترتيب أبجدي حسب الاسم'], ['grade', 'الأقل درجة في الأمام للمتابعة'], ['random', 'عشوائي']].map(([v, l]) => (
+          <label key={v} className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer ${order === v ? 'border-brand-400 bg-brand-50' : 'border-slate-200'}`}>
+            <input type="radio" checked={order === v} onChange={() => setOrder(v)} className="accent-brand-600" />{l}
+          </label>
+        ))}
+      </div>
+      <p className="text-xs text-slate-400 mt-3">إذا لم تكفِ المقاعد المتباعدة تُضاف صفوف جديدة تلقائيًا.</p>
     </Modal>
   )
 }
