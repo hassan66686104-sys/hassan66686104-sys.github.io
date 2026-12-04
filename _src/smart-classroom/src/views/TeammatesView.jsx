@@ -1,0 +1,329 @@
+// "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { insert, update, toast } from '../lib/store'
+import { setAttendance } from '../lib/actions'
+import { byName, todayISO, initials } from '../lib/utils'
+import { sfx, speakName, isMuted, setMuted, playPoints } from '../lib/sound'
+
+const CLS_COLORS = ['#1f6fc5', '#ef5f5a', '#fdd835', '#27ae60', '#8e44ad', '#f39c12', '#16a085', '#e84393']
+const CLS_ICONS = ['❄️', '💪', '🎯', '🚀', '🦁', '⭐', '📘', '🌙', '🏆', '🔥', '🌿', '🧠']
+const STU_ICONS = ['👓', '⭐', '🔥', '💡', '🏅', '❤️', '🎯', '🙋', '🌟', '⚠️', '📌', '🎖️']
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
+const lsSet = (k, v) => localStorage.setItem(k, JSON.stringify(v))
+const darken = (hex) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, v - 40); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})` }
+
+/* ================= class list (home) ================= */
+export function useClassMeta() {
+  const [meta, setMeta] = useState(() => lsGet('sc-clsmeta', {}))
+  const set = (id, patch) => setMeta((m) => { const n = { ...m, [id]: { ...(m[id] || {}), ...patch } }; lsSet('sc-clsmeta', n); return n })
+  const get = (c, i) => ({ icon: meta[c.id]?.icon || CLS_ICONS[i % CLS_ICONS.length], color: meta[c.id]?.color || CLS_COLORS[i % CLS_COLORS.length] })
+  return { get, set }
+}
+
+export function ClassesView({ classrooms, data, classId, setClassId, setTab, onNew, onEdit, meta }) {
+  const [menu, setMenu] = useState(null)
+  const counts = useMemo(() => { const m = {}; for (const s of data.sc_students.values()) m[s.classroom_id] = (m[s.classroom_id] || 0) + 1; return m }, [data.sc_students])
+  const Row = ({ icon, color, title, sub, onClick, onMore, textDark }) => (
+    <div className="relative">
+      <button onClick={onClick} className="w-full flex items-stretch rounded-xl overflow-hidden shadow-md border border-white/60 text-start" style={{ background: color, height: 64 }}>
+        <div className="bg-white/95 grid place-items-center text-3xl shrink-0" style={{ width: 84, clipPath: 'polygon(0 0,100% 0,78% 100%,0 100%)' }}>{icon}</div>
+        <div className="flex-1 px-3 flex flex-col justify-center" style={{ color: textDark ? '#3b3b3b' : '#fff' }}>
+          <div className="text-xl font-semibold leading-tight">{title}</div>
+          {sub && <div className="text-xs opacity-90">{sub}</div>}
+        </div>
+      </button>
+      {onMore && <button onClick={onMore} className="absolute top-1/2 -translate-y-1/2 left-2 text-2xl px-2 leading-none" style={{ color: textDark ? '#555' : '#fff' }}>⋮</button>}
+    </div>
+  )
+  return (
+    <div className="min-h-[calc(100vh-7rem)] p-4 sm:p-8" style={{ background: 'radial-gradient(circle at 20% 10%,#3cc9bb,#2bb3a6 60%,#25a094)' }}>
+      <div className="max-w-xl mx-auto space-y-3 pt-4">
+        <Row icon={<span className="text-4xl text-indigo-600">⊕</span>} color="#4f46e5" title="إضافة فصل جديد" onClick={onNew} />
+        <Row icon={<span className="text-3xl text-slate-500">⚙</span>} color="#9aa9ab" title="الإعدادات والبيانات" onClick={() => setTab('data')} />
+        {classrooms.map((c, i) => {
+          const m = meta.get(c, i)
+          return <Row key={c.id} icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name + (c.subject ? ` – ${c.subject}` : '')} sub={`${counts[c.id] || 0} طالب`}
+            onClick={() => { setClassId(c.id); setTab('teams') }} onMore={(e) => { e.stopPropagation(); setMenu(c) }} />
+        })}
+      </div>
+      {menu && (() => {
+        const i = classrooms.findIndex((c) => c.id === menu.id), m = meta.get(menu, i)
+        return (
+          <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setMenu(null)}>
+            <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
+              <div className="font-bold">{menu.name}</div>
+              <div className="text-xs text-slate-500">الأيقونة</div>
+              <div className="flex flex-wrap gap-1.5">{CLS_ICONS.map((ic) => <button key={ic} onClick={() => meta.set(menu.id, { icon: ic })} className={`text-2xl w-10 h-10 rounded-lg border ${m.icon === ic ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'}`}>{ic}</button>)}</div>
+              <div className="text-xs text-slate-500">اللون</div>
+              <div className="flex flex-wrap gap-1.5">{CLS_COLORS.map((co) => <button key={co} onClick={() => meta.set(menu.id, { color: co })} className={`w-9 h-9 rounded-full border-4 ${m.color === co ? 'border-slate-800' : 'border-white shadow'}`} style={{ background: co }} />)}</div>
+              <div className="flex gap-2 pt-1">
+                <button className="flex-1 rounded-lg border border-slate-200 py-2 text-sm" onClick={() => { onEdit(menu); setMenu(null) }}>✏️ تعديل الفصل</button>
+                <button className="flex-1 rounded-lg bg-slate-800 text-white py-2 text-sm" onClick={() => setMenu(null)}>تم</button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+    </div>
+  )
+}
+
+/* ================= teams board ================= */
+const MODES = [['badges', 'عرض الفرق كبطاقات', '▦'], ['small', 'بطاقات صغيرة', '▤'], ['teams', 'قائمة حسب الفريق', '☰'], ['name', 'قائمة حسب الاسم', '≣']]
+
+function Photo({ s, size, show }) {
+  if (show && s.photo) return <img src={s.photo} alt="" style={{ width: size, height: size }} className="rounded-full object-cover shrink-0 border border-white shadow" draggable={false} />
+  const hue = [...(s.full_name || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
+  return <div style={{ width: size, height: size, background: `hsl(${hue} 45% 88%)`, color: `hsl(${hue} 45% 30%)`, fontSize: size * 0.34 }} className="rounded-full grid place-items-center font-bold shrink-0">{initials(s.full_name)}</div>
+}
+
+export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classrooms }) {
+  const ci = Math.max(0, classrooms.findIndex((c) => c.id === cls.id))
+  const color = meta.get(cls, ci).color
+  const [mode, setMode] = useState(() => localStorage.getItem('sc-tmode') || 'badges')
+  const [photos, setPhotos] = useState(() => localStorage.getItem('sc-tphotos') !== '0')
+  const [details, setDetails] = useState(() => localStorage.getItem('sc-tdetails') === '1')
+  const [sheet, setSheet] = useState(null) // 'tools' | 'view'
+  const [stu, setStu] = useState(null)
+  const [team, setTeam] = useState(null)
+  const [wheel, setWheel] = useState(null) // 'student' | 'team'
+  const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
+  const [hist, setHist] = useState(() => lsGet('sc-rhist-' + cls.id, { s: [], t: [] }))
+  useEffect(() => { setHist(lsGet('sc-rhist-' + cls.id, { s: [], t: [] })) }, [cls.id])
+  const saveHist = (h) => { setHist(h); lsSet('sc-rhist-' + cls.id, h) }
+  const setM = (m) => { setMode(m); localStorage.setItem('sc-tmode', m) }
+
+  const att = useMemo(() => { const day = todayISO(), m = new Map(); for (const a of data.sc_attendance.values()) if (a.day === day) m.set(a.student_id, a.status); return m }, [data.sc_attendance])
+  const pts = useMemo(() => { const m = new Map(); for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
+  const sorted = useMemo(() => [...idx.students].sort(byName), [idx.students])
+  const byGroup = useMemo(() => {
+    const m = new Map(idx.groups.map((g) => [g.id, []])); const none = []
+    for (const s of sorted) (m.get(s.group_id) || none).push(s)
+    return { m, none }
+  }, [sorted, idx.groups])
+  const gOf = useMemo(() => new Map(idx.groups.map((g) => [g.id, g])), [idx.groups])
+
+  const addPoints = (s, d) => {
+    insert('sc_notes', { student_id: s.id, kind: d > 0 ? 'participation' : 'improve', body: d > 0 ? (d === 1 ? 'مشاركة صفية' : `نقاط تميّز (+${d})`) : 'خصم نقطة', points: d })
+    const g = gOf.get(s.group_id); if (g) update('sc_groups', g.id, { points: Math.max(0, (g.points || 0) + d) })
+    playPoints(d)
+  }
+  const addTeam = (g, d) => { update('sc_groups', g.id, { points: Math.max(0, (g.points || 0) + d) }); playPoints(d) }
+  const setIcon = (s, ic) => { const n = { ...icons }; if (ic) n[s.id] = ic; else delete n[s.id]; setIcons(n); lsSet('sc-sicons', n) }
+
+  const absent = (s) => att.get(s.id) === 'absent'
+  const row = (s, big = true) => (
+    <button key={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-black/5 text-start ${absent(s) ? 'opacity-40' : ''}`}>
+      <Photo s={s} size={big ? 44 : 30} show={photos} />
+      <span className="flex-1 min-w-0 truncate text-sm">{s.full_name}</span>
+      {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
+      {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
+      {(details || pts.get(s.id) > 0) && pts.get(s.id) > 0 && <span className="text-xs font-bold rounded-full bg-black/10 px-1.5">{pts.get(s.id)}</span>}
+      {absent(s) && <span className="text-red-600 text-xs">غائب</span>}
+    </button>
+  )
+  const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
+  const card = (g, list) => (
+    <div key={g?.id || 'none'} className="rounded-lg overflow-hidden border shadow-sm" style={{ borderColor: (g?.color || '#94a3b8'), background: (g?.color || '#94a3b8') + '14' }}>
+      <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: g?.color || '#94a3b8' }}>
+        <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
+        {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex border border-white rounded overflow-hidden bg-white/10" dir="ltr">
+          {digits(g.points).map((d, i) => <span key={i} className="w-6 h-8 grid place-items-center text-xl border-s first:border-s-0 border-white/70">{d}</span>)}</button>}
+        {g && <button onClick={() => setTeam(g)} className="text-xl px-1">⋮</button>}
+      </div>
+      <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-slate-400 p-3">لا يوجد طلاب</div>}</div>
+    </div>
+  )
+  const cols = mode === 'small' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : mode === 'badges' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1 max-w-2xl mx-auto'
+  const groupsToShow = idx.groups
+
+  const Item = ({ icon, text, onClick, right }) => (
+    <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 border-b border-slate-100 text-start active:bg-slate-50">
+      <span className="text-2xl w-9 text-center text-slate-600">{icon}</span><span className="flex-1">{text}</span>{right}
+    </button>
+  )
+  const Toggle = ({ on }) => <span className={`w-11 h-6 rounded-full p-0.5 transition ${on ? 'bg-sky-600' : 'bg-slate-300'}`}><span className={`block w-5 h-5 rounded-full bg-white transition ${on ? '-translate-x-5' : ''}`} /></span>
+
+  return (
+    <div className="min-h-[calc(100vh-7rem)] bg-white">
+      <div className="text-white px-4 pt-3 pb-3 relative overflow-hidden" style={{ background: color }}>
+        <div className="absolute inset-0 opacity-10 grid place-items-center text-[10rem] select-none">{meta.get(cls, ci).icon}</div>
+        <div className="relative flex items-center gap-3">
+          <button onClick={() => setTab('classes')} className="text-sm bg-white/20 rounded-lg px-2.5 py-1">‹ الفصول</button>
+          <div className="flex-1 text-center text-2xl font-semibold">{cls.name}</div>
+          <div className="w-16" />
+        </div>
+        <div className="relative flex items-center justify-end gap-5 mt-3 text-lg">
+          <button onClick={() => setSheet('tools')}>الأدوات</button>
+          <button onClick={() => setSheet('view')}>العرض</button>
+          <button onClick={() => setTab('groups')}>إنشاء فرق</button>
+        </div>
+      </div>
+      <div className="p-3 sm:p-5">
+        {idx.students.length === 0 ? <div className="text-center text-slate-500 py-16">لا يوجد طلاب في هذا الفصل. أضفهم من تبويب الفصل أو الإعدادات.</div>
+          : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-slate-500 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
+          : mode === 'name' ? <div className="max-w-2xl mx-auto rounded-lg border border-slate-200 overflow-hidden">{sorted.map((s) => row(s))}</div>
+          : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
+      </div>
+
+      {sheet && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+            {MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); if (sheet === 'view') setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
+            {sheet === 'tools' && <>
+              <div className="h-3 bg-slate-100" />
+              <Item icon="🎲" text="اختيار فريق عشوائي" onClick={() => { setSheet(null); setWheel('team') }} />
+              <Item icon="🎲" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
+              <Item icon="🧹" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
+              <Item icon="✅" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
+              <Item icon="🚫" text="مسح كل الأيقونات" onClick={() => { setIcons({}); lsSet('sc-sicons', {}); toast('تم مسح الأيقونات'); setSheet(null) }} />
+              <Item icon="🔢" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm('تصفير نقاط كل الفرق ومسح سجل الاختيار؟ (نقاط الطلاب في ملفاتهم لا تتأثر)')) { idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null) } }} />
+              <Item icon="👤" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
+              <Item icon="🖼️" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />
+            </>}
+            <button className="w-full py-3 text-slate-500 text-sm" onClick={() => setSheet(null)}>إغلاق</button>
+          </div>
+        </div>
+      )}
+
+      {stu && (
+        <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setStu(null)}>
+          <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3"><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{stu.full_name}</div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {pts.get(stu.id) || 0} نقطة</div></div></div>
+            <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
+            <div className="text-xs text-slate-500">أيقونة</div>
+            <div className="flex flex-wrap gap-1.5">{STU_ICONS.map((ic) => <button key={ic} onClick={() => setIcon(stu, icons[stu.id] === ic ? null : ic)} className={`text-xl w-9 h-9 rounded-lg border ${icons[stu.id] === ic ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'}`}>{ic}</button>)}</div>
+            <div className="flex gap-2">
+              <button className="flex-1 rounded-lg border py-2 text-sm" onClick={() => setAttendance([stu.id], absent(stu) ? 'present' : 'absent')}>{absent(stu) ? '✅ حاضر' : '🚫 غائب'}</button>
+              <button className="flex-1 rounded-lg border py-2 text-sm" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}>📂 ملف الطالب</button>
+            </div>
+            <button className="w-full rounded-lg bg-slate-800 text-white py-2 text-sm" onClick={() => setStu(null)}>تم</button>
+          </div>
+        </div>
+      )}
+      {team && (
+        <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setTeam(null)}>
+          <div className="bg-white rounded-2xl p-4 w-full max-w-xs space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="font-bold text-center" style={{ color: team.color }}>{team.name} · {gOf.get(team.id)?.points || 0}</div>
+            <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(gOf.get(team.id), d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
+            <button className="w-full rounded-lg border py-2 text-sm" onClick={() => update('sc_groups', team.id, { points: 0 })}>تصفير النقاط</button>
+            <button className="w-full rounded-lg bg-slate-800 text-white py-2 text-sm" onClick={() => setTeam(null)}>تم</button>
+          </div>
+        </div>
+      )}
+      {wheel && <StageWheel kind={wheel} setKind={setWheel} cls={cls} students={sorted.filter((s) => !absent(s))} groups={idx.groups} byGroup={byGroup.m} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onTeamPoint={(g) => addTeam(g, 1)} onClose={() => setWheel(null)} />}
+    </div>
+  )
+}
+
+/* ================= stage wheel ================= */
+const SLICE = ['#e74c3c', '#3b8fd6', '#9b59b6', '#27ae60', '#f1c40f', '#1abc9c', '#e67e22', '#d35db0', '#5b6fd6', '#2ecc71']
+export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist, saveHist, onPoint, onTeamPoint, onClose }) {
+  const [names, setNames] = useState(true)
+  const [snd, setSnd] = useState(!isMuted())
+  const [win, setWin] = useState(null)
+  const [spinning, setSpinning] = useState(false)
+  const cv = useRef(null), rot = useRef(0), imgs = useRef({}), raf = useRef(null)
+  const key = kind === 'team' ? 't' : 's'
+  const pool = useMemo(() => {
+    const all = kind === 'team' ? groups.filter((g) => (byGroup.get(g.id) || []).length) : students
+    const left = all.filter((x) => !hist[key].includes(x.id))
+    return left.length ? left : all
+  }, [kind, students, groups, hist])
+  const label = (x) => (kind === 'team' ? x.name : x.full_name.split(/\s+/).slice(0, 2).join(' '))
+  const colorOf = (x, i) => (kind === 'team' ? x.color : SLICE[i % SLICE.length])
+  const photoOf = (x) => (kind === 'team' ? null : x.photo)
+
+  const draw = () => {
+    const c = cv.current; if (!c) return
+    const ctx = c.getContext('2d'), W = c.width, R = W / 2 - 14, n = pool.length, cx = W / 2
+    ctx.clearRect(0, 0, W, W)
+    ctx.beginPath(); ctx.arc(cx, cx, R + 12, 0, 7); ctx.fillStyle = '#666'; ctx.fill()
+    const a0 = (2 * Math.PI) / n
+    pool.forEach((x, i) => {
+      const a = rot.current + i * a0 - Math.PI / 2 - a0 / 2
+      ctx.beginPath(); ctx.moveTo(cx, cx); ctx.arc(cx, cx, R, a, a + a0); ctx.closePath()
+      ctx.fillStyle = colorOf(x, i); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.stroke()
+      ctx.save(); ctx.translate(cx, cx); ctx.rotate(a + a0 / 2)
+      const pr = Math.min(R * 0.13, (R * a0) / 2.6)
+      const img = imgs.current[x.id]
+      if (kind === 'student' && R * a0 > 26) {
+        ctx.save(); ctx.beginPath(); ctx.arc(R - pr - 10, 0, pr, 0, 7); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip()
+        if (img && img.complete && img.naturalWidth) ctx.drawImage(img, R - 2 * pr - 10, -pr, 2 * pr, 2 * pr)
+        else { ctx.fillStyle = '#e5e7eb'; ctx.fillRect(R - 2 * pr - 10, -pr, 2 * pr, 2 * pr); ctx.fillStyle = '#475569'; ctx.font = `bold ${pr * 0.8}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(initials(x.full_name), R - pr - 10, 0) }
+        ctx.restore()
+      }
+      if (names) {
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 3
+        const fs = Math.max(11, Math.min(26, (R * a0) * 0.42)); ctx.font = `bold ${fs}px "IBM Plex Sans Arabic",sans-serif`
+        const maxW = R * (kind === 'student' && R * a0 > 26 ? 0.55 : 0.8)
+        let t = label(x); while (ctx.measureText(t).width > maxW && t.length > 2) t = t.slice(0, -1)
+        ctx.fillText(t === label(x) ? t : t + '…', R - (kind === 'student' && R * a0 > 26 ? 2 * pr + 22 : 22), 0)
+      }
+      ctx.restore()
+    })
+    const g = ctx.createRadialGradient(cx, cx, 4, cx, cx, 46); g.addColorStop(0, '#f4f4f4'); g.addColorStop(1, '#8a8f95')
+    ctx.beginPath(); ctx.arc(cx, cx, 44, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 3; ctx.stroke()
+    ctx.fillStyle = '#555'; ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', cx, cx + 2)
+  }
+  useEffect(() => {
+    if (kind === 'student') for (const s of pool) if (s.photo && !imgs.current[s.id]) { const im = new Image(); im.onload = () => draw(); im.src = s.photo; imgs.current[s.id] = im }
+    draw()
+  }, [pool, names, kind])
+  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+
+  const spin = () => {
+    if (spinning || !pool.length) return
+    setWin(null); setSpinning(true)
+    const n = pool.length, a0 = (2 * Math.PI) / n
+    const pick = Math.floor(Math.random() * n)
+    const target = -(pick * a0) // rotation that puts slice `pick` under the top pointer
+    const cur = rot.current
+    let end = target - Math.ceil((5 + Math.random() * 3)) * 2 * Math.PI
+    while (end > cur) end -= 2 * Math.PI
+    const dur = 4200, t0 = performance.now(); let lastTick = Math.floor(-cur / a0)
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3)
+      rot.current = cur + (end - cur) * e; draw()
+      const k = Math.floor((-rot.current + a0 / 2) / a0); if (k !== lastTick) { lastTick = k; if (snd) sfx.tick(k) }
+      if (p < 1) raf.current = requestAnimationFrame(step)
+      else { setSpinning(false); const w = pool[pick]; setWin(w); if (snd) sfx.fanfare(); if (kind === 'student' && snd) speakName(w.full_name); saveHist({ ...hist, [key]: [...hist[key], w.id] }) }
+    }
+    raf.current = requestAnimationFrame(step)
+  }
+
+  const btn = 'w-11 h-11 rounded-full border-2 border-white/90 text-white grid place-items-center text-xl bg-black/20'
+  return (
+    <div className="fixed inset-0 z-[60] overflow-hidden select-none" style={{ background: 'linear-gradient(#000 0,#000 2%,transparent 2%), repeating-linear-gradient(90deg,#7d0f12 0,#a3171b 38px,#6a0a0d 70px,#8f1216 100px)' }}>
+      <div className="absolute inset-x-0 bottom-0 h-[34%]" style={{ background: 'repeating-linear-gradient(90deg,#c58a54 0,#b97d47 60px,#d29a62 62px,#c58a54 122px)', boxShadow: 'inset 0 20px 30px rgba(0,0,0,.35)' }} />
+      <div className="absolute inset-0 flex flex-col items-center justify-center pb-2">
+        <div className="relative" style={{ width: 'min(92vw,64vh)' }}>
+          <div className="absolute left-1/2 -translate-x-1/2 -top-3 z-10 text-4xl text-red-600 drop-shadow" style={{ lineHeight: 1 }}>▼</div>
+          <canvas ref={cv} width={720} height={720} onClick={spin} className="w-full h-auto cursor-pointer" />
+          <div className="mx-auto -mt-6 w-1/3 text-center text-xs text-amber-900/70 pt-3 pb-1" style={{ background: 'linear-gradient(#c8924f,#a8713a)', clipPath: 'polygon(12% 0,88% 0,100% 100%,0 100%)' }}>{cls.name}</div>
+        </div>
+        <button onClick={spin} disabled={spinning} className="mt-3 rounded-full bg-amber-400 text-amber-950 font-bold px-8 py-2.5 shadow-lg disabled:opacity-60">{spinning ? '...' : kind === 'team' ? '🎲 لفّ لاختيار فريق' : '🎲 لفّ لاختيار طالب'}</button>
+      </div>
+      <div className="absolute top-3 left-3 flex flex-col gap-3">
+        <button className={btn} onClick={onClose} title="إغلاق">✕</button>
+        <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب">{kind === 'team' ? '👥' : '🧑‍🎓'}</button>
+        <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء">{names ? '👁' : '🙈'}</button>
+        <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت">{snd ? '🔊' : '🔇'}</button>
+      </div>
+      <div className="absolute top-3 right-3 text-white/90 text-xs bg-black/30 rounded-lg px-2.5 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
+      {win && (
+        <div className="absolute inset-0 bg-black/55 grid place-items-center p-4" onClick={() => setWin(null)}>
+          <div className="bg-white rounded-3xl p-6 text-center w-full max-w-xs shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-xs text-slate-500 mb-2">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
+            {kind === 'student' ? <Photo s={win} size={110} show /> : <div className="w-24 h-24 rounded-full mx-auto grid place-items-center text-4xl text-white" style={{ background: win.color }}>👥</div>}
+            <div className="text-2xl font-bold mt-3" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : win.full_name}</div>
+            <div className="flex gap-2 mt-4">
+              <button className="flex-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-2" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>
+              <button className="flex-1 rounded-xl bg-slate-800 text-white py-2" onClick={() => setWin(null)}>تم</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

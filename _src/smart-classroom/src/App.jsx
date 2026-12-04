@@ -7,6 +7,7 @@ import RandomPicker from './components/RandomPicker'
 import ClassTools from './components/ClassTools'
 import { isMuted, setMuted, sfx } from './lib/sound'
 import Auth from './views/Auth'
+import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
 import LiveView from './views/LiveView'
@@ -17,6 +18,8 @@ import DataView from './views/DataView'
 const ReportsView = lazy(() => import('./views/ReportsView'))
 
 const TABS = [
+  { key: 'classes', label: 'الفصول', icon: '🏠' },
+  { key: 'teams', label: 'الفرق', icon: '🏅' },
   { key: 'class', label: 'الفصل', icon: '🪑' },
   { key: 'live', label: 'المراقبة المباشرة', icon: '📡' },
   { key: 'tasks', label: 'المهام', icon: '📋' },
@@ -28,7 +31,7 @@ const TABS = [
 
 export default function App() {
   const st = useStore()
-  const [tab, setTab] = useState(() => localStorage.getItem('sc-tab') || 'class')
+  const [tab, setTab] = useState(() => { if (!localStorage.getItem('sc-v4')) { localStorage.setItem('sc-v4', '1'); return 'classes' } return localStorage.getItem('sc-tab') || 'classes' })
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
   const [studentId, setStudentId] = useState(null)
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
@@ -36,6 +39,7 @@ export default function App() {
   const [picker, setPicker] = useState(false)
   const [tools, setTools] = useState(false)
   const [muted, setMut] = useState(isMuted())
+  const meta = useClassMeta()
 
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
   useEffect(() => { if (classId) localStorage.setItem('sc-class', classId) }, [classId])
@@ -86,7 +90,7 @@ export default function App() {
       </header>
 
       <main className="flex-1 min-h-0">
-        {!cls && tab !== 'data' ? (
+        {!cls && tab !== 'data' && tab !== 'classes' ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
             <div className="flex gap-2 justify-center">
@@ -96,6 +100,8 @@ export default function App() {
           </Empty>
         ) : (
           <>
+            {tab === 'classes' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
+            {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
             {tab === 'class' && <ClassroomView {...props} />}
             {tab === 'live' && <LiveView {...props} />}
             {tab === 'tasks' && <TasksView {...props} />}
