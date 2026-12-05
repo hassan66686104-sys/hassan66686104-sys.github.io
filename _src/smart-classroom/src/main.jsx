@@ -26,3 +26,26 @@ try {
 
 installAudioUnlock()
 try { navigator.storage?.persist?.() } catch { /* ignore */ }
+
+// New-version check: when a newer build is published, show a small banner so the open app can reload.
+try {
+  const cur = document.querySelector('script[src*="index-"]')?.getAttribute('src')?.match(/index-[\w-]+\.js/)?.[0]
+  let shown = false
+  const check = async () => {
+    if (!cur || shown) return
+    try {
+      const html = await (await fetch('./index.html?v=' + Date.now(), { cache: 'no-store' })).text()
+      const nw = html.match(/index-[\w-]+\.js/)?.[0]
+      if (nw && nw !== cur) {
+        shown = true
+        const d = document.createElement('button')
+        d.textContent = '🔄 يوجد تحديث جديد، اضغط هنا للتحديث'
+        d.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:99999;background:#0f7381;color:#fff;border:2px solid #fff;border-radius:16px;padding:12px;font:700 15px Cairo,system-ui;box-shadow:0 8px 24px rgba(0,0,0,.35)'
+        d.onclick = () => location.reload()
+        document.body.appendChild(d)
+      }
+    } catch {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check() })
+  setInterval(check, 180000); setTimeout(check, 20000)
+} catch {}

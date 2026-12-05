@@ -4,6 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { insert, update, remove, toast } from '../lib/store'
 import { fmt, level, byName } from '../lib/utils'
 import { playPoints } from '../lib/sound'
+import { levelOf, goodOf, badOf } from '../lib/studentdata'
 import { Btn, Avatar, inputCls, Empty, Progress, Modal, Field } from '../components/ui'
 
 const COLORS = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#ec4899', '#6366f1', '#84cc16']
@@ -139,22 +140,54 @@ function Chip({ s, leader, onOpen, overlay }) {
 function AutoModal({ open, onClose, cls, idx }) {
   const [n, setN] = useState(4)
   const [how, setHow] = useState('balanced')
+  const hasCompat = idx.students.some((x) => goodOf(x).length || badOf(x).length)
+  const [compat, setCompat] = useState(hasCompat)
   if (!open) return null
   const run = () => {
     const count = Math.max(1, Math.min(50, +n || 1))
     const groups = [...idx.groups]
     for (let i = groups.length; i < count; i++) groups.push(insert('sc_groups', { classroom_id: cls.id, name: `المجموعة ${i + 1}`, color: COLORS[i % COLORS.length], sort: i }))
     let list = [...idx.students]
+    const lv = (st) => levelOf(st, idx) || 2.5
     if (how === 'random') list = list.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1])
-    else list.sort((a, b) => (idx.stats.get(b.id)?.pct ?? 50) - (idx.stats.get(a.id)?.pct ?? 50) || Math.random() - 0.5)
-    // snake order keeps groups balanced by level
+    else list.sort((a, b) => lv(b) - lv(a) || (idx.stats.get(b.id)?.pct ?? 50) - (idx.stats.get(a.id)?.pct ?? 50) || Math.random() - 0.5)
+    // initial deal: snake order keeps groups balanced by level
+    const slots = Array.from({ length: count }, () => [])
     list.forEach((s, i) => {
       const round = Math.floor(i / count), pos = i % count
-      const gi = how === 'balanced' && round % 2 ? count - 1 - pos : pos
-      update('sc_students', s.id, { group_id: groups[gi].id })
+      slots[how === 'balanced' && round % 2 ? count - 1 - pos : pos].push(s)
     })
+    let conflicts = 0
+    if (compat) {
+      // swap students between groups while it lowers the cost: separate incompatible pairs, keep compatible pairs together, stay level-balanced when asked
+      const gl = new Map(), bl = new Map()
+      for (const st of idx.students) { gl.set(st.id, new Set(goodOf(st))); bl.set(st.id, new Set(badOf(st))) }
+      const mean = idx.students.reduce((a, st) => a + lv(st), 0) / Math.max(1, idx.students.length)
+      const cost = () => {
+        let c = 0
+        for (const g of slots) {
+          for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+            if (bl.get(g[i].id).has(g[j].id) || bl.get(g[j].id).has(g[i].id)) c += 100
+            if (gl.get(g[i].id).has(g[j].id) || gl.get(g[j].id).has(g[i].id)) c -= 25
+          }
+          if (how === 'balanced' && g.length) c += 30 * Math.pow(g.reduce((a, st) => a + lv(st), 0) / g.length - mean, 2) * g.length
+        }
+        return c
+      }
+      let cur = cost()
+      for (let it = 0; it < 4000 && slots.length > 1; it++) {
+        const a = Math.floor(Math.random() * slots.length); let b = Math.floor(Math.random() * slots.length)
+        if (a === b || !slots[a].length || !slots[b].length) continue
+        const i = Math.floor(Math.random() * slots[a].length), j = Math.floor(Math.random() * slots[b].length)
+        ;[slots[a][i], slots[b][j]] = [slots[b][j], slots[a][i]]
+        const c = cost()
+        if (c <= cur) cur = c; else [slots[a][i], slots[b][j]] = [slots[b][j], slots[a][i]]
+      }
+      for (const g of slots) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (bl.get(g[i].id).has(g[j].id) || bl.get(g[j].id).has(g[i].id)) conflicts++
+    }
+    slots.forEach((g, gi) => g.forEach((st) => update('sc_students', st.id, { group_id: groups[gi].id })))
     groups.slice(0, count).forEach((g) => g.leader_id && update('sc_groups', g.id, { leader_id: null }))
-    toast('تم توزيع الطلاب على المجموعات', 'success')
+    toast(compat ? (conflicts ? `تم التوزيع. تعذّر فصل ${conflicts} زوج غير منسجم` : 'تم التوزيع مع مراعاة التوافق') : 'تم توزيع الطلاب على المجموعات', 'success')
     onClose()
   }
   return (
@@ -164,6 +197,7 @@ function AutoModal({ open, onClose, cls, idx }) {
         <label className="flex items-center gap-2"><input type="radio" checked={how === 'balanced'} onChange={() => setHow('balanced')} className="accent-brand-600" />متوازن حسب المستوى (كل مجموعة فيها متفوقون ومحتاجون للدعم)</label>
         <label className="flex items-center gap-2"><input type="radio" checked={how === 'random'} onChange={() => setHow('random')} className="accent-brand-600" />عشوائي</label>
       </div>
+      <label className="flex items-center gap-2 mt-3 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2"><input type="checkbox" checked={compat} onChange={(e) => setCompat(e.target.checked)} className="accent-emerald-600 w-5 h-5" /><span className="text-sm font-semibold text-emerald-900">🤝 مراعاة التوافق (فصل غير المنسجمين وجمع المنسجمين){!hasCompat && <span className="block text-xs font-normal text-slate-500">لم تحدد توافقًا بعد: من صفحة «الطلاب».</span>}</span></label>
       <p className="text-xs text-slate-400 mt-3">يعيد توزيع جميع طلاب الفصل، وتُنشأ المجموعات الناقصة تلقائيًا.</p>
     </Modal>
   )

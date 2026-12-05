@@ -86,3 +86,6 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 @keyframes vipunit{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @keyframes vipunit-soft{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
 @media (prefers-reduced-motion: reduce){.vip-box{animation:vipglow 3.2s ease-in-out infinite,vipunit-soft 1.8s ease-in-out infinite!important}}
+
+.room-teal .text-slate-400,.room-teal .text-slate-500,.room-teal .text-slate-600{color:rgba(255,255,255,.85)}
+.seat-c{transition:transform .15s}

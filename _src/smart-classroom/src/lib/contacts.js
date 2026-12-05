@@ -127,7 +127,7 @@ export function applyRoster(list) {
 
 // One .vcf with every parent's number of a class, so the teacher can save them all
 // to the phone's contacts in one go. Generated locally in the browser only.
-export function exportParentsVcf(cls, students) {
+export async function exportParentsVcf(cls, students) {
   const esc = (t) => String(t).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ')
   const cards = []
   for (const s of [...students].sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))) {
@@ -140,7 +140,15 @@ export function exportParentsVcf(cls, students) {
     })
   }
   if (!cards.length) return 0
-  downloadBlob(new Blob(['\ufeff' + cards.join('\r\n')], { type: 'text/vcard;charset=utf-8' }), `أرقام-أولياء-${cls.name}.vcf`)
+  const text = cards.join('\r\n') + '\r\n', name = `أرقام-أولياء-${cls.name}.vcf`
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  // iPhone Safari cannot download a blob .vcf ("Safari can't download this file"). Share it as a real File (opens the share sheet with Contacts); if sharing is unavailable, open it as a text/x-vcard data URL, which iOS hands to Contacts.
+  try {
+    const file = new File([text], name, { type: 'text/vcard' })
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'أرقام أولياء الأمور' }); return cards.length }
+  } catch (e) { if (e?.name === 'AbortError') return cards.length }
+  if (ios) { location.href = 'data:text/x-vcard;charset=utf-8,' + encodeURIComponent(text); return cards.length }
+  downloadBlob(new Blob(['\ufeff' + text], { type: 'text/vcard;charset=utf-8' }), name)
   return cards.length
 }
 

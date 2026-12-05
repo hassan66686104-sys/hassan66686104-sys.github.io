@@ -219,13 +219,13 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   )
   const chip = (c) => <span className="shine glossy text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g?.color || '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
   const box = (c, children, cls2 = '') => (
-    <div key={c.g?.id || 'none'} className={'rounded-2xl p-2 shrink-0 ' + cls2} style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '1a' }}>
+    <div key={c.g?.id || 'none'} className={'rounded-2xl p-2 shrink-0 ' + cls2} style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e' }}>
       <div className="mb-1.5 px-1">{chip(c)}</div>{children}
     </div>
   )
   const autoLayout = (() => {
     const n = clusters.length
-    if (!n) return <div className="text-center text-slate-500 py-10">لا توجد مجموعات بعد. أنشئ المجموعات من «إدارة المجموعات».</div>
+    if (!n) return <div className="text-center text-white/90 py-10">لا توجد مجموعات بعد. أنشئ المجموعات من «إدارة المجموعات».</div>
     if (layout === 'u') {
       const w = Math.round(78 * zoom)
       const side = n >= 3 ? Math.max(1, Math.floor(n / 3)) : n === 2 ? 1 : 0
@@ -234,7 +234,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       return (
         <div className="grid gap-3 justify-center" style={{ gridTemplateColumns: 'auto minmax(40px,1fr) auto' }}>
           <div className="self-start">{arm(right)}</div>
-          <div className="rounded-2xl border-2 border-dashed border-teal-300/70 grid place-items-center text-teal-700/60 font-bold text-sm min-h-[120px]">ساحة الفصل</div>
+          <div className="rounded-2xl border-2 border-dashed border-white/40 grid place-items-center text-white/70 font-bold text-sm min-h-[120px]">ساحة الفصل</div>
           <div className="self-start">{arm(left)}</div>
           {bottom.length > 0 && <div className="col-span-3 flex flex-wrap justify-center gap-3">{bottom.map((c) => box(c, <div className="flex gap-1.5">{c.list.map((s) => seatEl(s, w))}</div>))}</div>}
         </div>
@@ -242,15 +242,15 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     }
     if (layout === 'pairs') {
       const w = Math.round(92 * zoom)
-      const desk = (a, i) => <div key={i} className="rounded-xl p-1.5 flex gap-1.5" style={{ background: 'linear-gradient(#f3d9a4,#e0b873)', boxShadow: '0 3px 0 #b98a45' }}>{a.map((s) => seatEl(s, w))}</div>
+      const desk = (a, i) => <div key={i} className="rounded-xl p-1.5 flex gap-1.5" style={{ background: 'rgba(255,255,255,.14)' }}>{a.map((s) => seatEl(s, w))}</div>
       return <div className="flex flex-wrap justify-center gap-4">{clusters.map((c) => box(c, <div className="flex flex-col gap-2.5">{[c.list.slice(0, 2), c.list.slice(2, 4), c.list.slice(4, 6), c.list.slice(6, 8)].filter((a) => a.length).map(desk)}</div>))}</div>
     }
     const w = Math.round(88 * zoom)
     return (
       <div className="space-y-3">{clusters.map((c) => (
-        <div key={c.g?.id || 'none'} className="rounded-2xl p-2" style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '1a' }}>
+        <div key={c.g?.id || 'none'} className="rounded-2xl p-2" style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e' }}>
           <div className="mb-1.5 px-1">{chip(c)}</div>
-          <div className="flex flex-wrap gap-3 justify-center">{c.list.map((s) => <div key={s.id} className="rounded-xl p-1" style={{ background: 'linear-gradient(#f3d9a4,#e0b873)', boxShadow: '0 3px 0 #b98a45' }}>{seatEl(s, w)}</div>)}</div>
+          <div className="flex flex-wrap gap-3 justify-center">{c.list.map((s) => <div key={s.id} className="rounded-xl p-1" style={{ background: 'rgba(255,255,255,.1)' }}>{seatEl(s, w)}</div>)}</div>
         </div>))}
       </div>
     )
@@ -428,7 +428,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       </div>
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
-        <div ref={gridRef} className="rounded-2xl border border-amber-200 shadow-card overflow-auto scroll-thin" style={{ background: 'repeating-linear-gradient(90deg,#e6f4f2 0,#e6f4f2 78px,#d2e9e6 78px,#d2e9e6 80px)', borderColor: '#7fc7c0' }}>
+        <div ref={gridRef} className="room-teal rounded-2xl overflow-auto scroll-thin">
           <div className="inline-block min-w-full p-3 sm:p-4">
             {/* front of the classroom: door, whiteboard, teacher desk */}
             <div className="relative flex justify-center mb-4">
@@ -462,7 +462,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                   const rp = Math.floor(b / 2) * 2, cp = (b % 2) * 2
                   const color = g?.color || BCOL[b % BCOL.length]
                   return (
-                    <div key={b} className={`rounded-2xl p-2 shrink-0 transition-transform duration-150 ${pickG && pickG === g?.id ? 'scale-[1.12] shadow-xl ring-4 ring-white/90 relative z-10' : ''}`} style={{ border: `3px solid ${color}`, background: color + '14' }}>
+                    <div key={b} className={`rounded-2xl p-2 shrink-0 transition-transform duration-150 ${pickG && pickG === g?.id ? 'scale-[1.12] shadow-xl ring-4 ring-white/90 relative z-10' : ''}`} style={{ border: `3px solid ${color}`, background: color + '2e' }}>
                       <div className="flex items-center justify-between mb-1.5 px-1">
                         <span className="shine glossy text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: color }}>{g?.name || `المجموعة ${b + 1}`}</span>
                         <button onClick={() => { const ids = idx.students.filter((x) => x.seat_row != null && blockOf(x.seat_row, x.seat_col) === b).map((x) => x.id); setSelected(new Set(ids)); setMode('select') }} title="تحديد المجموعة" className="text-slate-400 hover:text-brand-700 text-sm">☑</button>
@@ -556,8 +556,8 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
 function SeatSlot({ id, w, children }) {
   const { setNodeRef, isOver } = useDroppable({ id })
   return (
-    <div ref={setNodeRef} style={{ width: w, minHeight: Math.round(w * 1.12) }}
-      className={`rounded-xl transition ${children ? '' : 'border-2 border-dashed border-slate-200 bg-slate-50/60'} ${isOver ? 'ring-2 ring-brand-400 bg-brand-50' : ''}`}>
+    <div ref={setNodeRef} style={{ width: w, minHeight: Math.round(w * 0.95) }}
+      className={`rounded-2xl transition ${children ? '' : 'border-2 border-dashed border-white/40'} ${isOver ? 'ring-2 ring-white bg-white/25' : ''}`}>
       {children}
     </div>
   )
@@ -573,41 +573,23 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
   return (
     <div ref={overlay ? undefined : drag.setNodeRef} {...(overlay ? {} : drag.listeners)} {...(overlay ? {} : drag.attributes)}
       onClick={() => onClick?.(s)}
-      style={{ width: w, minHeight: Math.round(w * 1.0), opacity: drag.isDragging ? 0.3 : dim ? 0.25 : 1, borderColor: ind ? ind.color : undefined, touchAction: 'manipulation' }}
-      className={`seat relative cursor-pointer select-none rounded-xl flex flex-col items-center pt-1.5 pb-1 px-1 ${picked ? 'z-10' : ''} ${selected ? 'ring-4 ring-brand-400 bg-brand-50' : ''} ${help ? 'pulse-ring' : ''}`}>
+      style={{ width: w, opacity: drag.isDragging ? 0.3 : dim ? 0.25 : 1, borderColor: ind ? ind.color : undefined, touchAction: 'manipulation' }}
+      className={`seat-c relative cursor-pointer select-none rounded-2xl flex flex-col items-center py-1 px-0.5 ${picked ? 'z-10' : ''} ${selected ? 'ring-4 ring-white bg-white/25' : ''} ${help ? 'pulse-ring' : ''}`}>
       {att && <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 z-10 rounded-full text-[11px] px-2 leading-5 text-white font-bold shadow ${att === 'present' ? 'bg-emerald-500' : att === 'absent' ? 'bg-rose-500' : 'bg-slate-400'}`}>{att === 'present' ? '✔ حاضر' : att === 'absent' ? '✖ غائب' : '؟'}</span>}
-      {att === 'absent' && <div className="absolute inset-0 rounded-xl bg-rose-100/60 pointer-events-none" />}
+      {att === 'absent' && <div className="absolute inset-0 rounded-2xl bg-rose-500/40 pointer-events-none" />}
       {selected && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-brand-600 text-white text-[10px] grid place-items-center">✓</span>}
-      <div className="relative w-full" style={{ height: Math.round(w * 0.62) }}>
-        <div className="absolute inset-x-[13%] top-[30%] bottom-[14%] rounded-t-xl" style={{ background: 'linear-gradient(#94a3b8,#64748b)', borderTop: '3px solid #475569' }} />
-        <div className="absolute bottom-0 rounded-t" style={{ left: '17%', width: '7%', height: '18%', background: '#64748b' }} />
-        <div className="absolute bottom-0 rounded-t" style={{ right: '17%', width: '7%', height: '18%', background: '#64748b' }} />
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-0 rounded-t-full" style={{ width: '62%', height: '52%', background: group?.color || `hsl(${[...(s.full_name || '?')].reduce((x, c) => x + c.charCodeAt(0), 0) % 360} 55% 55%)`, boxShadow: 'inset 0 4px 6px rgba(255,255,255,.35)' }} />
-        <div className={`absolute left-1/2 -translate-x-1/2 top-0 rounded-full ring-2 ring-white shadow transition-transform duration-150 ${picked ? 'scale-[1.5] z-20' : ''}`}>
-          {ind && <span className="absolute -top-1.5 -left-1.5 leading-none drop-shadow" title={ind.name} style={{ fontSize: 13 * Math.max(zoom, 0.8) }}>{ind.emoji}</span>}
-          {activeStatus && <span className="absolute -top-1.5 -right-1.5 rounded-full text-[9px] px-1 leading-4 text-white shadow" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
-          <Avatar student={s} size={Math.round(w * 0.42)} />
-          {!s.photo && !overlay && (
-            <label onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="absolute -bottom-1 -right-2 w-6 h-6 rounded-full bg-white shadow border border-slate-200 grid place-items-center text-xs cursor-pointer" title="إضافة صورة">📷
-              <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) update('sc_students', s.id, { photo: await resizeImage(await fileToDataURL(f)) }) }} />
-            </label>
-          )}
-        </div>
+      <div className={`relative rounded-full transition-transform duration-150 ${s.info?.vip ? 'vip-av' : ''} ${picked ? 'scale-[1.35] z-20' : ''}`} style={{ width: Math.round(w * 0.64), height: Math.round(w * 0.64), boxShadow: ind ? `0 0 0 3px ${ind.color}` : undefined }}>
+        {ind && <span className="absolute -top-1 -left-1 leading-none drop-shadow z-10" title={ind.name} style={{ fontSize: 14 * Math.max(zoom, 0.8) }}>{ind.emoji}</span>}
+        {activeStatus && <span className="absolute -top-1 -right-1 z-10 rounded-full text-[9px] px-1 leading-4 text-white shadow" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
+        <Avatar student={s} size={Math.round(w * 0.64)} className="ring-[3px] ring-white shadow-lg" />
+        {!s.photo && !overlay && (
+          <label onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white shadow border border-slate-200 grid place-items-center text-xs cursor-pointer" title="إضافة صورة">📷
+            <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) update('sc_students', s.id, { photo: await resizeImage(await fileToDataURL(f)) }) }} />
+          </label>
+        )}
       </div>
-      <div className="-mt-1.5 z-10 w-full rounded-lg px-1 pt-1 pb-1 text-center shadow" style={{ background: 'linear-gradient(#fde9b8,#f3cf84)', borderTop: '1px solid #fff6dd', borderBottom: '4px solid #92602a' }}>
-        <div className="font-bold text-slate-900 leading-tight line-clamp-2 break-words" style={{ fontSize: fs }}>{name}</div>
-      {zoom >= 0.7 && (
-        <div className="mt-auto w-full px-1 pt-1">
-          <div className="flex items-center justify-between" style={{ fontSize: fs * 0.82 }}>
-            <span className="font-bold" style={{ color: lv.color }}>{pct == null ? '—' : fmt(pct, 0) + '%'}</span>
-            {group && <span className="w-2 h-2 rounded-full" style={{ background: group.color }} title={group.name} />}
-            <span className="text-slate-400" title="المهام المنجزة">{stat?.tasksTotal ? `${stat.tasksDone}/${stat.tasksTotal}` : ''}</span>
-          </div>
-          <div className="h-1 bg-slate-100 rounded-full mt-0.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${stat?.taskPct || 0}%`, background: '#348780' }} /></div>
-        </div>
-      )}
-      </div>
-      <div className="flex justify-between px-4 -mt-px" aria-hidden="true"><span className="w-1.5 h-2 rounded-b-sm" style={{ background: '#92602a' }} /><span className="w-1.5 h-2 rounded-b-sm" style={{ background: '#92602a' }} /></div>
+      <div className="mt-1 w-full text-center font-bold text-white leading-tight line-clamp-2 break-words" style={{ fontSize: fs, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
+      {zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>
   )
 })

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Avatar, inputCls, Empty } from '../components/ui'
 import { update, toast } from '../lib/store'
-import { phonesOf, waLink, showNum, normPhone, infoOf } from '../lib/contacts'
+import { phonesOf, waLink, showNum, normPhone, infoOf, exportParentsVcf } from '../lib/contacts'
 import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
 import { byName } from '../lib/utils'
 
@@ -18,6 +18,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
         <div className="flex items-center gap-3 mb-3 flex-wrap text-white">
           <div className="font-extrabold text-xl">👨‍🎓 الطلاب · {cls.name}</div>
           <span className="text-sm text-white/80">{idx.students.length} طالب</span>
+          {idx.students.some((s) => phonesOf(s).length) && <button onClick={async () => { try { const n = await exportParentsVcf(cls, idx.students); n ? toast(`جاهز: ${n} رقم. اختر «جهات الاتصال» لحفظ الكل`, 'success') : toast('لا توجد أرقام', 'error') } catch (e) { toast('تعذّر: ' + (e.message || e), 'error') } }} className="glossy pressable rounded-xl bg-emerald-600 text-white text-sm font-bold px-3 py-2 shadow">📇 حفظ الأرقام</button>}
           <input className={inputCls + ' max-w-xs ms-auto'} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل" />}
@@ -77,13 +78,13 @@ function Sheet({ s, idx, onClose, openStudent }) {
   )
   return (
     <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="bg-slate-50 w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
-        <div className="glossy text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background: '#0f7381' }}>
+      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: BG }} onClick={(e) => e.stopPropagation()}>
+        <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background:'rgba(255,255,255,.16)',backdropFilter:'blur(14px)',WebkitBackdropFilter:'blur(14px)',borderBottom:'1px solid rgba(255,255,255,.35)',boxShadow:'inset 0 1px 0 rgba(255,255,255,.5)' }}>
           <Avatar student={s} size={64} className="ring-4 ring-white/80" />
           <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{s.full_name}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 text-lg">✕</button>
         </div>
-        <div className="p-4 space-y-4">
+        <div className="p-4 space-y-4 bg-slate-50 rounded-t-3xl">
           <section className="rounded-2xl bg-white p-3 shadow-sm border border-slate-100">
             <div className="font-bold text-slate-700 mb-2">👨‍👦 ولي الأمر</div>
             <input className={inputCls + ' mb-2'} placeholder="اسم ولي الأمر (اختياري)" defaultValue={s.info?.guardian || ''} key={'g' + s.id} onBlur={(e) => e.target.value !== (s.info?.guardian || '') && patchInfo(s.id, { guardian: e.target.value.trim() })} />
