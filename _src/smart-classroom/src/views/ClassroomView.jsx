@@ -620,7 +620,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
         )}
       </div>
 {s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: '#0f7381' }}>{r[3]}</div> : null })()}
-      <div className="mt-1 w-full text-center font-bold text-white leading-tight whitespace-nowrap" style={{ fontSize: Math.round(fs * Math.min(1, 10 / Math.max(1, String(name).length)) * 10) / 10, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
+      <div className="mt-1 w-full min-w-0 text-center font-bold text-white leading-[1.15] break-words" style={{ fontSize: Math.max(9, Math.min(fs, Math.round(w * 0.2))), overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
       
       {showLevels() && zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>
