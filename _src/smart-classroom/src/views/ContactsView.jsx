@@ -1,6 +1,22 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Empty, inputCls, Avatar } from '../components/ui'
-import { phonesOf, waLink, showNum, normPhone, infoOf } from '../lib/contacts'
+import { phonesOf, waLink, showNum, normPhone, infoOf, importFromText, importFromFile } from '../lib/contacts'
+import { toast } from '../lib/store'
+
+export function ImportBox() {
+  const [code, setCode] = useState(''), [busy, setBusy] = useState(false)
+  const run = async (f) => { setBusy(true); try { toast(await f(), 'success') } catch (e) { toast(e.message || 'تعذّر الاستيراد', 'error') } setBusy(false) }
+  return (
+    <div className="max-w-md mx-auto mt-3 space-y-2 text-start">
+      <label className="block w-full text-center px-4 py-3 rounded-xl bg-teal-700 text-white font-bold cursor-pointer">📄 استيراد ملف Excel من الجهاز
+        <input type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(() => importFromFile(f)) }} />
+      </label>
+      <textarea dir="ltr" rows={2} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} placeholder="الصق رابط الاستيراد هنا" />
+      <button disabled={busy || !code.trim()} onClick={() => run(async () => { const m = await importFromText(code); setCode(''); return m })} className="w-full px-4 py-2.5 rounded-xl bg-amber-400 font-bold disabled:opacity-50">⬇️ استيراد من الرابط</button>
+      <p className="text-xs text-slate-500">الأرقام تُحفظ مع طلابك في حسابك (بعد تسجيل دخولك)، فتظهر في المتصفح والتطبيق المثبّت وكل أجهزتك بعد استيراد واحد.</p>
+    </div>
+  )
+}
 
 export function ContactButtons({ s, compact }) {
   const ph = phonesOf(s)
@@ -32,7 +48,7 @@ export default function ContactsView({ cls, idx, openStudent }) {
         <span className="text-sm text-slate-500">{withPhones} من {idx.students.length} لديهم أرقام</span>
         <input className={inputCls + ' max-w-xs ms-auto'} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      {!withPhones && <Empty icon="📇" title="لا توجد أرقام بعد"><p>من «البيانات والنسخ» استورد ملف قائمة المدرسة (طلاب وأرقام).</p></Empty>}
+      {!withPhones && <Empty icon="📇" title="لا توجد أرقام بعد"><p>استورد ملف قائمة المدرسة (طلاب وأرقام) من هنا مباشرة.</p><ImportBox /></Empty>}
       <div className="bg-white rounded-2xl border border-slate-200 divide-y">
         {list.map((s, i) => (
           <div key={s.id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-2">
@@ -44,7 +60,7 @@ export default function ContactsView({ cls, idx, openStudent }) {
           </div>
         ))}
       </div>
-      <p className="text-xs text-slate-400 mt-3">الأرقام محفوظة في متصفح هذا الجهاز فقط، لا في الموقع العام ولا في السحابة. لفتحها على جهاز آخر استورد ملف القائمة من «البيانات والنسخ». الضغط على 💬 يفتح محادثة واتساب مع الرقم مباشرة.</p>
+      <p className="text-xs text-slate-400 mt-3">الأرقام محفوظة مع طلابك في حسابك، لا في الموقع العام. الضغط على 💬 يفتح محادثة واتساب مع الرقم مباشرة.</p>
     </div>
   )
 }

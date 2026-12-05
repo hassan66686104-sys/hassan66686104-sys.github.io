@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Btn, Card, Avatar, inputCls, Empty, Progress } from '../components/ui'
 import { phonesOf, showNum, normPhone } from '../lib/contacts'
+import { ImportBox } from './ContactsView'
 import { level, fmt, byName, fmtDateTime, downloadBlob } from '../lib/utils'
 import { studentPDF, zipPDFs, canShareFiles } from '../lib/pdf'
 
@@ -156,7 +157,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
 
       {!withPhones.length && (
         <Empty icon="📇" title="لا توجد أرقام أولياء أمور لهذا الفصل">
-          <p>استورد قائمة المدرسة (الطلاب والأرقام) من «البيانات والنسخ» أولًا.</p>
+          <p>استورد قائمة المدرسة (الطلاب والأرقام) من هنا مباشرة.</p><ImportBox />
         </Empty>
       )}
 

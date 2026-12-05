@@ -25,3 +25,4 @@ try {
 } catch { /* ignore */ }
 
 installAudioUnlock()
+try { navigator.storage?.persist?.() } catch { /* ignore */ }

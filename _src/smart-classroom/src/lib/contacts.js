@@ -6,7 +6,7 @@ const KEY = 'sc-contacts-v1'
 export const getContacts = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 const saveContacts = (m) => { localStorage.setItem(KEY, JSON.stringify(m)); window.dispatchEvent(new Event('sc-contacts')) }
 export const nameKey = (n) => 'n:' + String(n || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim()
-export const infoOf = (s) => { if (!s) return null; const m = getContacts(); return (s.student_code && m[s.student_code]) || m[nameKey(s.full_name)] || null }
+export const infoOf = (s) => { if (!s) return null; const m = getContacts(); return (s.student_code && m[s.student_code]) || m[nameKey(s.full_name)] || s.info?.contact || null }
 import { rows, insert, update, bulkInsert, toast } from './store'
 
 export const normPhone = (v) => {
@@ -71,15 +71,16 @@ export function applyRoster(list) {
     const current = rows('sc_students').filter((s) => s.classroom_id === cls.id)
     const fresh = []
     for (const s of studs) {
-      const ex = current.find((c) => (s.student_code && c.student_code === s.student_code) || c.full_name.trim() === s.full_name)
-      if (ex) { if (!ex.student_code && s.student_code) update('sc_students', ex.id, { student_code: s.student_code }); updated++ } else fresh.push(s)
+      const ex = current.find((c) => (s.student_code && c.student_code === s.student_code) || nameKey(c.full_name) === nameKey(s.full_name))
+      // contact info is also kept on the student row (behind the teacher's login) so it survives Safari/app storage resets and syncs to every device
+      if (ex) { update('sc_students', ex.id, { ...(!ex.student_code && s.student_code ? { student_code: s.student_code } : {}), info: { ...(ex.info || {}), contact: s.info } }); updated++ } else fresh.push(s)
     }
     if (fresh.length) {
       const taken = new Set(current.filter((s) => s.seat_row != null).map((s) => s.seat_row + ':' + s.seat_col))
       const free = []; let r = 0
       while (free.length < fresh.length) { for (let c = 0; c < cls.seats_per_row && free.length < fresh.length; c++) if (!taken.has(r + ':' + c)) free.push([r, c]); r++ }
       const need = Math.max(cls.rows_count, free[free.length - 1][0] + 1)
-      bulkInsert('sc_students', fresh.map((s, i) => ({ classroom_id: cls.id, full_name: s.full_name, student_code: s.student_code || null, seat_row: free[i][0], seat_col: free[i][1], info: {} })))
+      bulkInsert('sc_students', fresh.map((s, i) => ({ classroom_id: cls.id, full_name: s.full_name, student_code: s.student_code || null, seat_row: free[i][0], seat_col: free[i][1], info: { contact: s.info } })))
       if (need !== cls.rows_count) update('sc_classrooms', cls.id, { rows_count: need })
       added += fresh.length
     }
@@ -99,4 +100,21 @@ export async function exportContacts(classrooms, data) {
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head, ...body]), 'الطلاب')
   XLSX.writeFile(wb, 'قائمة-الطلاب-والأرقام.xlsx')
+}
+
+
+// Import from a pasted link/code or a picked Excel file (works inside the installed app, no link tap needed).
+export async function importFromText(text) {
+  const { parsePackRef, importPack, packMsg } = await import('./pack')
+  const pr = parsePackRef(text)
+  if (pr) { const r = await importPack(pr); return packMsg(r) }
+  const { decodeRoster, toRosterList } = await import('./linkImport')
+  const json = await decodeRoster(text)
+  if (!json) throw new Error('الرابط أو الرمز غير صالح')
+  const list = toRosterList(json); const r = applyRoster(list)
+  return `تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`
+}
+export async function importFromFile(file) {
+  const l = await readRosterFile(file); if (!l.length) throw new Error('لم أجد طلابًا في الملف')
+  const r = applyRoster(l); return `تم: ${r.added} طالب جديد، ${r.updated} تحديث، ${r.classes} فصل جديد`
 }
