@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
-import { useStore, signOut, insert, update, remove, rows, toast } from './lib/store'
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
+import { useStore, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import Timer from './components/Timer'
@@ -13,7 +13,7 @@ import SettingsView from './views/SettingsView'
 import { usePrefs, tr } from './lib/prefs'
 import Auth from './views/Auth'
 import { takePendingRoster, takeBadRoster, takePendingPack } from './lib/linkImport'
-import { importPack, packMsg } from './lib/pack'
+import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
 import { applyRoster } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
@@ -48,6 +48,16 @@ export default function App() {
   const [recovery, setRecovery] = useState(false)
   const [picker, setPicker] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
+  const [gear, setGear] = useState(false)
+  const actRef = useRef({})
+  useEffect(() => { const f = (e) => actRef.current[e.detail]?.(); window.addEventListener('sc-act', f); return () => window.removeEventListener('sc-act', f) }, [])
+  const [uc, setUc] = useState(0)
+  useEffect(() => onHistory(() => setUc(undoCount())), [])
+  useEffect(() => {
+    if (st.status !== 'ready' || localStorage.getItem('sc-photo-fix-1')) return
+    localStorage.setItem('sc-photo-fix-1', '1')
+    restoreMissingPhotos(undefined, true).catch(() => {})
+  }, [st.status])
   const [tools, setTools] = useState(false)
   const [muted, setMut] = useState(isMuted())
   const meta = useClassMeta()
@@ -84,28 +94,25 @@ export default function App() {
 
   const props = { cls, idx, data: st.data, openStudent: setStudentId, setTab }
 
+  actRef.current = { mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
   return (
     <div className="min-h-full flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-        <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5">
-          <button onClick={() => setMenu(true)} className="w-10 h-10 rounded-xl hover:bg-slate-100 grid place-items-center" aria-label="القائمة"><Icon n="menu" size="1.5rem" /></button>
-          <div className="font-bold text-brand-700 text-lg whitespace-nowrap"><span className="hidden sm:inline">🏫 الفصل الذكي · </span>{curTab ? <span className="inline-flex items-center gap-1.5">{iconize(curTab.icon, '1.2rem')}{L(curTab.label)}</span> : ''}</div>
-          <div className="flex items-center gap-1.5 min-w-0">
-            <select className={inputCls + ' !py-1.5 font-semibold max-w-[46vw] sm:max-w-xs'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
-              {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
-              {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}{c.subject ? ` – ${c.subject}` : ''}</option>)}
-            </select>
-            {cls && <Btn size="sm" variant="ghost" onClick={() => setClassModal(cls)} title="إعدادات الفصل">✏️</Btn>}
-            <Btn size="sm" variant="primary" onClick={() => setClassModal('new')} title="فصل جديد">＋<span className="hidden md:inline">فصل</span></Btn>
-          </div>
-          <div className="flex-1" />
-          <Btn size="sm" variant="ghost" onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }} title={muted ? 'تشغيل الأصوات' : 'كتم الأصوات'}><Icon n={muted ? 'mute' : 'volume'} size="1.2rem" /></Btn>
-          <SyncBadge pending={st.pending} online={st.online} />
+        <div className="flex items-center gap-2.5 px-3 sm:px-5 py-2.5">
+          <select className={inputCls + ' !py-2.5 font-semibold flex-1 min-w-0 sm:max-w-sm'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
+            {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
+            {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}{c.subject ? ` – ${c.subject}` : ''}</option>)}
+          </select>
+          {!(cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab)) && (
+            <button onClick={() => (tab === 'teams' && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="glossy pressable w-12 h-12 rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center shadow-md" aria-label="الأدوات">⚙️</button>
+          )}
         </div>
         {cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab) && (
-          <div className="flex gap-2 px-3 sm:px-5 pb-2.5">
-            <button onClick={() => { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')); setTab('teams') }} className="glossy pressable flex-1 min-h-[40px] rounded-xl bg-amber-400 text-slate-900 font-bold text-sm inline-flex items-center justify-center gap-2">🎲 اختيار طالب عشوائي</button>
-            <button onClick={() => setTimerOpen(true)} className="glossy pressable flex-1 min-h-[40px] rounded-xl bg-sky-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2">⏱️ المؤقت</button>
+          <div className="flex gap-2.5 px-3 sm:px-5 pb-3">
+            <button onClick={() => { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')); setTab('teams') }} className="glossy pressable flex-1 min-h-[44px] rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm inline-flex items-center justify-center gap-2">🎲 اختيار طالب عشوائي</button>
+            <button onClick={() => setTimerOpen(true)} className="glossy pressable flex-1 min-h-[44px] rounded-2xl bg-sky-600 text-white font-bold text-sm inline-flex items-center justify-center gap-2">⏱️ المؤقت</button>
+          <button onClick={() => undo()} aria-label="تراجع" disabled={!uc} className={'w-12 min-h-[44px] rounded-2xl text-xl font-bold shadow ' + (uc ? 'bg-rose-500 text-white active:scale-95' : 'bg-slate-200 text-slate-400')}>↩️</button>
+          <button onClick={() => (tab === 'teams' && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="glossy pressable w-12 min-h-[44px] rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center shadow-md" aria-label="الأدوات">⚙️</button>
           </div>
         )}
       </header>
@@ -167,6 +174,17 @@ export default function App() {
       )}
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
+      {gear && (
+        <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
+          <div className="bg-white rounded-t-3xl w-full max-w-md overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            {[['↩️', 'تراجع عن آخر إجراء' + (uc ? ` (${uc})` : ''), () => { undo(); setGear(false) }], ['🖼️', 'استعادة الصور المفقودة', () => { setGear(false); restoreMissingPhotos().catch((e) => toast('تعذّر: ' + e.message, 'error')) }], [muted ? '🔇' : '🔊', 'الصوت', () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime(); setGear(false) }], ...(cls ? [['✏️', 'تعديل الفصل', () => { setGear(false); setClassModal(cls) }]] : []), ['➕', 'فصل جديد', () => { setGear(false); setClassModal('new') }], ['☰', 'القائمة (كل الصفحات)', () => { setGear(false); setMenu(true) }]].map(([ic, tx, f]) => (
+              <button key={tx} onClick={f} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
+            ))}
+            <div className="px-5 py-3 flex items-center gap-3 text-sm text-slate-500"><SyncBadge pending={st.pending} online={st.online} /> حالة المزامنة</div>
+            <button className="w-full py-3 text-slate-500 text-sm" onClick={() => setGear(false)}>إغلاق</button>
+          </div>
+        </div>
+      )}
       {cls && timerOpen && (
         <div className="fixed inset-0 z-[70] grid place-items-center p-4 bg-black/55 backdrop-blur-sm no-print" onClick={() => setTimerOpen(false)}>
           <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-4 pop-in" onClick={(e) => e.stopPropagation()}>

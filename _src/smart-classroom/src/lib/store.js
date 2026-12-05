@@ -196,23 +196,73 @@ async function flush() {
 window.addEventListener('online', () => { setState({ online: true }); flush() })
 window.addEventListener('beforeunload', (e) => { if (outbox.length) { e.preventDefault(); e.returnValue = '' } })
 
+// ---------- undo history ----------
+let hist = [] // each entry: { label, steps: [fn] } ; ops within 700 ms form one entry
+let lastOp = 0
+let undoing = false
+const histSubs = new Set()
+const notifyHist = () => histSubs.forEach((f) => f())
+export const undoCount = () => hist.length
+export const onHistory = (f) => { histSubs.add(f); return () => histSubs.delete(f) }
+function record(label, step) {
+  if (undoing) return
+  const now = Date.now()
+  if (hist.length && now - lastOp < 700) hist[hist.length - 1].steps.push(step)
+  else { hist.push({ label, steps: [step] }); if (hist.length > 60) hist.shift() }
+  lastOp = now
+  notifyHist()
+}
+export function undo() {
+  const e = hist.pop()
+  if (!e) { toast('لا يوجد ما يمكن التراجع عنه'); return false }
+  undoing = true
+  try { for (const s of e.steps.reverse()) s() } finally { undoing = false }
+  notifyHist()
+  toast('↩️ تم التراجع')
+  return true
+}
+const snapRemove = (t, id, acc = [], nulls = []) => {
+  const r = state.data[t].get(id)
+  if (!r) return { acc, nulls }
+  acc.push([t, r])
+  for (const [ct, key] of CASCADE[t] || []) for (const c of rows(ct)) if (c[key] === id) snapRemove(ct, c.id, acc, nulls)
+  for (const [ct, key] of SET_NULL[t] || []) for (const c of rows(ct)) if (c[key] === id) nulls.push([ct, c.id, key, id])
+  return { acc, nulls }
+}
+
 // ---------- public mutation API ----------
 export function insert(t, values) {
   const now = new Date().toISOString()
   const row = { id: uuid(), owner_id: state.user.id, created_at: now, updated_at: now, ...values }
   localSet(t, row)
   enqueue({ op: 'insert', t, row })
+  record('إضافة', () => remove(t, row.id))
   return row
 }
 export function update(t, id, patch) {
   const cur = state.data[t].get(id)
   if (!cur) return
+  const old = {}
+  for (const k of Object.keys(patch)) old[k] = cur[k] === undefined ? null : cur[k]
   localSet(t, { ...cur, ...patch, updated_at: new Date().toISOString() })
   enqueue({ op: 'update', t, id, patch })
+  record('تعديل', () => update(t, id, old))
 }
 export function remove(t, id) {
+  const { acc, nulls } = snapRemove(t, id)
   localDel(t, id)
   enqueue({ op: 'delete', t, id })
+  if (acc.length) record('حذف', () => {
+    const by = {}
+    for (const [tt, r] of acc) (by[tt] ||= []).push(r)
+    for (const tt of Object.keys(by)) {
+      touchTable(tt)
+      for (const r of by[tt]) state.data[tt].set(r.id, r)
+      enqueue({ op: 'bulk', t: tt, rows: by[tt], upsert: true })
+    }
+    emit()
+    for (const [ct, cid, key, pid] of nulls) update(ct, cid, { [key]: pid })
+  })
 }
 // many rows in one request (import, sample data, restore)
 export function bulkInsert(t, list, { upsert = false } = {}) {
@@ -223,6 +273,7 @@ export function bulkInsert(t, list, { upsert = false } = {}) {
   for (const r of out) state.data[t].set(r.id, r)
   emit()
   enqueue({ op: 'bulk', t, rows: out, upsert })
+  record('إضافة', () => { for (const r of out) remove(t, r.id) })
   return out
 }
 // insert-or-update by a unique key combination (grades, attendance, assignments)

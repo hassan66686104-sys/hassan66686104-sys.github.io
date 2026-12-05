@@ -88,6 +88,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [photos, setPhotos] = useState(() => localStorage.getItem('sc-tphotos') !== '0')
   const [details, setDetails] = useState(() => localStorage.getItem('sc-tdetails') === '1')
   const [sheet, setSheet] = useState(null) // 'tools' | 'view'
+  const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
+  useEffect(() => { const f = () => setSheet('tools'); window.addEventListener('sc-open-tools', f); return () => window.removeEventListener('sc-open-tools', f) }, [])
   const [stu, setStu] = useState(null)
   const [team, setTeam] = useState(null)
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
@@ -151,17 +153,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
 
   return (
     <div className="min-h-[calc(100vh-7rem)] bg-white">
-      <div className="glossy text-white px-4 pt-3 pb-3 relative overflow-hidden" style={{ background: color }}>
-        <div className="absolute inset-0 opacity-10 grid place-items-center text-[10rem] select-none">{meta.get(cls, ci).icon}</div>
+      <div className="glossy text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: color }}>
+        <div className="absolute -bottom-6 -left-2 opacity-10 text-[7rem] leading-none select-none pointer-events-none">{meta.get(cls, ci).icon}</div>
         <div className="relative flex items-center gap-3">
-          <button onClick={() => setTab('classes')} className="text-sm bg-white/20 border border-white/30 rounded-lg px-3 min-h-[36px] inline-flex items-center gap-1 font-semibold"><Icon n="home" size="1rem" />الفصول</button>
-          <div className="flex-1 text-center text-2xl font-semibold">{cls.name}</div>
-          <div className="w-16" />
-        </div>
-        <div className="relative flex items-center gap-2 mt-3">
-          {[['tools', 'الأدوات', () => setSheet('tools')], ['eye', 'العرض', () => setSheet('view')], ['users', 'إنشاء فرق', () => setTab('groups')]].map(([ic, t, f]) => (
-            <button key={t} onClick={f} className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white font-semibold text-sm shadow-sm"><Icon n={ic} size="1.15rem" />{t}</button>
-          ))}
+          <button onClick={() => setTab('classes')} className="pressable text-sm bg-white text-slate-800 rounded-xl px-3.5 min-h-[40px] inline-flex items-center gap-1.5 font-bold shadow-md"><Icon n="home" size="1.1rem" />الفصول</button>
+          <div className="flex-1 text-center text-2xl font-extrabold drop-shadow-[0_1px_2px_rgba(0,0,0,.35)] truncate">{cls.name}</div>
+          <div className="w-[88px]" />
         </div>
       </div>
       <div className="p-3 sm:p-5">
@@ -174,8 +171,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {sheet && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
-            {MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); if (sheet === 'view') setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
+            {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'tools' && <>
+              <Item icon="👁️" text="العرض" onClick={() => setSheet('view')} />
+              <Item icon="👥" text="إنشاء فرق" onClick={() => { setSheet(null); setTab('groups') }} />
+              <Item icon={isMuted() ? '🔇' : '🔊'} text="الصوت" onClick={() => { act('mute'); setSheet(null) }} right={<Toggle on={!isMuted()} />} />
+              <Item icon="✏️" text="تعديل الفصل" onClick={() => { setSheet(null); act('edit') }} />
+              <Item icon="➕" text="فصل جديد" onClick={() => { setSheet(null); act('new') }} />
+              <Item icon="☰" text="القائمة (كل الصفحات)" onClick={() => { setSheet(null); act('menu') }} />
               <div className="h-3 bg-slate-100" />
               <Item icon="🎲" text="اختيار فريق عشوائي" onClick={() => { setSheet(null); setWheel('team') }} />
               <Item icon="🎲" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />

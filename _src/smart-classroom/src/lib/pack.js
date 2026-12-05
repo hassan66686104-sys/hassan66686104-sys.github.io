@@ -34,5 +34,21 @@ export async function importPack(ref) {
   const voices = await importVoicePack(ref)
   return { ...r, photos: n, voices }
 }
+export async function restoreMissingPhotos(ref = savedPackRef(), quiet = false) {
+  if (!ref) { if (!quiet) toast('افتح رابط الصور مرة واحدة ثم أعد المحاولة', 'error'); return 0 }
+  const pack = await loadPack(ref)
+  const photos = pack.photos || {}
+  const norm = (s) => String(s || '').replace(/[ًٌٍَُِّْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim()
+  const byName = {}
+  for (const x of pack.roster || []) if (photos[x[2]]) byName[norm(x[1])] = photos[x[2]]
+  let n = 0
+  for (const s of rows('sc_students')) {
+    if (s.photo) continue
+    const p = (s.student_code && photos[s.student_code]) || byName[norm(s.full_name)]
+    if (p) { update('sc_students', s.id, { photo: p }); n++ }
+  }
+  if (!quiet || n) toast(n ? `🖼️ تمت استعادة ${n} صورة مفقودة` : 'كل الطلاب لديهم صور، لا يوجد مفقود', n ? 'success' : 'info')
+  return n
+}
 export const packMsg = (r) => `تم الاستيراد: ${r.added} طالب جديد، ${r.updated} محدّث، ${r.classes} فصل جديد، ${r.photos} صورة${r.voices ? `، ${r.voices} صوت` : ''}`
 export { toast }
