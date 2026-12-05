@@ -95,7 +95,7 @@ export function RouletteStage({ roulette, count, onClose, lang }) {
     const c = refs[0].current?.canvas(); if (!c) return
     const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = `roulette-${roulette.name}.png`; a.click()
   }
-  const size = count === 2 ? 'min(46vw,60vh)' : 'min(88vw,66vh)'
+  const size = count === 2 ? 'min(37vw,56vh)' : 'min(76vw,62vh)'
   const btn = 'w-11 h-11 rounded-full border-2 border-white/90 text-white grid place-items-center text-xl bg-black/25'
   const T = (a, b) => (lang === 'en' ? b : a)
   return (
