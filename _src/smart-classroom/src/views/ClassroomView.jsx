@@ -2,7 +2,7 @@ import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert, undo } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
-import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL } from '../lib/utils'
+import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL, dn } from '../lib/utils'
 import { sfx, speakName } from '../lib/sound'
 import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
 import IndicatorManager from '../components/IndicatorManager'
@@ -377,7 +377,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
           <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
             <div className="text-sm text-white/85 mb-3">الطالب المختار 🎉</div>
             <div className="flex justify-center"><Avatar student={pickWin} size={190} /></div>
-            <div className="text-3xl font-extrabold mt-4 leading-snug">{pickWin.full_name}</div>
+            <div className="text-3xl font-extrabold mt-4 leading-snug">{dn(pickWin.full_name)}</div>
             <div className="mt-3"><button className="px-3 py-1.5 rounded-full bg-slate-100 font-semibold text-xs" onClick={() => speakName(pickWin.full_name)}>🔊 أعِد النطق</button></div>
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { setPickWin(null); setTimeout(pickRandom, 50) }}>🎲 التالي</button>
@@ -625,7 +625,7 @@ function TrayChip({ s, onOpen, ind }) {
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} onClick={() => onOpen(s.id)} style={{ opacity: isDragging ? 0.3 : 1 }}
       className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full pl-2.5 pr-1 py-0.5 cursor-grab text-xs font-semibold">
-      <Avatar student={s} size={22} />{s.full_name}{ind && <span>{ind.emoji}</span>}
+      <Avatar student={s} size={22} />{dn(s.full_name)}{ind && <span>{ind.emoji}</span>}
     </div>
   )
 }
@@ -701,7 +701,7 @@ function ArrangeModal({ open, onClose, cls, idx }) {
             {[...idx.students].sort(byName).map((s) => (
               <button key={s.id} onClick={() => toggleTalky(s.id)}
                 className={`rounded-full px-3 py-1 text-sm border transition ${talky.has(s.id) ? 'bg-rose-100 border-rose-300 text-rose-700 font-semibold' : 'bg-slate-50 border-slate-200'}`}>
-                {talky.has(s.id) ? '🤐 ' : ''}{s.full_name}
+                {talky.has(s.id) ? '🤐 ' : ''}{dn(s.full_name)}
               </button>
             ))}
           </div>

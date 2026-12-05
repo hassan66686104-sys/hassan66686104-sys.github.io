@@ -143,3 +143,20 @@ html,body{background-color:#0b4d66}
 .box-compact{padding:4px!important}.box-compact .chipx{max-width:3.3rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;padding:1px 6px}
 
 .team-card .bg-indigo-100{background:rgba(255,255,255,.25)!important;color:#fff!important}
+
+.glass-acc{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.3);color:#fff}
+.drawer-body{color:#fff}
+.drawer-body [class*="text-slate-"]{color:rgba(255,255,255,.85)!important}
+.drawer-body [class*="bg-slate-100"]{background:rgba(255,255,255,.18)!important}
+.glass-field{background:rgba(255,255,255,.14)!important;color:#fff!important}
+.glass-field::placeholder{color:rgba(255,255,255,.6)}
+.drawer-body textarea,.drawer-body select,.drawer-body input:not([type=checkbox]):not(.glass-field){background:rgba(255,255,255,.14)!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+.drawer-body textarea::placeholder,.drawer-body input::placeholder{color:rgba(255,255,255,.6)}
+.drawer-body section.bg-white,.drawer-body .bg-white:not(button){background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important;border:1px solid rgba(255,255,255,.3)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
+.drawer-body [class*="text-brand-"],.drawer-body [class*="text-teal-"]{color:#b8fff0!important}
+.drawer-body [class*="text-gray-"],.drawer-body [class*="text-zinc-"]{color:rgba(255,255,255,.85)!important}
+.drawer-body [class*="bg-slate-50"],.drawer-body [class*="bg-gray-50"]{background:rgba(255,255,255,.1)!important}
+.drawer-body [class*="border-slate-"]{border-color:rgba(255,255,255,.25)!important}
+
+.team-card .team-row{background:#fff;color:#000;font-weight:800}.team-card .team-row:last-child{border-bottom:0}.team-card .team-row.vip-box{background:revert-layer}
+.team-card .team-row [class*=bg-black]{background:rgba(0,0,0,.1)}

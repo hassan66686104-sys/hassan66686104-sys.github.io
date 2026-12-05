@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, memo } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { insert, update, remove, rows, toast } from '../lib/store'
 import { setTaskStatus } from '../lib/actions'
-import { TASK_STATUSES, STATUS, DIFFICULTIES, DIFF, DONE, fmt, fmtDateTime, byName } from '../lib/utils'
+import { TASK_STATUSES, STATUS, DIFFICULTIES, DIFF, DONE, fmt, fmtDateTime, byName, dn } from '../lib/utils'
 import { Btn, Modal, Field, inputCls, Avatar, Progress, Empty, Segmented } from '../components/ui'
 
 const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
@@ -61,7 +61,7 @@ export function TaskModal({ open, onClose, cls, idx, task, onSaved, quick }) {
         <div className="max-h-56 overflow-y-auto grid sm:grid-cols-2 gap-1 border rounded-xl p-2">
           {students.map((s) => (
             <label key={s.id} className="flex items-center gap-2 text-sm p-1 rounded hover:bg-slate-50 cursor-pointer">
-              <input type="checkbox" className="accent-brand-600" checked={picked.has(s.id)} onChange={() => { const n = new Set(picked); n.has(s.id) ? n.delete(s.id) : n.add(s.id); setPicked(n) }} />{s.full_name}
+              <input type="checkbox" className="accent-brand-600" checked={picked.has(s.id)} onChange={() => { const n = new Set(picked); n.has(s.id) ? n.delete(s.id) : n.add(s.id); setPicked(n) }} />{dn(s.full_name)}
             </label>
           ))}
         </div>
@@ -192,7 +192,7 @@ const KanbanCard = memo(function KanbanCard({ a, student, task, showTask, onOpen
       className="bg-white rounded-xl p-2.5 shadow-sm border border-slate-100 cursor-grab active:cursor-grabbing">
       <div className="flex items-center gap-2">
         <Avatar student={student} size={30} />
-        <button className="font-semibold text-sm truncate flex-1 text-right hover:text-brand-700" onClick={() => onOpen?.(student.id)}>{student.full_name}</button>
+        <button className="font-semibold text-sm truncate flex-1 text-right hover:text-brand-700" onClick={() => onOpen?.(student.id)}>{dn(student.full_name)}</button>
       </div>
       {showTask && <div className="text-xs text-slate-500 mt-1.5 truncate">📋 {task.title}</div>}
       <div className="flex items-center gap-1 mt-1.5 text-xs">

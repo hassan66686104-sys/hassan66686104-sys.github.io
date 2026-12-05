@@ -37,6 +37,7 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
 
 function Profile({ s, data, classrooms, onClose, tab, setTab }) {
   const [cam, setCam] = useState(false)
+  const [pm, setPm] = useState(false)
   const cls = data.sc_classrooms.get(s.classroom_id)
   const idx = useMemo(() => classIndex(data, s.classroom_id), [data, s.classroom_id])
   const stat = idx.stats.get(s.id) || {}
@@ -56,23 +57,12 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
       <div className="px-4 pt-3 pb-3 text-white" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)" }}>
         <div className="flex gap-4 items-start">
           <div className="relative group">
-            <Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} />
-            <div className="flex gap-1.5 mt-2 justify-center">
-              <label className="w-10 h-10 grid place-items-center text-lg bg-white/90 text-slate-800 rounded-full shadow active:scale-90 cursor-pointer" title="رفع صورة">📁<input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(e.target.files[0])} /></label>
-              <button className="w-10 h-10 grid place-items-center text-lg bg-white/90 text-slate-800 rounded-full shadow active:scale-90 cursor-pointer" onClick={() => setCam(true)} title="الكاميرا">📷</button>
-              {s.photo && <button className="w-10 h-10 grid place-items-center text-lg bg-white/90 text-slate-800 rounded-full shadow active:scale-90 cursor-pointer" onClick={() => update('sc_students', s.id, { photo: null })} title="حذف الصورة">✕</button>}
-            </div>
+            <button onClick={() => setPm(true)} className="block rounded-full active:scale-95" title="الصورة"><Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} /></button>
+            {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}>📷 الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer">🖼️ اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}>🗑️ حذف الصورة</button>}</div></div>}
           </div>
           <div className="flex-1 min-w-0">
             <input className="text-2xl font-extrabold text-white w-full bg-transparent focus:bg-white/10 rounded px-1 -mx-1" defaultValue={s.full_name} key={'n' + s.full_name}
               onBlur={(e) => e.target.value.trim() && e.target.value !== s.full_name && update('sc_students', s.id, { full_name: e.target.value.trim() })} />
-            <button onClick={() => update('sc_students', s.id, { info: { ...(s.info || {}), vip: !s.info?.vip } })} className={'mt-1 px-3 py-1 rounded-full text-sm font-bold border-2 ' + (s.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-white/50 text-white bg-white/10')}>{s.info?.vip ? '⭐ VIP (اضغط للإلغاء)' : '☆ تحديد كـ VIP'}</button>
-            <div className="flex items-center gap-1 text-sm text-white/80 mt-1">
-              <span>المعرّف:</span>
-              <input className="bg-transparent focus:bg-slate-50 rounded px-1 w-28" defaultValue={s.student_code || ''} key={'c' + s.student_code} placeholder="—"
-                onBlur={(e) => e.target.value !== (s.student_code || '') && update('sc_students', s.id, { student_code: e.target.value.trim() || null })} />
-            </div>
-            <div className="text-xs text-white/80 mt-1">🏫 {cls?.name} · {rowLabel}{s.seat_col != null && s.seat_row != null ? ` · المقعد ${s.seat_col + 1}` : ''}</div>
             <div className="flex flex-wrap gap-1.5 mt-2">
               <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: '#fff', color: lv.color }}>{lv.label} {stat.pct != null && `· ${fmt(stat.pct)}%`}</span>
               {rank && <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">الترتيب {rank} من {idx.students.length}</span>}
@@ -80,21 +70,14 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
             </div>
           </div>
         </div>
-        <div className="flex gap-1 mt-3 overflow-x-auto scroll-thin pb-1">
-          {indicators.map((i) => (
-            <button key={i.id} onClick={() => applyIndicator([s.id], i)} title={i.name}
-              className={`text-lg w-9 h-9 shrink-0 rounded-full border-2 transition ${s.indicator_id === i.id ? 'scale-110' : 'border-transparent bg-white/15'}`} style={s.indicator_id === i.id ? { borderColor: i.color, background: i.color + '18' } : {}}>{i.emoji}</button>
-          ))}
-          <button onClick={() => applyIndicator([s.id], null)} title="الحالة الافتراضية" className="text-xs px-2 shrink-0 rounded-full text-white/80">إعادة</button>
-        </div>
-        <div className="mt-3 flex gap-1.5 overflow-x-auto scroll-thin pb-1">
+        <div className="mt-3 flex gap-1 overflow-x-auto scroll-thin pb-1 -mx-1 px-1">
           {[['overview','📊','نظرة عامة','#0ea5a4'],['grades','📝','الدرجات','#2563eb'],['tasks','✅','المهام','#16a34a'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
-            <button key={v} onClick={() => setTab(v)} className={'glossy shrink-0 flex flex-col items-center px-3 py-1.5 rounded-xl text-xs font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-2 ring-white scale-105' : 'opacity-75')} style={{ background: col }}>
+            <button key={v} onClick={() => setTab(v)} className={'glossy flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1.5 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-2 ring-white scale-105' : 'opacity-75')} style={{ background: col }}>
               <span className="text-xl leading-none">{ic}</span>{lb}
             </button>))}
         </div>
       </div>
-      <div className="p-4 space-y-3 -mt-px" style={{ background: "#e8f3f4", minHeight: "60vh" }}>
+      <div className="drawer-body p-4 space-y-3 -mt-px" style={{ background: "radial-gradient(circle at 80% 0%,#168f90,#0f7381 45%,#0b4d66)", minHeight: "60vh" }}>
         {tab === 'overview' && <div><WaPdfButton s={s} data={data} idx={idx} /></div>}
         {tab === 'overview' && <Overview s={s} idx={idx} stat={stat} data={data} />}
         {tab === 'grades' && <Grades s={s} idx={idx} stat={stat} />}
@@ -147,7 +130,7 @@ export function perfSeries(s, idx) {
 
 function Mini({ label, value, color, bar }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-100 p-3 shadow-card">
+    <div className="glass-acc rounded-xl p-3">
       <div className="text-xs text-slate-500">{label}</div>
       <div className="text-xl font-bold" style={{ color }}>{value}</div>
       {bar != null && <Progress value={bar} h={5} />}
@@ -174,12 +157,12 @@ function Grades({ s, idx, stat }) {
         const col = GCOL[i % GCOL.length]
         const n = cellAttachments(c.id, s.id).length
         return (
-          <div key={c.id} className="gloss-card rounded-2xl bg-white overflow-hidden border-2" style={{ borderColor: col }}>
-            <div className="glossy px-3 py-1.5 text-white flex items-center gap-2" style={{ background: col }}>
+          <div key={c.id} className="glass-acc rounded-2xl overflow-hidden" style={{ border: `2px solid ${col}` }}>
+            <div className="px-3 py-1.5 text-white flex items-center gap-2" style={{ background: `linear-gradient(160deg,${col}77,${col}22)`, borderBottom: `1px solid ${col}99`, textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
               <span className="flex-1 font-bold truncate">{c.name}</span><span className="text-xs opacity-90">{fmtDate(c.taken_on)}</span>
             </div>
             <div className="flex items-center gap-3 p-3">
-              <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="—" className="w-24 h-14 text-center text-3xl font-extrabold rounded-xl border-2 bg-slate-50 focus:bg-white outline-none" style={{ borderColor: col, color: col }} defaultValue={v ?? ''} key={c.id + String(v)}
+              <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="—" className="w-24 h-14 text-center text-3xl font-extrabold rounded-xl border-2 outline-none glass-field" style={{ borderColor: col }} defaultValue={v ?? ''} key={c.id + String(v)}
                 onBlur={(e) => saveGrade(c, s.id, e.target.value, v)} />
               <span className="text-xl font-bold text-slate-400">/ {fmt(c.max_score)}</span>
               <button onClick={() => setAtt({ col: c, stu: s })} className="ms-auto glossy rounded-xl px-3 py-2 text-sm font-bold text-white active:scale-95" style={{ background: n ? '#f59e0b' : '#64748b' }}>📎 {n ? n + ' مرفق' : 'مرفقات'}</button>
@@ -205,7 +188,7 @@ function Tasks({ s, idx }) {
   return (
     <div className="space-y-2">
       {as.map((a) => tasks.get(a.task_id) && { a, t: tasks.get(a.task_id) }).filter(Boolean).sort((x, y) => y.t.created_at.localeCompare(x.t.created_at)).map(({ a, t }) => (
-        <div key={a.id} className="bg-white rounded-xl border border-slate-100 shadow-card p-3">
+        <div key={a.id} className="glass-acc rounded-xl p-3">
           <div className="flex items-center gap-2">
             <div className="flex-1 font-semibold text-sm">{t.title}</div>
             <span className="text-xs px-2 py-0.5 rounded-full text-white" style={{ background: STATUS[a.status].color }}>{STATUS[a.status].label}</span>

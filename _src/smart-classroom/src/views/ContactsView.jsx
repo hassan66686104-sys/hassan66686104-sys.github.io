@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
+import { dn } from '../lib/utils'
 import { Empty, inputCls, Avatar } from '../components/ui'
 import { phonesOf, waLink, showNum, normPhone, infoOf, importFromText, importFromFile, exportParentsVcf } from '../lib/contacts'
 import { toast } from '../lib/store'
@@ -77,7 +78,7 @@ export default function ContactsView({ cls, idx, openStudent }) {
           <div key={s.id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-2">
             <button onClick={() => openStudent(s.id)} className="flex items-center gap-3 text-start min-w-0 sm:w-72">
               <span className="text-xs text-slate-400 w-5">{i + 1}</span><Avatar student={s} size={36} />
-              <span className="font-semibold truncate">{s.full_name}</span>
+              <span className="font-semibold truncate">{dn(s.full_name)}</span>
             </button>
             <ContactButtons s={s} />
           </div>

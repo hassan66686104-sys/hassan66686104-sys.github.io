@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast, undo } from '../lib/store'
 import { setAttendance } from '../lib/actions'
-import { byName, todayISO, initials, jewel } from '../lib/utils'
+import { byName, todayISO, initials, jewel, dn } from '../lib/utils'
 import Stage from '../components/Stage'
 import WheelSettings from '../components/WheelSettings'
 import { usePrefs, PALETTES } from '../lib/prefs'
@@ -195,10 +195,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-white/15 text-start text-white ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className={s.info?.vip ? 'vip-av' : 'contents'}><Photo s={s} size={big ? 44 : 30} show={photos} /></span>
       <span className="flex-1 min-w-0 text-sm">
-        <span className="block truncate">{s.full_name}</span>
+        <span className="block truncate">{dn(s.full_name)}</span>
         {s.info?.role && <span className="inline-block mt-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-800 px-1.5 leading-4">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}
         {s.info?.vip && <span className="block text-[10px] leading-tight font-semibold text-amber-900/80 whitespace-normal">🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة</span>}
       </span>
@@ -233,12 +233,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
 
   return (
     <div className="min-h-[calc(100dvh-4.2rem)] overflow-x-hidden" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
-      <div className="glossy text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: color }}>
-        <div className="absolute -bottom-6 -left-2 opacity-10 text-[7rem] leading-none select-none pointer-events-none">{meta.get(cls, ci).icon}</div>
+      <div className="text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: 'rgba(255,255,255,.14)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', borderBottom: '1px solid rgba(255,255,255,.35)' }}>
         <div className="relative flex items-center gap-3">
           <button onClick={() => setTab('classes')} aria-label="الرئيسية" className="pressable glossy rounded-xl w-11 min-h-[40px] inline-flex items-center justify-center text-white" style={{ background: 'rgba(255,255,255,.2)', border: '1px solid rgba(255,255,255,.5)', backdropFilter: 'blur(10px)' }}><Icon n="home" size="1.3rem" /></button>
-          <div className="flex-1 text-center text-2xl font-extrabold drop-shadow-[0_1px_2px_rgba(0,0,0,.35)] truncate">{cls.name}</div>
-          <div className="w-[88px]" />
+          <div className="flex-1 text-center text-3xl font-extrabold leading-normal" style={{ color: '#fde047', textShadow: '0 2px 6px rgba(0,0,0,.5)' }}>{cls.name}</div>
+          <div className="w-11" />
         </div>
       </div>
       <div className="p-3 sm:p-5">
@@ -256,7 +255,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               {splash.list.map((s) => (
                 <div key={s.id} className="text-center max-w-[10rem]">
                   <div className="vip-photo inline-block"><Photo s={s} size={splash.list.length > 1 ? 110 : 170} show /></div>
-                  <div className="font-extrabold text-lg mt-2 leading-snug">{s.full_name}</div>
+                  <div className="font-extrabold text-lg mt-2 leading-snug">{dn(s.full_name)}</div>
                 </div>
               ))}
             </div>
@@ -295,7 +294,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {stu && (
         <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setStu(null)}>
           <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3"><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{stu.full_name}</div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {pts.get(stu.id) || 0} نقطة</div></div></div>
+            <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <span className="text-xs text-teal-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {pts.get(stu.id) || 0} نقطة</div></div></div>
             <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
             <button onClick={() => update('sc_students', stu.id, { info: { ...(stu.info || {}), vip: !stu.info?.vip } })} className={'w-full rounded-lg py-2 text-sm font-bold border-2 ' + (stu.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-amber-300 text-amber-800')}>{stu.info?.vip ? '⭐ VIP (إلغاء)' : '☆ تحديد كـ VIP'}</button>
             <div className="text-xs text-slate-500">الدور في المجموعة</div>

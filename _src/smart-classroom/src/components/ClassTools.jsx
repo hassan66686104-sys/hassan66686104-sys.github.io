@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Btn, Avatar, inputCls, Field } from './ui'
 import { sfx, playPoints, speakName } from '../lib/sound'
-import { todayISO, fmtDateTime, byName } from '../lib/utils'
+import { todayISO, fmtDateTime, byName, dn } from '../lib/utils'
 import { insert, remove, update, toast } from '../lib/store'
 import { QBANK_CATS, loadCustomQuestions, saveCustomQuestion, deleteCustomQuestion, pickQuestion } from '../lib/qbank'
 
@@ -122,7 +122,7 @@ function Wheel({ present, absentCount }) {
       </div>
       <div className="min-h-[64px] mt-2">
         {winner ? (
-          <div className="fade-in"><div className="text-3xl font-bold text-brand-700">🎉 {winner.full_name}</div></div>
+          <div className="fade-in"><div className="text-3xl font-bold text-brand-700">🎉 {dn(winner.full_name)}</div></div>
         ) : <div className="text-slate-400 text-sm">{items.length ? `على العجلة ${items.length} طالب${absentCount ? ` • الغائبون مستثنون (${absentCount})` : ''}` : 'لا يوجد طلاب على العجلة'}</div>}
       </div>
       <label className="flex items-center justify-center gap-2 text-sm text-slate-600 my-2">
@@ -158,18 +158,18 @@ function StudentPoints({ idx, data, present }) {
         {board.every((b) => !b.t) ? <div className="text-sm text-slate-500">لا توجد نقاط بعد. اضغط +1 / +2 / +5 بجانب الطالب.</div> : (
           <ol className="space-y-1">
             {board.filter((b) => b.t > 0).map((b, i) => (
-              <li key={b.s.id} className="flex items-center gap-2 text-sm"><span className="w-6 text-center">{['🥇', '🥈', '🥉', '4', '5'][i]}</span><span className="flex-1 font-semibold">{b.s.full_name}</span><span className="font-bold text-amber-600 tabular-nums">{b.t}</span></li>
+              <li key={b.s.id} className="flex items-center gap-2 text-sm"><span className="w-6 text-center">{['🥇', '🥈', '🥉', '4', '5'][i]}</span><span className="flex-1 font-semibold">{dn(b.s.full_name)}</span><span className="font-bold text-amber-600 tabular-nums">{b.t}</span></li>
             ))}
           </ol>
         )}
         {groupSum.some((x) => x.t) && <div className="text-xs text-slate-500 mt-2">مجموع نقاط أعضاء كل مجموعة: {groupSum.map((x) => `${x.g.name} ${x.t}`).join(' • ')}</div>}
       </div>
-      {last && <div className="flex items-center gap-2 text-sm bg-emerald-50 text-emerald-800 rounded-lg px-3 py-2 mb-2 fade-in"><span>+{last.p} ← {last.s.full_name}</span><div className="flex-1" /><Btn size="sm" onClick={undo}>↩ تراجع</Btn></div>}
+      {last && <div className="flex items-center gap-2 text-sm bg-emerald-50 text-emerald-800 rounded-lg px-3 py-2 mb-2 fade-in"><span>+{last.p} ← {dn(last.s.full_name)}</span><div className="flex-1" /><Btn size="sm" onClick={undo}>↩ تراجع</Btn></div>}
       <div className="grid sm:grid-cols-2 gap-2">
         {present.map((s) => (
           <div key={s.id} className="flex items-center gap-2 rounded-xl border border-slate-200 px-2 py-1.5">
             <Avatar student={s} size={30} />
-            <div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{s.full_name}</div><div className="text-xs text-amber-600 font-bold tabular-nums">{total.get(s.id) || 0} نقطة</div></div>
+            <div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{dn(s.full_name)}</div><div className="text-xs text-amber-600 font-bold tabular-nums">{total.get(s.id) || 0} نقطة</div></div>
             {[1, 2, 5].map((p) => <button key={p} onClick={() => give(s, p)} className="px-2 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200">+{p}</button>)}
           </div>
         ))}
@@ -209,7 +209,7 @@ function Sotd({ cls, idx, present }) {
           <div className={spin ? '' : 'pop-in'}>
             <div className="text-4xl">{spin ? '🎲' : '🌟'}</div>
             <div className="flex justify-center my-2"><Avatar student={cur} size={spin ? 56 : 80} /></div>
-            <div className="text-2xl font-bold text-amber-700">{cur.full_name}</div>
+            <div className="text-2xl font-bold text-amber-700">{dn(cur.full_name)}</div>
             {!spin && <div className="text-sm text-slate-500 mt-1">طالب اليوم • {new Date().toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long' })}</div>}
           </div>
         ) : <div className="text-slate-400">لم يُختَر طالب اليوم بعد</div>}
@@ -630,12 +630,12 @@ function Badges({ idx, data, present }) {
           </button>
         ))}
       </div>
-      {last && <div className="flex items-center gap-2 text-sm bg-emerald-50 text-emerald-800 rounded-lg px-3 py-2 mb-2 fade-in"><span>{last.badge.icon} {last.badge.name} ← {last.s.full_name}</span><div className="flex-1" /><Btn size="sm" onClick={undo}>↩ تراجع</Btn></div>}
+      {last && <div className="flex items-center gap-2 text-sm bg-emerald-50 text-emerald-800 rounded-lg px-3 py-2 mb-2 fade-in"><span>{last.badge.icon} {last.badge.name} ← {dn(last.s.full_name)}</span><div className="flex-1" /><Btn size="sm" onClick={undo}>↩ تراجع</Btn></div>}
       <div className="text-sm font-semibold text-slate-600 mb-1.5">{badge ? <>اضغط على الطالب لمنحه «{badge.icon} {badge.name}»:</> : 'اختر شارة من الأعلى ثم اضغط على الطالب:'}</div>
       <div className="flex flex-wrap gap-1.5 max-h-52 overflow-y-auto scroll-thin">
         {[...present].sort(byName).map((s) => (
           <button key={s.id} onClick={() => award(s)} className={`flex items-center gap-1.5 rounded-full pl-3 pr-1 py-1 text-sm border transition ${badge ? 'border-amber-300 bg-amber-50 hover:bg-amber-100' : 'border-slate-200 bg-slate-50'}`}>
-            <Avatar student={s} size={26} />{s.full_name}
+            <Avatar student={s} size={26} />{dn(s.full_name)}
           </button>
         ))}
         {!present.length && <div className="text-sm text-slate-400 py-3">لا يوجد طلاب حاضرون</div>}
@@ -646,7 +646,7 @@ function Badges({ idx, data, present }) {
           <div className="max-h-44 overflow-y-auto scroll-thin space-y-1">
             {week.map(({ n, s }) => (
               <div key={n.id} className="flex items-center gap-2 text-sm bg-slate-50 rounded-lg px-2.5 py-1.5">
-                <Avatar student={s} size={24} /><span className="font-semibold flex-1 truncate">{s.full_name}</span>
+                <Avatar student={s} size={24} /><span className="font-semibold flex-1 truncate">{dn(s.full_name)}</span>
                 <span>{n.body.replace('شارة ', '')}</span>
                 <span className="text-[11px] text-slate-400">{fmtDateTime(n.created_at)}</span>
               </div>
@@ -679,7 +679,7 @@ function FinaleTab({ idx, data, onShow }) {
         </div>
         <div className="rounded-xl border border-slate-200 p-3">
           <div className="font-bold text-slate-700 text-sm mb-2">🌟 أفضل الطلاب (نقاط)</div>
-          {top.filter((x) => x.t > 0).map((x, i) => <div key={x.s.id} className="flex items-center gap-2 text-sm py-0.5"><span>{['🥇', '🥈', '🥉'][i] || i + 1}</span><span className="flex-1 font-semibold truncate">{x.s.full_name}</span><span className="font-bold text-amber-600 tabular-nums">{x.t}</span></div>)}
+          {top.filter((x) => x.t > 0).map((x, i) => <div key={x.s.id} className="flex items-center gap-2 text-sm py-0.5"><span>{['🥇', '🥈', '🥉'][i] || i + 1}</span><span className="flex-1 font-semibold truncate">{dn(x.s.full_name)}</span><span className="font-bold text-amber-600 tabular-nums">{x.t}</span></div>)}
           {!top.some((x) => x.t > 0) && <div className="text-xs text-slate-400">لا توجد نقاط طلاب بعد</div>}
         </div>
       </div>
@@ -735,7 +735,7 @@ function FinaleOverlay({ cls, idx, data, onClose }) {
             {top.map((x, i) => (
               <div key={x.s.id} className="flex items-center gap-2 py-1 text-lg">
                 <span className="w-8">{['🥇', '🥈', '🥉'][i] || i + 1}</span>
-                <span className="flex-1 text-right font-bold truncate">{x.s.full_name}</span>
+                <span className="flex-1 text-right font-bold truncate">{dn(x.s.full_name)}</span>
                 <span className="font-extrabold tabular-nums text-amber-300">{x.t}</span>
               </div>
             ))}

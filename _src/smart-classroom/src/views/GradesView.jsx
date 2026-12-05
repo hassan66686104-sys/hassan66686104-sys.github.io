@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { insert, update, remove } from '../lib/store'
-import { fmt, level, fmtDate, todayISO, byName, jewel } from '../lib/utils'
+import { fmt, level, fmtDate, todayISO, byName, jewel, dn } from '../lib/utils'
 import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
 import { saveGrade } from './StudentDrawer'
 import CellAttach, { useAttachTick } from '../components/CellAttach'
@@ -109,7 +109,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 return (
                   <tr key={r.s.id} className="">
                                         <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 name-cell max-w-[110px] sm:max-w-none">
-                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[11px] sm:text-[13px] font-semibold leading-tight"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{r.s.full_name}</span></span></button>
+                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[11px] sm:text-[13px] font-semibold leading-tight"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
                     </td>
                     {idx.columns.map((c, ci) => (
                       <td key={c.id} className="px-0.5 py-0.5 border-t border-slate-100 text-center">

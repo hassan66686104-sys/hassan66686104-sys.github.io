@@ -3,7 +3,7 @@ import { Avatar, inputCls, Empty } from '../components/ui'
 import { update, toast } from '../lib/store'
 import { phonesOf, waLink, showNum, normPhone, infoOf, exportParentsVcf } from '../lib/contacts'
 import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
-import { byName } from '../lib/utils'
+import { byName, dn } from '../lib/utils'
 
 const BG = 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)'
 
@@ -31,7 +31,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
                   <button onClick={() => setSel(s.id)} className="flex items-center gap-3 flex-1 min-w-0 text-start pressable">
                     <Avatar student={s} size={52} className="ring-2" />
                     <span className="flex-1 min-w-0">
-                      <span className="block font-bold text-white truncate">{s.full_name}</span>
+                      <span className="block font-bold text-white truncate">{dn(s.full_name)}</span>
                       <span className="inline-block mt-1 text-xs font-bold text-white rounded-full px-2 py-0.5" style={{ background: lm.color }}>{lm.icon} {lm.label}</span>
                       {(goodOf(s).length > 0 || badOf(s).length > 0) && <span className="ms-1 text-xs text-white/80">💚{goodOf(s).length} ⛔{badOf(s).length}</span>}
                     </span>
@@ -82,7 +82,7 @@ function Sheet({ s, idx, onClose, openStudent }) {
       <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: BG }} onClick={(e) => e.stopPropagation()}>
         <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background:'rgba(255,255,255,.16)',backdropFilter:'blur(14px)',WebkitBackdropFilter:'blur(14px)',borderBottom:'1px solid rgba(255,255,255,.35)',boxShadow:'inset 0 1px 0 rgba(255,255,255,.5)' }}>
           <Avatar student={s} size={64} className="ring-4 ring-white/80" />
-          <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{s.full_name}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
+          <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{dn(s.full_name)}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 text-lg">✕</button>
         </div>
         <div className="p-4 space-y-4 rounded-t-3xl">

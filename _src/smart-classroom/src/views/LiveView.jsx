@@ -1,7 +1,7 @@
 import { useMemo, useState, memo } from 'react'
 import { update, toast } from '../lib/store'
 import { setTaskStatus, applyIndicator } from '../lib/actions'
-import { TASK_STATUSES, STATUS, DONE, fmt, level, byName } from '../lib/utils'
+import { TASK_STATUSES, STATUS, DONE, fmt, level, byName, dn } from '../lib/utils'
 import { Btn, Avatar, Progress, Segmented, inputCls, Empty } from '../components/ui'
 import Timer from '../components/Timer'
 import { TaskModal } from './TasksView'
@@ -123,7 +123,7 @@ const LiveTile = memo(function LiveTile({ s, task, a, stat, ind, indicators, onO
       <button onClick={() => onOpen(s.id)} className="flex items-center gap-2 w-full text-right">
         <div className="relative"><Avatar student={s} size={38} />{ind && <span className="absolute -top-1 -left-1 text-sm">{ind.emoji}</span>}</div>
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-sm truncate">{s.full_name}</div>
+          <div className="font-semibold text-sm truncate">{dn(s.full_name)}</div>
           <div className="text-[11px] flex gap-2"><span style={{ color: lv.color }}>{stat?.pct == null ? '—' : fmt(stat.pct, 0) + '%'}</span><span className="text-slate-400">مهام {stat?.tasksDone || 0}/{stat?.tasksTotal || 0}</span></div>
         </div>
       </button>

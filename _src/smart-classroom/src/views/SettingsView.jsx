@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { nameMode } from '../lib/utils'
 import { voiceCount, voiceTest } from '../lib/voice'
 import { isMuted, speakName } from '../lib/sound'
 import { usePrefs } from '../lib/prefs'
@@ -59,6 +60,12 @@ export default function SettingsView({ setTab }) {
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">
         <div className="text-center text-white font-extrabold text-lg drop-shadow">⚙️ {T('الإعدادات', 'Settings')}</div>
         <Card icon="🔊" color="#0f9d8f" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
+        <Card icon="🏷️" color="#8b5cf6" title={T('عرض أسماء الطلاب', 'Student names')}>
+          <Row icon="" title="">
+            <Chip on={nameMode() === 'short'} onClick={() => { localStorage.setItem('sc-namemode', 'short'); location.reload() }}>{T('الاسم الأول + العائلة', 'First + last')}</Chip>
+            <Chip on={nameMode() === 'full'} onClick={() => { localStorage.setItem('sc-namemode', 'full'); location.reload() }}>{T('الاسم الكامل', 'Full name')}</Chip>
+          </Row>
+        </Card>
         <Card icon="🗣️" color="#3b82f6" title={T('اللغة', 'Language')}>
           <Row icon="" title="">
             <Chip on={p.lang === 'ar'} onClick={() => set({ lang: 'ar' })}>العربية</Chip>

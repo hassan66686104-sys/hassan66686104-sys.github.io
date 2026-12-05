@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { insert, update, remove, toast } from '../lib/store'
-import { fmt, level, byName } from '../lib/utils'
+import { fmt, level, byName, dn } from '../lib/utils'
 import { playPoints } from '../lib/sound'
 import { levelOf, goodOf, badOf } from '../lib/studentdata'
 import { Btn, Avatar, inputCls, Empty, Progress, Modal, Field } from '../components/ui'
@@ -105,7 +105,7 @@ function GroupCard({ p, rank, list, idx, openStudent }) {
         <Progress value={p.taskPct} color={g.color} h={5} />
         <select className={inputCls + ' !py-1 text-xs'} value={g.leader_id || ''} onChange={(e) => update('sc_groups', g.id, { leader_id: e.target.value || null })}>
           <option value="">👑 اختر قائد المجموعة</option>
-          {list.map((s) => <option key={s.id} value={s.id}>👑 {s.full_name}</option>)}
+          {list.map((s) => <option key={s.id} value={s.id}>👑 {dn(s.full_name)}</option>)}
         </select>
         <div className="flex flex-wrap gap-1.5 min-h-[40px]">
           {list.map((s) => <Chip key={s.id} s={s} leader={g.leader_id === s.id} onOpen={openStudent} />)}

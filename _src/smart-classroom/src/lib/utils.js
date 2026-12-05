@@ -170,3 +170,7 @@ const JEWEL = { '#1f6fc5': '#1b5fb8', '#ef5f5a': '#d63a54', '#fdd835': '#f2b705'
   '#0ea5e9': '#0a7fd1', '#f97316': '#e8590c', '#22c55e': '#13a05a', '#a855f7': '#7e3fd8', '#ef4444': '#d12f4a', '#eab308': '#e0a406', '#14b8a6': '#0d9488', '#ec4899': '#c92a7e', '#6366f1': '#4a49d6', '#84cc16': '#5fa80f',
   '#e74c3c': '#d12f4a', '#3b8fd6': '#1f6fd0', '#9b59b6': '#7a3fc0', '#f1c40f': '#e8b004', '#1abc9c': '#0e9f93', '#e67e22': '#df6a10', '#d35db0': '#b8307f', '#5b6fd6': '#4350c8', '#2ecc71': '#14a860' }
 export const jewel = (c) => JEWEL[String(c).toLowerCase()] || c
+
+// display name: first + last word by default, or full (setting 'sc-namemode')
+export const nameMode = () => { try { return localStorage.getItem('sc-namemode') || 'short' } catch { return 'short' } }
+export const dn = (n) => { const x = String(n || '').trim().replace(/\s+/g, ' '); if (nameMode() === 'full') return x; const w = x.split(' '); return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : x }
