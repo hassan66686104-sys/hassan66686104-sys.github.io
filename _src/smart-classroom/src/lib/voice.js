@@ -20,21 +20,50 @@ export async function importVoicePack({ name, key }) {
   } catch { return 0 }
 }
 
-let cur = null
-const play = (blob) => new Promise((res) => {
-  const a = new Audio(URL.createObjectURL(blob)); cur = a
-  a.onended = () => res(true); a.onerror = () => res(false)
-  a.play().catch(() => res(false))
+// ---- playback: ONE persistent <audio> element, unlocked on the first touch so iOS lets us play later from timers ----
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+let el = null, unlocked = false, introBlob = null, lastError = ''
+export const lastVoiceError = () => lastError
+function setSession() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch { /* old iOS */ } }
+function getEl() { if (!el) { el = new Audio(); el.preload = 'auto'; el.setAttribute('playsinline', '') } return el }
+export function unlockAudio() {
+  setSession()
+  if (unlocked) return
+  const a = getEl(); a.src = SILENT
+  a.play().then(() => { unlocked = true; a.pause() }).catch((e) => { lastError = String(e?.name || e) })
+  getIntro().catch(() => {})
+}
+export function installAudioUnlock() {
+  const f = () => { unlockAudio(); if (unlocked) { ['touchend', 'pointerdown', 'click'].forEach((e) => document.removeEventListener(e, f, true)) } }
+  ;['touchend', 'pointerdown', 'click'].forEach((e) => document.addEventListener(e, f, true))
+}
+async function getIntro() { if (!introBlob) introBlob = await (await fetch('./voice/intro.mp3')).blob(); return introBlob }
+const playBlob = (blob) => new Promise((res) => {
+  const a = getEl(); const url = URL.createObjectURL(blob)
+  const done = (ok) => { a.onended = a.onerror = null; res(ok) }
+  a.onended = () => done(true); a.onerror = () => { lastError = 'media-error'; done(false) }
+  a.src = url; a.volume = 1; a.muted = false
+  a.play().catch((e) => { lastError = String(e?.name || e); done(false) })
 })
+async function clipFor(fullName) { const b = await idbGet(nameKey(fullName)); return b ? new Blob([b64(b)], { type: 'audio/mpeg' }) : null }
 // Resolves true when the site voice spoke; false means the caller should fall back to the device voice.
 export async function playAnnounce(fullName) {
   try {
-    const b = await idbGet(nameKey(fullName)); if (!b) return false
-    if (cur) { cur.pause(); cur = null }
-    const intro = await (await fetch('./voice/intro.mp3')).blob()
-    const nm = new Blob([b64(b)], { type: 'audio/mpeg' })
-    if (!(await play(intro))) return false
-    await new Promise((r) => setTimeout(r, 120))
-    return await play(nm)
-  } catch { return false }
+    setSession()
+    const nm = await clipFor(fullName); if (!nm) { lastError = 'no-clip'; return false }
+    const intro = await getIntro()
+    if (!(await playBlob(intro))) return false
+    return await playBlob(nm)
+  } catch (e) { lastError = String(e?.message || e); return false }
+}
+export async function voiceCount() { try { const d = await open(); return await new Promise((res) => { const q = d.transaction(ST).objectStore(ST).count(); q.onsuccess = () => res(q.result); q.onerror = () => res(0) }) } catch { return 0 } }
+export async function voiceTest() {
+  const d = await open()
+  const key = await new Promise((res) => { const q = d.transaction(ST).objectStore(ST).getAllKeys(); q.onsuccess = () => res(q.result?.[0]); q.onerror = () => res(null) })
+  setSession(); unlockAudio()
+  const intro = await getIntro()
+  if (!(await playBlob(intro))) return { ok: false, err: lastError }
+  if (!key) return { ok: true, err: 'intro-only' }
+  const b = await idbGet(key)
+  return { ok: await playBlob(new Blob([b64(b)], { type: 'audio/mpeg' })), err: lastError }
 }

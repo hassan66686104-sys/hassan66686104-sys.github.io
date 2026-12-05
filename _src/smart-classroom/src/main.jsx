@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 import { initAuth } from './lib/store'
+import { installAudioUnlock } from './lib/voice'
 import { captureRosterLink, ensureLatestBuild } from './lib/linkImport'
 
 ensureLatestBuild().then(captureRosterLink).finally(() => {
@@ -22,3 +23,5 @@ try {
     document.body.appendChild(d)
   }, 2500)
 } catch { /* ignore */ }
+
+installAudioUnlock()

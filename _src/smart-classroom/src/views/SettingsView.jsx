@@ -1,3 +1,6 @@
+import { useState, useEffect } from 'react'
+import { voiceCount, voiceTest } from '../lib/voice'
+import { isMuted, speakName } from '../lib/sound'
 import { usePrefs, FLOORS, CURTAINS, PALETTES } from '../lib/prefs'
 
 const Row = ({ icon, title, children }) => (
@@ -13,6 +16,29 @@ const Switch = ({ on, onChange }) => (
   <button onClick={() => onChange(!on)} className={`w-14 h-8 rounded-full p-1 transition ${on ? 'bg-teal-700' : 'bg-slate-300'}`} role="switch" aria-checked={on}><span className={`block w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? '-translate-x-6' : ''}`} /></button>
 )
 
+function VoiceCard() {
+  const [n, setN] = useState(null), [msg, setMsg] = useState('')
+  useEffect(() => { voiceCount().then(setN) }, [])
+  const test = async () => {
+    setMsg('...')
+    if (isMuted()) return setMsg('الأصوات مكتومة: اضغط زر 🔊 في أعلى الصفحة لتشغيلها')
+    const r = await voiceTest()
+    setMsg(r.ok ? (r.err === 'intro-only' ? '✅ يعمل (لا توجد أسماء محمّلة بعد)' : '✅ سمعت الصوت؟ إن لم تسمع: أوقف زر الرنين الجانبي (الصامت) وارفع الصوت') : '⚠️ لم يعمل الصوت (' + (r.err || '?') + '). اضغط الزر مرة أخرى بعد لمس الشاشة، وأوقف وضع الصامت')
+    if (!r.ok) speakName('تجربة')
+  }
+  return (
+    <div className="px-4 py-3.5 border-b">
+      <div className="flex items-center gap-3 mb-2"><span className="text-2xl w-8 text-center">🔊</span><span className="font-semibold">صوت اختيار الطالب</span></div>
+      <div className="ps-11 space-y-2">
+        <div className="text-sm text-slate-600">{n === null ? '…' : n ? `الأسماء المحمّلة على هذا الجهاز: ${n}` : 'لا توجد أسماء محمّلة: افتح رابط الاستيراد (الصور والأسماء) مرة أخرى'}</div>
+        <button onClick={test} className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold text-sm">🔊 تجربة الصوت</button>
+        {msg && <div className="text-sm">{msg}</div>}
+        <div className="text-xs text-slate-400">على الآيفون: يجب أن يكون زر الرنين الجانبي غير صامت.</div>
+      </div>
+    </div>
+  )
+}
+
 export default function SettingsView({ setTab }) {
   const [p, set] = usePrefs(); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
   const L = (o) => (en ? o.en : o.ar)
@@ -20,6 +46,7 @@ export default function SettingsView({ setTab }) {
     <div className="max-w-3xl mx-auto p-3 sm:p-5">
       <div className="rounded-2xl overflow-hidden bg-white shadow-sm border border-slate-200">
         <div className="px-4 py-3 text-center font-bold text-teal-900 bg-gradient-to-b from-sky-50 to-white border-b">{T('الإعدادات', 'Settings')}</div>
+        <VoiceCard />
         <Row icon="🗣️" title={T('اللغة', 'Language')}>
           <Chip on={p.lang === 'ar'} onClick={() => set({ lang: 'ar' })}>العربية</Chip>
           <Chip on={p.lang === 'en'} onClick={() => set({ lang: 'en' })}>English</Chip>
