@@ -16,12 +16,13 @@ const TYPES = [
 export const splitCat = (n) => { const i = String(n || '').indexOf('‖'); return i < 0 ? ['', n] : [n.slice(0, i).trim(), n.slice(i + 1).trim()] }
 const shortName = (n) => { const w = (n || '').trim().split(/\s+/); return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : w.join(' ') }
 
+const ZMAX = () => (window.innerWidth < 640 ? 1.5 : 2)
 export default function GradesView({ cls, idx, openStudent }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
-  const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 && v <= 2 ? v : 1 })
+  const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 ? Math.min(v, ZMAX()) : 1 })
   const gzRef = useRef(gz); gzRef.current = gz
-  const setGz = (v) => { v = Math.max(0.5, Math.min(2, Math.round(v * 100) / 100)); setGzS(v); localStorage.setItem('sc-gzoom', String(v)) }
+  const setGz = (v) => { v = Math.max(0.5, Math.min(ZMAX(), Math.round(v * 100) / 100)); setGzS(v); localStorage.setItem('sc-gzoom', String(v)) }
   const boxRef = useRef(null), tblRef = useRef(null)
   const fit = () => { const b = boxRef.current, t = tblRef.current; if (!b || !t) return; const natural = t.scrollWidth / gzRef.current; setGz(Math.min(1.6, (b.clientWidth - 4) / natural)) }
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function GradesView({ cls, idx, openStudent }) {
     let d0 = 0, z0 = 1
     const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
     const ts = (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = gzRef.current } }
-    const tm = (e) => { if (e.touches.length === 2 && d0) { e.preventDefault(); const v = Math.max(0.5, Math.min(2, z0 * dist(e.touches) / d0)); setGzS(v) } }
+    const tm = (e) => { if (e.touches.length === 2 && d0) { e.preventDefault(); const v = Math.max(0.5, Math.min(ZMAX(), z0 * dist(e.touches) / d0)); setGzS(v) } }
     const te = (e) => { if (d0 && e.touches.length < 2) { d0 = 0; localStorage.setItem('sc-gzoom', String(gzRef.current)) } }
     const gs = (e) => e.preventDefault()
     el.addEventListener('touchstart', ts, { passive: true }); el.addEventListener('touchmove', tm, { passive: false }); el.addEventListener('touchend', te); el.addEventListener('gesturestart', gs)
@@ -122,7 +123,7 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
           <table ref={tblRef} style={{ zoom: gz }} className="min-w-full text-sm border-separate border-spacing-0">
-            <thead className="sticky top-0 z-10">
+            <thead className="sticky top-0 z-[20]">
               {hasCats && (
                 <tr>
                   <th style={headStyle} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[128px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
@@ -160,7 +161,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 const lv = level(r.pct)
                 return (
                   <tr key={r.s.id} className="">
-                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 name-cell min-w-[128px]">
+                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[128px]">
                       <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight whitespace-nowrap"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
@@ -182,9 +183,9 @@ export default function GradesView({ cls, idx, openStudent }) {
                 )
               })}
             </tbody>
-            <tfoot className="sticky bottom-0">
+            <tfoot className="sticky bottom-0 z-[20]">
               <tr className="avg-row">
-                <td className="px-1 py-1.5 text-xs font-bold text-white sticky right-0 border-t border-white/30">متوسط الفصل</td>
+                <td className="px-1 py-1.5 text-xs font-bold text-white sticky right-0 z-[15] border-t border-white/30">متوسط الفصل</td>
                 {groups.map((g) => (
                   <Fragment key={g.name}>
                     {!g.shut && g.cols.map(({ c, ci }) => { const a = colAvg(ci); return <td key={c.id} className="text-center font-bold border-t border-teal-100" ><span className="pct-pill" style={a == null ? undefined : { background: level(a).color }}>{a == null ? '—' : fmt(a, 0) + '%'}</span></td> })}

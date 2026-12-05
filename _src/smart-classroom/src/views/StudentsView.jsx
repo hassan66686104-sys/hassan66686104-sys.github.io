@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Avatar, inputCls, Empty } from '../components/ui'
 import { update, toast } from '../lib/store'
 import { phonesOf, waLink, showNum, normPhone, infoOf, exportParentsVcf } from '../lib/contacts'
@@ -10,6 +10,7 @@ const BG = 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)'
 export default function StudentsView({ cls, idx, openStudent }) {
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(null)
+  useEffect(() => { const f = async () => { try { const n = await exportParentsVcf(cls, idx.students); n ? toast(`جاهز: ${n} رقم. اختر «جهات الاتصال» لحفظ الكل`, 'success') : toast('لا توجد أرقام', 'error') } catch (e) { toast('تعذّر: ' + (e.message || e), 'error') } }; window.addEventListener('sc-students-vcf', f); return () => window.removeEventListener('sc-students-vcf', f) }, [cls, idx.students])
   const list = useMemo(() => idx.students.filter((s) => !q || s.full_name.includes(q)).sort(byName), [idx.students, q])
   const cur = sel ? idx.students.find((s) => s.id === sel) : null
   return (
@@ -18,7 +19,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
         <div className="flex items-center gap-3 mb-3 flex-wrap" style={{ color: '#0f2e38' }}>
           <div className="font-extrabold text-xl">👨‍🎓 الطلاب · {cls.name}</div>
           <span className="text-sm text-slate-500">{idx.students.length} طالب</span>
-          {idx.students.some((s) => phonesOf(s).length) && <button onClick={async () => { try { const n = await exportParentsVcf(cls, idx.students); n ? toast(`جاهز: ${n} رقم. اختر «جهات الاتصال» لحفظ الكل`, 'success') : toast('لا توجد أرقام', 'error') } catch (e) { toast('تعذّر: ' + (e.message || e), 'error') } }} className="glossy pressable rounded-xl bg-emerald-600 text-white text-sm font-bold px-3 py-2 shadow">📇 حفظ الأرقام</button>}
+          
           <input className={inputCls + ' max-w-xs ms-auto'} style={{ background: '#f4fafa', border: '1px solid #b9d3d7', color: '#0f2e38' }} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل" />}
@@ -32,15 +33,11 @@ export default function StudentsView({ cls, idx, openStudent }) {
                     <Avatar student={s} size={42} className="ring-2" />
                     <span className="flex-1 min-w-0">
                       <span className="block font-extrabold truncate" style={{ color: '#000' }}>{dn(s.full_name)}</span>
-                      {SL && <span className="inline-block mt-0.5 text-[11px] font-bold text-white rounded-full px-2 leading-5" style={{ background: lm.color }}>{lm.icon} {lm.label}</span>}
-                      {(goodOf(s).length > 0 || badOf(s).length > 0) && <span className="ms-1 text-xs text-slate-500">💚{goodOf(s).length} ⛔{badOf(s).length}</span>}
+                      {SL && lm.v > 0 && <span className="inline-block mt-0.5 text-[11px] font-bold text-white rounded-full px-2 leading-5" style={{ background: lm.color }}>{lm.icon} {lm.label}</span>}
+                      
                     </span>
                   </button>
-                  <span className="flex items-center gap-1.5 shrink-0">
-                    {ph.length ? <a href={waLink(ph[0].num)} target="_blank" rel="noopener noreferrer" aria-label="واتساب الولي" className="w-8 h-8 rounded-full grid place-items-center text-base pressable" style={{ background: '#16a34a', color: '#fff' }}>💬</a>
-                      : <span className="text-[10px] text-slate-400">لا رقم</span>}
-                    <button onClick={() => openStudent(s.id)} aria-label="الملف" className="rounded-full px-2.5 h-8 text-xs font-extrabold pressable" style={{ background: '#e0f2f1', color: '#0b4d66', border: '1px solid #9fcfd0' }}>📂 الملف</button>
-                  </span>
+                  
                 </div>
               </div>
             )

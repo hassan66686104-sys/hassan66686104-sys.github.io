@@ -237,6 +237,7 @@ export default function App() {
             {tab === 'classes' && <ClassManager classrooms={classrooms} meta={meta} />}
             {tab === 'classes' && <button onClick={() => { localStorage.setItem('sc-clspos', '{}'); window.dispatchEvent(new Event('sc-clspos-reset')); setGear(false) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">↺</span>إعادة ترتيب بطاقات الصفحة الرئيسية</button>}
             {/* wheel look options moved into the wheel settings panel */}
+            {tab === 'contacts' && cls && <button onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new Event('sc-students-vcf')), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">📲</span>حفظ الأرقام</button>}
             {tab === 'grades' && cls && [['＋', 'إضافة عمود تقييم', 'newcol'], ['📕', 'تصدير PDF', 'pdf'], ['📗', 'تصدير Excel', 'excel'], ['🔍', 'بحث عن طالب', 'search']].map(([ic, tx, k]) => (
               <button key={k} onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new CustomEvent('sc-grades', { detail: k })), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
             ))}
