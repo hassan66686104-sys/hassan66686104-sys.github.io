@@ -1,7 +1,7 @@
 import React from 'react'
 
 // Consistent monoline SVG icon set (24px grid, 2px stroke). Replaces color emoji used as UI icons.
-const P = {
+const _UNUSED = {
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   medal: ['M8 3l4 7 4-7', ['c', 12, 15, 5]],
   grid: ['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
@@ -49,18 +49,17 @@ const P = {
   file: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M9 13h6M9 17h6',
 }
 
-export function Icon({ n, size = '1.15em', className = '', ...p }) {
-  const d = P[n]
-  if (!d) return null
-  const parts = Array.isArray(d) ? d : [d]
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-      className={`inline-block align-[-0.2em] shrink-0 ${className}`} aria-hidden="true" {...p}>
-      {parts.map((x, i) => typeof x === 'string' ? <path key={i} d={x} />
-        : x[0] === 'c' ? <circle key={i} cx={x[1]} cy={x[2]} r={x[3]} />
-        : <ellipse key={i} cx={x[1]} cy={x[2]} rx={x[3]} ry={x[4]} />)}
-    </svg>
-  )
+const EMOJI = {
+  home: '🏠', medal: '🏅', grid: '🪑', phone: '📞', live: '📡', clipboard: '📋', table: '🧮', users: '👥', chart: '📊', send: '📲', target: '🎡',
+  sliders: '⚙️', db: '💾', dice: '🎲', x: '✕', check: '✓', trash: '🗑', edit: '✏️', eye: '👁', chat: '💬', alert: '⚠️', star: '⭐', trophy: '🏆',
+  hand: '✋', book: '📚', calendar: '🗓', refresh: '🔄', download: '⬇', upload: '📤', share: '📤', search: '🔍', plus: '＋', volume: '🔊', mute: '🔇',
+  tools: '🧰', school: '🏫', menu: '☰', sparkles: '🧹', undo: '⎋', user: '👤', camera: '📸', crown: '👑', flame: '🔥', cap: '🎓', file: '📕',
+}
+// Icons are the original emoji again (the user prefers them); kept as one component so layouts stay unchanged.
+export function Icon({ n, size = '1.15em', className = '' }) {
+  const e = EMOJI[n]
+  if (!e) return null
+  return <span className={`inline-block leading-none ${className}`} style={{ fontSize: size }} aria-hidden="true">{e}</span>
 }
 
 // emoji (variation selectors stripped) -> icon name
@@ -76,19 +75,4 @@ const MAP = {
 const RE = new RegExp(`(${Object.keys(MAP).join('|')})\\ufe0f?`, 'g')
 
 // Swaps mapped emoji inside strings (and arrays of nodes) for SVG icons; leaves everything else alone.
-export function iconize(node, size) {
-  if (typeof node === 'string') {
-    if (!RE.test(node)) { RE.lastIndex = 0; return node }
-    RE.lastIndex = 0
-    const out = []; let last = 0, m, k = 0
-    while ((m = RE.exec(node))) {
-      if (m.index > last) out.push(node.slice(last, m.index))
-      out.push(<Icon key={k++} n={MAP[m[1]]} size={size} />)
-      last = m.index + m[0].length
-    }
-    if (last < node.length) out.push(node.slice(last))
-    return out
-  }
-  if (Array.isArray(node)) return node.map((c, i) => (typeof c === 'string' ? <React.Fragment key={i}>{iconize(c, size)}</React.Fragment> : c))
-  return node
-}
+export function iconize(node) { return node }
