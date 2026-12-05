@@ -150,10 +150,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     if (!v.length) return
     sessionStorage.setItem('sc-vip-seen-' + cls.id, '1')
     setSplash({ list: v, out: false })
-    const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 2400)
-    const b = setTimeout(() => setSplash(null), 2850)
+    if (!isMuted()) { try { v.slice(0, 3).reduce((pr, s) => pr.then(() => speakName(s.full_name)), Promise.resolve()).catch(() => {}) } catch {} }
+    const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 4200)
+    const b = setTimeout(() => setSplash(null), 4650)
     return () => { clearTimeout(a); clearTimeout(b) }
   }, [cls.id, idx.students.length])
+  useEffect(() => { if (splash?.out) { const c = setTimeout(() => setSplash(null), 450); return () => clearTimeout(c) } }, [splash?.out])
   const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
   useEffect(() => { const f = () => setSheet('tools'); window.addEventListener('sc-open-tools', f); return () => window.removeEventListener('sc-open-tools', f) }, [])
   const [stu, setStu] = useState(null)
@@ -238,7 +240,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <div className="text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)', borderBottom: '1px solid rgba(255,255,255,.35)' }}>
         <div className="relative flex items-center gap-3">
           <button onClick={() => setTab('classes')} aria-label="الرئيسية" className="pressable glossy rounded-xl w-11 min-h-[40px] inline-flex items-center justify-center text-white" style={{ background: 'rgba(255,255,255,.2)', border: '1px solid rgba(255,255,255,.5)', backdropFilter: 'blur(10px)' }}><Icon n="home" size="1.3rem" /></button>
-          <div className="flex-1 text-center text-3xl font-extrabold leading-normal" style={{ color: '#fde047', textShadow: '0 2px 6px rgba(0,0,0,.5)' }}>{cls.name}</div>
+          <div className="flex-1 text-center text-3xl font-extrabold leading-normal" style={{ color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,.55)' }}>{cls.name}</div>
           <div className="w-11" />
         </div>
       </div>
@@ -250,17 +252,21 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       </div>
 
       {splash && (
-        <div className={`fixed inset-0 z-[60] bg-black/55 grid place-items-center p-4 pointer-events-none ${splash.out ? 'vip-out' : 'fade-in'}`}>
-          <div className={`vip-card vip-in rounded-3xl p-6 text-center w-full max-w-sm relative ${splash.out ? '' : ''}`}>
+        <div className={`fixed inset-0 z-[60] bg-black/85 grid place-items-center p-4 ${splash.out ? 'vip-out' : 'fade-in'}`} style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }} onClick={() => setSplash((x) => x && { ...x, out: true })}>
+          <Fireworks />
+          <div className={`vip-card vip-in rounded-3xl pt-5 pb-4 px-5 text-center w-full max-w-sm relative`} onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setSplash((x) => x && { ...x, out: true })} aria-label="إغلاق" className="absolute top-3 start-3 z-10 w-9 h-9 rounded-full grid place-items-center text-lg font-black" style={{ background: 'rgba(91,26,10,.15)', color: '#5b1a0a' }}>✕</button>
             <div className="vip-badge">👑 VIP</div>
+            <div className="text-xs font-bold mt-1" style={{ opacity: .75 }}>{splash.list.length > 1 ? 'طلاب مميزون' : 'طالب مميز'}</div>
             <div className="flex flex-wrap justify-center gap-4 mt-3">
               {splash.list.map((s) => (
-                <div key={s.id} className="text-center max-w-[10rem]">
-                  <div className="vip-photo inline-block"><Photo s={s} size={splash.list.length > 1 ? 110 : 170} show /></div>
-                  <div className="font-extrabold text-lg mt-2 leading-snug">{dn(s.full_name)}</div>
+                <div key={s.id} className="text-center max-w-[11rem]">
+                  <div className="vip-photo inline-block"><Photo s={s} size={splash.list.length > 1 ? 110 : 160} show /></div>
+                  <div className="font-black text-2xl mt-3 leading-snug">{dn(s.full_name)}</div>
                 </div>
               ))}
             </div>
+            <div className="text-[11px] mt-3" style={{ opacity: .65 }}>اضغط في أي مكان للإغلاق</div>
           </div>
         </div>
       )}
