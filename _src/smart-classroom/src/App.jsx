@@ -99,12 +99,13 @@ export default function App() {
     <div className="min-h-full flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
         <div className="flex items-center gap-2.5 px-3 sm:px-5 py-2.5">
+          <button onClick={() => setMenu(true)} aria-label="القائمة" className="glossy pressable w-12 h-12 shrink-0 rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center">☰</button>
           <select className={inputCls + ' !py-2.5 font-semibold flex-1 min-w-0 sm:max-w-sm'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}{c.subject ? ` – ${c.subject}` : ''}</option>)}
           </select>
           {!(cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab)) && (
-            <button onClick={() => (tab === 'teams' && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="glossy pressable w-12 h-12 rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center shadow-md" aria-label="الأدوات">⚙️</button>
+            <button onClick={() => (tab === 'teams' && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="الأدوات">⚙️</button>
           )}
         </div>
         {cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab) && (
@@ -112,7 +113,7 @@ export default function App() {
             <button onClick={() => { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')); setTab('teams') }} className="glossy pressable flex-1 min-h-[44px] rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm inline-flex items-center justify-center gap-2">🎲 اختيار طالب عشوائي</button>
             <button onClick={() => setTimerOpen(true)} className="glossy pressable flex-1 min-h-[44px] rounded-2xl bg-sky-600 text-white font-bold text-sm inline-flex items-center justify-center gap-2">⏱️ المؤقت</button>
           <button onClick={() => undo()} aria-label="تراجع" disabled={!uc} className={'w-12 min-h-[44px] rounded-2xl text-xl font-bold shadow ' + (uc ? 'bg-rose-500 text-white active:scale-95' : 'bg-slate-200 text-slate-400')}>↩️</button>
-          <button onClick={() => (tab === 'teams' && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="glossy pressable w-12 min-h-[44px] rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center shadow-md" aria-label="الأدوات">⚙️</button>
+          <button onClick={() => (tab === 'teams' && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="الأدوات">⚙️</button>
           </div>
         )}
       </header>
