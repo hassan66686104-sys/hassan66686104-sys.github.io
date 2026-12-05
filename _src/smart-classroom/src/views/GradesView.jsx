@@ -40,7 +40,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const pcts = rowsData.map((r) => r.pct).filter((v) => v != null)
   const classAvg = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null
 
-  const headStyle = { background: 'linear-gradient(#2dd4bf,#0d9488)' }
+  const headStyle = { background: 'linear-gradient(#0b5a70,#073a4c)', borderBottom: '3px solid #2dd4bf' }
   const th = (key, label, extra = '') => (
     <th style={headStyle} className={`px-2 py-2 font-bold text-white cursor-pointer select-none whitespace-nowrap ${extra}`} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : key === 'name' ? 1 : -1 })}>
       {label}{sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
@@ -74,24 +74,24 @@ export default function GradesView({ cls, idx, openStudent }) {
   }
   const onTE = () => { const k = lock.current; k.touching = false; clearTimeout(k.tm); k.tm = setTimeout(() => { k.on = false }, 450) }
   return (
-    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden" style={{ height: 'calc(100dvh - 5.2rem)', overscrollBehavior: 'none', background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden" style={{ height: 'calc(100dvh - 4.2rem)', overscrollBehavior: 'none', background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
       {!idx.columns.length && (
         <div className="glass-pane rounded-2xl p-4">
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
-          <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((n, i) => <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full border border-teal-300 bg-teal-50 text-teal-800 text-xs font-bold px-2.5 py-1">＋ {n}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((n, i) => <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full glass-chip border text-xs font-bold px-2.5 py-1">＋ {n}</button>)}</div>
         </div>
       )}
 
       {idx.students.length ? (
-        <div onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="glass-pane rounded-2xl overflow-auto scroll-thin flex-1 min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
+        <div onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="glass-pane rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
           <table className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-10">
               <tr>
-                                {th('name', 'الطالب', 'text-right sticky right-0 z-20 min-w-[96px] text-xs')}
+                                {th('name', 'الطالب', 'text-right sticky right-0 z-20 min-w-[112px] text-xs')}
                 {idx.columns.map((c, i) => (
-                  <th key={c.id} style={headStyle} className="px-0.5 py-1 font-bold text-white min-w-[46px] sm:min-w-[92px] align-top text-[11px] sm:text-sm leading-tight">
+                  <th key={c.id} style={headStyle} className="px-0.5 py-1 font-extrabold text-white min-w-[54px] sm:min-w-[92px] align-top text-xs sm:text-sm leading-tight">
                     <div className="cursor-pointer hover:text-amber-200" onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{c.name}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
-                    <div className="text-[9px] text-white/75 font-normal">/{fmt(c.max_score)}<span className="hidden sm:inline"> · {fmtDate(c.taken_on)}</span></div>
+                    <div className="text-[10px] text-white/90 font-semibold">/{fmt(c.max_score)}<span className="hidden sm:inline"> · {fmtDate(c.taken_on)}</span></div>
                     <div className="flex justify-center gap-1 text-[11px] text-white/80 font-normal">
                       <button onClick={() => moveCol(i, -1)} className="hover:text-amber-200">›</button>
                       <button onClick={() => setColModal(c)} className="hover:text-amber-200">✏️</button>
@@ -99,7 +99,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                     </div>
                   </th>
                 ))}
-                {th('sum', 'المجموع', 'text-[11px] sm:text-sm')}{th('pct', 'النسبة', 'text-[11px] sm:text-sm')}{th('avg', 'المتوسط', 'hidden sm:table-cell')}<th style={headStyle} className="px-2 py-2 font-bold text-white hidden sm:table-cell">المستوى</th>
+                {th('sum', 'المجموع', 'text-xs sm:text-sm')}{th('pct', 'النسبة', 'text-xs sm:text-sm')}{th('avg', 'المتوسط', 'hidden sm:table-cell')}<th style={headStyle} className="px-2 py-2 font-bold text-white hidden sm:table-cell">المستوى</th>
                 <th style={headStyle} className="sticky left-0 z-20 px-1 w-9"><button onClick={() => setTypeMenu(true)} className="pressable w-8 h-8 rounded-lg bg-amber-400 text-amber-950 text-xl font-black leading-none shadow" title="إضافة عمود">＋</button></th>
               </tr>
             </thead>
@@ -107,8 +107,8 @@ export default function GradesView({ cls, idx, openStudent }) {
               {rowsData.map((r, ri) => {
                 const lv = level(r.pct)
                 return (
-                  <tr key={r.s.id} className="hover:bg-teal-50/60">
-                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 bg-white max-w-[110px] sm:max-w-none">
+                  <tr key={r.s.id} className="">
+                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 name-cell max-w-[110px] sm:max-w-none">
                       <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[11px] sm:text-[13px] font-semibold leading-tight"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{r.s.full_name}</span></span></button>
                     </td>
                     {idx.columns.map((c, ci) => (
@@ -123,19 +123,19 @@ export default function GradesView({ cls, idx, openStudent }) {
                       </td>
                     ))}
                     <td className="px-1 py-0.5 border-t border-slate-100 text-center font-semibold whitespace-nowrap text-xs sm:text-sm">{fmt(r.sum)}<span className="text-slate-400 font-normal text-[10px] hidden sm:inline"> / {fmt(r.max)}</span></td>
-                    <td className="px-1 py-0.5 border-t border-slate-100 text-center font-bold text-xs sm:text-sm" style={{ color: lv.color }}>{r.pct == null ? '—' : fmt(r.pct) + '%'}</td>
+                    <td className="px-1 py-0.5 border-t border-slate-100 text-center font-bold text-xs sm:text-sm" ><span className="pct-pill" style={r.pct == null ? undefined : { background: lv.color }}>{r.pct == null ? '—' : fmt(r.pct) + '%'}</span></td>
                     <td className="px-2 py-1 border-t border-slate-100 text-center text-slate-600 hidden sm:table-cell">{r.avg == null ? '—' : fmt(r.avg) + '%'}</td>
-                    <td className="px-2 py-1 border-t border-slate-100 text-center hidden sm:table-cell"><span className="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" style={{ background: lv.color + '18', color: lv.color }}>{lv.label}</span></td>
-                    <td className="sticky left-0 bg-white border-t border-slate-100" />
+                    <td className="px-2 py-1 border-t border-slate-100 text-center hidden sm:table-cell"><span className="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" style={{ background: lv.color, color: '#fff', fontWeight: 800 }}>{lv.label}</span></td>
+                    <td className="sticky left-0 name-cell border-t border-slate-100" />
                   </tr>
                 )
               })}
             </tbody>
             <tfoot className="sticky bottom-0">
-              <tr className="bg-teal-50">
-                <td className="px-1 py-1.5 text-xs font-bold text-teal-900 sticky right-0 bg-teal-50 border-t border-teal-100">متوسط الفصل</td>
-                {idx.columns.map((c, ci) => { const a = colAvg(ci); return <td key={c.id} className="text-center font-bold border-t border-teal-100" style={{ color: level(a).color }}>{a == null ? '—' : fmt(a, 0) + '%'}</td> })}
-                <td className="border-t border-teal-100" /><td className="text-center font-bold border-t border-teal-100 text-xs" style={{ color: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg) + '%'}</td><td className="border-t border-teal-100 hidden sm:table-cell" /><td className="border-t border-teal-100 hidden sm:table-cell" /><td className="sticky left-0 bg-teal-50 border-t border-teal-100" />
+              <tr className="avg-row">
+                <td className="px-1 py-1.5 text-xs font-bold text-white sticky right-0 border-t border-white/30">متوسط الفصل</td>
+                {idx.columns.map((c, ci) => { const a = colAvg(ci); return <td key={c.id} className="text-center font-bold border-t border-teal-100" ><span className="pct-pill" style={a == null ? undefined : { background: level(a).color }}>{a == null ? '—' : fmt(a, 0) + '%'}</span></td> })}
+                <td className="border-t border-teal-100" /><td className="text-center font-bold border-t border-teal-100 text-xs" ><span className="pct-pill" style={classAvg == null ? undefined : { background: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg) + '%'}</span></td><td className="border-t border-teal-100 hidden sm:table-cell" /><td className="border-t border-teal-100 hidden sm:table-cell" /><td className="sticky left-0 name-cell border-t border-white/30" />
               </tr>
             </tfoot>
           </table>

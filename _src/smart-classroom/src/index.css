@@ -110,3 +110,36 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 .glass-pane [class*="hover:bg-slate"]:hover{background:rgba(255,255,255,.12)!important}
 
 span.shine{display:inline-block}
+
+.glass-chip{background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.55)!important;color:#fff!important;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.glass-pane .avg-row td{background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.35)!important;color:#fff!important}
+.glass-pane .avg-row td[style]{text-shadow:0 1px 2px rgba(0,0,0,.45);filter:brightness(1.35)}
+.glass-pane .name-cell{background:#0f7381!important}
+.glass-pane tbody tr:hover td:not(.name-cell){background:rgba(255,255,255,.08)}
+.glass-pane td{color:#fff}
+.glass-pane td[class*="text-slate-"]{color:rgba(255,255,255,.8)!important}
+.glass-pane td.font-bold,.glass-pane td [class*="font-bold"]{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.glass-pane [class*="text-slate-300"]{color:rgba(255,255,255,.6)!important}
+.pct-pill{display:inline-block;min-width:2.6rem;padding:1px 6px;border-radius:999px;color:#fff;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.glass-pane .avg-row td[style]{filter:none}
+
+/* grades palette: deep teal glass, dark headers, white text */
+.glass-pane:has(table){background:linear-gradient(160deg,rgba(4,40,54,.62),rgba(4,40,54,.42))!important}
+.glass-pane table th{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.glass-pane table th [class*="text-white"]{color:#fff!important}
+.glass-pane table .name-cell,.glass-pane table td.sticky{background:#0a4a5f!important}
+.glass-pane table td{border-color:rgba(255,255,255,.14)!important}
+.glass-pane table tbody tr:nth-child(even) td:not(.name-cell){background:rgba(255,255,255,.06)}
+.glass-pane table td,.glass-pane table td *{color:#fff}
+.glass-pane table td [class*="text-slate-4"],.glass-pane table td[class*="text-slate"]{color:rgba(255,255,255,.85)!important}
+.glass-pane table input,.glass-pane table td button.pressable{background:rgba(255,255,255,.12)!important;border:1.5px solid rgba(255,255,255,.4)!important;color:#fff!important;font-weight:800}
+.glass-pane table input[class*="bg-red-50"],.glass-pane table [class*="bg-red-50"]{background:rgba(239,68,68,.45)!important;border-color:#fca5a5!important;color:#fff!important}
+.glass-pane .avg-row td{background:#073a4c!important;color:#fff!important;border-top:2px solid #2dd4bf!important}
+.glass-pane .avg-row td.name-cell,.glass-pane .avg-row td:first-child{background:#073a4c!important}
+.pct-pill{color:#fff!important}
+
+html,body{background-color:#0b4d66}
+
+.box-compact{padding:4px!important}.box-compact .chipx{max-width:3.3rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;padding:1px 6px}
+
+.team-card .bg-indigo-100{background:rgba(255,255,255,.25)!important;color:#fff!important}

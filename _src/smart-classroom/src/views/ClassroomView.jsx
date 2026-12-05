@@ -231,7 +231,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         selected={selected.has(s.id) || pickCur === s.id} picked={pickCur === s.id} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
     </SeatSlot>
   )
-  const chip = (c) => <span className="shine glossy text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g?.color || '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
+  const chip = (c) => <span className="shine glossy chipx text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g?.color || '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
   const box = (c, children, cls2 = '') => {
     const gk = c.g?.id || 'none'; const o = goff[gk]
     return (
@@ -263,9 +263,10 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       const desk = (a, i) => <div key={i} className="rounded-xl p-1.5 flex gap-1.5" style={{ background: 'rgba(255,255,255,.14)' }}>{a.map((s) => seatEl(s, w))}</div>
       return <div className="flex flex-wrap justify-center gap-4">{clusters.map((c) => box(c, <div className="flex flex-col gap-2.5">{[c.list.slice(0, 2), c.list.slice(2, 4), c.list.slice(4, 6), c.list.slice(6, 8)].filter((a) => a.length).map(desk)}</div>))}</div>
     }
-    const w = Math.round(88 * zoom)
+    const cw = (gridRef.current?.clientWidth || 360) - 28
+    const w = Math.max(54, Math.min(Math.round(84 * zoom), Math.floor((cw - n * 22 - (n - 1) * 8) / n)))
     return (
-      <div className="space-y-3">{clusters.map((c) => box(c, <div className="flex flex-wrap gap-3 justify-center">{c.list.map((s) => <div key={s.id} className="rounded-xl p-1" style={{ background: 'rgba(255,255,255,.1)' }}>{seatEl(s, w)}</div>)}</div>))}
+      <div className="flex flex-wrap justify-center items-start gap-2">{clusters.map((c) => box(c, <div className="flex flex-col gap-1.5">{c.list.map((s) => <div key={s.id} className="rounded-xl" style={{ background: 'rgba(255,255,255,.1)' }}>{seatEl(s, w)}</div>)}</div>, 'box-compact'))}
       </div>
     )
   })()

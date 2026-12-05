@@ -195,7 +195,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-black/5 text-start ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-white/15 text-start text-white ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className={s.info?.vip ? 'vip-av' : 'contents'}><Photo s={s} size={big ? 44 : 30} show={photos} /></span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="block truncate">{s.full_name}</span>
@@ -211,14 +211,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   )
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
-    <div key={g?.id || 'none'} className="gloss-card rounded-xl overflow-hidden border-2 shadow-md" style={{ borderColor: (g?.color || '#94a3b8'), background: '#fff' }}>
-      <div className="glossy gloss-strong flex items-center gap-2 px-3 py-2 text-white" style={{ background: jewel(g?.color || '#94a3b8') }}>
+    <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: `2px solid ${g?.color || '#94a3b8'}`, background: 'linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', boxShadow: '0 6px 18px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)' }}>
+      <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: `linear-gradient(160deg,${g?.color || '#94a3b8'}66,${g?.color || '#94a3b8'}22)`, borderBottom: `1px solid ${g?.color || '#94a3b8'}99`, textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
         <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex border border-white rounded overflow-hidden bg-white/10" dir="ltr">
           {digits(g.points).map((d, i) => <span key={i} className="w-6 h-8 grid place-items-center text-xl border-s first:border-s-0 border-white/70">{d}</span>)}</button>}
         {g && <button onClick={() => setTeam(g)} className="text-xl px-1">⋮</button>}
       </div>
-      <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-slate-400 p-3">لا يوجد طلاب</div>}</div>
+      <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-white/70 p-3">لا يوجد طلاب</div>}</div>
     </div>
   )
   const cols = mode === 'small' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : mode === 'badges' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1 max-w-2xl mx-auto'
@@ -236,7 +236,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <div className="glossy text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: color }}>
         <div className="absolute -bottom-6 -left-2 opacity-10 text-[7rem] leading-none select-none pointer-events-none">{meta.get(cls, ci).icon}</div>
         <div className="relative flex items-center gap-3">
-          <button onClick={() => setTab('classes')} className="pressable text-sm bg-white text-slate-800 rounded-xl px-3.5 min-h-[40px] inline-flex items-center gap-1.5 font-bold shadow-md"><Icon n="home" size="1.1rem" />الرئيسية</button>
+          <button onClick={() => setTab('classes')} aria-label="الرئيسية" className="pressable glossy rounded-xl w-11 min-h-[40px] inline-flex items-center justify-center text-white" style={{ background: 'rgba(255,255,255,.2)', border: '1px solid rgba(255,255,255,.5)', backdropFilter: 'blur(10px)' }}><Icon n="home" size="1.3rem" /></button>
           <div className="flex-1 text-center text-2xl font-extrabold drop-shadow-[0_1px_2px_rgba(0,0,0,.35)] truncate">{cls.name}</div>
           <div className="w-[88px]" />
         </div>
