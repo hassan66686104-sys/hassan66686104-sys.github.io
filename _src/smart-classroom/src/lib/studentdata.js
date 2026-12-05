@@ -10,3 +10,5 @@ export const levelOf = (s, idx) => s.info?.lvl || autoLevel(idx?.stats?.get(s.id
 export const levelMeta = (v) => LEVELS.find((l) => l.v === v) || { v: 0, label: 'غير محدد', icon: '➖', color: '#94a3b8' }
 export const goodOf = (s) => s.info?.good || []
 export const badOf = (s) => s.info?.bad || []
+
+export const ROLES = [['leader', 'قائد المجموعة', '👑', 'قائد'], ['deputy', 'نائب القائد', '🥈', 'نائب'], ['speaker', 'المتحدث باسم المجموعة', '🎤', 'متحدث'], ['scribe', 'الكاتب', '✍️', 'كاتب'], ['timekeeper', 'مراقب الوقت', '⏱️', 'مراقب'], ['materials', 'مسؤول المواد', '📦', 'مواد']]

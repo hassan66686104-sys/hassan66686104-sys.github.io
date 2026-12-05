@@ -1,4 +1,5 @@
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
+import { ROLES } from '../lib/studentdata'
 import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast, undo } from '../lib/store'
@@ -134,7 +135,7 @@ function Photo({ s, size, show }) {
   return <div style={{ width: size, height: size, background: `hsl(${hue} 45% 88%)`, color: `hsl(${hue} 45% 30%)`, fontSize: size * 0.34 }} className="rounded-full grid place-items-center font-bold shrink-0">{initials(s.full_name)}</div>
 }
 
-const ROLES = [['leader', 'قائد المجموعة', '👑', 'قائد'], ['deputy', 'نائب القائد', '🥈', 'نائب'], ['speaker', 'المتحدث باسم المجموعة', '🎤', 'متحدث'], ['scribe', 'الكاتب', '✍️', 'كاتب'], ['timekeeper', 'مراقب الوقت', '⏱️', 'مراقب'], ['materials', 'مسؤول المواد', '📦', 'مواد']]
+
 export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classrooms }) {
   const ci = Math.max(0, classrooms.findIndex((c) => c.id === cls.id))
   const color = meta.get(cls, ci).color
@@ -198,9 +199,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className={s.info?.vip ? 'vip-av' : 'contents'}><Photo s={s} size={big ? 44 : 30} show={photos} /></span>
       <span className="flex-1 min-w-0 text-sm">
-        <span className="block truncate">{dn(s.full_name)}</span>
-        {s.info?.role && <span className="inline-block mt-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-800 px-1.5 leading-4">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}
-        {s.info?.vip && <span className="block text-[10px] leading-tight font-semibold text-amber-900/80 whitespace-normal">🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة</span>}
+        <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
+        {s.info?.role && <span className="inline-flex items-center gap-1 shrink-0 h-5 text-xs font-bold rounded-full px-2 bg-teal-100 text-teal-900">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
+        {s.info?.vip && <span className="vip-perks block mt-1 text-xs leading-snug font-bold whitespace-normal">🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة</span>}
       </span>
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
@@ -212,7 +213,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
     <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: `2px solid ${g?.color || '#94a3b8'}`, background: 'linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', boxShadow: '0 6px 18px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)' }}>
-      <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: `linear-gradient(160deg,${g?.color || '#94a3b8'}66,${g?.color || '#94a3b8'}22)`, borderBottom: `1px solid ${g?.color || '#94a3b8'}99`, textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+      <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: `linear-gradient(160deg,${g?.color || '#94a3b8'}3a,${g?.color || '#94a3b8'}12)`, backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderBottom: `1px solid ${g?.color || '#94a3b8'}88`, textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
         <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex border border-white rounded overflow-hidden bg-white/10" dir="ltr">
           {digits(g.points).map((d, i) => <span key={i} className="w-6 h-8 grid place-items-center text-xl border-s first:border-s-0 border-white/70">{d}</span>)}</button>}
@@ -435,7 +436,8 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
           <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
             <div className="text-sm text-white/85 mb-3">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
             {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={190} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
-            <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : win.full_name}</div>
+            <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : dn(win.full_name)}</div>
+            {kind !== 'team' && win.info?.role && (() => { const r = ROLES.find((x) => x[0] === win.info.role); return r ? <div className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 bg-white/25 font-bold">{r[2]} {r[1]}</div> : null })()}
             {kind === 'student' && <div className="mt-3 flex items-center justify-center gap-2 text-xs text-white/80">
               <button className="px-3 py-1.5 rounded-full bg-white/20 text-white font-semibold" onClick={() => { setVoiceSt(''); speakName(win.full_name).then(setVoiceSt) }}>🔊 أعِد النطق</button>
               <span>{voiceSt === 'site' ? 'صوت الموقع' : voiceSt === 'device' ? 'صوت الجوال (إن لم تسمع: أوقف الصامت 🔕 أو اجلب الأصوات من الإعدادات)' : voiceSt === 'muted' ? 'الأصوات مكتومة' : voiceSt === 'none' ? '⚠️ لا يوجد صوت: ارفع الصوت وأوقف الصامت' : ''}</span>

@@ -161,3 +161,7 @@ html,body{background-color:#0b4d66}
 .team-card .team-row{background:#fff;color:#000;font-weight:800}.team-card .team-row:last-child{border-bottom:0}.team-card .team-row.vip-box{background:revert-layer}
 .team-card .team-row [class*=bg-black]{background:rgba(0,0,0,.1)}
 .team-card .team-row.absent-row{background:#fff!important}.team-card .team-row.absent-row>*{opacity:.45}.team-card .team-row.absent-row>.text-red-600{opacity:1;font-weight:800}
+
+.vip-box,.vip-box *,.vip-card,.vip-card *,.vip-row,.vip-row *,.team-card .team-row.vip-box,.team-card .team-row.vip-box *{color:#5b1a0a!important;text-shadow:none!important}
+.vip-box .vip-perks{color:#7a2410!important}
+.vip-badge{color:#5b1a0a!important}

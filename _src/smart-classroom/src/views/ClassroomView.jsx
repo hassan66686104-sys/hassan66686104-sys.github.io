@@ -1,4 +1,5 @@
 import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
+import { ROLES } from '../lib/studentdata'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert, undo } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
@@ -103,7 +104,8 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
 
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }))
 
-  const setZ = (z) => { const v = Math.max(0.5, Math.min(1.8, z)); setZoom(v); localStorage.setItem('sc-zoom', v) }
+  const setZ = (z) => { const v = Math.round(Math.max(0.5, Math.min(1.8, z)) * 100) / 100; setZoom(v); localStorage.setItem('sc-zoom', v); localStorage.setItem('sc-zoomL-' + goKey, v) }
+  useEffect(() => { const v = +localStorage.getItem('sc-zoomL-' + goKey); if (v) setZoom(v) }, [goKey])
 
   const onSeatClick = useCallback((s) => {
     if (mode === 'open') return openStudent(s.id)
@@ -248,13 +250,13 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       const w = Math.round(78 * zoom)
       const side = n >= 3 ? Math.max(1, Math.floor(n / 3)) : n === 2 ? 1 : 0
       const right = clusters.slice(0, side), bottom = clusters.slice(side, n - side), left = clusters.slice(n - side).reverse()
-      const arm = (list) => <div className="flex flex-col gap-3">{list.map((c) => box(c, <div className="flex flex-col gap-1.5">{c.list.map((s) => seatEl(s, w))}</div>))}</div>
+      const arm = (list) => <div className="flex flex-col gap-3">{list.map((c) => box(c, <div className="flex flex-col items-center gap-1.5">{c.list.map((s) => seatEl(s, w))}</div>, 'w-full'))}</div>
       return (
         <div className="grid gap-3 justify-between grid-cols-2 sm:grid-cols-[auto_minmax(40px,1fr)_auto]">
-          <div className="self-start">{arm(right)}</div>
+          <div className="self-start w-full sm:w-auto">{arm(right)}</div>
           <div className="hidden sm:grid rounded-2xl place-items-center text-white/50 font-bold text-sm min-h-[120px]" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.18)' }}>ساحة الفصل</div>
-          <div className="self-start">{arm(left)}</div>
-          {bottom.length > 0 && <div className="col-span-2 sm:col-span-3 flex flex-wrap justify-center gap-3">{bottom.map((c) => box(c, <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">{c.list.map((s) => <div key={s.id} className="shrink-0">{seatEl(s, w)}</div>)}</div>))}</div>}
+          <div className="self-start w-full sm:w-auto">{arm(left)}</div>
+          {bottom.length > 0 && <div className="col-span-2 sm:col-span-3 flex flex-col sm:flex-row sm:flex-wrap sm:justify-center gap-3">{bottom.map((c) => box(c, <div className="flex flex-wrap justify-around sm:justify-center gap-x-3 gap-y-2">{c.list.map((s) => <div key={s.id} className="shrink-0">{seatEl(s, w)}</div>)}</div>, 'w-full sm:w-auto'))}</div>}
         </div>
       )
     }
@@ -264,7 +266,8 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       return <div className="flex flex-wrap justify-center gap-4">{clusters.map((c) => box(c, <div className="flex flex-col gap-2.5">{[c.list.slice(0, 2), c.list.slice(2, 4), c.list.slice(4, 6), c.list.slice(6, 8)].filter((a) => a.length).map(desk)}</div>))}</div>
     }
     const cw = (gridRef.current?.clientWidth || 360) - 28
-    const w = Math.max(54, Math.min(Math.round(84 * zoom), Math.floor((cw - n * 22 - (n - 1) * 8) / n)))
+    const fitW = Math.max(54, Math.min(Math.round(84 * zoom), Math.floor((cw - n * 22 - (n - 1) * 8) / n)))
+    const w = localStorage.getItem('sc-zoomL-' + goKey) ? Math.round(84 * zoom) : fitW
     return (
       <div className="flex flex-wrap justify-center items-start gap-2">{clusters.map((c) => box(c, <div className="flex flex-col gap-1.5">{c.list.map((s) => <div key={s.id} className="rounded-xl" style={{ background: 'rgba(255,255,255,.1)' }}>{seatEl(s, w)}</div>)}</div>, 'box-compact'))}
       </div>
@@ -436,6 +439,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
 
       <div className="flex gap-1.5 overflow-x-auto scroll-thin pb-1">
+        <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: 'rgba(255,255,255,.18)', border: '1px solid rgba(255,255,255,.4)' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
         {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي']].map(([k, ic, lb]) => (
           <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#0f7381' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
         ))}
@@ -595,7 +599,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
       {att === 'absent' && <div className="absolute inset-0 rounded-2xl bg-rose-500/40 pointer-events-none" />}
       {selected && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-brand-600 text-white text-[10px] grid place-items-center">✓</span>}
       <div className={`relative rounded-full transition-transform duration-150 ${s.info?.vip ? 'vip-av' : ''} ${picked ? 'scale-[1.35] z-20' : ''}`} style={{ width: Math.round(w * 0.64), height: Math.round(w * 0.64), boxShadow: ind ? `0 0 0 3px ${ind.color}` : undefined }}>
-        {ind && <span className="absolute -top-1 -left-1 leading-none drop-shadow z-10" title={ind.name} style={{ fontSize: 14 * Math.max(zoom, 0.8) }}>{ind.emoji}</span>}
+        {ind && <span className="absolute -top-1 -left-1 leading-none drop-shadow z-10" title={ind.name} style={{ fontSize: 9, opacity: .85 }}>{ind.emoji}</span>}
         {activeStatus && <span className="absolute -top-1 -right-1 z-10 rounded-full text-[9px] px-1 leading-4 text-white shadow" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
         <Avatar student={s} size={Math.round(w * 0.64)} className="ring-[3px] ring-white shadow-lg" />
         {!s.photo && !overlay && (
@@ -605,6 +609,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
         )}
       </div>
       <div className="mt-1 w-full text-center font-bold text-white leading-tight whitespace-nowrap" style={{ fontSize: Math.round(fs * Math.min(1, 10 / Math.max(1, String(name).length)) * 10) / 10, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
+      {s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: 'rgba(255,255,255,.25)' }}>{r[2]} {r[3]}</div> : null })()}
       {zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>
   )
