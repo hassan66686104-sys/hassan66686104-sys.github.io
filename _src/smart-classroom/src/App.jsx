@@ -18,7 +18,6 @@ import { applyRoster, renameClassesCanonical } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
-import LiveView from './views/LiveView'
 import TasksView from './views/TasksView'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
@@ -30,7 +29,7 @@ const SendReportsView = lazy(() => import('./views/SendReportsView'))
 const GROUPS = [
   { title: 'إدارة الصف', items: [
     { key: 'classes', label: 'الصفحة الرئيسية', icon: '🏠' }, { key: 'teams', label: 'الفرق والنقاط', icon: '🏅' },
-    { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
+    { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' },] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
     { key: 'groups', label: 'إدارة المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }, { key: 'sendwa', label: 'إرسال التقارير', icon: '📲' }] },
@@ -180,7 +179,6 @@ export default function App() {
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
             {tab === 'class' && <ClassroomView {...props} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
-            {tab === 'live' && <LiveView {...props} />}
             {tab === 'tasks' && <TasksView {...props} />}
             {tab === 'grades' && <GradesView {...props} />}
             {tab === 'groups' && <GroupsView {...props} />}

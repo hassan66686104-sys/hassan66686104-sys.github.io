@@ -79,8 +79,8 @@ function Sheet({ s, idx, onClose, openStudent }) {
   )
   return (
     <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: BG }} onClick={(e) => e.stopPropagation()}>
-        <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background:'rgba(255,255,255,.16)',backdropFilter:'blur(14px)',WebkitBackdropFilter:'blur(14px)',borderBottom:'1px solid rgba(255,255,255,.35)',boxShadow:'inset 0 1px 0 rgba(255,255,255,.5)' }}>
+      <div className="drawer-body dw-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
+        <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background: BG, borderBottom:'1px solid rgba(255,255,255,.35)' }}>
           <Avatar student={s} size={64} className="ring-4 ring-white/80" />
           <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{dn(s.full_name)}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 text-lg">✕</button>

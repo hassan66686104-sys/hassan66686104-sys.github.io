@@ -254,7 +254,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       return (
         <div className="grid gap-3 justify-between grid-cols-2 sm:grid-cols-[auto_minmax(40px,1fr)_auto]">
           <div className="self-start w-full sm:w-auto">{arm(right)}</div>
-          <div className="hidden sm:grid rounded-2xl place-items-center text-white/50 font-bold text-sm min-h-[120px]" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.18)' }}>ساحة الفصل</div>
+          <div className="hidden sm:grid rounded-2xl place-items-center text-white/50 font-bold text-sm min-h-[120px]" style={{ background: 'rgba(15,115,129,.06)', border: '1px solid rgba(15,115,129,.25)' }}>ساحة الفصل</div>
           <div className="self-start w-full sm:w-auto">{arm(left)}</div>
           {bottom.length > 0 && <div className="col-span-2 sm:col-span-3 flex flex-col sm:flex-row sm:flex-wrap sm:justify-center gap-3">{bottom.map((c) => box(c, <div className="flex flex-wrap justify-around sm:justify-center gap-x-3 gap-y-2">{c.list.map((s) => <div key={s.id} className="shrink-0">{seatEl(s, w)}</div>)}</div>, 'w-full sm:w-auto'))}</div>}
         </div>
@@ -262,14 +262,14 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     }
     if (layout === 'pairs') {
       const w = Math.round(92 * zoom)
-      const desk = (a, i) => <div key={i} className="rounded-xl p-1.5 flex gap-1.5" style={{ background: 'rgba(255,255,255,.14)' }}>{a.map((s) => seatEl(s, w))}</div>
+      const desk = (a, i) => <div key={i} className="rounded-xl p-1.5 flex gap-1.5" style={{ background: 'rgba(15,115,129,.1)' }}>{a.map((s) => seatEl(s, w))}</div>
       return <div className="flex flex-wrap justify-center gap-4">{clusters.map((c) => box(c, <div className="flex flex-col gap-2.5">{[c.list.slice(0, 2), c.list.slice(2, 4), c.list.slice(4, 6), c.list.slice(6, 8)].filter((a) => a.length).map(desk)}</div>))}</div>
     }
     const cw = (gridRef.current?.clientWidth || 360) - 28
     const fitW = Math.max(54, Math.min(Math.round(84 * zoom), Math.floor((cw - n * 22 - (n - 1) * 8) / n)))
     const w = localStorage.getItem('sc-zoomL-' + goKey) ? Math.round(84 * zoom) : fitW
     return (
-      <div className="flex flex-wrap justify-center items-start gap-2">{clusters.map((c) => box(c, <div className="flex flex-col gap-1.5">{c.list.map((s) => <div key={s.id} className="rounded-xl" style={{ background: 'rgba(255,255,255,.1)' }}>{seatEl(s, w)}</div>)}</div>, 'box-compact'))}
+      <div className="flex flex-wrap justify-center items-start gap-2">{clusters.map((c) => box(c, <div className="flex flex-col gap-1.5">{c.list.map((s) => <div key={s.id} className="rounded-xl" style={{ background: 'rgba(15,115,129,.08)' }}>{seatEl(s, w)}</div>)}</div>, 'box-compact'))}
       </div>
     )
   })()
@@ -314,7 +314,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   }
 
   return (
-    <div className="p-3 sm:p-5 space-y-3 min-h-[calc(100dvh-4.2rem)]" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+    <div className="seat-white p-3 sm:p-5 space-y-3 min-h-[calc(100dvh-4.2rem)]" style={{ background: '#fff' }}>
       {/* tools live under the gear */}
       {tools && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setTools(false)}>
@@ -352,19 +352,19 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
       {pickAsk && (
         <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4 fade-in" onClick={() => setPickAsk(false)}>
-          <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-xs" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
+          <div className="pop-white pop-in rounded-3xl p-6 text-center text-white w-full max-w-xs" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
             <div className="font-extrabold text-lg text-slate-800 mb-1">🎲 اختيار عشوائي</div>
             <div className="text-sm text-slate-500 mb-4">ماذا تريد أن تختار؟</div>
             <div className="grid grid-cols-2 gap-3">
-              <button className="glossy pressable rounded-2xl py-5 font-bold text-white text-lg leading-8" style={{ background: 'linear-gradient(#2dd4bf,#0d9488)' }} onClick={() => { setPickAsk(false); setTimeout(pickRandom, 50) }}>👤<br />طالب</button>
-              <button className="glossy pressable rounded-2xl py-5 font-bold text-white text-lg leading-8" style={{ background: 'linear-gradient(#fbbf24,#d97706)' }} onClick={() => { setPickAsk(false); setTimeout(pickGroup, 50) }}>👥<br />مجموعة</button>
+              <button className="glossy pressable rounded-2xl py-5 font-bold text-white text-lg leading-8" style={{ background: '#0d9488', backgroundImage: 'none' }} onClick={() => { setPickAsk(false); setTimeout(pickRandom, 50) }}>👤<br />طالب</button>
+              <button className="glossy pressable rounded-2xl py-5 font-bold text-white text-lg leading-8" style={{ background: '#d97706', backgroundImage: 'none' }} onClick={() => { setPickAsk(false); setTimeout(pickGroup, 50) }}>👥<br />مجموعة</button>
             </div>
           </div>
         </div>
       )}
       {pickGWin && (
         <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4 fade-in" onClick={() => { setPickGWin(null); setPickG(null) }}>
-          <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
+          <div className="pop-white pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
             <div className="text-sm text-white/85 mb-3">المجموعة المختارة 🎉</div>
             <div className="text-3xl font-extrabold leading-snug" style={{ color: pickGWin.color }}>{pickGWin.name}</div>
             <div className="mt-3 text-white/90 text-sm leading-7">{idx.students.filter((s) => s.group_id === pickGWin.id && s.seat_row != null).sort(byName).map((s) => s.full_name).join('، ') || '—'}</div>
@@ -377,7 +377,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
       {pickWin && (
         <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4 fade-in" onClick={() => { setPickWin(null); setPickCur(null) }}>
-          <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
+          <div className="pop-white pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
             <div className="text-sm text-white/85 mb-3">الطالب المختار 🎉</div>
             <div className="flex justify-center"><Avatar student={pickWin} size={190} /></div>
             <div className="text-3xl font-extrabold mt-4 leading-snug">{dn(pickWin.full_name)}</div>
@@ -439,7 +439,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
 
       <div className="flex gap-1.5 overflow-x-auto scroll-thin pb-1">
-        <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: 'rgba(255,255,255,.18)', border: '1px solid rgba(255,255,255,.4)' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
+        <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: '#0f7381', border: '1px solid #0b4d66' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
         {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي']].map(([k, ic, lb]) => (
           <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#0f7381' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
         ))}
@@ -460,7 +460,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 <div className="text-[10px] text-slate-500 mt-0.5">🚪 الباب</div>
               </div>
               <div className="w-full max-w-[13rem]">
-                <div className="rounded-xl px-2 py-1.5 text-center" style={{ background: 'linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.1))', border: '1.5px solid rgba(255,255,255,.5)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', boxShadow: '0 6px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5)' }}>
+                <div className="rounded-xl px-2 py-1.5 text-center" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.28),rgba(31,165,154,.1))', border: '1.5px solid rgba(15,115,129,.5)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', boxShadow: '0 6px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5)' }}>
                   <div className="text-white font-bold text-sm">{cls.name}</div>
                   <div className="text-[11px] text-white/80">{activeTask ? <>المهمة الحالية: <b className="text-amber-200">{activeTask.title}</b></> : 'السبورة'}</div>
                 </div>
@@ -609,7 +609,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
           </label>
         )}
       </div>
-{s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: 'rgba(255,255,255,.25)' }}>{r[3]}</div> : null })()}
+{s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: '#0f7381' }}>{r[3]}</div> : null })()}
       <div className="mt-1 w-full text-center font-bold text-white leading-tight whitespace-nowrap" style={{ fontSize: Math.round(fs * Math.min(1, 10 / Math.max(1, String(name).length)) * 10) / 10, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
       
       {zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
