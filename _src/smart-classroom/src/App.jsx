@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, lazy, Suspense } from 'react'
 import { useStore, signOut, insert, update, remove, rows, toast } from './lib/store'
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
+import Timer from './components/Timer'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
 import RandomPicker from './components/RandomPicker'
@@ -46,6 +47,7 @@ export default function App() {
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)
   const [picker, setPicker] = useState(false)
+  const [timerOpen, setTimerOpen] = useState(false)
   const [tools, setTools] = useState(false)
   const [muted, setMut] = useState(isMuted())
   const meta = useClassMeta()
@@ -100,6 +102,12 @@ export default function App() {
           <Btn size="sm" variant="ghost" onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }} title={muted ? 'تشغيل الأصوات' : 'كتم الأصوات'}><Icon n={muted ? 'mute' : 'volume'} size="1.2rem" /></Btn>
           <SyncBadge pending={st.pending} online={st.online} />
         </div>
+        {cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab) && (
+          <div className="flex gap-2 px-3 sm:px-5 pb-2.5">
+            <button onClick={() => setPicker(true)} className="glossy pressable flex-1 min-h-[40px] rounded-xl bg-amber-400 text-slate-900 font-bold text-sm inline-flex items-center justify-center gap-2">🎲 اختيار طالب عشوائي</button>
+            <button onClick={() => setTimerOpen(true)} className="glossy pressable flex-1 min-h-[40px] rounded-xl bg-sky-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2">⏱️ المؤقت</button>
+          </div>
+        )}
       </header>
 
       <main className="flex-1 min-h-0">
@@ -159,6 +167,7 @@ export default function App() {
       )}
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
+      {cls && <Modal open={timerOpen} onClose={() => setTimerOpen(false)} title={'⏱️ المؤقت · ' + cls.name}><Timer cls={cls} big /></Modal>}
       {cls && <RandomPicker open={picker} onClose={() => setPicker(false)} cls={cls} idx={idx} data={st.data} />}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
       <RecoveryModal open={recovery} onClose={() => setRecovery(false)} />

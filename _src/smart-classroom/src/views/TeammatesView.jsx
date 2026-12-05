@@ -128,8 +128,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   )
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
-    <div key={g?.id || 'none'} className="rounded-xl overflow-hidden border-2 shadow-md" style={{ borderColor: (g?.color || '#94a3b8'), background: (g?.color || '#94a3b8') + '14' }}>
-      <div className="glossy flex items-center gap-2 px-3 py-2 text-white" style={{ background: g?.color || '#94a3b8' }}>
+    <div key={g?.id || 'none'} className="gloss-card rounded-xl overflow-hidden border-2 shadow-md" style={{ borderColor: (g?.color || '#94a3b8'), background: (g?.color || '#94a3b8') + '14' }}>
+      <div className="glossy gloss-strong flex items-center gap-2 px-3 py-2 text-white" style={{ background: g?.color || '#94a3b8' }}>
         <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex border border-white rounded overflow-hidden bg-white/10" dir="ltr">
           {digits(g.points).map((d, i) => <span key={i} className="w-6 h-8 grid place-items-center text-xl border-s first:border-s-0 border-white/70">{d}</span>)}</button>}
