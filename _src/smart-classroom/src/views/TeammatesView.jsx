@@ -81,6 +81,7 @@ function Photo({ s, size, show }) {
   return <div style={{ width: size, height: size, background: `hsl(${hue} 45% 88%)`, color: `hsl(${hue} 45% 30%)`, fontSize: size * 0.34 }} className="rounded-full grid place-items-center font-bold shrink-0">{initials(s.full_name)}</div>
 }
 
+const ROLES = [['leader', 'قائد المجموعة', '👑', 'قائد'], ['deputy', 'نائب القائد', '🥈', 'نائب'], ['speaker', 'المتحدث باسم المجموعة', '🎤', 'متحدث'], ['scribe', 'الكاتب', '✍️', 'كاتب']]
 export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classrooms }) {
   const ci = Math.max(0, classrooms.findIndex((c) => c.id === cls.id))
   const color = meta.get(cls, ci).color
@@ -102,6 +103,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
   useEffect(() => { const f = () => setSheet('tools'); window.addEventListener('sc-open-tools', f); return () => window.removeEventListener('sc-open-tools', f) }, [])
   const [stu, setStu] = useState(null)
+  useEffect(() => { if (stu) { const f = idx.students.find((x) => x.id === stu.id); if (f && f !== stu) setStu(f) } }, [idx.students])
   const [team, setTeam] = useState(null)
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
   useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
@@ -130,10 +132,20 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const setIcon = (s, ic) => { const n = { ...icons }; if (ic) n[s.id] = ic; else delete n[s.id]; setIcons(n); lsSet('sc-sicons', n) }
 
   const absent = (s) => att.get(s.id) === 'absent'
+  const setRole = (s, role) => update('sc_students', s.id, { info: { ...(s.info || {}), role: role || null } })
+  const rolesFor = (gid) => {
+    const mem = idx.students.filter((s) => s.group_id === gid && att.get(s.id) !== 'absent').sort(() => Math.random() - 0.5)
+    ROLES.forEach(([k], i) => {
+      for (const s of idx.students.filter((x) => x.group_id === gid && x.info?.role === k)) setRole(s, null)
+      if (mem[i]) setRole(mem[i], k)
+    })
+  }
+  const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-black/5 text-start ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <Photo s={s} size={big ? 44 : 30} show={photos} />
       <span className="flex-1 min-w-0 truncate text-sm">{s.full_name}</span>
+      {s.info?.role && <span className="text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 shrink-0">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
       {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
@@ -201,6 +213,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'tools' && <>
               <Item icon="👁️" text="العرض" onClick={() => setSheet('view')} />
+              <Item icon="🎭" text="توزيع عشوائي للأدوار (كل المجموعات)" onClick={() => { rolesAll(); setSheet(null) }} />
               <Item icon="👥" text="إنشاء فرق" onClick={() => { setSheet(null); setTab('groups') }} />
               <Item icon={isMuted() ? '🔇' : '🔊'} text="الصوت" onClick={() => { act('mute'); setSheet(null) }} right={<Toggle on={!isMuted()} />} />
               <Item icon="✏️" text="تعديل الفصل" onClick={() => { setSheet(null); act('edit') }} />
@@ -226,6 +239,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3"><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{stu.full_name}</div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {pts.get(stu.id) || 0} نقطة</div></div></div>
             <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
+            <button onClick={() => update('sc_students', stu.id, { info: { ...(stu.info || {}), vip: !stu.info?.vip } })} className={'w-full rounded-lg py-2 text-sm font-bold border-2 ' + (stu.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-amber-300 text-amber-800')}>{stu.info?.vip ? '⭐ VIP (إلغاء)' : '☆ تحديد كـ VIP'}</button>
+            <div className="text-xs text-slate-500">الدور في المجموعة</div>
+            <div className="grid grid-cols-2 gap-1.5">{ROLES.map(([k, n, ic]) => <button key={k} onClick={() => setRole(stu, stu.info?.role === k ? null : k)} className={'rounded-lg border py-1.5 text-xs font-semibold ' + (stu.info?.role === k ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200')}>{ic} {n}</button>)}</div>
             <div className="text-xs text-slate-500">أيقونة</div>
             <div className="flex flex-wrap gap-1.5">{STU_ICONS.map((ic) => <button key={ic} onClick={() => setIcon(stu, icons[stu.id] === ic ? null : ic)} className={`text-xl w-9 h-9 rounded-lg border ${icons[stu.id] === ic ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'}`}>{ic}</button>)}</div>
             <div className="flex gap-2">
@@ -242,6 +258,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <div className="font-bold text-center" style={{ color: team.color }}>{team.name} · {gOf.get(team.id)?.points || 0}</div>
             <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(gOf.get(team.id), d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
             <button className="w-full rounded-lg border py-2 text-sm" onClick={() => update('sc_groups', team.id, { points: 0 })}>تصفير النقاط</button>
+            <button className="w-full rounded-lg border border-indigo-300 text-indigo-800 py-2 text-sm font-semibold" onClick={() => { rolesFor(team.id); toast('🎭 تم توزيع الأدوار', 'success') }}>🎭 توزيع عشوائي للأدوار</button>
             <button className="w-full rounded-lg bg-slate-800 text-white py-2 text-sm" onClick={() => setTeam(null)}>تم</button>
           </div>
         </div>
