@@ -48,13 +48,36 @@ const playBlob = (blob) => new Promise((res) => {
   a.src = url; a.volume = 1; a.muted = false
   a.play().catch((e) => { lastError = String(e?.name || e); done(false) })
 })
-async function clipFor(fullName) { const b = await idbGet(nameKey(fullName)); return b ? new Blob([b64(b)], { type: 'audio/mpeg' }) : null }
+const allKeys = async () => { const d = await open(); return new Promise((res) => { const q = d.transaction(ST).objectStore(ST).getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]) }) }
+// Exact name first; otherwise a tight fuzzy match (same first and last word, or a unique match on the first two words) so a longer/shorter spelling still finds its clip.
+async function clipFor(fullName) {
+  let b = await idbGet(nameKey(fullName))
+  if (!b) {
+    const toks = nameKey(fullName).slice(2).split(' ').filter(Boolean)
+    const keys = (await allKeys()).filter((k) => typeof k === 'string' && k.startsWith('n:')).map((k) => [k, k.slice(2).split(' ').filter(Boolean)])
+    const first = keys.filter(([, kt]) => kt[0] === toks[0])
+    const strong = first.filter(([, kt]) => kt.length > 1 && toks.length > 1 && kt[kt.length - 1] === toks[toks.length - 1] && kt[1] === toks[1])
+    const two = first.filter(([, kt]) => kt[1] === toks[1])
+    const hit = strong.length === 1 ? strong[0] : two.length === 1 ? two[0] : null
+    if (hit) b = await idbGet(hit[0])
+  }
+  return b ? new Blob([b64(b)], { type: 'audio/mpeg' }) : null
+}
+// Recording on iPhone needs the audio session in play-and-record mode and our playback element idle.
+export function beginRecordingSession() {
+  import('./sound').then((m) => m.suspendSfx()).catch(() => {})
+  try { if (el) { el.pause(); el.removeAttribute('src'); el.load() } } catch {}
+  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record' } catch {}
+}
+export function endRecordingSession() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {} }
 // Resolves true when the site voice spoke; false means the caller should fall back to the device voice.
 export async function playAnnounce(fullName) {
   try {
     setSession()
     if (!(await voiceCount())) { try { const [name, key] = (localStorage.getItem('sc-pack-ref') || '').split('.'); if (name && key) await importVoicePack({ name, key }) } catch { /* ignore */ } }
-    const nm = await clipFor(fullName); if (!nm) { lastError = 'no-clip'; return false }
+    let nm = await clipFor(fullName)
+    if (!nm && !sessionStorage.getItem('sc-voice-reimport')) { sessionStorage.setItem('sc-voice-reimport', '1'); try { const [name, key] = (localStorage.getItem('sc-pack-ref') || '').split('.'); if (name && key) { await importVoicePack({ name, key }); nm = await clipFor(fullName) } } catch {} }
+    if (!nm) { lastError = 'no-clip'; return false }
     const intro = await getIntro()
     if (!(await playBlob(intro))) return false
     return await playBlob(nm)

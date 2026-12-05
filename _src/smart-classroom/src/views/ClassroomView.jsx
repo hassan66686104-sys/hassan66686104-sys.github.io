@@ -334,7 +334,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
       {pickAsk && (
         <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4 fade-in" onClick={() => setPickAsk(false)}>
-          <div className="pop-in bg-white rounded-3xl p-6 text-center w-full max-w-xs shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-xs" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
             <div className="font-extrabold text-lg text-slate-800 mb-1">🎲 اختيار عشوائي</div>
             <div className="text-sm text-slate-500 mb-4">ماذا تريد أن تختار؟</div>
             <div className="grid grid-cols-2 gap-3">
@@ -346,27 +346,27 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
       {pickGWin && (
         <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4 fade-in" onClick={() => { setPickGWin(null); setPickG(null) }}>
-          <div className="pop-in bg-white rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="text-sm text-slate-500 mb-3">المجموعة المختارة 🎉</div>
+          <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="text-sm text-white/85 mb-3">المجموعة المختارة 🎉</div>
             <div className="text-3xl font-extrabold leading-snug" style={{ color: pickGWin.color }}>{pickGWin.name}</div>
-            <div className="mt-3 text-slate-600 text-sm leading-7">{idx.students.filter((s) => s.group_id === pickGWin.id && s.seat_row != null).sort(byName).map((s) => s.full_name).join('، ') || '—'}</div>
+            <div className="mt-3 text-white/90 text-sm leading-7">{idx.students.filter((s) => s.group_id === pickGWin.id && s.seat_row != null).sort(byName).map((s) => s.full_name).join('، ') || '—'}</div>
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { setPickGWin(null); setTimeout(pickGroup, 50) }}>🎲 التالي</button>
-              <button className="flex-1 rounded-xl bg-slate-800 text-white py-3" onClick={() => { setPickGWin(null); setPickG(null) }}>✕ إغلاق</button>
+              <button className="flex-1 rounded-xl bg-black/30 border border-white/30 text-white py-3 active:scale-95" onClick={() => { setPickGWin(null); setPickG(null) }}>✕ إغلاق</button>
             </div>
           </div>
         </div>
       )}
       {pickWin && (
         <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4 fade-in" onClick={() => { setPickWin(null); setPickCur(null) }}>
-          <div className="pop-in bg-white rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="text-sm text-slate-500 mb-3">الطالب المختار 🎉</div>
+          <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="text-sm text-white/85 mb-3">الطالب المختار 🎉</div>
             <div className="flex justify-center"><Avatar student={pickWin} size={190} /></div>
             <div className="text-3xl font-extrabold mt-4 leading-snug">{pickWin.full_name}</div>
             <div className="mt-3"><button className="px-3 py-1.5 rounded-full bg-slate-100 font-semibold text-xs" onClick={() => speakName(pickWin.full_name)}>🔊 أعِد النطق</button></div>
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { setPickWin(null); setTimeout(pickRandom, 50) }}>🎲 التالي</button>
-              <button className="flex-1 rounded-xl bg-slate-800 text-white py-3" onClick={() => { setPickWin(null); setPickCur(null) }}>✕ إغلاق</button>
+              <button className="flex-1 rounded-xl bg-black/30 border border-white/30 text-white py-3 active:scale-95" onClick={() => { setPickWin(null); setPickCur(null) }}>✕ إغلاق</button>
             </div>
           </div>
         </div>
@@ -719,7 +719,7 @@ function ExamModal({ open, onClose, cls, idx, printSeating }) {
   return (
     <Modal open onClose={onClose} title="📝 وضع الاختبار"
       footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn onClick={() => run(false)}>تطبيق فقط</Btn><Btn variant="primary" onClick={() => run(true)}>تطبيق + طباعة الكشف</Btn></>}>
-      <p className="text-sm text-slate-500 mb-3">يوزّع الطلاب على مقاعد متبادلة (مقعد فارغ بين كل طالبين في الصف وبين الصفوف) حتى لا يجلس أحد بجانب أحد، ويُطبع كشف بالمقاعد.</p>
+      <p className="text-sm text-white/85 mb-3">يوزّع الطلاب على مقاعد متبادلة (مقعد فارغ بين كل طالبين في الصف وبين الصفوف) حتى لا يجلس أحد بجانب أحد، ويُطبع كشف بالمقاعد.</p>
       <div className="space-y-2">
         {[['name', 'ترتيب أبجدي حسب الاسم'], ['grade', 'الأقل درجة في الأمام للمتابعة'], ['random', 'عشوائي']].map(([v, l]) => (
           <label key={v} className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer ${order === v ? 'border-brand-400 bg-brand-50' : 'border-slate-200'}`}>

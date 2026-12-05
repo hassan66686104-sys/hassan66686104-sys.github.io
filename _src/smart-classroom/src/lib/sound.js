@@ -8,6 +8,7 @@ function ac() {
   if (ctx.state === 'suspended') ctx.resume()
   return ctx
 }
+export const suspendSfx = () => { try { ctx && ctx.state === 'running' && ctx.suspend() } catch {} }
 function tone(freq, start, dur, { type = 'sine', vol = 0.2, to } = {}) {
   if (isMuted()) return
   const c = ac(); if (!c) return

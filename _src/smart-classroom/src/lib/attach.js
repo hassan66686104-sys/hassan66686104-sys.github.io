@@ -60,11 +60,20 @@ export async function signedUrl(path) {
 }
 
 export async function startRecording() {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  const v = await import('./voice')
+  v.beginRecordingSession()
+  let stream
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) }
+  catch (e) {
+    // iOS: "AudioSession category is not compatible with audio capture": release the session and retry once
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto' } catch {}
+    await new Promise((r) => setTimeout(r, 250))
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  }
   const mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((t) => window.MediaRecorder?.isTypeSupported?.(t))
   const rec = new MediaRecorder(stream, { ...(mt ? { mimeType: mt } : {}), audioBitsPerSecond: 32000 })
   const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
-  const done = new Promise((r) => { rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); r(new Blob(chunks, { type: rec.mimeType || mt || 'audio/mp4' })) } })
+  const done = new Promise((r) => { rec.onstop = () => { stream.getTracks().forEach((t) => t.stop()); v.endRecordingSession(); r(new Blob(chunks, { type: rec.mimeType || mt || 'audio/mp4' })) } })
   rec.start()
   return { stop: () => { rec.stop(); return done } }
 }
