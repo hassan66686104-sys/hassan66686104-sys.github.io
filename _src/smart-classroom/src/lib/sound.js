@@ -37,16 +37,22 @@ const pickVoice = () => {
   const score = (v) => (/ar[-_]SA/i.test(v.lang) ? 4 : 0) + (MALE.test(v.name) ? 6 : 0) + (/enhanced|premium|natural|neural/i.test(v.name) ? 2 : 0) + (/female|laila|maged? ?f|zariyah|salma|hoda/i.test(v.name) && !MALE.test(v.name) ? -5 : 0) + (v.localService ? 1 : 0)
   return vs.sort((a, b) => score(b) - score(a))[0] || null
 }
-export function speakName(fullName) {
-  if (isMuted()) return
-  import('./voice').then((v) => v.playAnnounce(fullName)).then((ok) => { if (!ok) deviceSpeak(fullName) }).catch(() => deviceSpeak(fullName))
+// Always tries to speak: site voice (clip on this device) first, then the phone's Arabic voice.
+// Resolves 'site' | 'device' | 'none' | 'muted' so the UI can show what happened.
+export async function speakName(fullName) {
+  if (isMuted()) return 'muted'
+  try {
+    const v = await import('./voice')
+    if (await v.playAnnounce(fullName)) return 'site'
+  } catch { /* fall through */ }
+  return deviceSpeak(fullName) ? 'device' : 'none'
 }
 function deviceSpeak(fullName) {
-  if (isMuted()) return
+  if (isMuted()) return false
   try {
-    if (!('speechSynthesis' in window)) return
+    if (!('speechSynthesis' in window)) return false
     const nm = String(fullName || '').trim().split(/\s+/).slice(0, 2).join(' ')
-    if (!nm) return
+    if (!nm) return false
     const say = () => {
       const u = new SpeechSynthesisUtterance(`الطَّالِبُ الْمُخْتَارُ: ${nm}`)
       u.lang = 'ar-SA'; u.rate = 0.78; u.pitch = 0.55; u.volume = 1
@@ -54,7 +60,8 @@ function deviceSpeak(fullName) {
       speechSynthesis.cancel(); speechSynthesis.speak(u)
     }
     if (!speechSynthesis.getVoices().length) { let done = false; const go = () => { if (!done) { done = true; say() } }; speechSynthesis.addEventListener('voiceschanged', go, { once: true }); setTimeout(go, 600) } else setTimeout(say, 350)
-  } catch { /* no TTS */ }
+    return true
+  } catch { return false }
 }
 // Points added to a group: one rising "coin" per point (up to 10), then a chime for big amounts.
 export function playPoints(d) {

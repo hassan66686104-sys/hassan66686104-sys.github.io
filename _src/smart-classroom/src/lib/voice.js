@@ -21,7 +21,10 @@ export async function importVoicePack({ name, key }) {
 }
 
 // ---- playback: ONE persistent <audio> element, unlocked on the first touch so iOS lets us play later from timers ----
-const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+const silentWav = () => { const n = 1600, b = new ArrayBuffer(44 + n * 2), v = new DataView(b); const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true)
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })) }
+let SILENT = null
 let el = null, unlocked = false, introBlob = null, lastError = ''
 export const lastVoiceError = () => lastError
 function setSession() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch { /* old iOS */ } }
@@ -29,7 +32,7 @@ function getEl() { if (!el) { el = new Audio(); el.preload = 'auto'; el.setAttri
 export function unlockAudio() {
   setSession()
   if (unlocked) return
-  const a = getEl(); a.src = SILENT
+  const a = getEl(); a.src = SILENT || (SILENT = silentWav())
   a.play().then(() => { unlocked = true; a.pause() }).catch((e) => { lastError = String(e?.name || e) })
   getIntro().catch(() => {})
 }
@@ -50,6 +53,7 @@ async function clipFor(fullName) { const b = await idbGet(nameKey(fullName)); re
 export async function playAnnounce(fullName) {
   try {
     setSession()
+    if (!(await voiceCount())) { try { const [name, key] = (localStorage.getItem('sc-pack-ref') || '').split('.'); if (name && key) await importVoicePack({ name, key }) } catch { /* ignore */ } }
     const nm = await clipFor(fullName); if (!nm) { lastError = 'no-clip'; return false }
     const intro = await getIntro()
     if (!(await playBlob(intro))) return false

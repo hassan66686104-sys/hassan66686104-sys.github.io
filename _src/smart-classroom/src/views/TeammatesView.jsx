@@ -227,6 +227,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   const [names, setNames] = useState(true)
   const [snd, setSnd] = useState(!isMuted())
   const [win, setWin] = useState(null)
+  const [voiceSt, setVoiceSt] = useState('')
   const [spinning, setSpinning] = useState(false)
   const cv = useRef(null), rot = useRef(0), imgs = useRef({}), raf = useRef(null)
   const key = kind === 'team' ? 't' : 's'
@@ -297,7 +298,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       rot.current = cur + (end - cur) * e; draw()
       const k = Math.floor((-rot.current + a0 / 2) / a0); if (k !== lastTick) { lastTick = k; if (snd) sfx.tick(k) }
       if (p < 1) raf.current = requestAnimationFrame(step)
-      else { setSpinning(false); const w = pool[pick]; setWin(w); if (snd) sfx.fanfare(); if (kind === 'student' && snd) speakName(w.full_name); saveHist({ ...hist, [key]: [...hist[key], w.id] }) }
+      else { setSpinning(false); const w = pool[pick]; setWin(w); if (snd) sfx.fanfare(); if (kind === 'student' && snd) speakName(w.full_name).then(setVoiceSt); saveHist({ ...hist, [key]: [...hist[key], w.id] }) }
     }
     raf.current = requestAnimationFrame(step)
   }
@@ -326,7 +327,11 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
             <div className="text-sm text-slate-500 mb-3">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
             {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={190} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
             <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : win.full_name}</div>
-            <div className="flex gap-2 mt-5">
+            {kind === 'student' && <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500">
+              <button className="px-3 py-1.5 rounded-full bg-slate-100 font-semibold" onClick={() => { setVoiceSt(''); speakName(win.full_name).then(setVoiceSt) }}>🔊 أعِد النطق</button>
+              <span>{voiceSt === 'site' ? 'صوت الموقع' : voiceSt === 'device' ? 'صوت الجوال' : voiceSt === 'muted' ? 'الأصوات مكتومة' : voiceSt === 'none' ? '⚠️ لا يوجد صوت: ارفع الصوت وأوقف الصامت' : ''}</span>
+            </div>}
+            <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-3" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>
               <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { setWin(null); setTimeout(spin, 50) }}>🎲 التالي</button>
               <button className="flex-1 rounded-xl bg-slate-800 text-white py-3" onClick={() => setWin(null)}>✕ إغلاق</button>
