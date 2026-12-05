@@ -23,14 +23,14 @@ import TasksView from './views/TasksView'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
-import ContactsView from './views/ContactsView'
+import StudentsView from './views/StudentsView'
 const ReportsView = lazy(() => import('./views/ReportsView'))
 const SendReportsView = lazy(() => import('./views/SendReportsView'))
 
 const GROUPS = [
   { title: 'إدارة الصف', items: [
     { key: 'classes', label: 'الصفحة الرئيسية', icon: '🏠' }, { key: 'teams', label: 'الفرق والنقاط', icon: '🏅' },
-    { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'أولياء الأمور', icon: '📞' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
+    { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
     { key: 'groups', label: 'إدارة المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }, { key: 'sendwa', label: 'إرسال التقارير', icon: '📲' }] },
@@ -179,7 +179,7 @@ export default function App() {
             {tab === 'classes' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
             {tab === 'class' && <ClassroomView {...props} />}
-            {tab === 'contacts' && cls && <ContactsView {...props} />}
+            {tab === 'contacts' && cls && <StudentsView {...props} />}
             {tab === 'live' && <LiveView {...props} />}
             {tab === 'tasks' && <TasksView {...props} />}
             {tab === 'grades' && <GradesView {...props} />}
@@ -227,6 +227,7 @@ export default function App() {
           <div className="bg-white rounded-t-3xl w-full max-w-md max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ {(TABS.find((x) => x.key === tab) || {}).label || 'الصفحة'}</div>
             {tab === 'classes' && <ClassManager classrooms={classrooms} meta={meta} />}
+            {tab === 'classes' && <button onClick={() => { localStorage.setItem('sc-clspos', '{}'); window.dispatchEvent(new Event('sc-clspos-reset')); setGear(false) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">↺</span>إعادة ترتيب بطاقات الصفحة الرئيسية</button>}
             {/* wheel look options moved into the wheel settings panel */}
             {tab === 'grades' && cls && [['＋', 'إضافة عمود تقييم', 'newcol'], ['📕', 'تصدير PDF', 'pdf'], ['📗', 'تصدير Excel', 'excel'], ['🔍', 'بحث عن طالب', 'search']].map(([ic, tx, k]) => (
               <button key={k} onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new CustomEvent('sc-grades', { detail: k })), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>

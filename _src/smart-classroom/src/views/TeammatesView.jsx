@@ -60,35 +60,45 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     if (sp) return { x: sp.fx * Math.max(0, box.w - CW), y: sp.fy * Math.max(0, box.h - CH) }
     return { x: (box.w - CW) / 2, y: Math.max(8, (box.h - blockH) / 2) + i * (CH + GAP) }
   }
+  useEffect(() => { const f = () => setPos({}); window.addEventListener('sc-clspos-reset', f); return () => window.removeEventListener('sc-clspos-reset', f) }, [])
+  const lp = useRef(null)
+  const beginDrag = (el, pid, cx, cy, c, i) => { try { el.setPointerCapture(pid) } catch {} const o = place(c, i); const r = cv.current.getBoundingClientRect(); setDrag({ id: c.id, dx: cx - r.left - o.x, dy: cy - r.top - o.y, x: o.x, y: o.y }) }
   const onDown = (e, c, i) => {
-    if (!arr) return
-    e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId)
-    const o = place(c, i); setDrag({ id: c.id, dx: e.clientX - o.x, dy: e.clientY - o.y, x: o.x, y: o.y })
+    if (arr) { e.preventDefault(); beginDrag(e.currentTarget, e.pointerId, e.clientX, e.clientY, c, i); return }
+    // long press (about 0.5s) enters move mode and starts dragging this card
+    const el = e.currentTarget, pid = e.pointerId, cx = e.clientX, cy = e.clientY
+    clearTimeout(lp.current); lp.current = { sx: cx, sy: cy, t: setTimeout(() => { lp.current = null; setArr(true); if (navigator.vibrate) navigator.vibrate(30); beginDrag(el, pid, cx, cy, c, i); window.__lpfired = Date.now() }, 500) }
   }
-  const onMove = (e) => { if (drag) setDrag({ ...drag, x: Math.max(0, Math.min(box.w - CW, e.clientX - drag.dx)), y: Math.max(0, Math.min(box.h - CH, e.clientY - drag.dy)) }) }
+  const cancelLp = () => { if (lp.current) { clearTimeout(lp.current.t); lp.current = null } }
+  const onMove = (e) => {
+    if (lp.current && Math.hypot(e.clientX - lp.current.sx, e.clientY - lp.current.sy) > 10) cancelLp()
+    if (drag) { const r = cv.current.getBoundingClientRect(); setDrag({ ...drag, x: Math.max(0, Math.min(box.w - CW, e.clientX - r.left - drag.dx)), y: Math.max(0, Math.min(box.h - CH, e.clientY - r.top - drag.dy)) }) }
+  }
   const onUp = () => {
+    cancelLp()
     if (!drag) return
     const n2 = { ...pos, [drag.id]: { fx: drag.x / Math.max(1, box.w - CW), fy: drag.y / Math.max(1, box.h - CH) } }
     setPos(n2); lsSet('sc-clspos', n2); setDrag(null)
   }
   return (
     <div className="relative" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
-      <div ref={cv} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
+      <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
         {classrooms.map((c, i) => {
           const m = meta.get(c, i)
           const o = drag?.id === c.id ? drag : place(c, i)
           return (
-            <div key={c.id} onPointerDown={(e) => onDown(e, c, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+            <div key={c.id} onPointerDown={(e) => onDown(e, c, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => e.preventDefault()}
               className={arr ? 'ring-2 ring-white/80 ring-dashed rounded-xl cursor-grab' : ''}
-              style={{ position: 'absolute', width: CW, left: o.x, top: o.y, touchAction: arr ? 'none' : 'auto', zIndex: drag?.id === c.id ? 5 : 1, transition: drag?.id === c.id ? 'none' : 'left .25s,top .25s', transform: drag?.id === c.id ? 'scale(1.04)' : 'none' }}>
+              style={{ position: 'absolute', width: CW, left: o.x, top: o.y, touchAction: 'none', WebkitTouchCallout: 'none', userSelect: 'none', zIndex: drag?.id === c.id ? 5 : 1, transition: drag?.id === c.id ? 'none' : 'left .25s,top .25s', transform: drag?.id === c.id ? 'scale(1.04)' : 'none' }}>
               <div style={{ pointerEvents: arr ? 'none' : 'auto' }}>
                 <Row icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name} sub={`${counts[c.id] || 0} طالب`}
-                  onClick={() => { setClassId(c.id); setTab('teams') }} onMore={(e) => { e.stopPropagation(); setMenu(c) }} />
+                  onClick={() => { if (Date.now() - (window.__lpfired || 0) < 800) return; setClassId(c.id); setTab('teams') }} onMore={(e) => { e.stopPropagation(); setMenu(c) }} />
               </div>
             </div>
           )
         })}
-        <div className="absolute bottom-3 inset-x-0 flex justify-center gap-2">
+        {arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
+        <div className="hidden">
           <button onClick={() => setArr(!arr)} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: arr ? '#16a34a' : '#0b4d66' }}>{arr ? '✅ تم' : '✋ ترتيب البطاقات'}</button>
           {Object.keys(pos).length > 0 && <button onClick={() => { setPos({}); lsSet('sc-clspos', {}) }} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: '#b45309' }}>↺ إعادة الترتيب</button>}
         </div>
