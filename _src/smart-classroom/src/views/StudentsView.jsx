@@ -29,7 +29,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
             return (
               <div key={s.id} className="stu-card rounded-xl overflow-hidden" style={{ background: '#fff', border: '1.5px solid ' + (SL ? lm.color : '#cfe3e5'), boxShadow: '0 1px 5px rgba(0,0,0,.1)' }}>
                 <div className="flex items-center gap-2 px-2.5 py-1.5">
-                  <button onClick={() => setSel(s.id)} className="flex items-center gap-2.5 flex-1 min-w-0 text-start pressable">
+                  <button onClick={() => openStudent(s.id)} className="flex items-center gap-2.5 flex-1 min-w-0 text-start pressable">
                     <Avatar student={s} size={42} className="ring-2" />
                     <span className="flex-1 min-w-0">
                       <span className="block font-extrabold truncate" style={{ color: '#000' }}>{dn(s.full_name)}</span>
@@ -44,12 +44,11 @@ export default function StudentsView({ cls, idx, openStudent }) {
           })}
         </div>
       </div>
-      {cur && <Sheet s={cur} idx={idx} onClose={() => setSel(null)} openStudent={openStudent} />}
     </div>
   )
 }
 
-function Sheet({ s, idx, onClose, openStudent }) {
+export function Sheet({ s, idx, onClose, openStudent }) {
   const info = infoOf(s) || {}
   const ph = phonesOf(s)
   const mates = idx.students.filter((x) => x.id !== s.id).sort(byName)
@@ -75,7 +74,7 @@ function Sheet({ s, idx, onClose, openStudent }) {
     </div>
   )
   return (
-    <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[120] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="drawer-body dw-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
         <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background: BG, borderBottom:'1px solid rgba(255,255,255,.35)' }}>
           <Avatar student={s} size={64} className="ring-4 ring-white/80" />
@@ -88,23 +87,23 @@ function Sheet({ s, idx, onClose, openStudent }) {
             <input className={inputCls + ' mb-2'} placeholder="اسم ولي الأمر (اختياري)" defaultValue={s.info?.guardian || ''} key={'g' + s.id} onBlur={(e) => e.target.value !== (s.info?.guardian || '') && patchInfo(s.id, { guardian: e.target.value.trim() })} />
             {ph.length ? <div className="space-y-1.5">{ph.map((p, i) => (
               <div key={i} className="flex gap-1.5">
-                <a href={waLink(p.num)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-xl py-2.5 px-3 text-white font-bold flex items-center gap-2 glossy" style={{ background: '#16a34a' }}>💬 <span>{p.label}</span><span dir="ltr" className="opacity-90 text-sm ms-auto">{showNum(p.num)}</span></a>
-                <a href={`tel:+${normPhone(p.num)}`} className="rounded-xl px-4 grid place-items-center bg-white border-2 border-emerald-200 text-xl">📞</a>
+                <a href={waLink(p.num)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-lg py-1.5 px-2.5 text-white text-sm font-bold flex items-center gap-2" style={{ background: '#16a34a' }}>💬 <span>{p.label}</span><span dir="ltr" className="opacity-90 text-xs ms-auto">{showNum(p.num)}</span></a>
+                <a href={`tel:+${normPhone(p.num)}`} className="rounded-lg px-3 grid place-items-center bg-white border border-emerald-200 text-base">📞</a>
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
-            {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-xs text-slate-500 space-y-0.5">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
+            {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-sm text-slate-600 space-y-1">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
           </section>
           {showLevels() && <section className="rounded-2xl p-3 glass-sec">
             <div className="font-bold text-white mb-2">📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</div>
             <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
               <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div>
           </section>}
-          <section className="rounded-2xl p-3 glass-sec">
-            <div className="font-bold text-emerald-200 mb-2">💚 ينسجم مع</div>{chips('good', '#16a34a')}
-          </section>
-          <section className="rounded-2xl p-3 glass-sec">
-            <div className="font-bold text-rose-200 mb-2">⛔ لا ينسجم مع</div>{chips('bad', '#dc2626')}
-          </section>
-          <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f7381' }}>📂 فتح الملف الكامل</button>
+          <details className="rounded-2xl p-3 glass-sec">
+            <summary className="font-bold text-emerald-200 cursor-pointer">💚 ينسجم مع <span className="text-xs font-normal opacity-80">({goodOf(s).length})</span></summary><div className="mt-2">{chips('good', '#16a34a')}</div>
+          </details>
+          <details className="rounded-2xl p-3 glass-sec">
+            <summary className="font-bold text-rose-200 cursor-pointer">⛔ لا ينسجم مع <span className="text-xs font-normal opacity-80">({badOf(s).length})</span></summary><div className="mt-2">{chips('bad', '#dc2626')}</div>
+          </details>
+          {openStudent && <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f7381' }}>📂 فتح الملف الكامل</button>}
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Sheet as ProfileSheet } from './StudentsView'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { update, remove, insert, upsertBy, findBy } from '../lib/store'
 import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
@@ -11,7 +12,7 @@ import CellAttach, { useAttachTick } from '../components/CellAttach'
 import { cellAttachments } from '../lib/attach'
 
 export default function StudentDrawer({ studentId, onClose, onNavigate, data, classrooms }) {
-  const [tab, setTab] = useState('overview') // kept across prev/next so the same tab stays open
+  const [tab, setTab] = useState('grades') // kept across prev/next so the same tab stays open
   const s = studentId ? data.sc_students.get(studentId) : null
   // prev/next across the student's classmates, so an open report can flip to the next student directly
   const nav = useMemo(() => {
@@ -38,6 +39,7 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
 function Profile({ s, data, classrooms, onClose, tab, setTab }) {
   const [cam, setCam] = useState(false)
   const [pm, setPm] = useState(false)
+  const [prof, setProf] = useState(false)
   const cls = data.sc_classrooms.get(s.classroom_id)
   const idx = useMemo(() => classIndex(data, s.classroom_id), [data, s.classroom_id])
   const stat = idx.stats.get(s.id) || {}
@@ -54,7 +56,9 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
 
   return (
     <div>
-      <div className="px-4 pt-3 pb-3 text-white" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)" }}>
+      <div className="px-4 pt-3 pb-3 text-white relative" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)" }}>
+        <button onClick={() => setProf(true)} aria-label="بيانات الطالب" className="absolute top-2 left-2 z-10 w-9 h-9 rounded-full grid place-items-center text-lg bg-white/20 active:bg-white/30">⚙️</button>
+        {prof && <ProfileSheet s={s} idx={idx} onClose={() => setProf(false)} />}
         <div className="flex gap-4 items-start">
           <div className="relative group">
             <button onClick={() => setPm(true)} className="block rounded-full active:scale-95" title="الصورة"><Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} /></button>
