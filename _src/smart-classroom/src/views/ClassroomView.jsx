@@ -602,14 +602,16 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
         {ind && <span className="absolute -top-1 -left-1 leading-none drop-shadow z-10" title={ind.name} style={{ fontSize: 9, opacity: .85 }}>{ind.emoji}</span>}
         {activeStatus && <span className="absolute -top-1 -right-1 z-10 rounded-full text-[9px] px-1 leading-4 text-white shadow" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
         <Avatar student={s} size={Math.round(w * 0.64)} className="ring-[3px] ring-white shadow-lg" />
+        {s.info?.role && <span className="absolute -bottom-1 -left-1 z-10 grid place-items-center rounded-full bg-white shadow leading-none" style={{ width: Math.max(16, Math.round(w * 0.26)), height: Math.max(16, Math.round(w * 0.26)), fontSize: Math.max(10, Math.round(w * 0.16)) }}>{(ROLES.find((x) => x[0] === s.info.role) || [])[2]}</span>}
         {!s.photo && !overlay && (
           <label onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white shadow border border-slate-200 grid place-items-center text-xs cursor-pointer" title="إضافة صورة">📷
             <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) update('sc_students', s.id, { photo: await resizeImage(await fileToDataURL(f)) }) }} />
           </label>
         )}
       </div>
+{s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: 'rgba(255,255,255,.25)' }}>{r[3]}</div> : null })()}
       <div className="mt-1 w-full text-center font-bold text-white leading-tight whitespace-nowrap" style={{ fontSize: Math.round(fs * Math.min(1, 10 / Math.max(1, String(name).length)) * 10) / 10, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
-      {s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: 'rgba(255,255,255,.25)' }}>{r[2]} {r[3]}</div> : null })()}
+      
       {zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>
   )

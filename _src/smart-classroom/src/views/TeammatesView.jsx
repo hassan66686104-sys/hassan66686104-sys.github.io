@@ -197,11 +197,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <span className={s.info?.vip ? 'vip-av' : 'contents'}><Photo s={s} size={big ? 44 : 30} show={photos} /></span>
+      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 48 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 44 : 30} show={photos} />{s.info?.role && <span className="absolute -bottom-1 -left-1 grid place-items-center rounded-full bg-white shadow border border-slate-200 leading-none" style={{ width: big ? 20 : 16, height: big ? 20 : 16, fontSize: big ? 12 : 10 }}>{ROLES.find((r) => r[0] === s.info.role)?.[2]}</span>}</span>{s.info?.role && <span className="mt-0.5 font-bold leading-none whitespace-nowrap text-teal-900" style={{ fontSize: 10 }}>{ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
-        {s.info?.role && <span className="inline-flex items-center gap-1 shrink-0 h-5 text-xs font-bold rounded-full px-2 bg-teal-100 text-teal-900">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
-        {s.info?.vip && <span className="vip-perks block mt-1 text-xs leading-snug font-bold whitespace-normal">🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة</span>}
+        </span>
+        {s.info?.vip && <span className="vip-perks flex items-center gap-1 mt-1 text-xs font-bold whitespace-nowrap" title="🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة"><span>🍽️ أكل</span><span>·</span><span>✖️2 نقاط</span><span>·</span><span>💺 مقعد</span></span>}
       </span>
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
