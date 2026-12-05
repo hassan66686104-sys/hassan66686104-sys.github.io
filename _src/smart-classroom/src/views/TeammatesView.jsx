@@ -221,11 +221,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-teal-900" style={{ fontSize: 11 }}>{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
-        <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
+        <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>{s.info?.vip && <span className="vip-badge !text-[10px] !px-2 !py-0 shrink-0">👑 VIP</span>}
         </span>
-        {s.info?.vip && <span className="vip-perks flex flex-wrap items-center gap-1 mt-1.5 text-[11px] font-bold leading-tight"><span className="rounded-full px-2 py-0.5" style={{ background: 'rgba(255,255,255,.65)' }}>🍽️ أكل وشرب</span><span className="rounded-full px-2 py-0.5" style={{ background: 'rgba(255,255,255,.65)' }}>✖️2 نقاط</span><span className="rounded-full px-2 py-0.5" style={{ background: 'rgba(255,255,255,.65)' }}>💺 اختيار المقعد</span></span>}
+        {s.info?.vip && <span className="vip-perks grid grid-cols-3 gap-1 mt-1.5 text-[10px] font-extrabold leading-tight"><span className="rounded-full py-0.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>💺 المقعد</span></span>}
       </span>
-      {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
       {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
       {(details || pts.get(s.id) > 0) && pts.get(s.id) > 0 && <span className="text-xs font-bold rounded-full bg-black/10 px-1.5">{pts.get(s.id)}</span>}
