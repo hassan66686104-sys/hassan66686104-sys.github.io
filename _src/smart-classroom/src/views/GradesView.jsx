@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef, Fragment } from 'react'
-import { insert, update, remove } from '../lib/store'
+import { insert, update, remove, toast, undo } from '../lib/store'
 import { fmt, level, fmtDate, todayISO, byName, jewel, dn } from '../lib/utils'
 import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
 import { saveGrade } from './StudentDrawer'
@@ -21,6 +21,10 @@ const ZMAX = () => (window.innerWidth < 640 ? 1.5 : 2)
 export default function GradesView({ cls, idx, openStudent }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
+  const [fillCol, setFillCol] = useState(null) // { c, ci }
+  const [fillVal, setFillVal] = useState('')
+  const [onlyEmpty, setOnlyEmpty] = useState(true)
+  const [undoChip, setUndoChip] = useState(null)
   const [addCat, setAddCat] = useState('')
   const [sugOpen, setSugOpen] = useState(false)
   const SUG = { 'سلوك': ['الأدوات', 'الانضباط', 'التأخر', 'الحضور', 'المشاركة', 'النظافة', 'الاحترام', 'التعاون'], 'تدريبات': ['تدريب الدرس', 'تدريب الكتاب', 'تدريب صفي', 'تدريب منزلي'], 'الواجبات': ['واجب اليوم', 'واجب الكتاب', 'واجب إضافي', 'واجب التسميع'], 'الاختبارات القصيرة': ['اختبار قصير ١', 'اختبار قصير ٢', 'اختبار الوحدة', 'اختبار شفهي'], 'الاختبارات': ['اختبار قصير', 'اختبار الوحدة', 'اختبار منتصف الفصل', 'اختبار نهاية الفصل'], 'الدرجات': ['واجب', 'مشاركة', 'اختبار قصير', 'مشروع', 'نشاط'] }
@@ -203,6 +207,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-amber-200 px-0.5">›</button>
                           <button onClick={() => setColModal(c)} className="hover:text-amber-200">من {fmt(c.max_score)} ✏️</button>
+                          <button onClick={() => { setFillCol({ c, ci }); setFillVal(''); setOnlyEmpty(true) }} title="تعبئة العمود كله" className="hover:text-amber-200 px-0.5">⚡</button>
                           <button onClick={() => moveCol(ci, -1)} className="hover:text-amber-200 px-0.5">‹</button>
                         </div>
                       </th>
@@ -272,6 +277,36 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </Modal>
       {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
+
+      {fillCol && (() => {
+        const { c, ci } = fillCol
+        const list = rowsData
+        const filled = list.filter((r) => r.scores[ci] != null).length
+        const targets = (v) => list.filter((r) => (v === '' ? r.scores[ci] != null : (!onlyEmpty || r.scores[ci] == null)))
+        const run = (raw, label) => {
+          const t = targets(raw)
+          if (!t.length) { toast('لا توجد خانات تنطبق عليها التعبئة', 'info'); return }
+          t.forEach((r) => saveGrade(c, r.s.id, raw === '' ? '' : String(raw), r.scores[ci]))
+          setFillCol(null); setUndoChip(`${label}: ${t.length} طالب`); setTimeout(() => setUndoChip(null), 9000)
+        }
+        const num = Number(fillVal), bad = fillVal === '' || isNaN(num) || num < 0 || num > Number(c.max_score)
+        return (
+          <Modal open onClose={() => setFillCol(null)} title={`⚡ تعبئة عمود «${splitCat(c.name)[1]}»`} footer={<Btn onClick={() => setFillCol(null)}>إغلاق</Btn>}>
+            <div className="space-y-3">
+              <div className="text-sm text-slate-500">الدرجة من {fmt(c.max_score)}. المعبأ حاليًا: {filled} من {list.length}.</div>
+              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} /> تعبئة الخانات الفارغة فقط (لا أغيّر الدرجات الموجودة)</label>
+              <div className="flex gap-2">
+                <input type="number" inputMode="decimal" min="0" max={c.max_score} className={inputCls} placeholder="اكتب درجة" value={fillVal} onChange={(e) => setFillVal(e.target.value)} />
+                <Btn variant="primary" disabled={bad} onClick={() => { const n = targets(num).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب في هذا العمود. متابعة؟`)) return; run(num, `تمت تعبئة ${fmt(num)}`) }}>تعبئة</Btn>
+              </div>
+              <Btn className="w-full" onClick={() => { const n = targets(c.max_score).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب بالدرجة الكاملة. متابعة؟`)) return; run(Number(c.max_score), 'الدرجة الكاملة') }}>🌟 الدرجة الكاملة ({fmt(c.max_score)}) للجميع</Btn>
+              <Btn className="w-full" disabled={!filled} onClick={() => { if (confirm(`مسح درجات ${filled} طالب من هذا العمود؟`)) run('', 'تم مسح العمود') }}>🧹 مسح العمود</Btn>
+              <div className="text-xs text-slate-400">بعد التنفيذ يظهر زر «تراجع» لمدة قصيرة، وزر ↩️ في الإعدادات يتراجع أيضًا.</div>
+            </div>
+          </Modal>
+        )
+      })()}
+      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#0f7381' }}>↩️ تراجع · {undoChip}</button></div>}
 
       <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>

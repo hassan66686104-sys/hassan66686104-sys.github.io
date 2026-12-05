@@ -28,7 +28,6 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
           <button disabled={!nav.prev} onClick={() => onNavigate(nav.prev.id)} className="px-3 py-1.5 rounded-full bg-white/20 text-sm font-bold disabled:opacity-30 active:scale-95">← السابق</button>
           <span className="text-sm text-white/80 whitespace-nowrap font-bold">{nav.pos}/{nav.total}</span>
           <button disabled={!nav.next} onClick={() => onNavigate(nav.next.id)} className="px-3 py-1.5 rounded-full bg-white/20 text-sm font-bold disabled:opacity-30 active:scale-95">التالي →</button>
-          <button className="ms-auto px-3 py-1.5 rounded-full bg-white/10 text-sm" onClick={onClose}>✕ إغلاق</button>
         </div>
       )}
       {s && <Profile key={s.id} tab={tab} setTab={setTab} s={s} data={data} classrooms={classrooms} onClose={onClose} />}
@@ -161,18 +160,19 @@ function Grades({ s, idx, stat }) {
         const v = g?.get(c.id)?.score
         const col = GCOL[i % GCOL.length]
         const n = cellAttachments(c.id, s.id).length
+        const k = String(c.name || '').indexOf('‖'), cat = k < 0 ? '' : c.name.slice(0, k).trim(), nm = k < 0 ? c.name : c.name.slice(k + 1).trim()
         return (
-          <div key={c.id} className="sf-card rounded-2xl overflow-hidden" style={{ border: `2px solid ${col}` }}>
-            <div className="px-3 py-1.5 text-white flex items-center gap-2" style={{ background: `linear-gradient(160deg,${col},${col}cc)`, textShadow: '0 1px 3px rgba(0,0,0,.45)' }}>
-              <span className="flex-1 font-bold truncate">{c.name}</span><span className="text-xs opacity-90">{fmtDate(c.taken_on)}</span>
+          <div key={c.id} className="sf-card rounded-2xl overflow-hidden flex items-center gap-2 ps-0 pe-0" style={{ border: `2px solid ${col}` }}>
+            <div className="self-stretch w-1.5 shrink-0" style={{ background: col }} />
+            <div className="flex-1 min-w-0 py-1.5">
+              {cat && <div className="text-[10px] font-extrabold leading-none mb-0.5" style={{ color: col }}>{cat}</div>}
+              <div className="font-bold text-sm leading-tight text-slate-800" style={{ overflowWrap: 'anywhere' }}>{nm}</div>
+              <div className="text-[10px] text-slate-400 leading-none mt-0.5">{fmtDate(c.taken_on)}</div>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2">
-              <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="—" className="w-20 h-11 text-center text-2xl font-extrabold rounded-xl border-2 outline-none sf-input" style={{ borderColor: col }} defaultValue={v ?? ''} key={c.id + String(v)}
-                onBlur={(e) => saveGrade(c, s.id, e.target.value, v)} />
-              <span className="text-xl font-bold text-slate-400">/ {fmt(c.max_score)}</span>
-              <button onClick={() => setAtt({ col: c, stu: s })} title="مرفقات" className="ms-auto rounded-full px-2.5 h-8 text-sm font-bold active:scale-95" style={{ background: n ? '#fbbf24' : '#f1f5f9', color: n ? '#451a03' : '#475569', border: '1px solid #cbd5e1' }}>📎{n ? ' ' + n : ''}</button>
-            </div>
-            {v != null && <div className="h-1.5 bg-slate-100"><div className="h-full" style={{ width: Math.min(100, (v / c.max_score) * 100) + '%', background: col }} /></div>}
+            <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="＋" className="w-16 h-10 text-center text-xl font-extrabold rounded-xl outline-none sf-input" style={{ border: `2px ${v == null ? 'dashed' : 'solid'} ${col}`, background: v == null ? col + '12' : undefined }} defaultValue={v ?? ''} key={c.id + String(v)}
+              onBlur={(e) => saveGrade(c, s.id, e.target.value, v)} />
+            <span className="text-base font-bold text-slate-400 w-8 shrink-0">/{fmt(c.max_score)}</span>
+            <button onClick={() => setAtt({ col: c, stu: s })} title="مرفقات" className="me-2 shrink-0 rounded-full px-2 h-8 text-sm font-bold active:scale-95" style={{ background: n ? '#fbbf24' : '#f1f5f9', color: n ? '#451a03' : '#475569', border: '1px solid #cbd5e1' }}>📎{n ? ' ' + n : ''}</button>
           </div>
         )
       })}
