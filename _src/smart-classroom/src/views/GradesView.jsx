@@ -60,8 +60,10 @@ export default function GradesView({ cls, idx, openStudent }) {
       const ps = { z: tb.style.zoom, w: tb.style.width, m: tb.style.minWidth }
       tb.style.zoom = '1'; tb.style.minWidth = '0'; tb.style.width = 'max-content'
       const natural = tb.getBoundingClientRect().width
+      const nh = tb.getBoundingClientRect().height
       tb.style.zoom = ps.z; tb.style.width = ps.w; tb.style.minWidth = ps.m
-      setGzS(Math.max(0.6, Math.min(stored, Math.floor(((b.clientWidth - 4) / natural) * 100) / 100)))
+      const availH = window.innerHeight - b.getBoundingClientRect().top - 10
+      setGzS(Math.max(0.5, Math.min(1.5, Math.floor(Math.min((b.clientWidth - 4) / natural, availH / nh) * 100) / 100)))
     }
     const id = setTimeout(run, 60), id2 = setTimeout(run, 600)
     window.addEventListener('resize', run)
@@ -159,7 +161,7 @@ export default function GradesView({ cls, idx, openStudent }) {
 
       {idx.students.length ? (<>
         <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#0b4d66' }}>
-          <div className="flex gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <div className="flex flex-wrap gap-1.5 flex-1 min-w-0 py-0.5">
             {[['', '📚 الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
               <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#0f7381', color: '#fff', border: '2px solid #0f7381' } : { background: '#fff', color: '#0b4d66', border: '2px solid #b9d3d7' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{label}</button>))}
             <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e0f2f1', color: '#0b4d66', border: '2px dashed #0f7381' }}>＋ قائمة</button>
@@ -170,7 +172,7 @@ export default function GradesView({ cls, idx, openStudent }) {
             <thead className="sticky top-0 z-[20]">
               {hasCats && (
                 <tr>
-                  <th style={{ ...(view ? catHead(view) : headStyle), borderLeft: '2px solid #cfe3e6', boxShadow: '-4px 0 6px -2px rgba(0,0,0,.25)' }} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[150px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+                  <th style={{ ...(view ? catHead(view) : headStyle), borderLeft: '2px solid #cfe3e6', boxShadow: '-4px 0 6px -2px rgba(0,0,0,.25)' }} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   {groups.map((g) => { const span = (g.shut ? 0 : g.cols.length) + (g.sigma ? 1 : 0); return (
                     <th key={g.name} style={{ ...catHead(g.name), borderBottom: '2px solid rgba(255,255,255,.7)' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
                       <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
@@ -206,8 +208,8 @@ export default function GradesView({ cls, idx, openStudent }) {
                 const lv = level(r.pct)
                 return (
                   <tr key={r.s.id} className="">
-                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell w-[150px] min-w-[150px] max-w-[150px] overflow-hidden" style={{ boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
-                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start w-full max-w-full min-w-0" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight truncate min-w-0"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
+                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[120px]" style={{ boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
+                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start w-full max-w-full min-w-0" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight whitespace-nowrap">{dn(r.s.full_name)}</span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
