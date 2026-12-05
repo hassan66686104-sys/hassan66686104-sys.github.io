@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { update } from '../lib/store'
 import { Btn, inputCls } from './ui'
+import { playAlarm } from '../lib/voice'
 
 // Lesson/activity timer, stored on the classroom row so every device shows the same countdown.
 export default function Timer({ cls, big }) {
@@ -11,7 +12,7 @@ export default function Timer({ cls, big }) {
   const remaining = t.running ? Math.max(0, t.endsAt - Date.now()) : (t.remaining ?? (t.duration || 0))
   const done = t.duration && remaining === 0
   useEffect(() => {
-    if (t.running && remaining === 0 && beeped.current !== t.endsAt) { beeped.current = t.endsAt; beep() }
+    if (t.running && remaining === 0 && beeped.current !== t.endsAt) { beeped.current = t.endsAt; playAlarm(); beep() }
   }, [remaining, t.running, t.endsAt])
   const set = (v) => update('sc_classrooms', cls.id, { timer: v })
   const start = () => { const rem = t.remaining ?? t.duration; if (rem > 0) set({ ...t, running: true, endsAt: Date.now() + rem, remaining: null }) }
@@ -20,9 +21,10 @@ export default function Timer({ cls, big }) {
   const preset = (m) => set({ duration: m * 60000, running: false, remaining: m * 60000, endsAt: null })
   const mm = Math.floor(remaining / 60000), ss = Math.floor((remaining % 60000) / 1000)
   const pct = t.duration ? (remaining / t.duration) * 100 : 0
-  const color = done ? '#dc2626' : pct < 20 ? '#ea580c' : '#286c67'
+  const warn = !!t.running && remaining > 0 && remaining <= 15000
+  const color = done ? '#dc2626' : warn ? '#ca8a04' : '#16a34a'
   return (
-    <div className={`bg-white rounded-2xl border border-slate-100 shadow-card p-3 ${done ? 'animate-pulse' : ''}`}>
+    <div className={`bg-white rounded-2xl border border-slate-100 shadow-card p-3 ${done ? 'timer-done' : warn ? 'timer-warn' : ''}`} style={{ background: done ? '#fef2f2' : warn ? '#fefce8' : undefined }}>
       <div className="flex items-center gap-3">
         <div className={`font-bold tabular-nums ${big ? 'text-5xl' : 'text-3xl'}`} style={{ color }} dir="ltr">{String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}</div>
         <div className="flex gap-1">

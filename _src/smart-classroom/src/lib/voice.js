@@ -67,3 +67,27 @@ export async function voiceTest() {
   const b = await idbGet(key)
   return { ok: await playBlob(new Blob([b64(b)], { type: 'audio/mpeg' })), err: lastError }
 }
+
+// Alarm for the timer: synthesized WAV played through the same unlocked <audio> element (works on iOS).
+let alarmBlob = null
+function makeAlarm() {
+  const sr = 22050, beeps = 4, per = 0.32, gap = 0.12, n = Math.floor(sr * (beeps * (per + gap)))
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf)
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true)
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, k = t % (per + gap), on = k < per
+    const env = on ? Math.min(1, k / 0.01, (per - k) / 0.03) : 0
+    const f = 880 + (Math.floor(t / (per + gap)) % 2) * 220
+    v.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * f * t) * 0.8 * env * 32767), true)
+  }
+  return new Blob([buf], { type: 'audio/wav' })
+}
+export function playAlarm() {
+  try {
+    if (localStorage.getItem('sc-muted') === '1') return
+    setSession(); if (!alarmBlob) alarmBlob = makeAlarm()
+    playBlob(alarmBlob)
+  } catch { /* ignore */ }
+}

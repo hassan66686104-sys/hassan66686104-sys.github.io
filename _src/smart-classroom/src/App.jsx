@@ -167,7 +167,14 @@ export default function App() {
       )}
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
-      {cls && <Modal open={timerOpen} onClose={() => setTimerOpen(false)} title={'⏱️ المؤقت · ' + cls.name}><Timer cls={cls} big /></Modal>}
+      {cls && timerOpen && (
+        <div className="fixed inset-0 z-[70] grid place-items-center p-4 bg-black/55 backdrop-blur-sm no-print" onClick={() => setTimerOpen(false)}>
+          <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-4 pop-in" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3"><button onClick={() => setTimerOpen(false)} className="w-9 h-9 rounded-full bg-slate-100 text-lg">✕</button><div className="font-bold text-lg">⏱️ المؤقت · {cls.name}</div></div>
+            <Timer cls={cls} big />
+          </div>
+        </div>
+      )}
       {cls && <RandomPicker open={picker} onClose={() => setPicker(false)} cls={cls} idx={idx} data={st.data} />}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
       <RecoveryModal open={recovery} onClose={() => setRecovery(false)} />
