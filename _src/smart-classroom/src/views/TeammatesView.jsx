@@ -3,7 +3,7 @@ import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast } from '../lib/store'
 import { setAttendance } from '../lib/actions'
-import { byName, todayISO, initials } from '../lib/utils'
+import { byName, todayISO, initials, jewel } from '../lib/utils'
 import Stage from '../components/Stage'
 import { usePrefs, PALETTES } from '../lib/prefs'
 import { sfx, speakName, isMuted, setMuted, playPoints } from '../lib/sound'
@@ -29,7 +29,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
   const counts = useMemo(() => { const m = {}; for (const s of data.sc_students.values()) m[s.classroom_id] = (m[s.classroom_id] || 0) + 1; return m }, [data.sc_students])
   const Row = ({ icon, color, title, sub, onClick, onMore, textDark }) => (
     <div className="relative">
-      <button onClick={onClick} className="glossy pressable w-full flex items-stretch rounded-xl overflow-hidden shadow-md border border-white/60 text-start" style={{ background: color, height: 64 }}>
+      <button onClick={onClick} className="glossy pressable w-full flex items-stretch rounded-xl overflow-hidden shadow-md border text-start" style={{ background: jewel(color), height: 64, borderColor: '#f0cf72' }}>
         <div className="bg-white/95 grid place-items-center text-3xl shrink-0" style={{ width: 84, clipPath: 'polygon(0 0,100% 0,78% 100%,0 100%)' }}>{icon}</div>
         <div className="flex-1 px-3 flex flex-col justify-center" style={{ color: textDark ? '#3b3b3b' : '#fff' }}>
           <div className="text-xl font-semibold leading-tight">{title}</div>
@@ -40,7 +40,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     </div>
   )
   return (
-    <div className="min-h-[calc(100vh-7rem)] p-4 sm:p-8" style={{ background: 'radial-gradient(circle at 20% 10%,#3cc9bb,#2bb3a6 60%,#25a094)' }}>
+    <div className="min-h-[calc(100vh-7rem)] p-4 sm:p-8" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
       <div className="max-w-xl mx-auto space-y-3 pt-4">
         <Row icon={<span className="text-4xl text-indigo-600">⊕</span>} color="#4f46e5" title="إضافة فصل جديد" onClick={onNew} />
         <Row icon={<span className="text-3xl text-slate-500">⚙</span>} color="#9aa9ab" title="الإعدادات والبيانات" onClick={() => setTab('data')} />
@@ -132,7 +132,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
     <div key={g?.id || 'none'} className="gloss-card rounded-xl overflow-hidden border-2 shadow-md" style={{ borderColor: (g?.color || '#94a3b8'), background: (g?.color || '#94a3b8') + '14' }}>
-      <div className="glossy gloss-strong flex items-center gap-2 px-3 py-2 text-white" style={{ background: g?.color || '#94a3b8' }}>
+      <div className="glossy gloss-strong flex items-center gap-2 px-3 py-2 text-white" style={{ background: jewel(g?.color || '#94a3b8') }}>
         <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex border border-white rounded overflow-hidden bg-white/10" dir="ltr">
           {digits(g.points).map((d, i) => <span key={i} className="w-6 h-8 grid place-items-center text-xl border-s first:border-s-0 border-white/70">{d}</span>)}</button>}
