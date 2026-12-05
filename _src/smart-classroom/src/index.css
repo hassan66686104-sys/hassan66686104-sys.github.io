@@ -76,5 +76,5 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 @media (prefers-reduced-motion: reduce) { .shine::after { animation: none } }
 
 /* moving glossy sweep on class cards */
-.row-sweep::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:30%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.4) 35%,rgba(255,255,255,.85) 50%,rgba(255,255,255,.4) 65%,transparent 100%);transform:translateX(-130%) skewX(-18deg);animation:vipsweep 7s ease-in-out infinite;animation-delay:var(--d,0s);pointer-events:none;will-change:transform}
+.row-sweep::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:30%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.4) 35%,rgba(255,255,255,.85) 50%,rgba(255,255,255,.4) 65%,transparent 100%);transform:translateX(-130%) skewX(-18deg);animation:vipsweep 7s ease-in-out infinite;animation-delay:0s;pointer-events:none;will-change:transform}
 @media (prefers-reduced-motion: reduce){.row-sweep::after{animation:none}}

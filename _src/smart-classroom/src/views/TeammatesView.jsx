@@ -30,7 +30,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
   const counts = useMemo(() => { const m = {}; for (const s of data.sc_students.values()) m[s.classroom_id] = (m[s.classroom_id] || 0) + 1; return m }, [data.sc_students])
   const Row = ({ icon, color, title, sub, onClick, onMore, textDark }) => (
     <div className="relative">
-      <button onClick={onClick} className="glossy pressable row-sweep relative w-full flex items-stretch rounded-xl overflow-hidden shadow-md border text-start" style={{ background: jewel(color), height: 64, borderColor: '#f0cf72', '--d': `-${(title.length % 5) * 1.4}s` }}>
+      <button onClick={onClick} className="glossy pressable row-sweep relative w-full flex items-stretch rounded-xl overflow-hidden shadow-md border text-start" style={{ background: jewel(color), height: 64, borderColor: '#f0cf72' }}>
         <div className="bg-white/95 grid place-items-center text-3xl shrink-0" style={{ width: 84, clipPath: 'polygon(0 0,100% 0,78% 100%,0 100%)' }}>{icon}</div>
         <div className="flex-1 px-3 flex flex-col justify-center" style={{ color: textDark ? '#3b3b3b' : '#fff' }}>
           <div className="text-xl font-semibold leading-tight">{title}</div>
