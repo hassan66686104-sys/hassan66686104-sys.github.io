@@ -165,6 +165,23 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [stu, setStu] = useState(null)
   useEffect(() => { if (stu) { const f = idx.students.find((x) => x.id === stu.id); if (f && f !== stu) setStu(f) } }, [idx.students])
   const [team, setTeam] = useState(null)
+  const [spin, setSpin] = useState(null) // { v, done }
+  const spinTm = useRef(0)
+  useEffect(() => () => clearTimeout(spinTm.current), [])
+  const spinPoints = (tg) => {
+    if (spin && !spin.done) return
+    const vals = [1, 2, 5], target = Math.floor(Math.random() * 3), total = 18 + target
+    let i = 0
+    const step = () => {
+      const v = vals[i % 3]; setSpin({ v, done: false }); try { sfx.tick(i) } catch {}
+      if (i >= total) {
+        setSpin({ v, done: true }); addTeam(tg, v); try { sfx.coin(0) } catch {}
+        spinTm.current = setTimeout(() => setSpin(null), 2200); return
+      }
+      i++; spinTm.current = setTimeout(step, 70 + Math.max(0, i - 10) * 28)
+    }
+    step()
+  }
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
   useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
   const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
@@ -323,21 +340,22 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       )}
       {team && (() => { const tg = gOf.get(team.id) || team; return (
         <div className="fixed inset-0 z-50 bg-black/55 flex items-end sm:items-center justify-center" onClick={() => setTeam(null)}>
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-sm overflow-hidden shadow-2xl" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }} onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-sm overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="relative px-4 pt-4 pb-3 text-center text-white" style={{ background: `linear-gradient(160deg,${team.color},${team.color}aa)` }}>
               <button onClick={() => setTeam(null)} aria-label="إغلاق" className="absolute top-3 start-3 w-9 h-9 rounded-full grid place-items-center bg-white/25 text-lg font-black">✕</button>
               <div className="text-lg font-extrabold" style={{ textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>{team.name}</div>
               <div className="text-5xl font-black leading-tight" style={{ textShadow: '0 2px 6px rgba(0,0,0,.35)' }}>{tg.points || 0}</div>
               <div className="text-xs opacity-90">نقطة</div>
+              {spin && <div className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full px-5 py-1 text-3xl font-black pop-in" style={{ background: spin.done ? 'linear-gradient(#f9d34c,#c8900b)' : 'rgba(255,255,255,.92)', color: spin.done ? '#4a2f00' : '#0f2e38', boxShadow: '0 4px 14px rgba(0,0,0,.35)' }}>🎲 +{spin.v}</div>}
             </div>
-            <div className="p-3 space-y-3">
-              <div className="grid grid-cols-5 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(tg, d)} className={`pressable h-12 rounded-2xl text-xl font-black ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}<button aria-label="نقاط عشوائية" onClick={() => { const d = [1, 2, 5][Math.floor(Math.random() * 3)]; addTeam(tg, d); toast(`🎲 ${team.name}: +${d} ${d === 1 ? 'نقطة' : 'نقاط'}`, 'success') }} className="pressable h-12 rounded-2xl text-xl font-black bg-amber-100 text-amber-800">🎲</button></div>
+            <div className="p-3 space-y-2.5">
+              <div className="grid grid-cols-5 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(tg, d)} className={`pressable h-12 rounded-2xl text-xl font-black ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}<button aria-label="نقاط عشوائية" onClick={() => spinPoints(tg)} className="pressable h-12 rounded-2xl text-xl font-black bg-amber-100 text-amber-800">🎲</button></div>
               <div className="grid grid-cols-2 gap-2">
                 <button className="pressable h-12 rounded-2xl border-2 border-slate-200 text-sm font-bold text-slate-700" onClick={() => update('sc_groups', team.id, { points: 0 })}>↺ تصفير النقاط</button>
                 <button className="pressable h-12 rounded-2xl border-2 border-indigo-200 bg-indigo-50 text-indigo-800 text-sm font-bold" onClick={() => { rolesFor(team.id); toast('🎭 تم توزيع الأدوار', 'success') }}>🎭 توزيع الأدوار</button>
               </div>
-              <button className="pressable w-full h-12 rounded-2xl bg-slate-800 text-white text-base font-bold" onClick={() => setTeam(null)}>تم</button>
             </div>
+            <button className="block w-full pt-3.5 text-white text-lg font-extrabold active:opacity-90" style={{ background: '#1e293b', paddingBottom: 'max(env(safe-area-inset-bottom), 14px)' }} onClick={() => setTeam(null)}>تم</button>
           </div>
         </div>) })()}
       {wheel && <StageWheel kind={wheel} setKind={setWheel} cls={cls} students={sorted.filter((s) => !absent(s))} groups={idx.groups} byGroup={byGroup.m} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onTeamPoint={(g) => addTeam(g, 1)} onClose={() => setWheel(null)} />}
