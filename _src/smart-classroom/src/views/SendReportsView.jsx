@@ -58,6 +58,20 @@ function buildMessage(tpl, s, cls, idx, data) {
   return tpl.replace(/\{([^{}]+)\}/g, (m, k) => (k.trim() in parts ? parts[k.trim()] : m))
 }
 
+// One-shot: build this student's PDF, copy the parent's number, open the iOS share sheet with the file.
+export async function shareStudentPdf(s, cls, idx, data, pick = 0) {
+  const tpl = localStorage.getItem(TKEY) || DEFAULT_TEMPLATE, meta = load(MKEY, { school: '', teacher: '' })
+  const ph = phonesOf(s); const num = ph[Math.min(pick, ph.length - 1)]?.num
+  const msg = buildMessage(tpl, s, cls, idx, data)
+  const { blob, name } = await studentPDF(s, cls, idx, data, meta)
+  try { if (num) await navigator.clipboard.writeText('+' + normPhone(num)) } catch { /* clipboard blocked */ }
+  const file = new File([blob], name, { type: 'application/pdf' })
+  if (canShareFiles()) { await navigator.share({ files: [file], text: msg }); return { num, shared: true } }
+  downloadBlob(blob, name)
+  if (num) window.open(`https://wa.me/${normPhone(num)}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
+  return { num, shared: false }
+}
+
 export default function SendReportsView({ cls, idx, data, openStudent }) {
   const [tpl, setTpl] = useState(() => localStorage.getItem(TKEY) || DEFAULT_TEMPLATE)
   const [sent, setSent] = useState(() => load(SKEY, {}))
@@ -113,6 +127,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
     try {
       const { blob, name } = await pdfOf(s)
       const file = new File([blob], name, { type: 'application/pdf' })
+      try { const n = phoneOf(s).num; if (n) await navigator.clipboard.writeText('+' + normPhone(n)) } catch { /* clipboard blocked */ }
       await navigator.share({ files: [file], text: msgOf(s) })
       setOpened(s.id) // he confirms with «تم، إغلاق والتالي» after sending in WhatsApp
     } catch (e) {
@@ -184,9 +199,12 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                     ✓ تم الإرسال — إغلاق والتالي ({doneCount + 1}/{withPhones.length})
                   </Btn>
                 ) : shareOk ? (
-                  <Btn variant="primary" className="w-full mt-3 !py-3 !text-base" disabled={!!busy} onClick={() => sharePdf(next)}>
-                    {busy === next.id ? '⏳ جارٍ إنشاء PDF…' : `📤 مشاركة تقرير ${next.full_name.split(' ').slice(0, 2).join(' ')} PDF (${doneCount + 1}/${withPhones.length})`}
-                  </Btn>
+                  <>
+                  <button className="glossy pressable w-full mt-3 py-4 rounded-2xl bg-emerald-600 text-white text-lg font-bold shadow-lg disabled:opacity-60" disabled={!!busy} onClick={() => sharePdf(next)}>
+                    {busy === next.id ? '⏳ جارٍ إنشاء PDF…' : `💬 إرسال PDF للولي عبر واتساب (${doneCount + 1}/${withPhones.length})`}
+                  </button>
+                  <div className="text-center text-sm mt-2">رقم الولي: <b dir="ltr" className="select-all">{showNum(phoneOf(next).num)}</b> <span className="text-slate-400">(يُنسخ تلقائيًا عند الضغط)</span></div>
+                  </>
                 ) : (
                   <div className="grid grid-cols-2 gap-2 mt-3">
                     <Btn disabled={!!busy} onClick={() => downloadPdf(next)}>{busy === next.id ? '⏳ …' : '⬇ تحميل PDF'}</Btn>
@@ -201,7 +219,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                   {opened === next.id
                     ? 'أرسلت الرسالة في واتساب؟ اضغط الزر الأخضر للانتقال إلى ولي الأمر التالي.'
                     : shareOk
-                      ? 'يفتح PDF التقرير في قائمة المشاركة — اختر واتساب ثم ولي الأمر واضغط إرسال، ثم عد هنا واضغط «تم، إغلاق والتالي».'
+                      ? 'يفتح قائمة المشاركة بملف PDF والرسالة: اختر «واتساب» ثم ولي الأمر (آيفون لا يسمح باختيار واتساب والرقم تلقائيًا) واضغط إرسال، ثم عد هنا واضغط «تم، إغلاق والتالي».'
                       : 'حمّل الPDF ثم افتح واتساب وأرفقه يدويًا وأرسل، ثم عد هنا واضغط «تم، إغلاق والتالي».'}
                 </div>
               </div>

@@ -5,7 +5,7 @@ import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
 import { classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
 import { Drawer, Avatar, Btn, inputCls, Progress, Segmented, Card } from '../components/ui'
 import CameraModal from '../components/CameraModal'
-import { ContactButtons } from './ContactsView'
+import { ContactButtons, WaPdfButton } from './ContactsView'
 import { infoOf } from '../lib/contacts'
 
 export default function StudentDrawer({ studentId, onClose, onNavigate, data, classrooms }) {
@@ -91,6 +91,7 @@ function Profile({ s, data, classrooms, onClose }) {
         </div>
       </div>
       <div className="p-4 space-y-3">
+        {tab === 'overview' && <div><WaPdfButton s={s} data={data} idx={idx} /></div>}
         {tab === 'overview' && <Overview s={s} idx={idx} stat={stat} data={data} />}
         {tab === 'grades' && <Grades s={s} idx={idx} stat={stat} />}
         {tab === 'tasks' && <Tasks s={s} idx={idx} />}

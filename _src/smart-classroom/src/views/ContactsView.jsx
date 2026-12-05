@@ -23,6 +23,23 @@ export function ImportBox() {
   )
 }
 
+export function WaPdfButton({ s, data, idx }) {
+  const [busy, setBusy] = useState(false)
+  const ph = phonesOf(s)
+  if (!ph.length) return null
+  const go = async () => {
+    setBusy(true)
+    try {
+      const m = await import('./SendReportsView')
+      const cls = data.sc_classrooms.get(s.classroom_id)
+      const r = await m.shareStudentPdf(s, cls, idx, data)
+      if (r.num) toast('نُسخ رقم الولي: ' + showNum(r.num) + (r.shared ? '' : ' (فتحت محادثة واتساب)'), 'success')
+    } catch (e) { if (e?.name !== 'AbortError') toast('تعذّر الإرسال: ' + (e.message || e), 'error') }
+    setBusy(false)
+  }
+  return <button onClick={go} disabled={busy} className="glossy pressable w-full py-3.5 rounded-2xl bg-emerald-600 text-white text-base font-bold shadow-lg disabled:opacity-60">{busy ? '⏳ جارٍ إنشاء PDF…' : '💬 إرسال PDF للولي عبر واتساب'}</button>
+}
+
 export function ContactButtons({ s, compact }) {
   const ph = phonesOf(s)
   if (!ph.length) return <span className="text-xs text-slate-400">لا توجد أرقام</span>
