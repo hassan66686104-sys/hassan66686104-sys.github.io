@@ -76,14 +76,14 @@ export default function GradesView({ cls, idx, openStudent }) {
   return (
     <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden" style={{ height: 'calc(100dvh - 5.2rem)', overscrollBehavior: 'none', background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
       {!idx.columns.length && (
-        <div className="gloss-card bg-white rounded-2xl p-4">
+        <div className="glass-pane rounded-2xl p-4">
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
           <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((n, i) => <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full border border-teal-300 bg-teal-50 text-teal-800 text-xs font-bold px-2.5 py-1">＋ {n}</button>)}</div>
         </div>
       )}
 
       {idx.students.length ? (
-        <div onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gloss-card bg-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
+        <div onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="glass-pane rounded-2xl overflow-auto scroll-thin flex-1 min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
           <table className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-10">
               <tr>

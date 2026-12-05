@@ -72,7 +72,7 @@ export default function ContactsView({ cls, idx, openStudent }) {
         <input className={inputCls + ' max-w-xs ms-auto'} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {!withPhones && <Empty icon="📇" title="لا توجد أرقام بعد"><p>استورد ملف قائمة المدرسة (طلاب وأرقام) من هنا مباشرة.</p><ImportBox /></Empty>}
-      <div className="bg-white rounded-2xl border border-slate-200 divide-y">
+      <div className="glass-pane rounded-2xl border border-slate-200 divide-y">
         {list.map((s, i) => (
           <div key={s.id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-2">
             <button onClick={() => openStudent(s.id)} className="flex items-center gap-3 text-start min-w-0 sm:w-72">

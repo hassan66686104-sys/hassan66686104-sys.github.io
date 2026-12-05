@@ -41,10 +41,10 @@ function VoiceCard() {
 const Card = ({ icon, color, title, children, open: o0 = true }) => {
   const [open, setOpen] = useState(o0)
   return (
-    <div className="rounded-2xl overflow-hidden bg-white shadow-md border border-white/60">
-      <button onClick={() => setOpen(!open)} className="w-full flex items-center gap-3 px-3 py-3 text-start" style={{ background: 'linear-gradient(180deg,#fff,#f1f9f8)' }}>
+    <div className="glass-pane rounded-2xl overflow-hidden">
+      <button onClick={() => setOpen(!open)} className="w-full flex items-center gap-3 px-3 py-3 text-start" style={{ background: 'rgba(255,255,255,.1)' }}>
         <span className="w-10 h-10 rounded-xl grid place-items-center text-2xl text-white shadow" style={{ background: `linear-gradient(160deg,${color},${color}bb)`, boxShadow: 'inset 0 2px 0 rgba(255,255,255,.45), 0 3px 6px rgba(0,0,0,.2)' }}>{icon}</span>
-        <span className="flex-1 font-extrabold text-teal-900">{title}</span>
+        <span className="flex-1 font-extrabold text-white">{title}</span>
         <span className={`text-xl text-slate-400 transition-transform ${open ? '-rotate-90' : ''}`}>‹</span>
       </button>
       {open && <div className="border-t border-slate-100 px-1 py-1">{children}</div>}
@@ -66,9 +66,9 @@ export default function SettingsView({ setTab }) {
           </Row>
         </Card>
         <div className="rounded-2xl bg-white/15 text-white text-sm px-3 py-2 text-center">🎡 {T('إعدادات العجلة (الأرضية، الستائر، الشارة، الألوان) أصبحت داخل العجلة نفسها: زر ⚙️', 'Wheel options (floor, curtains, badge, colors) now live inside the wheel: ⚙️ button')}</div>
-        <button onClick={() => setTab('data')} className="w-full rounded-2xl bg-white shadow-md flex items-center gap-3 px-3 py-3 text-start">
+        <button onClick={() => setTab('data')} className="w-full rounded-2xl glass-pane flex items-center gap-3 px-3 py-3 text-start">
           <span className="w-10 h-10 rounded-xl grid place-items-center text-2xl text-white" style={{ background: 'linear-gradient(160deg,#f59e0b,#f59e0bbb)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.45), 0 3px 6px rgba(0,0,0,.2)' }}>💾</span>
-          <span className="flex-1 font-extrabold text-teal-900">{T('البيانات والنسخ الاحتياطي', 'Data & backup')}</span><span className="text-xl text-slate-400">‹</span>
+          <span className="flex-1 font-extrabold text-white">{T('البيانات والنسخ الاحتياطي', 'Data & backup')}</span><span className="text-xl text-slate-400">‹</span>
         </button>
       </div>
     </div>

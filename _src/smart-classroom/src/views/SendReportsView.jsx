@@ -178,7 +178,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
 
       {withPhones.length > 0 && (
         <>
-          <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <div className="glass-pane rounded-2xl border border-slate-200 p-4">
             <div className="flex items-center justify-between mb-2">
               <b className="text-sm">التقدم</b>
               {doneCount > 0 && <button className="text-xs text-red-600 hover:underline" onClick={() => { if (confirm('مسح علامات الإرسال لهذا الفصل والبدء من جديد؟')) { const all = { ...sent }; delete all[cls.id]; setSent(all); store(SKEY, all) } }}>إعادة البدء</button>}

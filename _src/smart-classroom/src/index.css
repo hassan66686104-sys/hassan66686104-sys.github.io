@@ -89,3 +89,24 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 
 .room-teal .text-slate-400,.room-teal .text-slate-500,.room-teal .text-slate-600{color:rgba(255,255,255,.85)}
 .seat-c{transition:transform .15s}
+
+.glass-input{background:rgba(255,255,255,.18)!important;border:1.5px solid rgba(255,255,255,.4)!important;color:#fff!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.glass-input::placeholder{color:rgba(255,255,255,.7)}
+.glass-sec{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
+.glass-sec input{background:rgba(255,255,255,.16)!important;border-color:rgba(255,255,255,.35)!important;color:#fff!important}
+.glass-sec input::placeholder{color:rgba(255,255,255,.65)}
+
+.glass-pane{background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important;border:1px solid rgba(255,255,255,.32)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.3)!important;color:#fff}
+.glass-pane [class*="text-slate-"],.glass-pane [class*="text-gray-"]{color:rgba(255,255,255,.88)!important}
+.glass-pane [class*="text-teal-"],.glass-pane [class*="text-emerald-"]{color:#b8fff0!important}
+.glass-pane [class*="bg-slate-50"],.glass-pane [class*="bg-slate-100"],.glass-pane [class*="bg-gray-50"]{background:rgba(255,255,255,.1)!important}
+.glass-pane [class*="border-slate-"],.glass-pane [class*="divide-"]>*{border-color:rgba(255,255,255,.22)!important}
+.glass-pane input:not([type=checkbox]),.glass-pane select,.glass-pane textarea{background:rgba(255,255,255,.16)!important;color:#fff!important;border-color:rgba(255,255,255,.35)!important}
+.glass-pane input::placeholder{color:rgba(255,255,255,.6)}
+.glass-pane td.sticky,.glass-pane th.sticky{background:#0f7381!important}
+.glass-pane [class*="text-teal-9"],.glass-pane [class*="text-brand-"]{color:#fff!important}
+.glass-pane [class*="from-sky-50"],.glass-pane [class*="to-white"]{background:rgba(255,255,255,.12)!important}
+.glass-pane button.bg-white,.glass-pane [class*="bg-brand-50"]{background:rgba(255,255,255,.2)!important;color:#fff!important}
+.glass-pane [class*="hover:bg-slate"]:hover{background:rgba(255,255,255,.12)!important}
+
+span.shine{display:inline-block}

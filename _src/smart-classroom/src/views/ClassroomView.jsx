@@ -12,6 +12,20 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const [layout, setLayoutS] = useState(() => localStorage.getItem('sc-seatlayout-' + cls.id) || 'groups')
   useEffect(() => { setLayoutS(localStorage.getItem('sc-seatlayout-' + cls.id) || 'groups') }, [cls.id])
   const setLayout = (l) => { setLayoutS(l); localStorage.setItem('sc-seatlayout-' + cls.id, l) }
+  const goKey = 'sc-grpoff-' + cls.id + '-' + layout
+  const [goff, setGoff] = useState({})
+  const [gdrag, setGdrag] = useState(null)
+  useEffect(() => { try { setGoff(JSON.parse(localStorage.getItem(goKey) || '{}')) } catch { setGoff({}) } }, [goKey])
+  const startGDrag = (gk) => (e) => {
+    e.preventDefault(); e.stopPropagation()
+    const el = e.currentTarget; try { el.setPointerCapture(e.pointerId) } catch {}
+    const sx = e.clientX, sy = e.clientY, base = goff[gk] || { x: 0, y: 0 }; let cur = base
+    setGdrag(gk)
+    const mv = (ev) => { cur = { x: Math.round(base.x + ev.clientX - sx), y: Math.round(base.y + ev.clientY - sy) }; setGoff((o) => ({ ...o, [gk]: cur })) }
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); setGdrag(null); setGoff((o) => { localStorage.setItem(goKey, JSON.stringify(o)); return o }) }
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
+  }
+  const resetGoff = () => { setGoff({}); localStorage.removeItem(goKey) }
   const [mode, setMode] = useState('open') // open | select | brush
   const [brush, setBrush] = useState(null) // indicator or 'clear'
   const [selected, setSelected] = useState(() => new Set())
@@ -218,11 +232,15 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     </SeatSlot>
   )
   const chip = (c) => <span className="shine glossy text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g?.color || '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
-  const box = (c, children, cls2 = '') => (
-    <div key={c.g?.id || 'none'} className={'rounded-2xl p-2 shrink-0 ' + cls2} style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e' }}>
-      <div className="mb-1.5 px-1">{chip(c)}</div>{children}
+  const box = (c, children, cls2 = '') => {
+    const gk = c.g?.id || 'none'; const o = goff[gk]
+    return (
+    <div key={gk} className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e', position: 'relative', transform: o ? `translate(${o.x}px,${o.y}px)` : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
+      <div onPointerDown={startGDrag(gk)} title="اسحب لتحريك المجموعة" className="mb-1.5 px-1 flex items-center justify-between gap-2" style={{ touchAction: 'none', cursor: 'grab' }}>{chip(c)}<span className="text-white/90 text-base leading-none select-none">✥</span></div>{children}
     </div>
-  )
+    )
+  }
+
   const autoLayout = (() => {
     const n = clusters.length
     if (!n) return <div className="text-center text-white/90 py-10">لا توجد مجموعات بعد. أنشئ المجموعات من «إدارة المجموعات».</div>
@@ -232,11 +250,11 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       const right = clusters.slice(0, side), bottom = clusters.slice(side, n - side), left = clusters.slice(n - side).reverse()
       const arm = (list) => <div className="flex flex-col gap-3">{list.map((c) => box(c, <div className="flex flex-col gap-1.5">{c.list.map((s) => seatEl(s, w))}</div>))}</div>
       return (
-        <div className="grid gap-3 justify-center" style={{ gridTemplateColumns: 'auto minmax(40px,1fr) auto' }}>
+        <div className="grid gap-3 justify-between grid-cols-2 sm:grid-cols-[auto_minmax(40px,1fr)_auto]">
           <div className="self-start">{arm(right)}</div>
-          <div className="rounded-2xl border-2 border-dashed border-white/40 grid place-items-center text-white/70 font-bold text-sm min-h-[120px]">ساحة الفصل</div>
+          <div className="hidden sm:grid rounded-2xl place-items-center text-white/50 font-bold text-sm min-h-[120px]" style={{ background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.18)' }}>ساحة الفصل</div>
           <div className="self-start">{arm(left)}</div>
-          {bottom.length > 0 && <div className="col-span-3 flex flex-wrap justify-center gap-3">{bottom.map((c) => box(c, <div className="flex gap-1.5">{c.list.map((s) => seatEl(s, w))}</div>))}</div>}
+          {bottom.length > 0 && <div className="col-span-2 sm:col-span-3 flex flex-wrap justify-center gap-3">{bottom.map((c) => box(c, <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">{c.list.map((s) => <div key={s.id} className="shrink-0">{seatEl(s, w)}</div>)}</div>))}</div>}
         </div>
       )
     }
@@ -247,11 +265,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     }
     const w = Math.round(88 * zoom)
     return (
-      <div className="space-y-3">{clusters.map((c) => (
-        <div key={c.g?.id || 'none'} className="rounded-2xl p-2" style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e' }}>
-          <div className="mb-1.5 px-1">{chip(c)}</div>
-          <div className="flex flex-wrap gap-3 justify-center">{c.list.map((s) => <div key={s.id} className="rounded-xl p-1" style={{ background: 'rgba(255,255,255,.1)' }}>{seatEl(s, w)}</div>)}</div>
-        </div>))}
+      <div className="space-y-3">{clusters.map((c) => box(c, <div className="flex flex-wrap gap-3 justify-center">{c.list.map((s) => <div key={s.id} className="rounded-xl p-1" style={{ background: 'rgba(255,255,255,.1)' }}>{seatEl(s, w)}</div>)}</div>))}
       </div>
     )
   })()
@@ -424,12 +438,13 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي']].map(([k, ic, lb]) => (
           <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#0f7381' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
         ))}
-        {layout !== 'groups' && <span className="self-center text-xs text-white/80 whitespace-nowrap ps-2">الترتيب تلقائي حسب المجموعات. للسحب اختر «مجموعات».</span>}
+        {layout !== 'groups' && <span className="self-center text-xs text-white/80 whitespace-nowrap ps-2">اسحب ✥ لتحريك المجموعة</span>}
+        {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} className="glossy pressable shrink-0 rounded-full px-3 py-2 text-sm font-bold text-white" style={{ background: '#0f7381' }}>↺ إعادة الترتيب</button>}
       </div>
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         <div ref={gridRef} className="room-teal rounded-2xl overflow-auto scroll-thin">
-          <div className="inline-block min-w-full p-3 sm:p-4">
+          <div className={(layout === 'groups' ? 'inline-block min-w-full' : 'block w-full') + ' p-3 sm:p-4'}>
             {/* front of the classroom: door, whiteboard, teacher desk */}
             <div className="relative flex justify-center mb-4">
               <div className="absolute start-0 bottom-0 flex flex-col items-center" title="باب الفصل">
@@ -440,9 +455,9 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 <div className="text-[10px] text-slate-500 mt-0.5">🚪 الباب</div>
               </div>
               <div className="w-full max-w-[13rem]">
-                <div className="rounded-md border-4 border-slate-400 bg-white shadow px-2 py-1.5 text-center" style={{ boxShadow: 'inset 0 0 18px #cbd5e1, 0 4px 10px #94a3b855' }}>
-                  <div className="text-slate-700 font-bold text-sm">{cls.name}</div>
-                  <div className="text-[11px] text-slate-500">{activeTask ? <>المهمة الحالية: <b className="text-brand-700">{activeTask.title}</b></> : 'السبورة'}</div>
+                <div className="rounded-xl px-2 py-1.5 text-center" style={{ background: 'linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.1))', border: '1.5px solid rgba(255,255,255,.5)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', boxShadow: '0 6px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5)' }}>
+                  <div className="text-white font-bold text-sm">{cls.name}</div>
+                  <div className="text-[11px] text-white/80">{activeTask ? <>المهمة الحالية: <b className="text-amber-200">{activeTask.title}</b></> : 'السبورة'}</div>
                 </div>
                 <div className="mx-auto w-24 h-1.5 rounded-b bg-slate-400 flex gap-1 justify-center items-center"><span className="w-4 h-1 bg-rose-500 rounded" /><span className="w-4 h-1 bg-sky-600 rounded" /><span className="w-4 h-1 bg-emerald-600 rounded" /></div>
                 <div className="flex flex-col items-center mt-1.5" title="مكتب المعلم">
@@ -588,7 +603,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
           </label>
         )}
       </div>
-      <div className="mt-1 w-full text-center font-bold text-white leading-tight line-clamp-2 break-words" style={{ fontSize: fs, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
+      <div className="mt-1 w-full text-center font-bold text-white leading-tight whitespace-nowrap" style={{ fontSize: Math.round(fs * Math.min(1, 10 / Math.max(1, String(name).length)) * 10) / 10, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
       {zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>
   )

@@ -19,27 +19,28 @@ export default function StudentsView({ cls, idx, openStudent }) {
           <div className="font-extrabold text-xl">👨‍🎓 الطلاب · {cls.name}</div>
           <span className="text-sm text-white/80">{idx.students.length} طالب</span>
           {idx.students.some((s) => phonesOf(s).length) && <button onClick={async () => { try { const n = await exportParentsVcf(cls, idx.students); n ? toast(`جاهز: ${n} رقم. اختر «جهات الاتصال» لحفظ الكل`, 'success') : toast('لا توجد أرقام', 'error') } catch (e) { toast('تعذّر: ' + (e.message || e), 'error') } }} className="glossy pressable rounded-xl bg-emerald-600 text-white text-sm font-bold px-3 py-2 shadow">📇 حفظ الأرقام</button>}
-          <input className={inputCls + ' max-w-xs ms-auto'} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className={inputCls + ' max-w-xs ms-auto glass-input'} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل" />}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((s) => {
             const lm = levelMeta(levelOf(s, idx)); const ph = phonesOf(s)
             return (
-              <div key={s.id} className="gloss-card rounded-2xl bg-white overflow-hidden border-2" style={{ borderColor: lm.color }}>
-                <button onClick={() => setSel(s.id)} className="w-full flex items-center gap-3 p-3 text-start pressable">
-                  <Avatar student={s} size={52} className="ring-2" />
-                  <span className="flex-1 min-w-0">
-                    <span className="block font-bold text-slate-800 truncate">{s.full_name}</span>
-                    <span className="inline-block mt-1 text-xs font-bold text-white rounded-full px-2 py-0.5" style={{ background: lm.color }}>{lm.icon} {lm.label}</span>
-                    {(goodOf(s).length > 0 || badOf(s).length > 0) && <span className="ms-1 text-xs text-slate-500">💚{goodOf(s).length} ⛔{badOf(s).length}</span>}
+              <div key={s.id} className="rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.08))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', border: '1.5px solid ' + lm.color, boxShadow: '0 6px 18px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.35)' }}>
+                <div className="flex items-center gap-3 p-3">
+                  <button onClick={() => setSel(s.id)} className="flex items-center gap-3 flex-1 min-w-0 text-start pressable">
+                    <Avatar student={s} size={52} className="ring-2" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-bold text-white truncate">{s.full_name}</span>
+                      <span className="inline-block mt-1 text-xs font-bold text-white rounded-full px-2 py-0.5" style={{ background: lm.color }}>{lm.icon} {lm.label}</span>
+                      {(goodOf(s).length > 0 || badOf(s).length > 0) && <span className="ms-1 text-xs text-white/80">💚{goodOf(s).length} ⛔{badOf(s).length}</span>}
+                    </span>
+                  </button>
+                  <span className="flex flex-col items-center gap-1.5 shrink-0">
+                    <button onClick={() => openStudent(s.id)} aria-label="الملف" className="rounded-full px-3 py-1 text-xs font-bold text-white pressable" style={{ background: 'rgba(255,255,255,.2)', border: '1px solid rgba(255,255,255,.4)' }}>📂 الملف</button>
+                    {ph.length ? <a href={waLink(ph[0].num)} target="_blank" rel="noopener noreferrer" aria-label="واتساب الولي" className="w-9 h-9 rounded-full grid place-items-center text-lg glossy pressable" style={{ background: '#16a34a', boxShadow: '0 2px 8px rgba(0,0,0,.3)' }}>💬</a>
+                      : <span className="text-[10px] text-white/60">لا رقم</span>}
                   </span>
-                  <span className="text-slate-300 text-xl">‹</span>
-                </button>
-                <div className="flex border-t border-slate-100">
-                  {ph.length ? <a href={waLink(ph[0].num)} target="_blank" rel="noopener noreferrer" className="flex-1 text-center py-2 text-sm font-bold text-white" style={{ background: '#16a34a' }}>💬 واتساب الولي</a>
-                    : <span className="flex-1 text-center py-2 text-xs text-slate-400">لا يوجد رقم</span>}
-                  <button onClick={() => openStudent(s.id)} className="px-4 py-2 text-sm font-bold text-teal-800 bg-teal-50">📂 الملف</button>
                 </div>
               </div>
             )
@@ -84,9 +85,9 @@ function Sheet({ s, idx, onClose, openStudent }) {
           <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{s.full_name}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 text-lg">✕</button>
         </div>
-        <div className="p-4 space-y-4 bg-slate-50 rounded-t-3xl">
-          <section className="rounded-2xl bg-white p-3 shadow-sm border border-slate-100">
-            <div className="font-bold text-slate-700 mb-2">👨‍👦 ولي الأمر</div>
+        <div className="p-4 space-y-4 rounded-t-3xl">
+          <section className="rounded-2xl p-3 glass-sec">
+            <div className="font-bold text-white mb-2">👨‍👦 ولي الأمر</div>
             <input className={inputCls + ' mb-2'} placeholder="اسم ولي الأمر (اختياري)" defaultValue={s.info?.guardian || ''} key={'g' + s.id} onBlur={(e) => e.target.value !== (s.info?.guardian || '') && patchInfo(s.id, { guardian: e.target.value.trim() })} />
             {ph.length ? <div className="space-y-1.5">{ph.map((p, i) => (
               <div key={i} className="flex gap-1.5">
@@ -95,16 +96,16 @@ function Sheet({ s, idx, onClose, openStudent }) {
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
             {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-xs text-slate-500 space-y-0.5">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
           </section>
-          <section className="rounded-2xl bg-white p-3 shadow-sm border border-slate-100">
-            <div className="font-bold text-slate-700 mb-2">📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</div>
+          <section className="rounded-2xl p-3 glass-sec">
+            <div className="font-bold text-white mb-2">📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</div>
             <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
               <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div>
           </section>
-          <section className="rounded-2xl bg-white p-3 shadow-sm border border-slate-100">
-            <div className="font-bold text-emerald-700 mb-2">💚 ينسجم مع</div>{chips('good', '#16a34a')}
+          <section className="rounded-2xl p-3 glass-sec">
+            <div className="font-bold text-emerald-200 mb-2">💚 ينسجم مع</div>{chips('good', '#16a34a')}
           </section>
-          <section className="rounded-2xl bg-white p-3 shadow-sm border border-slate-100">
-            <div className="font-bold text-rose-700 mb-2">⛔ لا ينسجم مع</div>{chips('bad', '#dc2626')}
+          <section className="rounded-2xl p-3 glass-sec">
+            <div className="font-bold text-rose-200 mb-2">⛔ لا ينسجم مع</div>{chips('bad', '#dc2626')}
           </section>
           <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f7381' }}>📂 فتح الملف الكامل</button>
         </div>

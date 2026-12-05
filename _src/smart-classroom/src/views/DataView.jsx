@@ -192,7 +192,7 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
 function Section({ icon, color, title, desc, k, openKey, setOpenKey, children }) {
   const open = openKey === k
   return (
-    <div className="gloss-card bg-white rounded-2xl overflow-hidden">
+    <div className="glass-pane rounded-2xl overflow-hidden">
       <button onClick={() => setOpenKey(open ? null : k)} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-start">
         <span className="glossy w-10 h-10 grid place-items-center rounded-xl text-xl text-white shrink-0" style={{ background: jewel(color) }}>{icon}</span>
         <span className="flex-1 min-w-0">

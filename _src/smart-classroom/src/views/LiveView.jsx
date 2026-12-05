@@ -61,7 +61,7 @@ export default function LiveView({ cls, idx, data, openStudent }) {
   return (
     <div className="p-3 sm:p-5 space-y-3">
       <div className="grid lg:grid-cols-[1fr_auto] gap-3">
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-3 space-y-3">
+        <div className="glass-pane rounded-2xl border border-slate-100 shadow-card p-3 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 text-sm font-bold text-red-600"><span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />مباشر</span>
             <select className={inputCls + ' !w-auto flex-1 min-w-[180px] font-semibold'} value={task?.id || ''} onChange={(e) => setActive(e.target.value)}>

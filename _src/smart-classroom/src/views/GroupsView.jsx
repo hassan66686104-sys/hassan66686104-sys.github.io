@@ -61,7 +61,7 @@ export default function GroupsView({ cls, idx, openStudent }) {
       </DndContext>
 
       {idx.groups.length > 1 && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-4">
+        <div className="glass-pane rounded-2xl border border-slate-100 shadow-card p-4">
           <div className="font-bold text-slate-700 text-sm mb-2">مقارنة أداء المجموعات</div>
           <div className="h-72" dir="ltr">
             <ResponsiveContainer><BarChart data={chart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" tick={{ fontSize: 11 }} width={36} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} />
