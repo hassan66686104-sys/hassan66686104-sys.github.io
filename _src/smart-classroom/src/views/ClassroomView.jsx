@@ -1,5 +1,5 @@
 import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
-import { ROLES } from '../lib/studentdata'
+import { ROLES, roleRank } from '../lib/studentdata'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert, undo } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
@@ -227,7 +227,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const seatW = Math.round(104 * zoom)
   // layouts driven by group membership: each group stays together, layouts only change how its seats are placed
   const clusters = (() => {
-    const out = idx.groups.map((g) => ({ g, list: idx.students.filter((s) => s.group_id === g.id).sort(byName) })).filter((c) => c.list.length)
+    const out = idx.groups.map((g) => ({ g, list: idx.students.filter((s) => s.group_id === g.id).sort((a, b) => roleRank(a) - roleRank(b) || byName(a, b)) })).filter((c) => c.list.length)
     const rest = idx.students.filter((s) => !s.group_id || !groupsMap.has(s.group_id)).sort(byName)
     if (rest.length) out.push({ g: null, list: rest })
     return out

@@ -74,6 +74,12 @@ export default function SettingsView({ setTab, cls, idx }) {
           </Row>
           <div className="px-4 pb-3 text-xs text-slate-500">{T('عند الإخفاء: لا تظهر الشارات ولا الألوان ولا النسب بجانب الطلاب في الطلاب والجلسة وملف الطالب.', 'When hidden, level badges, colors and percents are not shown next to students.')}</div>
         </Card>
+        <Card icon="⭐" color="#f59e0b" title={T('اسم الدور الإضافي في المجموعات', 'Extra group role name')}>
+          <div className="px-4 py-3">
+            <input className="w-full border border-slate-200 rounded-lg px-3 py-2" placeholder="دور جديد" defaultValue={localStorage.getItem('sc-role-extra') || ''} onBlur={(e) => { localStorage.setItem('sc-role-extra', e.target.value.trim()); location.reload() }} />
+            <div className="text-xs text-slate-500 mt-1">{T('الأدوار: قائد، متحدث، كاتب، + هذا الدور. الترتيب داخل المجموعة بنفس الترتيب.', 'Roles: leader, speaker, writer + this one.')}</div>
+          </div>
+        </Card>
         <Card icon="🗣️" color="#3b82f6" title={T('اللغة', 'Language')}>
           <Row icon="" title="">
             <Chip on={p.lang === 'ar'} onClick={() => set({ lang: 'ar' })}>العربية</Chip>

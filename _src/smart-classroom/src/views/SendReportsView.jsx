@@ -3,6 +3,7 @@ import { Btn, Card, Avatar, inputCls, Empty, Progress } from '../components/ui'
 import { phonesOf, showNum, normPhone } from '../lib/contacts'
 import { ImportBox } from './ContactsView'
 import { level, fmt, byName, fmtDateTime, downloadBlob } from '../lib/utils'
+import { gradeRows } from '../lib/exporters'
 import { studentPDF, zipPDFs, canShareFiles } from '../lib/pdf'
 
 // WhatsApp cannot truly bulk-send from a web page (that needs the Business API),
@@ -29,7 +30,14 @@ const DEFAULT_TEMPLATE = `السلام عليكم ورحمة الله وبركا
 
 مع خالص التقدير والتحية`
 
-const PLACEHOLDERS = ['الاسم', 'الفصل', 'المادة', 'التاريخ', 'النسبة', 'المستوى', 'المهام', 'المشاركات', 'الحضور', 'الغياب', 'المؤشر']
+const INC_ITEMS = [['pct', '📊 النسبة العامة'], ['tasks', '✅ المهام'], ['part', '🙋 المشاركات'], ['att', '🕘 الحضور والغياب'], ['status', '🚦 الحالة'], ['missing', '📌 الأعمال الناقصة فقط']]
+const DEFAULT_INC = { pct: true, tasks: true, part: true, att: true, status: true, missing: false }
+const incKey = (id) => 'sc-wa-inc-' + id, tplKey = (id) => 'sc-wa-tpl-' + id
+const genTemplate = (inc) => ['السلام عليكم ورحمة الله وبركاته،', 'تقرير الطالب: {الاسم}', 'الفصل: {الفصل} · المادة: {المادة} · التاريخ: {التاريخ}', '',
+  inc.pct && '• النسبة العامة: {النسبة} ({المستوى})', inc.tasks && '• المهام المنجزة: {المهام}', inc.part && '• المشاركات الصفية: {المشاركات}',
+  inc.att && '• الحضور: {الحضور} · الغياب: {الغياب}', inc.status && '• الحالة الحالية: {المؤشر}', inc.missing && '• أعمال ناقصة: {الناقص}', '', 'مع خالص التقدير والتحية'].filter((x) => x !== false).join('\n')
+const getTpl = (id) => localStorage.getItem(tplKey(id)) || genTemplate(load(incKey(id), DEFAULT_INC))
+const PLACEHOLDERS = ['الاسم', 'الفصل', 'المادة', 'التاريخ', 'النسبة', 'المستوى', 'المهام', 'المشاركات', 'الحضور', 'الغياب', 'المؤشر', 'الناقص']
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 const store = (k, v) => localStorage.setItem(k, JSON.stringify(v))
@@ -54,13 +62,16 @@ function buildMessage(tpl, s, cls, idx, data) {
     'الحضور': att.length ? `${present} حاضر${late ? `، ${late} متأخر` : ''}` : '—',
     'الغياب': att.length ? `${absent}${excused ? ` (${excused} بعذر)` : ''}` : '—',
     'المؤشر': ind ? `${ind.emoji} ${ind.name}` : '—',
+    'الناقص': (() => { try { const sc = gradeRows(idx, [s])[0].scores; const m = idx.columns.filter((c, i) => sc[i] == null).map((c) => c.name.split('‖').pop()); return m.length ? m.join('، ') : 'لا يوجد' } catch { return '—' } })(),
   }
-  return tpl.replace(/\{([^{}]+)\}/g, (m, k) => (k.trim() in parts ? parts[k.trim()] : m))
+  const out = tpl.replace(/\{([^{}]+)\}/g, (m, k) => (k.trim() in parts ? parts[k.trim()] : m))
+  // drop bullet lines that would only say "—" or "0"
+  return out.split('\n').filter((l) => !(/^•/.test(l) && /(:\s*(—|0)|\(—\))\s*$/.test(l.replace(/\(—\)/, '(—)')) && /:\s*(—|0)\s*$/.test(l))).join('\n')
 }
 
 // One-shot: build this student's PDF, copy the parent's number, open the iOS share sheet with the file.
 export async function shareStudentPdf(s, cls, idx, data, pick = 0) {
-  const tpl = localStorage.getItem(TKEY) || DEFAULT_TEMPLATE, meta = load(MKEY, { school: '', teacher: '' })
+  const tpl = getTpl(cls.id), meta = load(MKEY, { school: '', teacher: '' })
   const ph = phonesOf(s); const num = ph[Math.min(pick, ph.length - 1)]?.num
   const msg = buildMessage(tpl, s, cls, idx, data)
   const { blob, name } = await studentPDF(s, cls, idx, data, meta)
@@ -73,11 +84,14 @@ export async function shareStudentPdf(s, cls, idx, data, pick = 0) {
 }
 
 export default function SendReportsView({ cls, idx, data, openStudent }) {
-  const [tpl, setTpl] = useState(() => localStorage.getItem(TKEY) || DEFAULT_TEMPLATE)
+  const [tpl, setTpl] = useState(() => getTpl(cls.id))
+  const [inc, setIncS] = useState(() => load(incKey(cls.id), DEFAULT_INC))
+  const setInc = (k) => { const v = { ...inc, [k]: !inc[k] }; setIncS(v); store(incKey(cls.id), v); localStorage.removeItem(tplKey(cls.id)); setTpl(genTemplate(v)) }
   const [sent, setSent] = useState(() => load(SKEY, {}))
   const [picks, setPicks] = useState(() => load(PKEY, {}))
   const [meta, setMeta] = useState(() => load(MKEY, { school: '', teacher: '' }))
   const [editTpl, setEditTpl] = useState(false)
+  const [editMsg, setEditMsg] = useState(false)
   const [busy, setBusy] = useState('') // student id or 'zip'
   const [zipProg, setZipProg] = useState('')
   const [opened, setOpened] = useState('') // student id whose WhatsApp/share is currently open
@@ -104,7 +118,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
   }
   const msgOf = (s) => buildMessage(tpl, s, cls, idx, data)
   const pdfOf = (s) => studentPDF(s, cls, idx, data, meta)
-  const saveTpl = (v) => { setTpl(v); localStorage.setItem(TKEY, v) }
+  const saveTpl = (v) => { setTpl(v); localStorage.setItem(tplKey(cls.id), v) }
   const saveMeta = (patch) => { const m = { ...meta, ...patch }; setMeta(m); store(MKEY, m) }
 
   const openWaText = (s) => {
@@ -157,17 +171,20 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
   }
 
   return (
-    <div className="p-3 sm:p-5 max-w-3xl mx-auto space-y-4">
+    <div className="p-3 sm:p-5 pb-28 max-w-3xl mx-auto space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
         <h2 className="font-bold text-lg text-slate-700">📲 إرسال التقارير لأولياء الأمور · {cls.name}</h2>
         <span className="text-sm text-slate-500">{doneCount}/{withPhones.length} أُرسل</span>
         <Btn size="sm" className="ms-auto" disabled={!!busy} onClick={downloadZip}>{busy === 'zip' ? `⏳ جارٍ الإنشاء ${zipProg}` : '🗜 تحميل كل التقارير PDF'}</Btn>
       </div>
 
-      <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900 space-y-1">
-        <div>واتساب لا يسمح بالإرسال الجماعي التلقائي من صفحة ويب، ولا يقبل مرفقات جاهزة من رابط. هذه الصفحة تجهّز كل شيء وتبقى ضغطة «إرسال» الأخيرة لك داخل واتساب لكل ولي أمر:</div>
-        <div>• <b>على الجوال:</b> زر «مشاركة PDF» يفتح قائمة المشاركة، تختار واتساب ثم ولي الأمر، فيصله التقرير PDF مع الرسالة.</div>
-        <div>• <b>أو</b> زر «واتساب» يفتح محادثة الرقم برسالة نصية جاهزة (ويمكنك إرفاق الPDF يدويًا بعد تحميله).</div>
+      <div className="rounded-xl px-3 py-2 text-xs" style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#78350f' }}>واتساب لا يرسل تلقائيًا: نجهّز لك الرسالة وملف PDF، وتضغط «إرسال» لكل ولي أمر.</div>
+      <div className="rounded-xl p-2.5" style={{ background: '#f0fafa', border: '1px solid #b9d3d7' }}>
+        <div className="text-xs font-bold mb-1.5" style={{ color: '#0b4d66' }}>ما يدخل في الرسالة (يُحفظ لهذا الفصل)</div>
+        <div className="flex flex-wrap gap-1.5">{INC_ITEMS.map(([k, t]) => <button key={k} onClick={() => setInc(k)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={inc[k] ? { background: '#0f7381', color: '#fff', border: '1.5px solid #0f7381' } : { background: '#fff', color: '#64748b', border: '1.5px solid #cbd5e1' }}>{inc[k] ? '✓ ' : ''}{t}</button>)}
+          <button onClick={() => setEditMsg(!editMsg)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={{ background: '#fef3c7', border: '1.5px solid #f59e0b', color: '#78350f' }}>✏️ تعديل النص</button></div>
+        {editMsg && <div className="mt-2"><textarea rows={9} className={inputCls + ' font-[inherit] leading-relaxed'} value={tpl} onChange={(e) => saveTpl(e.target.value)} />
+          <div className="text-[11px] text-slate-500 mt-1">الكلمات بين {'{ }'} تُستبدل لكل طالب. تغيير الخيارات أعلاه يعيد بناء النص.</div></div>}
       </div>
 
       {!withPhones.length && (
@@ -183,6 +200,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
               <b className="text-sm">التقدم</b>
               {doneCount > 0 && <button className="text-xs text-red-600 hover:underline" onClick={() => { if (confirm('مسح علامات الإرسال لهذا الفصل والبدء من جديد؟')) { const all = { ...sent }; delete all[cls.id]; setSent(all); store(SKEY, all) } }}>إعادة البدء</button>}
             </div>
+            <div className="text-center text-sm font-extrabold mb-1" style={{ color: '#0b4d66' }}>{doneCount} / {withPhones.length}</div>
             <Progress value={withPhones.length ? (doneCount / withPhones.length) * 100 : 0} color="#16a34a" />
             {next ? (
               <div className="mt-4">
@@ -193,14 +211,14 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                     <PhonePicker s={next} picks={picks} setPicks={setPicks} phoneOf={phoneOf} />
                   </div>
                 </div>
-                <pre className="mt-3 whitespace-pre-wrap bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm leading-relaxed font-[inherit]">{msgOf(next)}</pre>
+                <pre className="mt-2 whitespace-pre-wrap bg-white border border-slate-200 rounded-xl p-2.5 text-[13px] leading-relaxed font-[inherit]" style={{ maxHeight: 170, overflow: 'auto' }}>{msgOf(next)}</pre>
                 {opened === next.id ? (
                   <Btn variant="primary" className="w-full mt-3 !py-3 !text-base" onClick={() => closeNext(next)}>
                     ✓ تم الإرسال — إغلاق والتالي ({doneCount + 1}/{withPhones.length})
                   </Btn>
                 ) : shareOk ? (
                   <>
-                  <button className="glossy pressable w-full mt-3 py-4 rounded-2xl bg-emerald-600 text-white text-lg font-bold shadow-lg disabled:opacity-60" disabled={!!busy} onClick={() => sharePdf(next)}>
+                  <button className="glossy pressable sticky bottom-3 z-10 w-full mt-3 py-4 rounded-2xl bg-emerald-600 text-white text-lg font-bold shadow-lg disabled:opacity-60" disabled={!!busy} onClick={() => sharePdf(next)}>
                     {busy === next.id ? '⏳ جارٍ إنشاء PDF…' : `💬 إرسال PDF للولي عبر واتساب (${doneCount + 1}/${withPhones.length})`}
                   </button>
                   <div className="text-center text-sm mt-2">رقم الولي: <b dir="ltr" className="select-all">{showNum(phoneOf(next).num)}</b> <span className="text-slate-400">(يُنسخ تلقائيًا عند الضغط)</span></div>
@@ -239,7 +257,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                 <div className="flex flex-wrap gap-1.5 items-center">
                   <span className="text-xs text-slate-400">تُستبدل تلقائيًا لكل طالب:</span>
                   {PLACEHOLDERS.map((p) => <code key={p} className="text-xs bg-slate-100 rounded px-1.5 py-0.5 cursor-pointer hover:bg-teal-100" onClick={() => saveTpl(tpl + `{${p}}`)}>{`{${p}}`}</code>)}
-                  <button className="text-xs text-slate-500 underline mr-auto" onClick={() => saveTpl(DEFAULT_TEMPLATE)}>استعادة الافتراضي</button>
+                  <button className="text-xs text-slate-500 underline mr-auto" onClick={() => { localStorage.removeItem(tplKey(cls.id)); setTpl(genTemplate(inc)) }}>استعادة الافتراضي</button>
                 </div>
               </div>
             )}

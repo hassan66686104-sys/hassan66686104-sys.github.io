@@ -4,7 +4,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { insert, update, remove, toast } from '../lib/store'
 import { fmt, level, byName, dn } from '../lib/utils'
 import { playPoints } from '../lib/sound'
-import { levelOf, goodOf, badOf } from '../lib/studentdata'
+import { levelOf, goodOf, badOf, roleRank } from '../lib/studentdata'
 import { Btn, Avatar, inputCls, Empty, Progress, Modal, Field } from '../components/ui'
 
 const COLORS = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#ec4899', '#6366f1', '#84cc16']
@@ -17,6 +17,7 @@ export default function GroupsView({ cls, idx, openStudent }) {
     const m = new Map(idx.groups.map((g) => [g.id, []]))
     m.set(null, [])
     for (const s of [...idx.students].sort(byName)) (m.get(s.group_id) || m.get(null)).push(s)
+    for (const l of m.values()) l.sort((a, b) => roleRank(a) - roleRank(b))
     return m
   }, [idx])
   const perf = useMemo(() => idx.groups.map((g) => {

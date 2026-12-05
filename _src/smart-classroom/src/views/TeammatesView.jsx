@@ -1,5 +1,5 @@
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
-import { ROLES } from '../lib/studentdata'
+import { ROLES, roleRank } from '../lib/studentdata'
 import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast, undo } from '../lib/store'
@@ -173,6 +173,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const byGroup = useMemo(() => {
     const m = new Map(idx.groups.map((g) => [g.id, []])); const none = []
     for (const s of sorted) (m.get(s.group_id) || none).push(s)
+    for (const l of m.values()) l.sort((a, b) => roleRank(a) - roleRank(b))
     return { m, none }
   }, [sorted, idx.groups])
   const gOf = useMemo(() => new Map(idx.groups.map((g) => [g.id, g])), [idx.groups])
