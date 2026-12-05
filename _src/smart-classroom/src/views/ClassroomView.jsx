@@ -283,7 +283,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
               <div className="shrink-0 px-3 py-2 rounded-lg bg-gradient-to-b from-amber-100 to-amber-200 border-2 border-amber-700 text-amber-900 text-xs font-semibold shadow">🧑‍🏫 مكتب المعلم</div>
             </div>
             {blocks ? (
-              <div className="grid grid-cols-[repeat(2,max-content)] gap-x-4 gap-y-4 justify-start">
+              <div className="grid grid-cols-[repeat(2,max-content)] gap-x-10 gap-y-8 justify-start">
                 {Array.from({ length: Math.ceil(cls.rows_count / 2) * 2 }, (_, b) => {
                   const g = idx.groups[b]
                   const rp = Math.floor(b / 2) * 2, cp = (b % 2) * 2
