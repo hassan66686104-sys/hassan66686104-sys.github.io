@@ -234,7 +234,6 @@ export default function App() {
               </div>
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
-              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#eef3f4' }}>🧰</span>{L('أدوات الصف')}</button>}
               <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}>🚪</span>{L('خروج')}</button>
             </div>
           </aside>
