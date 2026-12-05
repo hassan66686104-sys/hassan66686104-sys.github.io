@@ -84,6 +84,19 @@ export default function GradesView({ cls, idx, openStudent }) {
   const pcts = rowsData.map((r) => r.pct).filter((v) => v != null)
   const classAvg = pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null
 
+  const PAL = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#dc2626', '#0891b2', '#ca8a04', '#db2777']
+  const FIXED = { 'سلوك': '#2563eb', 'تدريبات': '#16a34a', 'الواجبات': '#9333ea', 'الاختبارات القصيرة': '#ea580c', 'الاختبارات': '#dc2626' }
+  const [cmap, setCmap] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gccol-' + cls.id) || '{}') } catch { return {} } })
+  const catColor = (n) => {
+    if (!n || n === 'عام') return '#0f7381'
+    if (cmap[n]) return cmap[n]
+    const used = new Set([...Object.values(cmap), ...Object.values(FIXED)])
+    const c = FIXED[n] || PAL.find((x) => !used.has(x)) || PAL[Object.keys(cmap).length % PAL.length]
+    setTimeout(() => { setCmap((m) => { if (m[n]) return m; const nx = { ...m, [n]: c }; localStorage.setItem('sc-gccol-' + cls.id, JSON.stringify(nx)); return nx }) }, 0)
+    return c
+  }
+  const darken = (h, f = 0.62) => { const n = parseInt(h.slice(1), 16); const r = Math.round((n >> 16) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f); return `rgb(${r},${g},${b})` }
+  const catHead = (n) => { const c = catColor(n); return { background: `linear-gradient(${c},${darken(c)})`, borderBottom: '3px solid ' + c } }
   const headStyle = { background: 'linear-gradient(#0b5a70,#073a4c)', borderBottom: '3px solid #2dd4bf' }
   const th = (key, label, extra = '') => (
     <th style={headStyle} className={`px-2 py-2 font-bold text-white cursor-pointer select-none whitespace-nowrap ${extra}`} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : key === 'name' ? 1 : -1 })}>
@@ -132,7 +145,7 @@ export default function GradesView({ cls, idx, openStudent }) {
         <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#0b4d66' }}>
           <div className="flex gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {[['', '📚 الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
-              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={view === n ? { background: '#0f7381', color: '#fff', border: '2px solid #0f7381' } : { background: '#fff', color: '#0b4d66', border: '2px solid #b9d3d7' }}>{label}</button>))}
+              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#0f7381', color: '#fff', border: '2px solid #0f7381' } : { background: '#fff', color: '#0b4d66', border: '2px solid #b9d3d7' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{label}</button>))}
             <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e0f2f1', color: '#0b4d66', border: '2px dashed #0f7381' }}>＋ قائمة</button>
           </div>
         </div>
@@ -143,7 +156,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 <tr>
                   <th style={headStyle} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[128px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   {groups.map((g) => { const span = (g.shut ? 0 : g.cols.length) + (g.sigma ? 1 : 0); return (
-                    <th key={g.name} style={{ ...headStyle, borderBottom: '2px solid #5eead4' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
+                    <th key={g.name} style={{ ...catHead(g.name), borderBottom: '2px solid rgba(255,255,255,.7)' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
                       <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
                     </th>) })}
                   <th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>
@@ -157,7 +170,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 {groups.map((g) => (
                   <Fragment key={g.name}>
                     {!g.shut && g.cols.map(({ c, ci }) => (
-                      <th key={c.id} style={headStyle} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
+                      <th key={c.id} style={catHead(g.name)} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
                         <div className="cursor-pointer hover:text-amber-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-amber-200 px-0.5">›</button>
@@ -166,7 +179,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                         </div>
                       </th>
                     ))}
-                    {g.sigma && <th style={{ ...headStyle, background: 'linear-gradient(#0e7490,#0b5a70)' }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">/{fmt(g.max)}</div></th>}
+                    {g.sigma && <th style={{ ...catHead(g.name) }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">/{fmt(g.max)}</div></th>}
                   </Fragment>
                 ))}
                 {!hasCats && <><th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}</>}
@@ -181,7 +194,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                       <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight whitespace-nowrap"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
-                      <td key={c.id} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
+                      <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
                         <div className="relative inline-block">{c.max_score === 1 ? (
                           <button onClick={() => { const v = r.scores[ci]; saveGrade(c, r.s.id, v == null ? '1' : Number(v) === 1 ? '0' : '', v) }} className={`pressable w-9 sm:w-12 h-8 rounded-lg border text-base font-black ${r.scores[ci] == null ? 'border-slate-200 bg-slate-50 text-slate-300' : Number(r.scores[ci]) === 1 ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{r.scores[ci] == null ? '·' : Number(r.scores[ci]) === 1 ? '✔' : '✘'}</button>
                         ) : (<input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
