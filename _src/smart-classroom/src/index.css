@@ -35,3 +35,7 @@ button.bg-brand-600, button.bg-slate-800, button.bg-emerald-600 { box-shadow: in
 .shadow-card, .seat, section.rounded-2xl { box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 3px rgba(15,23,42,.1), 0 8px 18px rgba(15,23,42,.1); }
 .seat.desk { background: linear-gradient(180deg,#fff 0%,#f1f5f9 100%); border-bottom-width: 4px; }
 @media (prefers-reduced-motion: reduce) { button:not(:disabled):active, a:active, .seat:active, [role=button]:active, .pressable:active { transform: none; } }
+
+/* installed-app feel */
+html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
