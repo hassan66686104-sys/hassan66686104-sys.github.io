@@ -5,6 +5,7 @@ import { insert, update, toast, undo } from '../lib/store'
 import { setAttendance } from '../lib/actions'
 import { byName, todayISO, initials, jewel } from '../lib/utils'
 import Stage from '../components/Stage'
+import WheelSettings from '../components/WheelSettings'
 import { usePrefs, PALETTES } from '../lib/prefs'
 import { sfx, speakName, isMuted, setMuted, playPoints } from '../lib/sound'
 import { photoSrc } from '../components/ui'
@@ -275,6 +276,7 @@ const SLICE = ['#e74c3c', '#3b8fd6', '#9b59b6', '#27ae60', '#f1c40f', '#1abc9c',
 export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist, saveHist, onPoint, onTeamPoint, onClose }) {
   const [names, setNames] = useState(true)
   const [snd, setSnd] = useState(!isMuted())
+  const [showSet, setShowSet] = useState(false)
   const [win, setWin] = useState(null)
   const [leaving, setLeaving] = useState(false)
   const closeWin = () => { if (kind !== 'student') { setWin(null); return } setLeaving(true); setTimeout(() => { setWin(null); setLeaving(false) }, 400) }
@@ -370,6 +372,8 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب">{kind === 'team' ? '👥' : '🧑‍🎓'}</button>
         <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء">{names ? '👁' : '🙈'}</button>
         <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت">{snd ? '🔊' : '🔇'}</button>
+        <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة">⚙️</button>
+        {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
       </div>
       <div className="absolute top-3 right-3 z-10 text-white/90 text-xs bg-black/30 rounded-lg px-2.5 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
       {win && (

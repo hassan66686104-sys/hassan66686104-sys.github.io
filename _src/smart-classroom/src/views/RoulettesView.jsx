@@ -2,6 +2,7 @@
 import { Icon } from '../components/Icon'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import Stage from '../components/Stage'
+import WheelSettings from '../components/WheelSettings'
 import { Modal } from '../components/ui'
 import { usePrefs, PALETTES, tr } from '../lib/prefs'
 import { sfx, isMuted, speakName } from '../lib/sound'
@@ -79,6 +80,7 @@ export function RouletteStage({ roulette, count, onClose, lang }) {
   const [hidden, setHidden] = useState([]) // [wheel][indices]
   const [hist, setHist] = useState([])
   const [sheet, setSheet] = useState(null)
+  const [showSet, setShowSet] = useState(false)
   const [snd, setSnd] = useState(!isMuted())
   const refs = [useRef(null), useRef(null)]
   const [lastWin, setLastWin] = useState([null, null])
@@ -117,7 +119,8 @@ export function RouletteStage({ roulette, count, onClose, lang }) {
           {[['📸', T('لقطة شاشة (حفظ صورة)', 'Screenshot'), () => { shot(); setSheet(null) }],
             ['🥧', T('إخفاء الشريحة الحالية', 'Hide current slice'), () => { hideCurrent(); setSheet(null) }],
             ['☸️', T('استعادة كل الشرائح', 'Restore all slices'), () => { setHidden([]); setSheet(null) }],
-            ['🕒', T('السجل', 'History'), () => setSheet('hist')]].map(([i, t, f]) => (
+            ['🕒', T('السجل', 'History'), () => setSheet('hist')],
+            ['⚙️', T('إعدادات العجلة', 'Wheel settings'), () => { setSheet(null); setShowSet(true) }]].map(([i, t, f]) => (
             <button key={t} onClick={f} className="w-full flex items-center gap-3 py-3.5 text-start text-base"><span className="text-2xl w-8 text-center">{i}</span>{t}</button>))}
           <label className="flex items-center gap-3 py-3.5 text-base cursor-pointer"><span className="text-2xl w-8 text-center">✂️</span><span className="flex-1">{T('إخفاء الشرائح تلقائيًا', 'Hide slices automatically')}</span>
             <input type="checkbox" className="w-6 h-6 accent-teal-700" checked={auto} onChange={(e) => setAuto(e.target.checked)} /></label>
@@ -127,7 +130,8 @@ export function RouletteStage({ roulette, count, onClose, lang }) {
         {hist.length === 0 ? <div className="text-slate-400 text-center py-6">{T('لا توجد نتائج بعد', 'No results yet')}</div> :
           <ol className="space-y-1">{[...hist].reverse().map((h, i) => <li key={i} className="flex justify-between bg-slate-50 rounded-lg px-3 py-2"><b>{h.t}</b><span className="text-xs text-slate-400">{count === 2 ? `#${h.w + 1} · ` : ''}{h.at.toLocaleTimeString('ar')}</span></li>)}</ol>}
       </Modal>
-    </Stage>
+          {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
+</Stage>
   )
 }
 
