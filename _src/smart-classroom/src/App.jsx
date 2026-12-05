@@ -183,6 +183,7 @@ export default function App() {
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
           </select>}
+          <HeaderSync pending={st.pending} online={st.online} />
           <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي">🎲</button>
           <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>
           {(
@@ -278,6 +279,16 @@ export default function App() {
   )
 }
 
+function HeaderSync({ pending, online }) {
+  const [recent, setRecent] = useState(false)
+  const was = useRef(false)
+  const busy = !online || pending > 0
+  useEffect(() => { if (was.current && !busy) { setRecent(true); const t = setTimeout(() => setRecent(false), 3000); was.current = busy; return () => clearTimeout(t) } was.current = busy }, [busy])
+  if (!online) return <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-amber-400 text-amber-950 whitespace-nowrap" title="يعمل بدون إنترنت، يُحفظ تلقائيًا عند عودة الاتصال">📴 بدون إنترنت{pending ? ` · ${pending}` : ''}</span>
+  if (pending) return <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-sky-300 text-sky-950 whitespace-nowrap">🔄 مزامنة…</span>
+  if (recent) return <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-400 text-emerald-950 whitespace-nowrap">✓ تمت المزامنة</span>
+  return null
+}
 function SyncBadge({ pending, online }) {
   if (!online) return <span className="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap" title="سيتم الحفظ تلقائيًا عند عودة الاتصال">⚠️ غير متصل{pending ? ` (${pending})` : ''}</span>
   if (pending) return <span className="text-xs px-2 py-1 rounded-full bg-sky-100 text-sky-700 whitespace-nowrap">⏳ حفظ...</span>

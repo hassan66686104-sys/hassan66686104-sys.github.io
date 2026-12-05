@@ -49,6 +49,7 @@ function emit() {
     dirty.clear()
     state = { ...state, version: state.version + 1 }
     listeners.forEach((l) => l())
+    scheduleSnap()
   })
 }
 function setState(patch) { state = { ...state, ...patch }; emit() }
@@ -86,6 +87,31 @@ function localDel(t, id) {
     for (const r of rows(ct)) if (r[key] === id) { if (!touched) { touchTable(ct); touched = true } state.data[ct].set(r.id, { ...r, [key]: null }) }
   }
   emit()
+}
+
+
+// ---------- offline snapshot (IndexedDB) ----------
+// A copy of every table is kept on the device so the app opens and works with no internet.
+const idbOpen = () => new Promise((res, rej) => { const r = indexedDB.open('smart-classroom', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
+async function idbGet(k) { try { const db = await idbOpen(); return await new Promise((res) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined) }) } catch { return undefined } }
+async function idbSet(k, v) { try { const db = await idbOpen(); await new Promise((res) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = res }) } catch { /* ignore */ } }
+const snapKey = () => `snap-${state.user?.id}`
+let snapTimer = null
+function scheduleSnap() {
+  if (!state.user || state.status !== 'ready') return
+  clearTimeout(snapTimer)
+  snapTimer = setTimeout(() => {
+    if (!state.user || state.status !== 'ready') return
+    idbSet(snapKey(), Object.fromEntries(TABLES.map((t) => [t, Array.from(state.data[t].values())])))
+  }, 1500)
+}
+async function loadSnap() {
+  const snap = await idbGet(snapKey())
+  if (!snap) return false
+  const data = emptyData()
+  for (const t of TABLES) for (const r of snap[t] || []) data[t].set(r.id, r)
+  state.data = data
+  return true
 }
 
 // ---------- outbox ----------
@@ -193,8 +219,8 @@ async function flush() {
   }
   flushing = false
 }
-window.addEventListener('online', () => { setState({ online: true }); flush() })
-window.addEventListener('beforeunload', (e) => { if (outbox.length) { e.preventDefault(); e.returnValue = '' } })
+window.addEventListener('online', () => { setState({ online: true }); flush().finally(() => { if (state.user && state.status === 'ready') loadAll() }) })
+window.addEventListener('offline', () => setState({ online: false }))
 
 // ---------- undo history ----------
 let hist = [] // each entry: { label, steps: [fn] } ; ops within 700 ms form one entry
@@ -320,7 +346,8 @@ async function loadAll() {
   } catch (e) {
     console.error(e)
     setState({ status: 'ready', online: false })
-    toast('تعذّر تحميل البيانات، تحقق من الاتصال', 'error')
+    if (navigator.onLine && state.data.sc_classrooms.size === 0) toast('تعذّر تحميل البيانات، تحقق من الاتصال', 'error')
+    setTimeout(() => { if (state.user) loadAll() }, 8000)
     return false
   }
 }
@@ -360,7 +387,9 @@ async function startSession(user) {
   state.user = user
   state.data = emptyData()
   loadOutbox()
-  setState({ user, pending: outbox.length })
+  localStorage.setItem('sc-lastuser', JSON.stringify({ id: user.id, email: user.email }))
+  const had = await loadSnap()
+  setState({ user, pending: outbox.length, ...(had ? { status: 'ready' } : {}) })
   const ok = await loadAll()
   if (ok && state.data.sc_indicators.size === 0) {
     DEFAULT_INDICATORS.forEach(([name, emoji, color], i) => insert('sc_indicators', { name, emoji, color, sort: i }))
@@ -372,7 +401,16 @@ async function startSession(user) {
 export function initAuth() {
   supabase.auth.getSession().then(({ data }) => {
     if (data.session?.user) startSession(data.session.user)
-    else setState({ status: 'signed-out' })
+    else {
+      let last = null
+      try { last = JSON.parse(localStorage.getItem('sc-lastuser') || 'null') } catch { /* ignore */ }
+      if (last?.id && (!navigator.onLine || localStorage.getItem('smart-classroom-auth'))) startSession(last) // offline: open with the saved data
+      else setState({ status: 'signed-out' })
+    }
+  }).catch(() => {
+    let last = null
+    try { last = JSON.parse(localStorage.getItem('sc-lastuser') || 'null') } catch { /* ignore */ }
+    if (last?.id) startSession(last); else setState({ status: 'signed-out' })
   })
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && session?.user && session.user.id !== state.user?.id) startSession(session.user)

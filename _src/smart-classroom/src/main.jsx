@@ -10,7 +10,10 @@ ensureLatestBuild().then(captureRosterLink).finally(() => {
   initAuth()
   createRoot(document.getElementById('root')).render(<App />)
 })
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}))
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+  // first visit: files loaded before the worker took over are not cached yet, so fetch them once through it
+  setTimeout(() => performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin)).forEach((u) => fetch(u).catch(() => {})), 1500)
+}).catch(() => {}))
 
 // iPhone Safari: one-time hint to install as an app (not shown once installed).
 try {
