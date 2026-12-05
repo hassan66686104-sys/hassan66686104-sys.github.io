@@ -53,7 +53,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [view, setViewS] = useState(() => localStorage.getItem('sc-gview-' + cls.id) || '')
   const setView = (v) => { setViewS(v); localStorage.setItem('sc-gview-' + cls.id, v) }
   useEffect(() => {
-    const id = setTimeout(() => {
+    const run = () => {
       const b = boxRef.current, tb = tblRef.current; if (!b || !tb) return
       const st = parseFloat(localStorage.getItem('sc-gzoom')); const stored = st >= 0.5 ? Math.min(st, ZMAX()) : 1
       if (!view) { setGzS(stored); return }
@@ -62,15 +62,17 @@ export default function GradesView({ cls, idx, openStudent }) {
       const natural = tb.getBoundingClientRect().width
       tb.style.zoom = ps.z; tb.style.width = ps.w; tb.style.minWidth = ps.m
       setGzS(Math.max(0.6, Math.min(stored, Math.floor(((b.clientWidth - 4) / natural) * 100) / 100)))
-    }, 60)
-    return () => clearTimeout(id)
+    }
+    const id = setTimeout(run, 60), id2 = setTimeout(run, 600)
+    window.addEventListener('resize', run)
+    return () => { clearTimeout(id); clearTimeout(id2); window.removeEventListener('resize', run) }
   }, [view, idx.columns.length, idx.students.length])
   const [catMenu, setCatMenu] = useState(false)
   const [extraCats, setExtraCats] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gcats-' + cls.id) || '[]') } catch { return [] } })
   const allGroups = useMemo(() => {
     const m = new Map()
     idx.columns.forEach((c, ci) => { const cat = hasCats ? (splitCat(c.name)[0] || 'عام') : ''; if (!m.has(cat)) m.set(cat, []); m.get(cat).push({ c, ci }) })
-    return [...m.entries()].map(([name, cols]) => ({ name, cols, shut: !view && hasCats && collapsed.includes(name), sigma: hasCats && (collapsed.includes(name) || cols.length > 1), max: cols.reduce((a, x) => a + Number(x.c.max_score), 0) }))
+    return [...m.entries()].map(([name, cols]) => ({ name, cols, shut: !view && hasCats && collapsed.includes(name), sigma: hasCats && (view ? cols.length > 1 : (collapsed.includes(name) || cols.length > 1)), max: cols.reduce((a, x) => a + Number(x.c.max_score), 0) }))
   }, [idx.columns, hasCats, collapsed, view])
   const groups = useMemo(() => (view ? allGroups.filter((g) => g.name === view) : allGroups), [allGroups, view])
   const catSum = (r, g) => g.cols.reduce((a, x) => a + (r.scores[x.ci] == null ? 0 : Number(r.scores[x.ci])), 0)
@@ -215,7 +217,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                           className={`no-spin w-9 sm:w-12 h-8 text-center rounded-lg border px-0 py-0 text-[13px] font-bold focus:outline-none focus:ring-2 focus:ring-teal-300 ${r.scores[ci] != null && r.scores[ci] / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={r.scores[ci] ?? ''} key={c.id + ':' + r.scores[ci]}
                           onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, r.scores[ci])} />)}
-                        {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute -top-1.5 -left-1.5 leading-none rounded-full text-[10px] shadow ${n ? 'bg-amber-400 text-amber-950 px-1 py-0.5 font-black' : 'bg-white border border-slate-200 px-0.5 py-0.5 ' + (r.scores[ci] == null ? 'hidden' : '')}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
+                        {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute top-0 -left-1 leading-none rounded-full text-[8px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
                       </td>
                     ))}
                     {g.sigma && <td className="px-1 border-t border-slate-100 text-center font-extrabold text-xs" style={{ background: 'rgba(14,116,144,.08)' }}>{catHas(r, g) ? fmt(catSum(r, g)) : '·'}</td>}</Fragment>))}
