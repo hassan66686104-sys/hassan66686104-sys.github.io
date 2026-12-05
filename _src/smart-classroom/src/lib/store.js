@@ -294,7 +294,9 @@ function onChange(t, p) {
   else {
     const cur = state.data[t].get(id)
     if (cur && cur.updated_at > p.new.updated_at) return
-    localSet(t, p.new)
+    // Realtime omits large unchanged columns (photo is TOASTed in Postgres), so merge instead of replacing:
+    // replacing wiped the photo from the screen after any seat/indicator/points update.
+    localSet(t, cur ? { ...cur, ...p.new } : p.new)
   }
 }
 
