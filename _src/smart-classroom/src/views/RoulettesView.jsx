@@ -1,4 +1,5 @@
 // Roulettes: custom wheels, dice, play 1 / play 2 wheels, edit, options (hide slice, restore, history, auto-hide).
+import { Icon } from '../components/Icon'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import Stage from '../components/Stage'
 import { Modal } from '../components/ui'
@@ -159,17 +160,17 @@ export default function RoulettesView({ cls, idx }) {
     return l
   }, [idx, cls, lang])
   const rows = [...custom, ...builtin]
-  const Btn = ({ onClick, children }) => <button onClick={onClick} className="px-3 py-2 text-sm text-teal-800 font-semibold hover:bg-teal-50 rounded-lg">{children}</button>
+  const Btn = ({ onClick, children, primary }) => <button onClick={onClick} className={`px-3.5 min-h-[40px] text-sm font-semibold rounded-xl border ${primary ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200'}`}>{children}</button>
   return (
     <div className="max-w-3xl mx-auto p-3 sm:p-5">
       <div className="rounded-2xl overflow-hidden bg-white shadow-sm border border-slate-200">
         <div className="px-4 py-3 text-center font-bold text-teal-900 bg-gradient-to-b from-sky-50 to-white border-b">{T('الروليت', 'Roulettes')}</div>
         <button onClick={() => setEdit({ name: '', slices: [] })} className="w-full flex items-center gap-4 px-4 py-4 border-b text-lg hover:bg-slate-50">
-          <span className="w-11 h-11 rounded-full border-2 border-slate-700 grid place-items-center text-2xl">＋</span>{T('إنشاء روليت جديد', 'Create new roulette')}</button>
+          <span className="w-11 h-11 rounded-xl bg-brand-600 text-white grid place-items-center"><Icon n="plus" size="1.4rem" /></span>{T('إنشاء روليت جديد', 'Create new roulette')}</button>
         {rows.map((r) => (
-          <div key={r.id} className="flex items-center gap-1 px-4 py-2.5 border-b last:border-0">
-            <div className="flex-1 min-w-0 text-base truncate">{r.builtin && <span className="ml-1">{r.id.startsWith('dice') ? '🎲' : '🎡'}</span>}{r.name}<div className="text-xs text-slate-400">{r.slices.length} {T('شريحة', 'slices')}</div></div>
-            <Btn onClick={() => setPlay({ r, n: 1 })}>{T('تشغيل 1', 'Play 1')}</Btn>
+          <div key={r.id} className="flex items-center gap-1.5 px-4 py-3 border-b last:border-0">
+            <div className="flex-1 min-w-0 text-base truncate"><span className="inline-flex items-center gap-2 font-semibold text-slate-800"><span className="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 grid place-items-center"><Icon n={r.id.startsWith('dice') ? 'dice' : 'target'} size="1.2rem" /></span>{r.name}</span><div className="text-xs text-slate-400">{r.slices.length} {T('شريحة', 'slices')}</div></div>
+            <Btn primary onClick={() => setPlay({ r, n: 1 })}>{T('تشغيل 1', 'Play 1')}</Btn>
             <Btn onClick={() => setPlay({ r, n: 2 })}>{T('تشغيل 2', 'Play 2')}</Btn>
             <Btn onClick={() => setEdit(r.builtin ? { name: r.name + ' ✎', slices: r.slices } : r)}>{T('تعديل', 'Edit')}</Btn>
             {!r.builtin && <div className="relative"><button className="w-9 h-9 rounded-full hover:bg-slate-100 text-xl" onClick={() => setMenu(menu === r.id ? null : r.id)}>⋮</button>

@@ -1,0 +1,94 @@
+import React from 'react'
+
+// Consistent monoline SVG icon set (24px grid, 2px stroke). Replaces color emoji used as UI icons.
+const P = {
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  medal: ['M8 3l4 7 4-7', ['c', 12, 15, 5]],
+  grid: ['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
+  live: ['M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4M19 5a10 10 0 010 14M5 19a10 10 0 010-14', ['c', 12, 12, 2]],
+  clipboard: 'M9 2h6v4H9zM16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2M9 12h6M9 16h4',
+  table: 'M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 10h18M3 15h18M9 10v11',
+  users: ['M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8', ['c', 9, 7, 4]],
+  chart: 'M3 3v18h18M7 15v3M12 9v9M17 5v13',
+  send: 'M22 2L11 13M22 2l-7 20-4-9-9-4z',
+  target: [['c', 12, 12, 10], ['c', 12, 12, 6], ['c', 12, 12, 2]],
+  sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+  db: ['M21 12c0 1.7-4 3-9 3s-9-1.3-9-3M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5', ['e', 12, 5, 9, 3]],
+  dice: 'M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01',
+  x: 'M18 6L6 18M6 6l12 12',
+  check: 'M20 6L9 17l-5-5',
+  trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
+  edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z',
+  eye: ['M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z', ['c', 12, 12, 3]],
+  chat: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z',
+  alert: 'M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0zM12 9v4M12 17h.01',
+  star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z',
+  trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3',
+  hand: 'M18 11V6a2 2 0 00-4 0M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8M18 8a2 2 0 014 0v6a8 8 0 01-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3 14.4a2 2 0 013-2.8L8 14',
+  book: 'M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5zM20 17v4H6.5A2.5 2.5 0 014 18.5',
+  calendar: 'M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM16 2v4M8 2v4M3 10h18',
+  refresh: 'M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0114.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0020.5 15',
+  download: 'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3',
+  upload: 'M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12',
+  share: 'M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13',
+  search: ['M21 21l-4.3-4.3', ['c', 11, 11, 8]],
+  plus: 'M12 5v14M5 12h14',
+  volume: 'M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14',
+  mute: 'M11 5L6 9H2v6h4l5 4zM23 9l-6 6M17 9l6 6',
+  tools: 'M4 7h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2zM16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2M2 13h20',
+  school: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M12 10h.01',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  sparkles: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
+  undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3',
+  user: ['M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2', ['c', 12, 7, 4]],
+  camera: ['M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z', ['c', 12, 13, 4]],
+  crown: 'M2 8l5 4 5-7 5 7 5-4-2 12H4z',
+  flame: 'M12 22a7 7 0 007-7c0-4-3-6-4-9-2 2-3 3-3 5-2-1-3-3-3-5-2 3-4 6-4 9a7 7 0 007 7z',
+  cap: 'M22 10L12 5 2 10l10 5zM6 12v5c3 2 9 2 12 0v-5',
+  file: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M9 13h6M9 17h6',
+}
+
+export function Icon({ n, size = '1.15em', className = '', ...p }) {
+  const d = P[n]
+  if (!d) return null
+  const parts = Array.isArray(d) ? d : [d]
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+      className={`inline-block align-[-0.2em] shrink-0 ${className}`} aria-hidden="true" {...p}>
+      {parts.map((x, i) => typeof x === 'string' ? <path key={i} d={x} />
+        : x[0] === 'c' ? <circle key={i} cx={x[1]} cy={x[2]} r={x[3]} />
+        : <ellipse key={i} cx={x[1]} cy={x[2]} rx={x[3]} ry={x[4]} />)}
+    </svg>
+  )
+}
+
+// emoji (variation selectors stripped) -> icon name
+const MAP = {
+  '🏠': 'home', '🏅': 'medal', '🎖': 'medal', '🪑': 'grid', '📞': 'phone', '📡': 'live', '📋': 'clipboard', '🧮': 'table', '👥': 'users',
+  '📊': 'chart', '📲': 'send', '🎡': 'target', '🎯': 'target', '⚙': 'sliders', '💾': 'db', '🎲': 'dice', '✕': 'x', '✖': 'x', '❌': 'x',
+  '✓': 'check', '✔': 'check', '✅': 'check', '🗑': 'trash', '✏': 'edit', '🖌': 'edit', '👁': 'eye', '💬': 'chat', '⚠': 'alert',
+  '⭐': 'star', '🌟': 'star', '🏆': 'trophy', '✋': 'hand', '🙋': 'hand', '📚': 'book', '📖': 'book', '📇': 'book', '🗓': 'calendar', '🔄': 'refresh',
+  '📤': 'share', '📥': 'download', '⬇': 'download', '🔍': 'search', '🔊': 'volume', '🔇': 'mute', '🧰': 'tools', '🏫': 'school',
+  '☰': 'menu', '🧹': 'sparkles', '↩': 'undo', '👤': 'user', '🧑': 'user', '📸': 'camera', '👑': 'crown', '🔥': 'flame', '🎓': 'cap',
+  '📕': 'file', '📗': 'file', '📝': 'edit', '☑': 'check',
+}
+const RE = new RegExp(`(${Object.keys(MAP).join('|')})\\ufe0f?`, 'g')
+
+// Swaps mapped emoji inside strings (and arrays of nodes) for SVG icons; leaves everything else alone.
+export function iconize(node, size) {
+  if (typeof node === 'string') {
+    if (!RE.test(node)) { RE.lastIndex = 0; return node }
+    RE.lastIndex = 0
+    const out = []; let last = 0, m, k = 0
+    while ((m = RE.exec(node))) {
+      if (m.index > last) out.push(node.slice(last, m.index))
+      out.push(<Icon key={k++} n={MAP[m[1]]} size={size} />)
+      last = m.index + m[0].length
+    }
+    if (last < node.length) out.push(node.slice(last))
+    return out
+  }
+  if (Array.isArray(node)) return node.map((c, i) => (typeof c === 'string' ? <React.Fragment key={i}>{iconize(c, size)}</React.Fragment> : c))
+  return node
+}

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { initials } from '../lib/utils'
+import { Icon, iconize } from './Icon'
 
 export function Btn({ variant = 'default', size = 'md', className = '', ...p }) {
   const v = {
@@ -10,7 +11,8 @@ export function Btn({ variant = 'default', size = 'md', className = '', ...p }) 
     dark: 'bg-slate-800 text-white hover:bg-slate-900',
   }[variant]
   const s = { sm: 'px-2.5 py-1 text-xs', md: 'px-3.5 py-2 text-sm', lg: 'px-5 py-2.5 text-base' }[size]
-  return <button type="button" className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed ${v} ${s} ${className}`} {...p} />
+  const { children, ...rest } = p
+  return <button type="button" className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed ${v} ${s} ${className}`} {...rest}>{iconize(children)}</button>
 }
 
 export function Modal({ open, onClose, title, children, footer, wide }) {
@@ -96,7 +98,7 @@ export function Card({ className = '', children, title, actions }) {
     <section className={`bg-white rounded-2xl shadow-card border border-slate-100 ${className}`}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-1">
-          <h4 className="font-bold text-slate-700 text-sm">{title}</h4>
+          <h4 className="font-bold text-slate-700 text-sm flex items-center gap-1.5">{typeof title === 'string' ? iconize(title) : title}</h4>
           <div className="flex gap-1.5">{actions}</div>
         </div>
       )}
@@ -108,7 +110,7 @@ export function Card({ className = '', children, title, actions }) {
 export function Stat({ label, value, sub, color = '#286c67', icon }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-100 shadow-card p-4 flex items-center gap-3">
-      {icon && <div className="w-11 h-11 rounded-xl grid place-items-center text-xl" style={{ background: color + '18' }}>{icon}</div>}
+      {icon && <div className="w-11 h-11 rounded-xl grid place-items-center text-xl" style={{ background: color + '18', color }}>{typeof icon === 'string' ? iconize(icon, '1.4rem') : icon}</div>}
       <div className="min-w-0">
         <div className="text-xs text-slate-500">{label}</div>
         <div className="text-2xl font-bold" style={{ color }}>{value}</div>
@@ -129,7 +131,7 @@ export function Progress({ value, color = '#348780', h = 8 }) {
 export function Empty({ icon = '📭', title, children }) {
   return (
     <div className="text-center py-12 px-4 text-slate-500">
-      <div className="text-5xl mb-3">{icon}</div>
+      <div className="text-5xl mb-3 text-slate-300 grid place-items-center">{typeof icon === 'string' ? iconize(icon, '3rem') : icon}</div>
       <div className="font-bold text-slate-700 mb-1">{title}</div>
       <div className="text-sm">{children}</div>
     </div>

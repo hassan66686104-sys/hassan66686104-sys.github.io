@@ -1,4 +1,5 @@
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
+import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast } from '../lib/store'
 import { setAttendance } from '../lib/actions'
@@ -152,14 +153,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <div className="glossy text-white px-4 pt-3 pb-3 relative overflow-hidden" style={{ background: color }}>
         <div className="absolute inset-0 opacity-10 grid place-items-center text-[10rem] select-none">{meta.get(cls, ci).icon}</div>
         <div className="relative flex items-center gap-3">
-          <button onClick={() => setTab('classes')} className="text-sm bg-white/20 rounded-lg px-2.5 py-1">‹ الفصول</button>
+          <button onClick={() => setTab('classes')} className="text-sm bg-white/20 border border-white/30 rounded-lg px-3 min-h-[36px] inline-flex items-center gap-1 font-semibold"><Icon n="home" size="1rem" />الفصول</button>
           <div className="flex-1 text-center text-2xl font-semibold">{cls.name}</div>
           <div className="w-16" />
         </div>
-        <div className="relative flex items-center justify-end gap-5 mt-3 text-lg">
-          <button onClick={() => setSheet('tools')}>الأدوات</button>
-          <button onClick={() => setSheet('view')}>العرض</button>
-          <button onClick={() => setTab('groups')}>إنشاء فرق</button>
+        <div className="relative flex items-center gap-2 mt-3">
+          {[['tools', 'الأدوات', () => setSheet('tools')], ['eye', 'العرض', () => setSheet('view')], ['users', 'إنشاء فرق', () => setTab('groups')]].map(([ic, t, f]) => (
+            <button key={t} onClick={f} className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white font-semibold text-sm shadow-sm"><Icon n={ic} size="1.15rem" />{t}</button>
+          ))}
         </div>
       </div>
       <div className="p-3 sm:p-5">

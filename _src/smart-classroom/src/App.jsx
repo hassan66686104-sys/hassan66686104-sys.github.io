@@ -3,6 +3,7 @@ import { useStore, signOut, insert, update, remove, rows, toast } from './lib/st
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
+import { Icon, iconize } from './components/Icon'
 import RandomPicker from './components/RandomPicker'
 import ClassTools from './components/ClassTools'
 import { isMuted, setMuted, sfx } from './lib/sound'
@@ -85,8 +86,8 @@ export default function App() {
     <div className="min-h-full flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
         <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2.5">
-          <button onClick={() => setMenu(true)} className="w-10 h-10 rounded-xl hover:bg-slate-100 text-2xl" aria-label="القائمة">☰</button>
-          <div className="font-bold text-brand-700 text-lg whitespace-nowrap"><span className="hidden sm:inline">🏫 الفصل الذكي · </span>{curTab ? `${curTab.icon} ${L(curTab.label)}` : ''}</div>
+          <button onClick={() => setMenu(true)} className="w-10 h-10 rounded-xl hover:bg-slate-100 grid place-items-center" aria-label="القائمة"><Icon n="menu" size="1.5rem" /></button>
+          <div className="font-bold text-brand-700 text-lg whitespace-nowrap"><span className="hidden sm:inline">🏫 الفصل الذكي · </span>{curTab ? <span className="inline-flex items-center gap-1.5">{iconize(curTab.icon, '1.2rem')}{L(curTab.label)}</span> : ''}</div>
           <div className="flex items-center gap-1.5 min-w-0">
             <select className={inputCls + ' !py-1.5 font-semibold max-w-[46vw] sm:max-w-xs'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
               {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
@@ -96,7 +97,7 @@ export default function App() {
             <Btn size="sm" variant="primary" onClick={() => setClassModal('new')} title="فصل جديد">＋<span className="hidden md:inline">فصل</span></Btn>
           </div>
           <div className="flex-1" />
-          <Btn size="sm" variant="ghost" onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }} title={muted ? 'تشغيل الأصوات' : 'كتم الأصوات'}>{muted ? '🔇' : '🔊'}</Btn>
+          <Btn size="sm" variant="ghost" onClick={() => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }} title={muted ? 'تشغيل الأصوات' : 'كتم الأصوات'}><Icon n={muted ? 'mute' : 'volume'} size="1.2rem" /></Btn>
           <SyncBadge pending={st.pending} online={st.online} />
         </div>
       </header>
@@ -144,14 +145,14 @@ export default function App() {
                 {g.items.map((t) => (
                   <button key={t.key} onClick={() => { setTab(t.key); setMenu(false) }}
                     className={`w-full flex items-center gap-3 px-5 py-3 text-start text-base ${tab === t.key ? 'bg-teal-50 text-teal-900 font-bold border-e-4 border-teal-700' : 'text-slate-700 hover:bg-slate-50'}`}>
-                    <span className="text-2xl w-8 text-center">{t.icon}</span>{L(t.label)}</button>
+                    <span className={`w-9 h-9 rounded-xl grid place-items-center ${tab === t.key ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{iconize(t.icon, '1.3rem')}</span>{L(t.label)}</button>
                 ))}
               </div>
             ))}
             <div className="border-t mt-1 py-2">
-              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="text-2xl w-8 text-center">🧰</span>{L('أدوات الصف')}</button>}
-              {cls && <button onClick={() => { setMenu(false); setPicker(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="text-2xl w-8 text-center">🎲</span>{L('اختيار عشوائي')}</button>}
-              <button onClick={signOut} className="w-full flex items-center gap-3 px-5 py-3 text-start text-red-600"><span className="text-2xl w-8 text-center">⎋</span>{L('خروج')}</button>
+              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-slate-100 text-slate-600"><Icon n="tools" size="1.3rem" /></span>{L('أدوات الصف')}</button>}
+              {cls && <button onClick={() => { setMenu(false); setPicker(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-slate-100 text-slate-600"><Icon n="dice" size="1.3rem" /></span>{L('اختيار عشوائي')}</button>}
+              <button onClick={signOut} className="w-full flex items-center gap-3 px-5 py-3 text-start text-red-600"><span className="w-9 h-9 rounded-xl grid place-items-center bg-red-50 text-red-600"><Icon n="undo" size="1.3rem" /></span>{L('خروج')}</button>
             </div>
           </aside>
         </div>
