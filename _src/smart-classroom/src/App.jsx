@@ -231,7 +231,7 @@ export default function App() {
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
       {gear && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
-          <div className="bg-white rounded-t-3xl w-full max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
             <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ {(TABS.find((x) => x.key === tab) || {}).label || 'الصفحة'}</div>
             {tab === 'classes' && <ClassManager classrooms={classrooms} meta={meta} />}
             {tab === 'classes' && <button onClick={() => { localStorage.setItem('sc-clspos', '{}'); window.dispatchEvent(new Event('sc-clspos-reset')); setGear(false) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">↺</span>إعادة ترتيب بطاقات الصفحة الرئيسية</button>}

@@ -328,7 +328,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       {/* tools live under the gear */}
       {tools && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setTools(false)}>
-          <div className="bg-white rounded-t-3xl w-full max-w-md max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ أدوات الفصل</div>
             <div className="px-4 pb-2"><Segmented value={mode} onChange={(m) => { setMode(m); if (m !== 'brush') setBrush(null); if (m === 'open') setSelected(new Set()) }}
               options={[{ value: 'open', label: '👆 فتح الملف' }, { value: 'select', label: '☑️ تحديد' }, { value: 'brush', label: '🖌️ مؤشر' }]} /></div>

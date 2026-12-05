@@ -275,7 +275,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       )}
       {sheet && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 z-10 flex justify-start px-3 pt-2 pb-1 bg-white/95"><button onClick={() => setSheet(null)} aria-label="إغلاق" className="w-9 h-9 rounded-full grid place-items-center text-lg font-bold pressable" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕</button></div>
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'tools' && <>
@@ -323,7 +323,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       )}
       {team && (() => { const tg = gOf.get(team.id) || team; return (
         <div className="fixed inset-0 z-50 bg-black/55 flex items-end sm:items-center justify-center" onClick={() => setTeam(null)}>
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-sm overflow-hidden shadow-2xl" style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 12px)' }} onClick={(e) => e.stopPropagation()}>
             <div className="relative px-4 pt-4 pb-3 text-center text-white" style={{ background: `linear-gradient(160deg,${team.color},${team.color}aa)` }}>
               <button onClick={() => setTeam(null)} aria-label="إغلاق" className="absolute top-3 start-3 w-9 h-9 rounded-full grid place-items-center bg-white/25 text-lg font-black">✕</button>
               <div className="text-lg font-extrabold" style={{ textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>{team.name}</div>
@@ -331,7 +331,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <div className="text-xs opacity-90">نقطة</div>
             </div>
             <div className="p-3 space-y-3">
-              <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(tg, d)} className={`pressable h-12 rounded-2xl text-xl font-black ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
+              <div className="grid grid-cols-5 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(tg, d)} className={`pressable h-12 rounded-2xl text-xl font-black ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}<button aria-label="نقاط عشوائية" onClick={() => { const d = [1, 2, 5][Math.floor(Math.random() * 3)]; addTeam(tg, d); toast(`🎲 ${team.name}: +${d} ${d === 1 ? 'نقطة' : 'نقاط'}`, 'success') }} className="pressable h-12 rounded-2xl text-xl font-black bg-amber-100 text-amber-800">🎲</button></div>
               <div className="grid grid-cols-2 gap-2">
                 <button className="pressable h-12 rounded-2xl border-2 border-slate-200 text-sm font-bold text-slate-700" onClick={() => update('sc_groups', team.id, { points: 0 })}>↺ تصفير النقاط</button>
                 <button className="pressable h-12 rounded-2xl border-2 border-indigo-200 bg-indigo-50 text-indigo-800 text-sm font-bold" onClick={() => { rolesFor(team.id); toast('🎭 تم توزيع الأدوار', 'success') }}>🎭 توزيع الأدوار</button>
