@@ -312,17 +312,25 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           </div>
         </div>
       )}
-      {team && (
-        <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setTeam(null)}>
-          <div className="bg-white rounded-2xl p-4 w-full max-w-xs space-y-3" onClick={(e) => e.stopPropagation()}>
-            <div className="font-bold text-center" style={{ color: team.color }}>{team.name} · {gOf.get(team.id)?.points || 0}</div>
-            <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(gOf.get(team.id), d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
-            <button className="w-full rounded-lg border py-2 text-sm" onClick={() => update('sc_groups', team.id, { points: 0 })}>تصفير النقاط</button>
-            <button className="w-full rounded-lg border border-indigo-300 text-indigo-800 py-2 text-sm font-semibold" onClick={() => { rolesFor(team.id); toast('🎭 تم توزيع الأدوار', 'success') }}>🎭 توزيع عشوائي للأدوار</button>
-            <button className="w-full rounded-lg bg-slate-800 text-white py-2 text-sm" onClick={() => setTeam(null)}>تم</button>
+      {team && (() => { const tg = gOf.get(team.id) || team; return (
+        <div className="fixed inset-0 z-50 bg-black/55 flex items-end sm:items-center justify-center" onClick={() => setTeam(null)}>
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="relative px-4 pt-4 pb-3 text-center text-white" style={{ background: `linear-gradient(160deg,${team.color},${team.color}aa)` }}>
+              <button onClick={() => setTeam(null)} aria-label="إغلاق" className="absolute top-3 start-3 w-9 h-9 rounded-full grid place-items-center bg-white/25 text-lg font-black">✕</button>
+              <div className="text-lg font-extrabold" style={{ textShadow: '0 1px 3px rgba(0,0,0,.4)' }}>{team.name}</div>
+              <div className="text-5xl font-black leading-tight" style={{ textShadow: '0 2px 6px rgba(0,0,0,.35)' }}>{tg.points || 0}</div>
+              <div className="text-xs opacity-90">نقطة</div>
+            </div>
+            <div className="p-3 space-y-3">
+              <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(tg, d)} className={`pressable h-12 rounded-2xl text-xl font-black ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
+              <div className="grid grid-cols-2 gap-2">
+                <button className="pressable h-12 rounded-2xl border-2 border-slate-200 text-sm font-bold text-slate-700" onClick={() => update('sc_groups', team.id, { points: 0 })}>↺ تصفير النقاط</button>
+                <button className="pressable h-12 rounded-2xl border-2 border-indigo-200 bg-indigo-50 text-indigo-800 text-sm font-bold" onClick={() => { rolesFor(team.id); toast('🎭 تم توزيع الأدوار', 'success') }}>🎭 توزيع الأدوار</button>
+              </div>
+              <button className="pressable w-full h-12 rounded-2xl bg-slate-800 text-white text-base font-bold" onClick={() => setTeam(null)}>تم</button>
+            </div>
           </div>
-        </div>
-      )}
+        </div>) })()}
       {wheel && <StageWheel kind={wheel} setKind={setWheel} cls={cls} students={sorted.filter((s) => !absent(s))} groups={idx.groups} byGroup={byGroup.m} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onTeamPoint={(g) => addTeam(g, 1)} onClose={() => setWheel(null)} />}
     </div>
   )

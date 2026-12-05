@@ -161,13 +161,16 @@ export default function RoulettesView({ cls, idx, embedded }) {
   const [play, setPlay] = useState(null) // {r, n}
   const [edit, setEdit] = useState(null)
   const [menu, setMenu] = useState(null)
+  const [active, setActiveS] = useState(() => localStorage.getItem('sc-rl-active') || '')
+  const setActive = (id) => { setActiveS(id); localStorage.setItem('sc-rl-active', id) }
   const builtin = useMemo(() => {
     const l = [dice(6), dice(8)]
     if (idx?.students?.length) l.push({ id: 'cls-s', builtin: true, name: `${T('طلاب', 'Students')}: ${cls.name}`, slices: idx.students.map((s) => s.full_name.split(/\s+/).slice(0, 2).join(' ')) })
     if (idx?.groups?.length) l.push({ id: 'cls-g', builtin: true, name: `${T('فرق', 'Teams')}: ${cls.name}`, slices: idx.groups.map((g) => g.name) })
     return l
   }, [idx, cls, lang])
-  const rows = [...custom, ...builtin]
+  const rows0 = [...custom, ...builtin]
+  const rows = [...rows0.filter((r) => r.id === active), ...rows0.filter((r) => r.id !== active)]
   const Btn = ({ onClick, children, primary }) => <button onClick={onClick} className={`px-3.5 min-h-[40px] text-sm font-semibold rounded-xl border ${primary ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200'}`}>{children}</button>
   return (
     <div className={embedded ? '' : 'pg-white min-h-[calc(100dvh-4.2rem)]'} style={{ background: '#fff' }}><div className={embedded ? '' : 'max-w-3xl mx-auto p-3 sm:p-5'}>
@@ -176,8 +179,9 @@ export default function RoulettesView({ cls, idx, embedded }) {
         <button onClick={() => setEdit({ name: '', slices: [] })} className="w-full flex items-center gap-4 px-4 py-4 border-b text-lg hover:bg-slate-50">
           <span className="w-11 h-11 rounded-xl bg-brand-600 text-white grid place-items-center"><Icon n="plus" size="1.4rem" /></span>{T('إنشاء روليت جديد', 'Create new roulette')}</button>
         {rows.map((r) => (
-          <div key={r.id} className="flex flex-wrap items-center gap-1.5 px-4 py-3 border-b last:border-0">
+          <div key={r.id} style={active === r.id ? { background: '#fffbeb', borderInlineStart: '5px solid #f59e0b' } : undefined} className="flex flex-wrap items-center gap-1.5 px-4 py-3 border-b last:border-0">
             <div className="basis-full min-w-0 text-base"><span className="inline-flex items-center gap-2 font-semibold text-slate-800"><span className="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 grid place-items-center"><Icon n={r.id.startsWith('dice') ? 'dice' : 'target'} size="1.2rem" /></span>{r.name}</span><div className="text-xs text-slate-400">{r.slices.length} {T('شريحة', 'slices')}</div></div>
+            <button onClick={() => setActive(active === r.id ? '' : r.id)} className={`px-3.5 min-h-[40px] text-sm font-bold rounded-xl border-2 ${active === r.id ? 'bg-amber-400 text-amber-950 border-amber-500' : 'bg-white text-slate-600 border-slate-200'}`}>{active === r.id ? '★ ' + T('الروليت النشط', 'Active') : '☆ ' + T('تنشيط', 'Activate')}</button>
             <Btn primary onClick={() => setPlay({ r, n: 1 })}>{T('تشغيل 1', 'Play 1')}</Btn>
             <Btn onClick={() => setPlay({ r, n: 2 })}>{T('تشغيل 2', 'Play 2')}</Btn>
             <Btn onClick={() => setEdit(r.builtin ? { name: r.name + ' ✎', slices: r.slices } : r)}>{T('تعديل', 'Edit')}</Btn>
