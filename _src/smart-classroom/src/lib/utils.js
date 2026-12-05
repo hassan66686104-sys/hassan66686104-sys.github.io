@@ -133,18 +133,27 @@ export function downloadBlob(blob, name) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 500)
 }
 
-// Opens a print window with RTL Arabic HTML (used for "PDF" export: Save as PDF).
+// Shows an RTL Arabic report in an in-app full-screen overlay (works inside phone browsers/PWA)
+// with a sticky bar: close, and print / save as PDF.
 export function printHTML(title, body) {
-  const w = window.open('', '_blank')
-  if (!w) { alert('اسمح بالنوافذ المنبثقة لتصدير PDF'); return }
-  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${title}</title>
+  const doc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${title}</title>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
-  <style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;margin:24px}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:18px 0 8px}
+  <style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;margin:16px}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:18px 0 8px}
   .muted{color:#64748b;font-size:12px}table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:center}
   th{background:#f1f5f9}td.name{text-align:right}.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.kpi{border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px}
-  .kpi b{display:block;font-size:18px}@media print{button{display:none}}</style></head><body>${body}
-  <script>document.fonts.ready.then(()=>setTimeout(()=>window.print(),300))<\/script></body></html>`)
-  w.document.close()
+  .kpi b{display:block;font-size:18px}</style></head><body>${body}</body></html>`
+  const wrap = document.createElement('div')
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;direction:rtl'
+  const bar = document.createElement('div')
+  bar.style.cssText = 'display:flex;gap:8px;align-items:center;padding:10px 12px;background:#0f766e;color:#fff;font:600 15px Tahoma,sans-serif'
+  const mk = (t, f, bg) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `padding:8px 14px;border-radius:10px;border:0;font:inherit;background:${bg};color:#fff`; b.onclick = f; return b }
+  const close = () => wrap.remove()
+  const ttl = document.createElement('span'); ttl.textContent = title; ttl.style.cssText = 'flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'
+  const fr = document.createElement('iframe'); fr.style.cssText = 'flex:1;border:0;width:100%'; fr.srcdoc = doc
+  bar.append(mk('✕ إغلاق', close, '#dc2626'), ttl, mk('🖨 طباعة / PDF', () => { try { fr.contentWindow.focus(); fr.contentWindow.print() } catch { alert('تعذّرت الطباعة') } }, '#115e59'))
+  wrap.append(bar, fr); document.body.appendChild(wrap)
+  const k = (e) => { if (e.key === 'Escape') { close(); window.removeEventListener('keydown', k) } }
+  window.addEventListener('keydown', k)
 }
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 

@@ -20,6 +20,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
   const todayAbsent = attAll.filter((a) => a.day === today && a.status === 'absent').length
 
   const ranked = useMemo(() => idx.students.filter((s) => idx.stats.get(s.id)?.pct != null).sort((a, b) => idx.stats.get(b.id).pct - idx.stats.get(a.id).pct), [idx])
+  const rankedAll = useMemo(() => [...idx.students].sort((a, b) => (idx.stats.get(b.id)?.pct ?? -1) - (idx.stats.get(a.id)?.pct ?? -1) || byName(a, b)), [idx])
   const attention = useMemo(() => idx.students.map((s) => {
     const st = idx.stats.get(s.id)
     const ind = data.sc_indicators.get(s.indicator_id)
@@ -52,7 +53,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
   const printClass = () => {
     const html = `<h1>تقرير الفصل: ${esc(cls.name)}</h1><div class="muted">${new Date().toLocaleDateString('ar')}</div>
     <div class="kpis"><div class="kpi">عدد الطلاب<b>${idx.students.length}</b></div><div class="kpi">متوسط الفصل<b>${classAvg == null ? '—' : fmt(classAvg) + '%'}</b></div><div class="kpi">إنجاز المهام<b>${taskRate == null ? '—' : fmt(taskRate) + '%'}</b></div><div class="kpi">المشاركات<b>${participation}</b></div><div class="kpi">نسبة الحضور<b>${attRate == null ? '—' : fmt(attRate) + '%'}</b></div></div>
-    <h2>ترتيب الطلاب</h2><table><tr><th>#</th><th>الطالب</th><th>النسبة</th><th>المستوى</th><th>المهام</th><th>المشاركات</th></tr>${ranked.map((s, i) => { const st = idx.stats.get(s.id); return `<tr><td>${i + 1}</td><td class="name">${esc(s.full_name)}</td><td>${fmt(st.pct)}%</td><td>${level(st.pct).label}</td><td>${st.tasksDone}/${st.tasksTotal}</td><td>${st.participation}</td></tr>` }).join('')}</table>
+    <h2>ترتيب الطلاب</h2><table><tr><th>#</th><th>الطالب</th><th>النسبة</th><th>المستوى</th><th>المهام</th><th>المشاركات</th></tr>${rankedAll.map((s, i) => { const st = idx.stats.get(s.id); return `<tr><td>${i + 1}</td><td class="name">${esc(s.full_name)}</td><td>${st.pct == null ? '—' : fmt(st.pct) + '%'}</td><td>${level(st.pct).label}</td><td>${st.tasksDone}/${st.tasksTotal}</td><td>${st.participation}</td></tr>` }).join('')}</table>
     <h2>طلاب يحتاجون إلى متابعة</h2><table><tr><th>الطالب</th><th>الأسباب</th></tr>${attention.map((x) => `<tr><td class="name">${esc(x.s.full_name)}</td><td>${esc(x.reasons.join('، '))}</td></tr>`).join('') || '<tr><td colspan=2>لا يوجد</td></tr>'}</table>`
     printHTML('تقرير الفصل', html)
   }
