@@ -181,7 +181,7 @@ function StudentSummary({ s, idx }) {
   )
 }
 
-function studentHTML(s, cls, idx, data) {
+export function studentHTML(s, cls, idx, data) {
   const st = idx.stats.get(s.id)
   const g = idx.grades.get(s.id)
   const as = idx.assignmentsByStudent.get(s.id) || []

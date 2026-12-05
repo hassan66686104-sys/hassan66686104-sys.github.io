@@ -35,7 +35,7 @@ export function usePrefs() {
 
 const EN = {
   'الفصول': 'Classes', 'الفرق': 'Teams', 'الفصل': 'Seating', 'أولياء الأمور': 'Parents', 'المراقبة المباشرة': 'Live monitor', 'المهام': 'Tasks', 'الدرجات': 'Grades',
-  'المجموعات': 'Groups', 'التقارير': 'Reports', 'البيانات والنسخ': 'Data & backup', 'الروليت': 'Roulettes', 'الإعدادات': 'Settings',
+  'المجموعات': 'Groups', 'التقارير': 'Reports', 'إرسال التقارير': 'Send reports', 'البيانات والنسخ': 'Data & backup', 'الروليت': 'Roulettes', 'الإعدادات': 'Settings',
   'القائمة': 'Menu', 'إدارة الصف': 'Classroom', 'التعليم والمتابعة': 'Teaching', 'الأدوات': 'Tools', 'النظام': 'System',
   'أدوات الصف': 'Class tools', 'اختيار عشوائي': 'Random pick', 'خروج': 'Sign out',
 }

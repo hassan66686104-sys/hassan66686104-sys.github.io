@@ -23,6 +23,7 @@ import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
 import ContactsView from './views/ContactsView'
 const ReportsView = lazy(() => import('./views/ReportsView'))
+const SendReportsView = lazy(() => import('./views/SendReportsView'))
 
 const GROUPS = [
   { title: 'إدارة الصف', items: [
@@ -30,7 +31,7 @@ const GROUPS = [
     { key: 'class', label: 'الفصل', icon: '🪑' }, { key: 'contacts', label: 'أولياء الأمور', icon: '📞' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
-    { key: 'groups', label: 'المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }] },
+    { key: 'groups', label: 'المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }, { key: 'sendwa', label: 'إرسال التقارير', icon: '📲' }] },
   { title: 'الأدوات', items: [{ key: 'roulettes', label: 'الروليت', icon: '🎡' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
@@ -120,6 +121,7 @@ export default function App() {
             {tab === 'grades' && <GradesView {...props} />}
             {tab === 'groups' && <GroupsView {...props} />}
             {tab === 'reports' && <Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense>}
+            {tab === 'sendwa' && cls && <Suspense fallback={<Splash small />}><SendReportsView {...props} /></Suspense>}
             {tab === 'roulettes' && <RoulettesView cls={cls} idx={idx} />}
             {tab === 'settings' && <SettingsView setTab={setTab} />}
             {tab === 'data' && <DataView {...props} classrooms={classrooms} setClassId={setClassId} />}
