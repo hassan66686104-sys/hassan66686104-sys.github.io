@@ -20,6 +20,7 @@ function tone(freq, start, dur, { type = 'sine', vol = 0.2, to } = {}) {
 }
 export const sfx = {
   tick: (i = 0) => tone(500 + (i % 8) * 40, 0, 0.06, { type: 'square', vol: 0.08 }),
+  countBeep: (last) => tone(last ? 1500 : 1100, 0, last ? 0.16 : 0.07, { type: 'square', vol: last ? 0.16 : 0.1 }),
   coin: (i = 0) => { tone(988 + i * 40, 0, 0.08, { type: 'triangle', vol: 0.18 }); tone(1319 + i * 40, 0.07, 0.16, { type: 'triangle', vol: 0.18 }) },
   chime: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.35, { vol: 0.2 })),
   fanfare: () => { [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.2, { type: 'triangle', vol: 0.22 })); [784, 988, 1319].forEach((f) => tone(f, 0.4, 0.7, { type: 'triangle', vol: 0.18 })) },

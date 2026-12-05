@@ -154,3 +154,39 @@ export async function playVipFx() {
     return await playBlob(vipBlob)
   } catch { return false }
 }
+
+// Fireworks effect (no music, no pitched notes): launch whistles of rising noise, then low booms and crackle, all from filtered noise.
+let fwBlob = null
+function makeFwFx() {
+  const sr = 22050, dur = 2.6, n = Math.floor(sr * dur), out = new Float32Array(n)
+  let seed = 777; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 * 2 - 1 }
+  const svf = () => { let lo = 0, bd = 0; return (x, fc, q) => { const f = 2 * Math.sin(Math.PI * Math.min(fc, sr * 0.45) / sr); lo += f * bd; const hi = x - lo - q * bd; bd += f * hi; return bd } }
+  const shots = [0.0, 0.55, 1.05, 1.5, 1.9]
+  const wh = svf(), bm = svf(); let lp = 0, prev = 0
+  for (let i = 0; i < n; i++) {
+    const t = i / sr; let y = 0
+    for (const s of shots) {
+      const tw = t - s, tb = t - (s + 0.32)
+      if (tw >= 0 && tw < 0.32) y += wh(rnd(), 900 + 3200 * (tw / 0.32), 0.25) * Math.sin(Math.PI * tw / 0.32) * 0.5
+      if (tb >= 0 && tb < 0.9) { lp += 0.06 * (rnd() - lp); y += lp * 9 * Math.exp(-tb * 7) }
+      if (tb >= 0.02 && tb < 0.8) { const x = rnd(), hp = x - prev; prev = x; if (Math.random() < 0.08) y += hp * 1.6 * Math.exp(-tb * 3.2) }
+    }
+    out[i] = y
+  }
+  let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(out[i]))
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf)
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true)
+  const fade = Math.floor(sr * 0.1)
+  for (let i = 0; i < n; i++) { const g = Math.min(1, (n - i) / fade); v.setInt16(44 + i * 2, Math.round((out[i] / (mx || 1)) * 0.92 * g * 32767), true) }
+  return new Blob([buf], { type: 'audio/wav' })
+}
+export async function playFireworksFx() {
+  try {
+    if (localStorage.getItem('sc-muted') === '1') return false
+    setSession(); unlockAudio()
+    if (!fwBlob) fwBlob = makeFwFx()
+    return await playBlob(fwBlob)
+  } catch { return false }
+}

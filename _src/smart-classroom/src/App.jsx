@@ -17,7 +17,6 @@ import { applyRoster, renameClassesCanonical } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
-import TasksView from './views/TasksView'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
@@ -30,7 +29,7 @@ const GROUPS = [
     { key: 'classes', label: 'الصفحة الرئيسية', icon: '🏠' }, { key: 'teams', label: 'الفرق والنقاط', icon: '🏅' },
     { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' },] },
   { title: 'التعليم والمتابعة', items: [
-    { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
+    { key: 'grades', label: 'الدرجات', icon: '🧮' },
     { key: 'groups', label: 'إدارة المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
@@ -192,7 +191,6 @@ export default function App() {
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
             {tab === 'class' && <ClassroomView {...props} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
-            {tab === 'tasks' && <TasksView {...props} />}
             {tab === 'grades' && <GradesView {...props} />}
             {tab === 'groups' && <GroupsView {...props} />}
             {tab === 'reports' && <ReportsHub send={cls ? <SendReportsView {...props} /> : null}><Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense></ReportsHub>}
@@ -205,25 +203,26 @@ export default function App() {
       {(
         <div className={(menu ? '' : 'hidden lg:block ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/45 lg:hidden" />
-          <aside style={{ background: '#fff' }} className="absolute top-0 bottom-0 right-0 w-[82vw] max-w-sm lg:w-72 lg:max-w-none text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 py-5 text-white" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)', borderBottom: '1px solid rgba(255,255,255,.25)' }}>
-              <div className="text-xl font-bold">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
-              <div className="text-xs opacity-80 mt-1 truncate" dir="ltr">{st.user?.email}</div>
-              {cls && <div className="mt-2 text-sm bg-white/15 rounded-lg px-3 py-1.5 inline-block">{cls.name}</div>}
+          <aside style={{ background: '#fff' }} className="absolute top-0 bottom-0 right-0 w-full lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 pt-5 pb-4 text-white relative" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+              <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-4 left-4 w-10 h-10 rounded-full grid place-items-center text-xl font-bold bg-white/20 active:bg-white/30">✕</button>
+              <div className="text-2xl font-extrabold">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
+              <div className="text-sm text-white/90 mt-1.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
+              {cls && <div className="mt-3 text-sm font-bold bg-white/20 rounded-xl px-3 py-1.5 inline-block">{cls.name}</div>}
             </div>
             {GROUPS.map((g) => (
-              <div key={g.title} className="py-2">
-                <div className="px-5 pt-2 pb-1 text-xs font-extrabold text-teal-700">{L(g.title)}</div>
+              <div key={g.title} className="pt-3 pb-1">
+                <div className="px-5 pb-1.5 text-xs font-extrabold text-teal-700">{L(g.title)}</div>
                 {g.items.map((t) => (
                   <button key={t.key} onClick={() => { setTab(t.key); setMenu(false) }}
-                    className={`w-full flex items-center gap-3 px-5 py-1.5 text-start text-base ${tab === t.key ? 'bg-teal-50 text-teal-900 font-extrabold border-e-4 border-teal-600' : 'text-slate-800 active:bg-slate-100'}`}>
-                    <span className={`w-9 h-9 rounded-xl grid place-items-center glossy ${tab === t.key ? 'bg-teal-100' : 'bg-slate-100'}`}>{iconize(t.icon, '1.3rem')}</span>{L(t.label)}</button>
+                    className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-teal-50 text-teal-900 font-extrabold border-e-4 border-teal-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
+                    <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#ccefe9' : '#eef3f4' }}>{t.icon}</span>{L(t.label)}</button>
                 ))}
               </div>
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
-              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-slate-100 text-slate-700"><Icon n="tools" size="1.3rem" /></span>{L('أدوات الصف')}</button>}
-              <button onClick={signOut} className="w-full flex items-center gap-3 px-5 py-3 text-start text-red-600"><span className="w-9 h-9 rounded-xl grid place-items-center bg-red-50 text-red-600"><Icon n="undo" size="1.3rem" /></span>{L('خروج')}</button>
+              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#eef3f4' }}>🧰</span>{L('أدوات الصف')}</button>}
+              <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}>🚪</span>{L('خروج')}</button>
             </div>
           </aside>
         </div>

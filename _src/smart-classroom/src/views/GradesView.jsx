@@ -190,12 +190,12 @@ export default function GradesView({ cls, idx, openStudent }) {
                         <div className="cursor-pointer hover:text-amber-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-amber-200 px-0.5">›</button>
-                          <button onClick={() => setColModal(c)} className="hover:text-amber-200">/{fmt(c.max_score)} ✏️</button>
+                          <button onClick={() => setColModal(c)} className="hover:text-amber-200">من {fmt(c.max_score)} ✏️</button>
                           <button onClick={() => moveCol(ci, -1)} className="hover:text-amber-200 px-0.5">‹</button>
                         </div>
                       </th>
                     ))}
-                    {g.sigma && <th style={{ ...catHead(g.name) }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">/{fmt(g.max)}</div></th>}
+                    {g.sigma && <th style={{ ...catHead(g.name) }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">من {fmt(g.max)}</div></th>}
                   </Fragment>
                 ))}
                 {!hasCats && <><th style={view ? catHead(view) : headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}</>}
@@ -221,9 +221,9 @@ export default function GradesView({ cls, idx, openStudent }) {
                       </td>
                     ))}
                     {g.sigma && <td className="px-1 border-t border-slate-100 text-center font-extrabold text-xs" style={{ background: 'rgba(14,116,144,.08)' }}>{catHas(r, g) ? fmt(catSum(r, g)) : '·'}</td>}</Fragment>))}
+                    <td className="border-t border-slate-100" />
                     <td style={view ? { background: mixW(catColor(view), 0.1) } : undefined} className="px-1 py-0.5 border-t border-slate-100 text-center font-semibold whitespace-nowrap text-xs sm:text-sm">{fmt(r.sum)}<span className="text-slate-400 font-normal text-[10px] hidden sm:inline"> / {fmt(r.max)}</span></td>
                     <td style={view ? { background: mixW(catColor(view), 0.1) } : undefined} className="px-1 py-0.5 border-t border-slate-100 text-center font-bold text-xs sm:text-sm" ><span className="pct-pill" style={r.pct == null ? undefined : { background: lv.color }}>{r.pct == null ? '—' : fmt(r.pct) + '%'}</span></td>
-                    <td className="border-t border-slate-100" />
                   </tr>
                 )
               })}
@@ -237,7 +237,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                     {g.sigma && <td className="border-t border-teal-100" />}
                   </Fragment>
                 ))}
-                <td className="border-t border-teal-100" /><td className="text-center font-bold border-t border-teal-100 text-xs" ><span className="pct-pill" style={classAvg == null ? undefined : { background: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg, 0) + '%'}</span></td><td className="border-t border-teal-100" />
+                <td className="border-t border-teal-100" /><td className="border-t border-teal-100" /><td className="text-center font-bold border-t border-teal-100 text-xs" ><span className="pct-pill" style={classAvg == null ? undefined : { background: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg, 0) + '%'}</span></td>
               </tr>
             </tfoot>
           </table>

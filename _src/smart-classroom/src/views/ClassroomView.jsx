@@ -77,7 +77,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
 
   const indicators = useMemo(() => [...data.sc_indicators.values()].sort((a, b) => a.sort - b.sort), [data.sc_indicators])
   const indMap = data.sc_indicators
-  const activeTask = cls.active_task_id ? data.sc_tasks.get(cls.active_task_id) : null
+  const activeTask = null
   const groupsMap = useMemo(() => new Map(idx.groups.map((g) => [g.id, g])), [idx.groups])
 
   const seatMap = useMemo(() => {

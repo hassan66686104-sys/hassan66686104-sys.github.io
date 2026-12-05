@@ -71,7 +71,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
           </div>
         </div>
         <div className="mt-3 flex gap-1 overflow-x-auto scroll-thin pb-1 -mx-1 px-1">
-          {[['overview','📊','نظرة عامة','#0ea5a4'],['grades','📝','الدرجات','#2563eb'],['tasks','✅','المهام','#16a34a'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
+          {[['overview','📊','نظرة عامة','#0ea5a4'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
             <button key={v} onClick={() => setTab(v)} className={'flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-1 ring-white/70' : 'opacity-85')} style={{ background: tab === v ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.3)', borderBottom: '3px solid ' + col }}>
               <span className="text-lg leading-none">{ic}</span>{lb}
             </button>))}
@@ -81,7 +81,6 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
         {tab === 'overview' && <div><WaPdfButton s={s} data={data} idx={idx} /></div>}
         {tab === 'overview' && <Overview s={s} idx={idx} stat={stat} data={data} />}
         {tab === 'grades' && <Grades s={s} idx={idx} stat={stat} />}
-        {tab === 'tasks' && <Tasks s={s} idx={idx} />}
         {tab === 'notes' && <Notes s={s} idx={idx} />}
         {tab === 'attendance' && <Attendance s={s} data={data} />}
         {tab === 'history' && <History s={s} data={data} />}
@@ -101,7 +100,6 @@ function Overview({ s, idx, stat, data }) {
     <>
       <div className="grid grid-cols-2 gap-2">
         <Mini label="المعدل العام" value={stat.pct == null ? '—' : fmt(stat.pct) + '%'} color={showLevels() ? level(stat.pct).color : '#0b4d66'} />
-        <Mini label="إنجاز المهام" value={stat.tasksTotal ? `${stat.tasksDone}/${stat.tasksTotal}` : '—'} color="#348780" bar={stat.taskPct} />
         <Mini label="المشاركات" value={stat.participation} color="#2563eb" />
         <Mini label="الحضور" value={att.length ? `${present}/${att.length}` : '—'} color="#16a34a" />
       </div>
@@ -185,33 +183,6 @@ export function saveGrade(col, studentId, raw, prev) {
   const v = raw === '' ? null : Math.max(0, Math.min(Number(col.max_score), Number(raw)))
   if (v === (prev ?? null) || (raw !== '' && isNaN(v))) return
   upsertBy('sc_grades', { column_id: col.id, student_id: studentId }, { score: v })
-}
-
-function Tasks({ s, idx }) {
-  const as = idx.assignmentsByStudent.get(s.id) || []
-  const tasks = new Map(idx.tasks.map((t) => [t.id, t]))
-  if (!as.length) return <div className="text-sm text-slate-400 text-center py-6">لم تُسند للطالب مهام بعد.</div>
-  return (
-    <div className="space-y-2">
-      {as.map((a) => tasks.get(a.task_id) && { a, t: tasks.get(a.task_id) }).filter(Boolean).sort((x, y) => y.t.created_at.localeCompare(x.t.created_at)).map(({ a, t }) => (
-        <div key={a.id} className="glass-acc rounded-xl p-3">
-          <div className="flex items-center gap-2">
-            <div className="flex-1 font-semibold text-sm">{t.title}</div>
-            <span className="text-xs px-2 py-0.5 rounded-full text-white" style={{ background: STATUS[a.status].color }}>{STATUS[a.status].label}</span>
-          </div>
-          <div className="text-xs text-slate-400 mt-0.5">التسليم: {fmtDateTime(t.due_at)}</div>
-          <div className="flex items-center gap-2 mt-2">
-            <select className={inputCls + ' !py-1 text-xs'} value={a.status} onChange={(e) => setTaskStatus(t.id, s.id, e.target.value)}>
-              {TASK_STATUSES.map((x) => <option key={x.key} value={x.key}>{x.icon} {x.label}</option>)}
-            </select>
-            <input type="number" placeholder="الدرجة" className={inputCls + ' !w-20 !py-1 text-xs text-center'} defaultValue={a.score ?? ''} key={a.id + String(a.score)}
-              onBlur={(e) => { const v = e.target.value === '' ? null : Math.min(Number(t.max_score), Number(e.target.value)); if (v !== a.score) setTaskStatus(t.id, s.id, v != null ? 'graded' : a.status, { score: v }) }} />
-            <span className="text-xs text-slate-400">/ {fmt(t.max_score)}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
 }
 
 function NoteRow({ n, onDelete }) {

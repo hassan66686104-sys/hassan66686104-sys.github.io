@@ -94,7 +94,6 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Stat icon="👨‍🎓" label="عدد الطلاب" value={idx.students.length} sub={`${idx.groups.length} مجموعات`} />
         <Stat icon="📈" label="متوسط درجات الفصل" value={classAvg == null ? '—' : fmt(classAvg) + '%'} sub={level(classAvg).label} color={level(classAvg).color} />
-        <Stat icon="✅" label="نسبة إنجاز المهام" value={taskRate == null ? '—' : fmt(taskRate, 0) + '%'} sub={`${idx.tasks.length} مهام`} color="#6366f1" />
         <Stat icon="✋" label="مستوى المشاركة" value={participation} sub={idx.students.length ? `${fmt(participation / idx.students.length)} لكل طالب` : ''} color="#0284c7" />
         <Stat icon="📅" label="نسبة الحضور" value={attRate == null ? '—' : fmt(attRate, 0) + '%'} sub={todayAbsent ? `غائبون اليوم: ${todayAbsent}` : 'سجل الحضور'} color="#16a34a" />
       </div>
@@ -134,9 +133,6 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
       </div>
 
       <div className="grid lg:grid-cols-2 gap-3">
-        <Card title="نسبة إنجاز المهام">
-          {taskChart.length ? <div className="h-64" dir="ltr"><ResponsiveContainer><BarChart data={taskChart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 10 }} reversed /><YAxis domain={[0, 100]} orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="الإنجاز %" fill="#6366f1" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div> : <NoData />}
-        </Card>
         <Card title="مقارنة أداء الفصول">
           {compare.length > 0 ? <div className="h-64" dir="ltr"><ResponsiveContainer><BarChart data={compare}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} /><Bar dataKey="متوسط الدرجات %" fill="#348780" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#f59e0b" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div> : <NoData />}
         </Card>
@@ -176,7 +172,6 @@ function StudentSummary({ s, idx }) {
     <div className="grid sm:grid-cols-4 gap-2 mt-3">
       <div className="bg-slate-50 rounded-xl p-3"><div className="text-xs text-slate-500">النسبة</div><div className="text-xl font-bold" style={{ color: level(st.pct).color }}>{st.pct == null ? '—' : fmt(st.pct) + '%'}</div></div>
       <div className="bg-slate-50 rounded-xl p-3"><div className="text-xs text-slate-500">المستوى</div><div className="text-xl font-bold" style={{ color: level(st.pct).color }}>{level(st.pct).label}</div></div>
-      <div className="bg-slate-50 rounded-xl p-3"><div className="text-xs text-slate-500">المهام</div><div className="text-xl font-bold text-indigo-600">{st.tasksDone}/{st.tasksTotal}</div><Progress value={st.taskPct} h={4} /></div>
       <div className="bg-slate-50 rounded-xl p-3"><div className="text-xs text-slate-500">ملاحظات +/−</div><div className="text-xl font-bold"><span className="text-emerald-600">{st.positive}</span> / <span className="text-orange-600">{st.improve}</span></div></div>
     </div>
   )
@@ -195,7 +190,6 @@ export function studentHTML(s, cls, idx, data) {
   <div style="display:flex;gap:14px;align-items:center">${s.photo ? `<img src="${s.photo}" style="width:70px;height:70px;border-radius:50%;object-fit:cover">` : ''}<div><h1>${esc(s.full_name)}</h1><div class="muted">${esc(cls.name)} · المعرّف: ${esc(s.student_code || '—')} · ${new Date().toLocaleDateString('ar')}</div></div></div>
   <div class="kpis"><div class="kpi">النسبة العامة<b>${st.pct == null ? '—' : fmt(st.pct) + '%'}</b></div><div class="kpi">المتوسط<b>${avg == null ? '—' : fmt(avg) + '%'}</b></div><div class="kpi">المستوى<b>${level(st.pct).label}</b></div><div class="kpi">المهام المنجزة<b>${st.tasksDone}/${st.tasksTotal}</b></div><div class="kpi">المشاركات<b>${st.participation}</b></div><div class="kpi">الحالة الحالية<b>${ind ? ind.emoji + ' ' + esc(ind.name) : '—'}</b></div></div>
   <h2>الدرجات</h2><table><tr><th>التقييم</th><th>التاريخ</th><th>الدرجة</th><th>من</th></tr>${idx.columns.map((c) => `<tr><td class="name">${esc(c.name)}</td><td>${fmtDate(c.taken_on)}</td><td>${g?.get(c.id)?.score ?? '—'}</td><td>${fmt(c.max_score)}</td></tr>`).join('')}<tr><th colspan=2>المجموع</th><th>${fmt(st.sum)}</th><th>${fmt(st.max)}</th></tr></table>
-  <h2>المهام</h2><table><tr><th>المهمة</th><th>الحالة</th><th>الدرجة</th></tr>${as.map((a) => tasks.get(a.task_id) ? `<tr><td class="name">${esc(tasks.get(a.task_id).title)}</td><td>${STATUS[a.status].label}</td><td>${a.score ?? '—'} / ${fmt(tasks.get(a.task_id).max_score)}</td></tr>` : '').join('') || '<tr><td colspan=3>لا توجد</td></tr>'}</table>
   <h2>الحضور</h2><div>${Object.entries(ATTENDANCE).map(([k, v]) => `${v.label}: <b>${att.filter((a) => a.status === k).length}</b>`).join(' &nbsp;·&nbsp; ')}</div>
   <h2>الملاحظات</h2><table><tr><th>النوع</th><th>الملاحظة</th><th>التاريخ</th></tr>${notes.map((n) => `<tr><td>${NOTE_KINDS[n.kind].label}</td><td class="name">${esc(n.body)}</td><td>${fmtDate(n.created_at)}</td></tr>`).join('') || '<tr><td colspan=3>لا توجد</td></tr>'}</table></div>`
 }

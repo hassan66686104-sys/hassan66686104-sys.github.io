@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { update } from '../lib/store'
 import { Btn, inputCls } from './ui'
 import { playAlarm } from '../lib/voice'
+import { sfx } from '../lib/sound'
+let lastTick = ''
 
 // Lesson/activity timer, stored on the classroom row so every device shows the same countdown.
 export default function Timer({ cls, big }) {
@@ -14,6 +16,12 @@ export default function Timer({ cls, big }) {
   useEffect(() => {
     if (t.running && remaining === 0 && beeped.current !== t.endsAt) { beeped.current = t.endsAt; playAlarm(); beep() }
   }, [remaining, t.running, t.endsAt])
+  const secLeft = Math.ceil(remaining / 1000)
+  useEffect(() => {
+    if (!t.running || secLeft < 1 || secLeft > 10) return
+    const k = t.endsAt + ':' + secLeft; if (lastTick === k) return; lastTick = k
+    try { secLeft <= 3 ? sfx.countBeep(true) : sfx.countBeep(false) } catch {}
+  }, [secLeft, t.running, t.endsAt])
   const set = (v) => update('sc_classrooms', cls.id, { timer: v })
   const start = () => { const rem = t.remaining ?? t.duration; if (rem > 0) set({ ...t, running: true, endsAt: Date.now() + rem, remaining: null }) }
   const pause = () => set({ ...t, running: false, remaining, endsAt: null })

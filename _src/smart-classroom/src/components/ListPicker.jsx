@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Avatar } from './ui'
 import { dn } from '../lib/utils'
 import { sfx, isMuted, speakName } from '../lib/sound'
+import { playFireworksFx } from '../lib/voice'
+import Fireworks from './Fireworks'
 
 export default function ListPicker({ students, onClose }) {
   const [cur, setCur] = useState(-1), [done, setDone] = useState(false), [busy, setBusy] = useState(false)
@@ -19,7 +21,7 @@ export default function ListPicker({ students, onClose }) {
       i = (i + 1) % n; step++
       setCur(i); rows.current[i]?.scrollIntoView({ block: 'center', behavior: 'auto' })
       if (!isMuted()) { try { sfx.tick(step) } catch {} }
-      if (step >= total) { setBusy(false); setDone(true); if (!isMuted()) { try { speakName(students[i].full_name) } catch {} } return }
+      if (step >= total) { setBusy(false); setDone(true); if (!isMuted()) { try { playFireworksFx(); setTimeout(() => speakName(students[i].full_name), 1500) } catch {} } return }
       const left = total - step
       tm.current = setTimeout(tick, left > 12 ? 55 : 55 + (12 - left) * 38)
     }
@@ -32,7 +34,7 @@ export default function ListPicker({ students, onClose }) {
         <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: '#d5e6e8' }}>
           <button onClick={onClose} aria-label="إغلاق" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-bold" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕</button>
           <div className="flex-1 text-center font-extrabold" style={{ color: '#0b4d66' }}>🎲 اختيار عشوائي</div>
-          <button onClick={run} disabled={busy} className="pressable h-9 px-3 rounded-xl font-bold text-sm text-white disabled:opacity-50" style={{ background: '#0f7381' }}>مرة أخرى</button>
+          <span className="w-9" />
         </div>
         <div className="overflow-y-auto px-2 py-2" style={{ minHeight: '40vh' }} style={{ overscrollBehavior: 'contain' }}>
           {students.map((s, i) => (
@@ -44,19 +46,18 @@ export default function ListPicker({ students, onClose }) {
             </div>
           ))}
         </div>
-        {done && cur >= 0 && (
-          <div className="absolute inset-0 grid place-items-center p-5 pop-in" style={{ background: 'rgba(11,77,102,.55)' }}>
-            <div className="w-full rounded-3xl text-center px-5 py-6" style={{ background: '#fff', border: '4px solid #f59e0b', boxShadow: '0 16px 50px rgba(0,0,0,.4)' }}>
-              <div className="text-4xl mb-2">🎉</div>
-              <div className="inline-block rounded-full p-1" style={{ background: '#fde68a' }}><Avatar student={students[cur]} size={120} /></div>
-              <div className="font-black mt-3 leading-tight" style={{ fontSize: '1.9rem', color: '#0b4d66' }}>{dn(students[cur].full_name)}</div>
-              <div className="flex gap-2 mt-5">
-                <button onClick={run} className="pressable flex-1 h-12 rounded-2xl font-bold text-white text-base" style={{ background: '#0f7381' }}>🎲 مرة أخرى</button>
-                <button onClick={onClose} className="pressable flex-1 h-12 rounded-2xl font-bold text-base" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕ إغلاق</button>
-              </div>
-            </div>
-          </div>)}
       </div>
+      {done && cur >= 0 && (
+        <div className="fixed inset-0 z-[95] grid place-items-center p-4 fade-in" style={{ background: 'rgba(20,12,0,.82)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }} onClick={(e) => { e.stopPropagation(); onClose() }}>
+          <Fireworks />
+          <div className="vip-card vip-in rounded-3xl pt-5 pb-5 px-5 text-center w-full max-w-sm relative" onClick={(e) => e.stopPropagation()}>
+            <button onClick={onClose} aria-label="إغلاق" className="absolute top-3 start-3 z-10 w-9 h-9 rounded-full grid place-items-center text-lg font-black" style={{ background: 'rgba(91,26,10,.15)', color: '#5b1a0a' }}>✕</button>
+            <div className="vip-badge">🎆 الطالب المختار</div>
+            <div className="mt-4"><div className="vip-photo inline-block"><Avatar student={students[cur]} size={150} /></div></div>
+            <div className="font-black text-3xl mt-3 leading-snug">{dn(students[cur].full_name)}</div>
+            <button onClick={run} className="pressable mt-5 w-full h-12 rounded-2xl font-extrabold text-base" style={{ background: 'linear-gradient(#f9d34c,#c8900b)', color: '#4a2f00', boxShadow: '0 3px 8px rgba(0,0,0,.25), inset 0 1px 0 #fff8' }}>🎲 مرة أخرى</button>
+          </div>
+        </div>)}
     </div>
   )
 }
