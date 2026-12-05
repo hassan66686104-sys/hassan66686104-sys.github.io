@@ -3,6 +3,8 @@ import { insert, update, remove } from '../lib/store'
 import { fmt, level, fmtDate, todayISO, byName, jewel } from '../lib/utils'
 import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
 import { saveGrade } from './StudentDrawer'
+import CellAttach, { useAttachTick } from '../components/CellAttach'
+import { cellAttachments } from '../lib/attach'
 import { Btn, Modal, Field, inputCls, Avatar, Empty } from '../components/ui'
 
 const SUGGESTED = ['المشاركة الصفية', 'الواجبات', 'الأنشطة', 'الاختبارات القصيرة', 'التعاون', 'الانضباط', 'التفكير الناقد', 'الحفظ والتلاوة', 'المهام الفردية', 'العمل الجماعي']
@@ -18,6 +20,8 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [colModal, setColModal] = useState(null)
   const [filter, setFilter] = useState('')
   const [typeMenu, setTypeMenu] = useState(false)
+  const [attCell, setAttCell] = useState(null)
+  useAttachTick()
 
   const rowsData = useMemo(() => {
     let r = gradeRows(idx, [...idx.students].sort(byName))
@@ -109,12 +113,13 @@ export default function GradesView({ cls, idx, openStudent }) {
                     </td>
                     {idx.columns.map((c, ci) => (
                       <td key={c.id} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
-                        {c.max_score === 1 ? (
+                        <div className="relative inline-block">{c.max_score === 1 ? (
                           <button onClick={() => { const v = r.scores[ci]; saveGrade(c, r.s.id, v == null ? '1' : Number(v) === 1 ? '0' : '', v) }} className={`pressable w-10 sm:w-14 py-1 rounded-md border text-base font-black ${r.scores[ci] == null ? 'border-slate-200 bg-slate-50 text-slate-300' : Number(r.scores[ci]) === 1 ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{r.scores[ci] == null ? '·' : Number(r.scores[ci]) === 1 ? '✔' : '✘'}</button>
                         ) : (<input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
                           className={`no-spin w-10 sm:w-14 text-center rounded-md border px-0 py-1 text-[13px] font-bold focus:outline-none focus:ring-2 focus:ring-teal-300 ${r.scores[ci] != null && r.scores[ci] / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-200 bg-slate-50 focus:bg-white'}`}
                           defaultValue={r.scores[ci] ?? ''} key={c.id + ':' + r.scores[ci]}
                           onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, r.scores[ci])} />)}
+                        {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute -top-1 -left-1 leading-none rounded-full text-[9px] ${n ? 'bg-amber-400 text-amber-950 px-1 font-black' : 'text-slate-300 opacity-60'}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
                       </td>
                     ))}
                     <td className="px-1 py-0.5 border-t border-slate-100 text-center font-semibold whitespace-nowrap text-xs sm:text-sm">{fmt(r.sum)}<span className="text-slate-400 font-normal text-[10px] hidden sm:inline"> / {fmt(r.max)}</span></td>
@@ -147,6 +152,7 @@ export default function GradesView({ cls, idx, openStudent }) {
           <div className="text-xs text-slate-500 py-2">المجموع والنسبة المئوية والمتوسط تُحسب تلقائيًا في آخر الجدول.</div>
         </div>
       </Modal>
+      {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
       <ColumnModal value={colModal} onClose={() => setColModal(null)} cls={cls} count={idx.columns.length} />
     </div>
   )
