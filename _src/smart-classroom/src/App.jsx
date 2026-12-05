@@ -217,11 +217,11 @@ export default function App() {
         <div className={(menu ? '' : 'hidden lg:block ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/45 lg:hidden" />
           <aside style={{ background: '#fff' }} className="absolute top-0 bottom-0 right-0 w-full lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 pt-5 pb-4 text-white relative" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
-              <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-4 left-4 w-10 h-10 rounded-full grid place-items-center text-xl font-bold bg-white/20 active:bg-white/30">✕</button>
-              <div className="text-2xl font-extrabold">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
-              <div className="text-sm text-white/90 mt-1.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
-              {cls && <div className="mt-3 text-sm font-bold bg-white/20 rounded-xl px-3 py-1.5 inline-block">{cls.name}</div>}
+            <div className="px-4 pt-3 pb-2 text-white relative" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+              <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
+              <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
+              {cls && <div className="text-xs font-bold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>
+              <div className="text-[11px] text-white/85 mt-0.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
             </div>
             {GROUPS.map((g) => (
               <div key={g.title} className="pt-3 pb-1">

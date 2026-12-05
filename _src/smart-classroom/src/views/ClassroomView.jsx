@@ -17,22 +17,55 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const [goff, setGoff] = useState({})
   const [gdrag, setGdrag] = useState(null)
   useEffect(() => { try { setGoff(JSON.parse(localStorage.getItem(goKey) || '{}')) } catch { setGoff({}) } }, [goKey])
+  const goffRef = useRef({})
+  goffRef.current = goff
+  const commit = (next) => { goffRef.current = next; setGoff(next); try { localStorage.setItem(goKey, JSON.stringify(next)) } catch {} }
+  // push the box (by moving it the shortest way) until it no longer overlaps any other group box
+  const clearOverlap = (el, pos) => {
+    let { x, y } = pos
+    const others = [...document.querySelectorAll('[data-gbox]')].filter((n) => n !== el)
+    for (let k = 0; k < 6; k++) {
+      const r = el.getBoundingClientRect(); let moved = false
+      for (const n of others) {
+        const o = n.getBoundingClientRect()
+        const ox = Math.min(r.right, o.right) - Math.max(r.left, o.left), oy = Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top)
+        if (ox > 2 && oy > 2) {
+          const opts = [[-(r.right - o.left + 6), 0], [o.right - r.left + 6, 0], [0, -(r.bottom - o.top + 6)], [0, o.bottom - r.top + 6]].sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))
+          const vis = opts.filter((q) => r.left + q[0] >= 0 && r.right + q[0] <= window.innerWidth && r.top + q[1] >= 60); if (vis.length) opts.splice(0, opts.length, ...vis)
+          x += Math.round(opts[0][0]); y += Math.round(opts[0][1]); el.style.transform = `translate(${x}px,${y}px)`; moved = true; break
+        }
+      }
+      if (!moved) break
+    }
+    return { x, y }
+  }
   const startGDrag = (gk) => (e) => {
     e.preventDefault(); e.stopPropagation()
-    const el = e.currentTarget; try { el.setPointerCapture(e.pointerId) } catch {}
-    const sx = e.clientX, sy = e.clientY, base = goff[gk] || { x: 0, y: 0 }; let cur = base
+    const el = e.currentTarget, box = el.parentElement; try { el.setPointerCapture(e.pointerId) } catch {}
+    const sx = e.clientX, sy = e.clientY, base = { x: 0, y: 0, ...(goffRef.current[gk] || {}) }; let cur = { x: base.x, y: base.y }
     setGdrag(gk)
-    const mv = (ev) => { cur = { x: Math.round(base.x + ev.clientX - sx), y: Math.round(base.y + ev.clientY - sy) }; setGoff((o) => ({ ...o, [gk]: cur })) }
-    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); setGdrag(null); setGoff((o) => { localStorage.setItem(goKey, JSON.stringify(o)); return o }) }
+    const mv = (ev) => { cur = { x: Math.round(base.x + ev.clientX - sx), y: Math.round(base.y + ev.clientY - sy) }; setGoff((o) => ({ ...o, [gk]: { ...base, ...cur } })) }
+    const up = () => {
+      el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); setGdrag(null)
+      box.style.transform = `translate(${cur.x}px,${cur.y}px)`
+      const fin = clearOverlap(box, cur)
+      commit({ ...goffRef.current, [gk]: { ...base, ...fin } })
+    }
     el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
   const startGResize = (gk) => (e) => {
     e.preventDefault(); e.stopPropagation()
     const h = e.currentTarget, el = h.parentElement; try { h.setPointerCapture(e.pointerId) } catch {}
-    const sx = e.clientX, sy = e.clientY, w0 = el.offsetWidth, h0 = el.offsetHeight
+    const sx = e.clientX, sy = e.clientY, w0 = el.offsetWidth, h0 = el.offsetHeight, prev = goffRef.current[gk]
     // RTL: dragging the left corner outward (left) grows the box
-    const mv = (ev) => { const w = Math.max(90, Math.round(w0 - (ev.clientX - sx))), hh = Math.max(70, Math.round(h0 + (ev.clientY - sy))); setGoff((o) => ({ ...o, [gk]: { x: 0, y: 0, ...(o[gk] || {}), w, h: hh } })) }
-    const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); setGoff((o) => { localStorage.setItem(goKey, JSON.stringify(o)); return o }) }
+    const mv = (ev) => { const w = Math.max(110, Math.round(w0 - (ev.clientX - sx))), hh = Math.max(70, Math.round(h0 + (ev.clientY - sy))); setGoff((o) => ({ ...o, [gk]: { x: 0, y: 0, ...(o[gk] || {}), w, h: hh } })) }
+    const up = () => {
+      h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up)
+      const cur = goffRef.current[gk]
+      const r = el.getBoundingClientRect()
+      const hit = [...document.querySelectorAll('[data-gbox]')].some((n) => { if (n === el) return false; const o = n.getBoundingClientRect(); return Math.min(r.right, o.right) - Math.max(r.left, o.left) > 2 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 2 })
+      if (hit) { const o = { ...goffRef.current }; if (prev) o[gk] = prev; else delete o[gk]; commit(o); toast('المربع يتداخل مع مجموعة أخرى، رجع لحجمه السابق', 'info') } else commit({ ...goffRef.current, [gk]: cur })
+    }
     h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up)
   }
   const resetGoff = () => { setGoff({}); localStorage.removeItem(goKey) }
@@ -242,11 +275,11 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         selected={selected.has(s.id) || pickCur === s.id} picked={pickCur === s.id} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
     </SeatSlot>
   )
-  const chip = (c) => <span className="shine glossy chipx text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g?.color || '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
+  const chip = (c) => <span className="shine glossy chipx text-[11px] whitespace-nowrap font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g?.color || '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
   const box = (c, children, cls2 = '') => {
     const gk = c.g?.id || 'none'; const o = goff[gk]
     return (
-    <div key={gk} className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e', position: 'relative', transform: o && (o.x || o.y) ? `translate(${o.x}px,${o.y}px)` : undefined, width: o?.w, height: o?.h, maxWidth: o?.w ? 'none' : undefined, overflow: o?.w || o?.h ? 'auto' : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
+    <div key={gk} data-gbox className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ minWidth: 112, border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e', position: 'relative', transform: o && (o.x || o.y) ? `translate(${o.x}px,${o.y}px)` : undefined, width: o?.w, height: o?.h, maxWidth: o?.w ? 'none' : undefined, overflow: o?.w || o?.h ? 'auto' : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
       <div onPointerDown={startGDrag(gk)} title="اسحب لتحريك المجموعة" className="mb-1.5 px-1 flex items-center justify-between gap-2" style={{ touchAction: 'none', cursor: 'grab' }}>{chip(c)}<span className="text-white/90 text-base leading-none select-none">✥</span></div>{children}
       <div onPointerDown={startGResize(gk)} title="اسحب لتكبير أو تصغير المربع" className="absolute left-0 bottom-0 w-9 h-9 grid place-items-center text-lg select-none" style={{ touchAction: 'none', cursor: 'nesw-resize', color: '#0b4d66', background: 'rgba(255,255,255,.75)', borderTopRightRadius: 14, borderBottomLeftRadius: 12 }}>⤡</div>
     </div>
