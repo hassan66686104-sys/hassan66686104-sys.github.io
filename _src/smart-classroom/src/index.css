@@ -66,7 +66,9 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 
 .vip-box{animation:vipglow 2.6s ease-in-out infinite,vipunit 1.3s ease-in-out infinite;-webkit-animation:vipglow 2.6s ease-in-out infinite,vipunit 1.3s ease-in-out infinite;will-change:transform;background:linear-gradient(100deg,#fff1a8,#ffd54a 40%,#fff1a8 70%,#f6c744)!important;box-shadow:0 0 0 2px #d4a017 inset;position:relative;overflow:hidden}
 .vip-box::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
-.vip-box::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:38%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.55) 35%,#fff 50%,rgba(255,255,255,.55) 65%,transparent 100%);transform:translateX(-130%) skewX(-18deg);animation:vipsweep 5.2s ease-in-out infinite;pointer-events:none;will-change:transform}
+.vip-box>*{position:relative;z-index:3}
+.vip-box::before,.vip-box::after{z-index:1}
+.vip-box::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:38%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.18) 35%,rgba(255,255,255,.35) 50%,rgba(255,255,255,.18) 65%,transparent 100%);transform:translateX(-130%) skewX(-18deg);animation:vipsweep 5.2s ease-in-out infinite;pointer-events:none;will-change:transform}
 @keyframes vipsweep{0%{transform:translateX(-130%) skewX(-18deg)}45%,100%{transform:translateX(330%) skewX(-18deg)}}
 @media (prefers-reduced-motion: reduce){.vip-box::after{animation:none}}
 

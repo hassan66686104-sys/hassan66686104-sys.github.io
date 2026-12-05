@@ -153,13 +153,9 @@ export default function App() {
   const cls = st.data.sc_classrooms.get(classId) || classrooms[0]
   const idx = useMemo(() => (cls ? classIndex(st.data, cls.id) : null), [st.data, cls])
 
-  if (st.status === 'loading') return <Splash />
-  if (st.status === 'signed-out') return (<><Auth /><Toasts toasts={st.toasts} /></>)
-  if (st.status === 'syncing') return <Splash text="جارٍ تحميل بيانات فصولك..." />
-
   // Guardian name is filled once for every student that has none (never overwrites a typed or cleared value)
   useEffect(() => {
-    if (!idx) return
+    if (st.status !== 'ready' || !idx) return
     let n = 0, skip = 0
     for (const s of idx.students) {
       if (s.info?.guardian || s.info?.guardianSet) continue
@@ -168,7 +164,11 @@ export default function App() {
       update('sc_students', s.id, { info: { ...(s.info || {}), guardian: g, guardianSet: true } }); n++
     }
     if (n) toast(`تمت تعبئة اسم ولي الأمر لـ ${n} طالب` + (skip ? ` (${skip} بلا اسم عربي كامل)` : ''), 'success')
-  }, [cls?.id, idx?.students.length])
+  }, [st.status, cls?.id, idx?.students.length])
+
+  if (st.status === 'loading') return <Splash />
+  if (st.status === 'signed-out') return (<><Auth /><Toasts toasts={st.toasts} /></>)
+  if (st.status === 'syncing') return <Splash text="جارٍ تحميل بيانات فصولك..." />
   const props = { cls, idx, data: st.data, openStudent: setStudentId, setTab }
 
   actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
