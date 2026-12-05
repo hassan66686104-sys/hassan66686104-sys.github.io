@@ -16,10 +16,12 @@ const TYPES = [
 export const splitCat = (n) => { const i = String(n || '').indexOf('‖'); return i < 0 ? ['', n] : [n.slice(0, i).trim(), n.slice(i + 1).trim()] }
 const shortName = (n) => { const w = (n || '').trim().split(/\s+/); return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : w.join(' ') }
 
+const CAT_SUGGEST = { 'سلوك': ['الأدوات', 'التأخر', 'الحضور', 'الانضباط', 'المشاركة'], 'تدريبات': ['تدريب 1', 'تدريب 2', 'تدريب 3', 'تدريب 4'], 'الواجبات': ['واجب 1', 'واجب 2', 'واجب 3', 'واجب 4'], 'الاختبارات القصيرة': ['اختبار 1', 'اختبار 2', 'اختبار 3', 'اختبار 4', 'اختبار 5'] }
 const ZMAX = () => (window.innerWidth < 640 ? 1.5 : 2)
 export default function GradesView({ cls, idx, openStudent }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
+  const [addCat, setAddCat] = useState('')
   const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 ? Math.min(v, ZMAX()) : 1 })
   const gzRef = useRef(gz); gzRef.current = gz
   const setGz = (v) => { v = Math.max(0.5, Math.min(ZMAX(), Math.round(v * 100) / 100)); setGzS(v); localStorage.setItem('sc-gzoom', String(v)) }
@@ -120,12 +122,19 @@ export default function GradesView({ cls, idx, openStudent }) {
 
       {idx.students.length ? (<>
         <div className="flex items-center justify-end gap-1.5 shrink-0 text-sm" style={{ color: '#0b4d66' }}>
+          {view && <button onClick={() => { setAddCat(view); setColModal('new') }} className="pressable h-9 px-2.5 rounded-xl font-bold text-xs" style={{ background: '#f59e0b', color: '#422006' }}>＋ عمود</button>}
           <button onClick={() => setCatMenu(true)} className="pressable glossy h-9 px-3 rounded-xl font-extrabold text-sm text-white me-auto truncate max-w-[55%]" style={{ background: '#0f7381' }}>📂 {view || 'كل القوائم'} ▾</button>
           <button onClick={() => setGz(gz - 0.1)} aria-label="تصغير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>−</button>
           <button onClick={() => setGz(1)} className="pressable h-8 px-2 rounded-lg font-bold text-xs min-w-[3.2rem]" style={{ background: '#e0f2f1' }}>{Math.round(gz * 100)}%</button>
           <button onClick={() => setGz(gz + 0.1)} aria-label="تكبير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>+</button>
           <button onClick={fit} className="pressable h-8 px-2.5 rounded-lg font-bold text-xs" style={{ background: '#0f7381', color: '#fff' }}>ملاءمة</button>
         </div>
+        {view && !groups.some((g) => g.cols.length) && (
+          <div className="rounded-2xl p-3 shrink-0" style={{ background: '#f0fafa', border: '1px solid #b9d3d7', color: '#0b4d66' }}>
+            <div className="font-bold text-sm mb-2">📂 {view}: لا توجد أعمدة بعد. أضف أعمدة مقترحة أو اضغط «＋ عمود»</div>
+            <div className="flex flex-wrap gap-1.5">{(CAT_SUGGEST[view] || ['عمود 1', 'عمود 2', 'عمود 3', 'عمود 4']).map((n, i) => (
+              <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: view + '‖' + n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full px-3 py-1.5 text-sm font-bold" style={{ background: '#fff', border: '1.5px solid #0f7381' }}>＋ {n}</button>))}</div>
+          </div>)}
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
           <table ref={tblRef} style={{ zoom: gz }} className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-[20]">
@@ -134,7 +143,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                   <th style={headStyle} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[128px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   {groups.map((g) => { const span = (g.shut ? 0 : g.cols.length) + (g.sigma ? 1 : 0); return (
                     <th key={g.name} style={{ ...headStyle, borderBottom: '2px solid #5eead4' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
-                      <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
+                      <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span><span role="button" aria-label="إضافة عمود في هذه القائمة" onClick={(e) => { e.stopPropagation(); setAddCat(g.name === 'عام' ? '' : g.name); setColModal('new') }} className="ms-1 w-6 h-6 rounded-md grid place-items-center bg-amber-400 text-amber-950 font-black text-sm leading-none">＋</span></span>
                     </th>) })}
                   <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[48px] cursor-pointer" onClick={() => setSort({ key: 'sum', dir: sort.key === 'sum' ? -sort.dir : -1 })}>الكل{sort.key === 'sum' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[44px] cursor-pointer" onClick={() => setSort({ key: 'pct', dir: sort.key === 'pct' ? -sort.dir : -1 })}>%{sort.key === 'pct' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
@@ -224,8 +233,8 @@ export default function GradesView({ cls, idx, openStudent }) {
             <span className="text-2xl w-9 text-center">＋</span><span className="flex-1 font-semibold">إنشاء قائمة أخرى</span></button>
         </div>
       </Modal>
-      {view && !groups.some((g) => g.cols.length) && idx.students.length > 0 && null}
-      <ColumnModal defaultCat={view} value={colModal} onClose={() => setColModal(null)} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
+
+      <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>
   )
 }

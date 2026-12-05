@@ -27,23 +27,35 @@ export default function ListPicker({ students, onClose }) {
   }
   useEffect(() => { const t = setTimeout(run, 250); return () => clearTimeout(t) }, [])
   return (
-    <div className="fixed inset-0 z-[90] bg-black/55 flex items-end sm:items-center justify-center" onClick={() => !busy && onClose()}>
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md flex flex-col" style={{ maxHeight: '88vh' }} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[90] bg-black/55 grid place-items-center p-4" onClick={() => !busy && onClose()}>
+      <div className="bg-white rounded-3xl w-full max-w-sm flex flex-col relative overflow-hidden" style={{ maxHeight: '74vh', boxShadow: '0 20px 60px rgba(0,0,0,.45)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: '#d5e6e8' }}>
           <button onClick={onClose} aria-label="إغلاق" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-bold" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕</button>
           <div className="flex-1 text-center font-extrabold" style={{ color: '#0b4d66' }}>🎲 اختيار عشوائي</div>
           <button onClick={run} disabled={busy} className="pressable h-9 px-3 rounded-xl font-bold text-sm text-white disabled:opacity-50" style={{ background: '#0f7381' }}>مرة أخرى</button>
         </div>
-        <div className="overflow-y-auto px-2 py-2" style={{ overscrollBehavior: 'contain' }}>
+        <div className="overflow-y-auto px-2 py-2" style={{ minHeight: '40vh' }} style={{ overscrollBehavior: 'contain' }}>
           {students.map((s, i) => (
             <div key={s.id} ref={(el) => (rows.current[i] = el)} className="flex items-center gap-3 px-3 py-2 rounded-xl my-0.5 transition-colors"
-              style={cur === i ? (done ? { background: '#f59e0b', color: '#fff', boxShadow: '0 0 0 3px #fcd34d', transform: 'scale(1.02)' } : { background: '#14b8a6', color: '#fff' }) : { color: '#0f2e38' }}>
-              <Avatar student={s} size={done && cur === i ? 48 : 34} />
-              <span className="flex-1 font-extrabold" style={{ fontSize: done && cur === i ? '1.25rem' : '1rem' }}>{dn(s.full_name)}</span>
-              {done && cur === i && <span className="text-2xl">🎉</span>}
+              style={cur === i ? (done ? { background: '#fde68a', color: '#78350f' } : { background: '#14b8a6', color: '#fff' }) : { color: '#0f2e38' }}>
+              <Avatar student={s} size={34} />
+              <span className="flex-1 font-extrabold" style={{ fontSize: '1rem' }}>{dn(s.full_name)}</span>
+              
             </div>
           ))}
         </div>
+        {done && cur >= 0 && (
+          <div className="absolute inset-0 grid place-items-center p-5 pop-in" style={{ background: 'rgba(11,77,102,.55)' }}>
+            <div className="w-full rounded-3xl text-center px-5 py-6" style={{ background: '#fff', border: '4px solid #f59e0b', boxShadow: '0 16px 50px rgba(0,0,0,.4)' }}>
+              <div className="text-4xl mb-2">🎉</div>
+              <div className="inline-block rounded-full p-1" style={{ background: '#fde68a' }}><Avatar student={students[cur]} size={120} /></div>
+              <div className="font-black mt-3 leading-tight" style={{ fontSize: '1.9rem', color: '#0b4d66' }}>{dn(students[cur].full_name)}</div>
+              <div className="flex gap-2 mt-5">
+                <button onClick={run} className="pressable flex-1 h-12 rounded-2xl font-bold text-white text-base" style={{ background: '#0f7381' }}>🎲 مرة أخرى</button>
+                <button onClick={onClose} className="pressable flex-1 h-12 rounded-2xl font-bold text-base" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕ إغلاق</button>
+              </div>
+            </div>
+          </div>)}
       </div>
     </div>
   )
