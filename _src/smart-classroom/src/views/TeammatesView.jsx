@@ -53,6 +53,8 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     return () => { window.removeEventListener('resize', f); clearTimeout(t) }
   }, [])
   const CH = 64, GAP = 14
+  const wide = box.w >= 700
+  const TS = box.w >= 1000 ? 210 : 190
   const CW = box.w < 520 ? box.w - 32 : Math.min(400, box.w - 64)
   const n = classrooms.length
   const blockH = n * CH + Math.max(0, n - 1) * GAP
@@ -84,7 +86,24 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
   return (
     <div className="relative" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
       <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
-        {classrooms.map((c, i) => {
+        {wide && (
+          <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 22, padding: 28 }}>
+            {classrooms.map((c, i) => {
+              const m = meta.get(c, i), dark = m.color === '#fdd835'
+              return (
+                <div key={c.id} className="relative" style={{ width: TS, height: TS }}>
+                  <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center gap-1 rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#f0cf72', color: dark ? '#3b3b3b' : '#fff' }}>
+                    <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: TS * 0.42, height: TS * 0.42, fontSize: TS * 0.24 }}>{m.icon}</div>
+                    <div className="font-bold leading-tight mt-2" style={{ fontSize: 26 }}>{c.name}</div>
+                    <div className="text-sm opacity-90">{counts[c.id] || 0} طالب</div>
+                  </button>
+                  <button onClick={(e) => { e.stopPropagation(); setMenu(c) }} className="absolute top-2 left-2 text-2xl px-2 leading-none" style={{ color: dark ? '#555' : '#fff' }}>⋮</button>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {!wide && classrooms.map((c, i) => {
           const m = meta.get(c, i)
           const o = drag?.id === c.id ? drag : place(c, i)
           return (
@@ -98,7 +117,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             </div>
           )
         })}
-        {arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
+        {!wide && arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
         <div className="hidden">
           <button onClick={() => setArr(!arr)} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: arr ? '#16a34a' : '#0b4d66' }}>{arr ? '✅ تم' : '✋ ترتيب البطاقات'}</button>
           {Object.keys(pos).length > 0 && <button onClick={() => { setPos({}); lsSet('sc-clspos', {}) }} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: '#b45309' }}>↺ إعادة الترتيب</button>}
