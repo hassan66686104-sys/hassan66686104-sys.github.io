@@ -255,7 +255,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
 
   const autoLayout = (() => {
     const n = clusters.length
-    if (!n) return <div className="text-center text-white/90 py-10">لا توجد مجموعات بعد. أنشئ المجموعات من «إدارة المجموعات».</div>
+    if (!n) return <div className="text-center text-white/90 py-10">لا توجد مجموعات بعد. أنشئ الفرق من «الفرق والنقاط» ← «إنشاء فرق».</div>
     if (layout === 'u') {
       const w = Math.round(78 * zoom)
       const side = n >= 3 ? Math.max(1, Math.floor(n / 3)) : n === 2 ? 1 : 0

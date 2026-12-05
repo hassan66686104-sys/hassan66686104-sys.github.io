@@ -31,10 +31,10 @@ const GROUPS = [
     { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' },] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'grades', label: 'الدرجات', icon: '🧮' },
-    { key: 'groups', label: 'إدارة المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }] },
+    { key: 'reports', label: 'التقارير', icon: '📊' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
-const TABS = GROUPS.flatMap((g) => g.items)
+const TABS = [...GROUPS.flatMap((g) => g.items), { key: 'groups', label: 'إنشاء فرق', icon: '👥' }] // groups page: reached only from the Teams page
 
 function ClassManager({ classrooms, meta }) {
   const list = [...classrooms].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
