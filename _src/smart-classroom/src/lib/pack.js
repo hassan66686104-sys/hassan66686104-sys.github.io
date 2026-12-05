@@ -18,8 +18,10 @@ export async function loadPack({ name, key }) {
   return JSON.parse(new TextDecoder().decode(plain))
 }
 
+export const savedPackRef = () => { try { const [name, key] = (localStorage.getItem('sc-pack-ref') || '').split('.'); return name && key ? { name, key } : null } catch { return null } }
 export async function importPack(ref) {
   const pack = await loadPack(ref)
+  try { localStorage.setItem('sc-pack-ref', ref.name + '.' + ref.key) } catch { /* ignore */ }
   let r = { added: 0, updated: 0, classes: 0 }, n = 0
   if (pack.roster?.length) r = applyRoster(toRosterList(JSON.stringify(pack.roster)))
   const photos = pack.photos || {}

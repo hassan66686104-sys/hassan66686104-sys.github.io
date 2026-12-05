@@ -62,20 +62,23 @@ export function applyRoster(list) {
     const mm = /^(\d+)\s*[\/\-]?\s*([A-Za-z\u0621-\u064A])$/.exec(String(label).trim())
     const alias = mm && AR[+mm[1]] ? cn(AR[+mm[1]] + mm[2]) : null
     const alias2 = mm ? cn(mm[1] + mm[2]) : null
+    const alias3 = mm ? cn(mm[2] + mm[1]) : null
     let cls = rows('sc_classrooms').find((c) => cn(c.name) === cn(label))
-      || rows('sc_classrooms').find((c) => { const n = cn(c.name.split(/[–—]| - /)[0]); return n === alias || n === alias2 })
-    if (!cls) {
-      cls = insert('sc_classrooms', { name: label, subject: 'التربية الإسلامية', rows_count: 4, seats_per_row: 4, row_labels: [], sort: rows('sc_classrooms').length })
-      classes++
-    }
-    const current = rows('sc_students').filter((s) => s.classroom_id === cls.id)
+      || rows('sc_classrooms').find((c) => { const n = cn(c.name.split(/[–—]| - /)[0]); return n === alias || n === alias2 || n === alias3 })
+    const current = cls ? rows('sc_students').filter((s) => s.classroom_id === cls.id) : []
+    const all = rows('sc_students')
     const fresh = []
     for (const s of studs) {
       const ex = current.find((c) => (s.student_code && c.student_code === s.student_code) || nameKey(c.full_name) === nameKey(s.full_name))
+        || all.find((c) => (s.student_code && c.student_code === s.student_code) || nameKey(c.full_name) === nameKey(s.full_name))
       // contact info is also kept on the student row (behind the teacher's login) so it survives Safari/app storage resets and syncs to every device
       if (ex) { update('sc_students', ex.id, { ...(!ex.student_code && s.student_code ? { student_code: s.student_code } : {}), info: { ...(ex.info || {}), contact: s.info } }); updated++ } else fresh.push(s)
     }
     if (fresh.length) {
+    if (!cls) {
+      cls = insert('sc_classrooms', { name: label, subject: 'التربية الإسلامية', rows_count: 4, seats_per_row: 4, row_labels: [], sort: rows('sc_classrooms').length })
+      classes++
+    }
       const taken = new Set(current.filter((s) => s.seat_row != null).map((s) => s.seat_row + ':' + s.seat_col))
       const free = []; let r = 0
       while (free.length < fresh.length) { for (let c = 0; c < cls.seats_per_row && free.length < fresh.length; c++) if (!taken.has(r + ':' + c)) free.push([r, c]); r++ }

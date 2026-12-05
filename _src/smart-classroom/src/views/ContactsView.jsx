@@ -2,12 +2,17 @@ import { useState, useMemo, useEffect } from 'react'
 import { Empty, inputCls, Avatar } from '../components/ui'
 import { phonesOf, waLink, showNum, normPhone, infoOf, importFromText, importFromFile } from '../lib/contacts'
 import { toast } from '../lib/store'
+import { savedPackRef, importPack, packMsg } from '../lib/pack'
 
 export function ImportBox() {
   const [code, setCode] = useState(''), [busy, setBusy] = useState(false)
   const run = async (f) => { setBusy(true); try { toast(await f(), 'success') } catch (e) { toast(e.message || 'تعذّر الاستيراد', 'error') } setBusy(false) }
+  const saved = savedPackRef()
+  const fetchNow = () => run(async () => packMsg(await importPack(saved)))
+  useEffect(() => { if (saved && !sessionStorage.getItem('sc-auto-fetched')) { sessionStorage.setItem('sc-auto-fetched', '1'); fetchNow() } }, [])
   return (
     <div className="max-w-md mx-auto mt-3 space-y-2 text-start">
+      {saved && <button disabled={busy} onClick={fetchNow} className="w-full px-4 py-4 rounded-2xl bg-emerald-600 text-white text-lg font-bold shadow-lg disabled:opacity-60">{busy ? '… جارٍ الجلب' : '📥 جلب الأرقام'}</button>}
       <label className="block w-full text-center px-4 py-3 rounded-xl bg-teal-700 text-white font-bold cursor-pointer">📄 استيراد ملف Excel من الجهاز
         <input type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(() => importFromFile(f)) }} />
       </label>
