@@ -98,7 +98,16 @@ export default function App() {
   }, [st.status])
   useEffect(() => onHistory(() => setUc(undoCount())), [])
   useEffect(() => {
-    if (st.status !== 'ready' || localStorage.getItem('sc-photo-fix-1')) return
+    if (st.status !== 'ready') return
+    // keep the pack link in the account too, so every device of his gets photos + voices without pasting again
+    const ss = rows('sc_students')
+    const saved = localStorage.getItem('sc-pack-ref')
+    if (saved && ss.length && !ss.some((s) => s.info?.packref)) update('sc_students', ss[0].id, { info: { ...(ss[0].info || {}), packref: saved } })
+    if (!saved) {
+      const src = ss.find((s) => s.info?.packref)
+      if (src) { localStorage.setItem('sc-pack-ref', src.info.packref); import('./lib/voice').then((v) => { const [name, key] = src.info.packref.split('.'); return v.importVoicePack({ name, key }) }).catch(() => {}) }
+    }
+    if (localStorage.getItem('sc-photo-fix-1') || !localStorage.getItem('sc-pack-ref')) return
     localStorage.setItem('sc-photo-fix-1', '1')
     restoreMissingPhotos(undefined, true).catch(() => {})
   }, [st.status])

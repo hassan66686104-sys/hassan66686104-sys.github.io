@@ -88,6 +88,17 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [photos, setPhotos] = useState(() => localStorage.getItem('sc-tphotos') !== '0')
   const [details, setDetails] = useState(() => localStorage.getItem('sc-tdetails') === '1')
   const [sheet, setSheet] = useState(null) // 'tools' | 'view'
+  const [splash, setSplash] = useState(null)
+  useEffect(() => {
+    if (sessionStorage.getItem('sc-vip-seen-' + cls.id)) return
+    const v = idx.students.filter((s) => s.info?.vip)
+    if (!v.length) return
+    sessionStorage.setItem('sc-vip-seen-' + cls.id, '1')
+    setSplash({ list: v, out: false })
+    const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 2400)
+    const b = setTimeout(() => setSplash(null), 2850)
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [cls.id, idx.students.length])
   const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
   useEffect(() => { const f = () => setSheet('tools'); window.addEventListener('sc-open-tools', f); return () => window.removeEventListener('sc-open-tools', f) }, [])
   const [stu, setStu] = useState(null)
@@ -120,9 +131,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
 
   const absent = (s) => att.get(s.id) === 'absent'
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-black/5 text-start ${absent(s) ? 'opacity-40' : ''}`}>
+    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-black/5 text-start ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <Photo s={s} size={big ? 44 : 30} show={photos} />
       <span className="flex-1 min-w-0 truncate text-sm">{s.full_name}</span>
+      {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
       {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
       {(details || pts.get(s.id) > 0) && pts.get(s.id) > 0 && <span className="text-xs font-bold rounded-full bg-black/10 px-1.5">{pts.get(s.id)}</span>}
@@ -168,6 +180,21 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
       </div>
 
+      {splash && (
+        <div className={`fixed inset-0 z-[60] bg-black/55 grid place-items-center p-4 pointer-events-none ${splash.out ? 'vip-out' : 'fade-in'}`}>
+          <div className={`vip-card vip-in rounded-3xl p-6 text-center w-full max-w-sm relative ${splash.out ? '' : ''}`}>
+            <div className="vip-badge">👑 VIP</div>
+            <div className="flex flex-wrap justify-center gap-4 mt-3">
+              {splash.list.map((s) => (
+                <div key={s.id} className="text-center max-w-[10rem]">
+                  <div className="vip-photo inline-block"><Photo s={s} size={splash.list.length > 1 ? 110 : 170} show /></div>
+                  <div className="font-extrabold text-lg mt-2 leading-snug">{s.full_name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       {sheet && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
@@ -232,12 +259,6 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   const [win, setWin] = useState(null)
   const [leaving, setLeaving] = useState(false)
   const closeWin = () => { if (kind !== 'student') { setWin(null); return } setLeaving(true); setTimeout(() => { setWin(null); setLeaving(false) }, 400) }
-  useEffect(() => {
-    if (!win || kind !== 'student') return
-    const el = document.querySelector(`[data-sid="${win.id}"]`)
-    if (el) { el.classList.add('vip-row'); el.scrollIntoView?.({ block: 'nearest' }) }
-    return () => document.querySelectorAll('.vip-row').forEach((x) => x.classList.remove('vip-row'))
-  }, [win, kind])
   const [voiceSt, setVoiceSt] = useState('')
   const [spinning, setSpinning] = useState(false)
   const cv = useRef(null), rot = useRef(0), imgs = useRef({}), raf = useRef(null)
@@ -334,10 +355,9 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       <div className="absolute top-3 right-3 z-10 text-white/90 text-xs bg-black/30 rounded-lg px-2.5 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
       {win && (
         <div className={`absolute inset-0 z-[30] bg-black/70 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
-          <div className={`${kind === 'student' ? 'vip-card vip-in' : 'pop-in bg-white'} rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl relative`} onClick={(e) => e.stopPropagation()}>
-            {kind === 'student' && <div className="vip-badge">👑 VIP</div>}
-            <div className="text-sm text-slate-500 mb-3 mt-1">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
-            {kind === 'student' ? <div className="flex justify-center"><div className="vip-photo"><Photo s={win} size={190} show /></div></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
+          <div className="pop-in bg-white rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-sm text-slate-500 mb-3">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
+            {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={190} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
             <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : win.full_name}</div>
             {kind === 'student' && <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-500">
               <button className="px-3 py-1.5 rounded-full bg-slate-100 font-semibold" onClick={() => { setVoiceSt(''); speakName(win.full_name).then(setVoiceSt) }}>🔊 أعِد النطق</button>

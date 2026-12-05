@@ -64,6 +64,7 @@ function Profile({ s, data, classrooms, onClose }) {
           <div className="flex-1 min-w-0">
             <input className="text-xl font-bold text-slate-800 w-full bg-transparent focus:bg-slate-50 rounded px-1 -mx-1" defaultValue={s.full_name} key={'n' + s.full_name}
               onBlur={(e) => e.target.value.trim() && e.target.value !== s.full_name && update('sc_students', s.id, { full_name: e.target.value.trim() })} />
+            <button onClick={() => update('sc_students', s.id, { info: { ...(s.info || {}), vip: !s.info?.vip } })} className={'mt-1 px-3 py-1 rounded-full text-sm font-bold border-2 ' + (s.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-slate-200 text-slate-500')}>{s.info?.vip ? '⭐ VIP (اضغط للإلغاء)' : '☆ تحديد كـ VIP'}</button>
             <div className="flex items-center gap-1 text-sm text-slate-500">
               <span>المعرّف:</span>
               <input className="bg-transparent focus:bg-slate-50 rounded px-1 w-28" defaultValue={s.student_code || ''} key={'c' + s.student_code} placeholder="—"

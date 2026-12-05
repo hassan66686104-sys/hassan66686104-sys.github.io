@@ -35,7 +35,14 @@ export async function importPack(ref) {
   return { ...r, photos: n, voices }
 }
 export async function restoreMissingPhotos(ref = savedPackRef(), quiet = false) {
-  if (!ref) { if (!quiet) toast('افتح رابط الصور مرة واحدة ثم أعد المحاولة', 'error'); return 0 }
+  if (!ref && !quiet) {
+    const v = window.prompt('الصق رابط الصور (الذي أرسلناه لك) مرة واحدة فقط:')
+    ref = parsePackRef(v)
+    if (!ref) { toast('الرابط غير صحيح', 'error'); return 0 }
+    try { localStorage.setItem('sc-pack-ref', ref.name + '.' + ref.key) } catch { /* ignore */ }
+    try { const n = await importVoicePack(ref); if (n) toast(`🔊 تم تحميل ${n} صوت`, 'success') } catch { /* ignore */ }
+  }
+  if (!ref) return 0
   const pack = await loadPack(ref)
   const photos = pack.photos || {}
   const norm = (s) => String(s || '').replace(/[ًٌٍَُِّْ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim()
