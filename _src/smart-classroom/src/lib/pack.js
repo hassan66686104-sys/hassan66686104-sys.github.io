@@ -4,6 +4,7 @@
 import { rows, update, toast } from './store'
 import { applyRoster } from './contacts'
 import { toRosterList } from './linkImport'
+import { importVoicePack } from './voice'
 
 const b64u = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) }
 export const parsePackRef = (t) => { const m = /pack=([0-9a-f]{8,32})\.([A-Za-z0-9_-]{40,})/.exec(String(t || '')); return m ? { name: m[1], key: m[2] } : null }
@@ -28,7 +29,8 @@ export async function importPack(ref) {
     const p = (s.student_code && photos[s.student_code]) || byName[String(s.full_name).trim()]
     if (p && s.photo !== p) { update('sc_students', s.id, { photo: p }); n++ }
   }
-  return { ...r, photos: n }
+  const voices = await importVoicePack(ref)
+  return { ...r, photos: n, voices }
 }
-export const packMsg = (r) => `تم الاستيراد: ${r.added} طالب جديد، ${r.updated} محدّث، ${r.classes} فصل جديد، ${r.photos} صورة`
+export const packMsg = (r) => `تم الاستيراد: ${r.added} طالب جديد، ${r.updated} محدّث، ${r.classes} فصل جديد، ${r.photos} صورة${r.voices ? `، ${r.voices} صوت` : ''}`
 export { toast }

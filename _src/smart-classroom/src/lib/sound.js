@@ -39,6 +39,10 @@ const pickVoice = () => {
 }
 export function speakName(fullName) {
   if (isMuted()) return
+  import('./voice').then((v) => v.playAnnounce(fullName)).then((ok) => { if (!ok) deviceSpeak(fullName) }).catch(() => deviceSpeak(fullName))
+}
+function deviceSpeak(fullName) {
+  if (isMuted()) return
   try {
     if (!('speechSynthesis' in window)) return
     const nm = String(fullName || '').trim().split(/\s+/).slice(0, 2).join(' ')
