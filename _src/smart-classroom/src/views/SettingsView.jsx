@@ -55,6 +55,7 @@ const Card = ({ icon, color, title, children, open: o0 = true }) => {
 }
 
 export default function SettingsView({ setTab, cls, idx }) {
+  const [zv, setZv] = useState(() => parseFloat(localStorage.getItem('sc-gzoom')) || 1)
   const [p, set] = usePrefs(); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
   return (
     <div className="pg-white min-h-full" style={{ background: '#fff' }}>
@@ -76,9 +77,17 @@ export default function SettingsView({ setTab, cls, idx }) {
         </Card>
         <Card icon="⭐" color="#f59e0b" title={T('اسم الدور الإضافي في المجموعات', 'Extra group role name')}>
           <div className="px-4 py-3">
-            <input className="w-full border border-slate-200 rounded-lg px-3 py-2" placeholder="دور جديد" defaultValue={localStorage.getItem('sc-role-extra') || ''} onBlur={(e) => { localStorage.setItem('sc-role-extra', e.target.value.trim()); location.reload() }} />
+            <input className="w-full border border-slate-200 rounded-lg px-3 py-2" placeholder="الباحث" defaultValue={localStorage.getItem('sc-role-extra') || ''} onBlur={(e) => { localStorage.setItem('sc-role-extra', e.target.value.trim()); location.reload() }} />
             <div className="text-xs text-slate-500 mt-1">{T('الأدوار: قائد، متحدث، كاتب، + هذا الدور. الترتيب داخل المجموعة بنفس الترتيب.', 'Roles: leader, speaker, writer + this one.')}</div>
           </div>
+        </Card>
+        <Card icon="🔍" color="#0f7381" title={T('تكبير جدول الدرجات', 'Grades zoom')}>
+          <div className="px-4 py-3 flex items-center gap-3">
+            <input type="range" min="0.6" max={window.innerWidth < 640 ? 1.5 : 2} step="0.05" defaultValue={parseFloat(localStorage.getItem('sc-gzoom')) || 1} onChange={(e) => { localStorage.setItem('sc-gzoom', e.target.value); setZv(+e.target.value) }} className="flex-1 accent-teal-700" />
+            <span className="font-bold w-12 text-center">{Math.round(zv * 100)}%</span>
+            <button className="rounded-lg px-3 py-1.5 text-sm font-bold" style={{ background: '#e0f2f1', color: '#0b4d66' }} onClick={() => { localStorage.setItem('sc-gzoom', '1'); location.reload() }}>100%</button>
+          </div>
+          <div className="px-4 pb-3 text-xs text-slate-500">{T('يمكنك أيضًا التكبير بإصبعين على الجدول.', 'You can also pinch the table.')}</div>
         </Card>
         <Card icon="🗣️" color="#3b82f6" title={T('اللغة', 'Language')}>
           <Row icon="" title="">

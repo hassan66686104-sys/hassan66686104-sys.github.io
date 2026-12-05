@@ -11,7 +11,7 @@ export const levelMeta = (v) => LEVELS.find((l) => l.v === v) || { v: 0, label: 
 export const goodOf = (s) => s.info?.good || []
 export const badOf = (s) => s.info?.bad || []
 
-const extraRole = () => { try { return (localStorage.getItem('sc-role-extra') || '').trim() || 'دور جديد' } catch { return 'دور جديد' } }
-export const ROLES = [['leader', 'قائد المجموعة', '👑', 'قائد'], ['speaker', 'المتحدث باسم المجموعة', '🎤', 'متحدث'], ['scribe', 'الكاتب', '✍️', 'كاتب'], ['extra', extraRole(), '⭐', extraRole()]]
+const extraRole = () => { try { return (localStorage.getItem('sc-role-extra') || '').trim() || 'الباحث' } catch { return 'الباحث' } }
+export const ROLES = [['leader', 'قائد المجموعة', '👑', 'قائد'], ['speaker', 'المتحدث باسم المجموعة', '🎤', 'متحدث'], ['scribe', 'الكاتب', '✍️', 'كاتب'], ['extra', extraRole(), '🔎', extraRole()]]
 // order inside a group: leader, speaker, writer, extra, then students without a role
 export const roleRank = (s) => { const i = ROLES.findIndex((r) => r[0] === s.info?.role); return i < 0 ? 99 : i }

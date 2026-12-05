@@ -121,20 +121,14 @@ export default function GradesView({ cls, idx, openStudent }) {
       )}
 
       {idx.students.length ? (<>
-        <div className="flex items-center justify-end gap-1.5 shrink-0 text-sm" style={{ color: '#0b4d66' }}>
-          {view && <button onClick={() => { setAddCat(view); setColModal('new') }} className="pressable h-9 px-2.5 rounded-xl font-bold text-xs" style={{ background: '#f59e0b', color: '#422006' }}>＋ عمود</button>}
-          <button onClick={() => setCatMenu(true)} className="pressable glossy h-9 px-3 rounded-xl font-extrabold text-sm text-white me-auto truncate max-w-[55%]" style={{ background: '#0f7381' }}>📂 {view || 'كل القوائم'} ▾</button>
-          <button onClick={() => setGz(gz - 0.1)} aria-label="تصغير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>−</button>
-          <button onClick={() => setGz(1)} className="pressable h-8 px-2 rounded-lg font-bold text-xs min-w-[3.2rem]" style={{ background: '#e0f2f1' }}>{Math.round(gz * 100)}%</button>
-          <button onClick={() => setGz(gz + 0.1)} aria-label="تكبير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>+</button>
-          <button onClick={fit} className="pressable h-8 px-2.5 rounded-lg font-bold text-xs" style={{ background: '#0f7381', color: '#fff' }}>ملاءمة</button>
+        <div className="flex items-center gap-1.5 shrink-0" style={{ color: '#0b4d66' }}>
+          <button onClick={() => { setAddCat(view); setColModal('new') }} className="pressable h-9 px-3 rounded-xl font-extrabold text-sm shrink-0" style={{ background: '#f59e0b', color: '#422006' }}>＋ عمود</button>
+          <div className="flex gap-1.5 overflow-x-auto scroll-thin flex-1 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
+            {[['', '📚 الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
+              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={view === n ? { background: '#0f7381', color: '#fff', border: '2px solid #0f7381' } : { background: '#fff', color: '#0b4d66', border: '2px solid #b9d3d7' }}>{label}</button>))}
+            <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e0f2f1', color: '#0b4d66', border: '2px dashed #0f7381' }}>＋ قائمة</button>
+          </div>
         </div>
-        {view && !groups.some((g) => g.cols.length) && (
-          <div className="rounded-2xl p-3 shrink-0" style={{ background: '#f0fafa', border: '1px solid #b9d3d7', color: '#0b4d66' }}>
-            <div className="font-bold text-sm mb-2">📂 {view}: لا توجد أعمدة بعد. أضف أعمدة مقترحة أو اضغط «＋ عمود»</div>
-            <div className="flex flex-wrap gap-1.5">{(CAT_SUGGEST[view] || ['عمود 1', 'عمود 2', 'عمود 3', 'عمود 4']).map((n, i) => (
-              <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: view + '‖' + n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full px-3 py-1.5 text-sm font-bold" style={{ background: '#fff', border: '1.5px solid #0f7381' }}>＋ {n}</button>))}</div>
-          </div>)}
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
           <table ref={tblRef} style={{ zoom: gz }} className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-[20]">
@@ -143,11 +137,11 @@ export default function GradesView({ cls, idx, openStudent }) {
                   <th style={headStyle} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[128px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   {groups.map((g) => { const span = (g.shut ? 0 : g.cols.length) + (g.sigma ? 1 : 0); return (
                     <th key={g.name} style={{ ...headStyle, borderBottom: '2px solid #5eead4' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
-                      <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span><span role="button" aria-label="إضافة عمود في هذه القائمة" onClick={(e) => { e.stopPropagation(); setAddCat(g.name === 'عام' ? '' : g.name); setColModal('new') }} className="ms-1 w-6 h-6 rounded-md grid place-items-center bg-amber-400 text-amber-950 font-black text-sm leading-none">＋</span></span>
+                      <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
                     </th>) })}
                   <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[48px] cursor-pointer" onClick={() => setSort({ key: 'sum', dir: sort.key === 'sum' ? -sort.dir : -1 })}>الكل{sort.key === 'sum' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[44px] cursor-pointer" onClick={() => setSort({ key: 'pct', dir: sort.key === 'pct' ? -sort.dir : -1 })}>%{sort.key === 'pct' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
-                  <th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setTypeMenu(true)} className="pressable w-8 h-8 rounded-lg bg-amber-400 text-amber-950 text-xl font-black leading-none shadow" title="إضافة عمود">＋</button></th>
+                  
                 </tr>
               )}
               <tr>
@@ -167,7 +161,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                     {g.sigma && <th style={{ ...headStyle, background: 'linear-gradient(#0e7490,#0b5a70)' }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">/{fmt(g.max)}</div></th>}
                   </Fragment>
                 ))}
-                {!hasCats && <>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}<th style={headStyle} className="px-1 w-9"><button onClick={() => setTypeMenu(true)} className="pressable w-8 h-8 rounded-lg bg-amber-400 text-amber-950 text-xl font-black leading-none shadow" title="إضافة عمود">＋</button></th></>}
+                {!hasCats && <>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}</>}
               </tr>
             </thead>
             <tbody>
@@ -224,15 +218,6 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </Modal>
       {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
-      <Modal open={catMenu} onClose={() => setCatMenu(false)} title="📂 اختر القائمة">
-        <div className="divide-y divide-slate-100 -my-2">
-          {[['', '📚', 'كل القوائم'], ...[['سلوك', '😊'], ['تدريبات', '✏️'], ['الواجبات', '📝'], ['الاختبارات القصيرة', '⚡']].map(([n, i]) => [n, i, n]), ...[...new Set([...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام' && !['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].includes(n)).map((n) => [n, '🗂️', n])].map(([n, ic, label]) => (
-            <button key={n || 'all'} className="w-full flex items-center gap-3 py-3 text-start text-base" onClick={() => { setView(n); setCatMenu(false) }}>
-              <span className="text-2xl w-9 text-center">{ic}</span><span className="flex-1 font-semibold">{label}</span>{view === n && <span className="text-teal-700 font-black">✓</span>}</button>))}
-          <button className="w-full flex items-center gap-3 py-3 text-start text-base" onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } setCatMenu(false) }}>
-            <span className="text-2xl w-9 text-center">＋</span><span className="flex-1 font-semibold">إنشاء قائمة أخرى</span></button>
-        </div>
-      </Modal>
 
       <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>
