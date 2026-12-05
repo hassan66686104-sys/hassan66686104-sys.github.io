@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
-import { Avatar, inputCls, Empty } from '../components/ui'
+import { Avatar, inputCls, Empty, Card } from '../components/ui'
 import { update, toast } from '../lib/store'
 import { phonesOf, waLink, showNum, normPhone, infoOf, exportParentsVcf } from '../lib/contacts'
 import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
@@ -48,6 +48,11 @@ export default function StudentsView({ cls, idx, openStudent }) {
   )
 }
 
+function Sec({ embed, title, children }) {
+  if (embed) return <Card title={title}><div className="px-4 pb-3.5 pt-1">{children}</div></Card>
+  return <section className="rounded-2xl p-3 glass-sec"><div className="font-bold text-white mb-2">{title}</div>{children}</section>
+}
+
 export function Sheet({ s, idx, onClose, openStudent, embed }) {
   const info = infoOf(s) || {}
   const ph = phonesOf(s)
@@ -75,27 +80,27 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
   )
   const body = (
         <div className="p-4 space-y-4 rounded-t-3xl">
-          <section className="rounded-2xl p-3 glass-sec">
-            <div className="font-bold text-white mb-2">👨‍👦 ولي الأمر</div>
-            <input className={inputCls + ' mb-2'} placeholder="اسم ولي الأمر (اختياري)" defaultValue={s.info?.guardian || ''} key={'g' + s.id} onBlur={(e) => e.target.value !== (s.info?.guardian || '') && patchInfo(s.id, { guardian: e.target.value.trim() })} />
+          <Sec embed={embed} title="👨‍👦 ولي الأمر">
+            <input className={inputCls + ' mb-2'} placeholder="اسم ولي الأمر (اختياري)" defaultValue={s.info?.guardian || ''} key={'g' + s.id} onBlur={(e) => e.target.value.trim() !== (s.info?.guardian || '') && patchInfo(s.id, { guardian: e.target.value.trim(), guardianSet: true })} />
             {ph.length ? <div className="space-y-1.5">{ph.map((p, i) => (
               <div key={i} className="flex gap-1.5">
                 <a href={waLink(p.num)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-lg py-1.5 px-2.5 text-white text-sm font-bold flex items-center gap-2" style={{ background: '#16a34a' }}>💬 <span>{p.label}</span><span dir="ltr" className="opacity-90 text-xs ms-auto">{showNum(p.num)}</span></a>
                 <a href={`tel:+${normPhone(p.num)}`} className="rounded-lg px-3 grid place-items-center bg-white border border-emerald-200 text-base">📞</a>
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
             {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-sm text-slate-600 space-y-1">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
-          </section>
-          {showLevels() && <section className="rounded-2xl p-3 glass-sec">
-            <div className="font-bold text-white mb-2">📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</div>
-            <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
+          </Sec>
+          {(embed || showLevels()) && <Sec embed={embed} title={<>📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</>}>
+                        <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
               <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div>
-          </section>}
-          <details className="rounded-2xl p-3 glass-sec">
+          </Sec>}
+          {embed ? <Sec embed title={<>💚 ينسجم مع <span className="text-xs font-normal text-slate-400">({goodOf(s).length})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2">{chips('good', '#16a34a')}</div></details></Sec>
+          : <details className="rounded-2xl p-3 glass-sec">
             <summary className="font-bold text-emerald-200 cursor-pointer">💚 ينسجم مع <span className="text-xs font-normal opacity-80">({goodOf(s).length})</span></summary><div className="mt-2">{chips('good', '#16a34a')}</div>
-          </details>
-          <details className="rounded-2xl p-3 glass-sec">
+          </details>}
+          {embed ? <Sec embed title={<>⛔ لا ينسجم مع <span className="text-xs font-normal text-slate-400">({badOf(s).length})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2">{chips('bad', '#dc2626')}</div></details></Sec>
+          : <details className="rounded-2xl p-3 glass-sec">
             <summary className="font-bold text-rose-200 cursor-pointer">⛔ لا ينسجم مع <span className="text-xs font-normal opacity-80">({badOf(s).length})</span></summary><div className="mt-2">{chips('bad', '#dc2626')}</div>
-          </details>
+          </details>}
           {openStudent && <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f7381' }}>📂 فتح الملف الكامل</button>}
         </div>
   )

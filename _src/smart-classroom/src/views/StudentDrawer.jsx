@@ -280,23 +280,13 @@ function Manage({ s, idx, classrooms, onClose }) {
   const del = () => { if (confirm(`حذف الطالب «${s.full_name}» وكل درجاته وسجلاته نهائيًا؟`)) { remove('sc_students', s.id); onClose() } }
   return (
     <>
+      <ProfileSheet embed s={s} idx={idx} />
       <Card title="المجموعة">
         <select className={inputCls} value={s.group_id || ''} onChange={(e) => update('sc_students', s.id, { group_id: e.target.value || null })}>
           <option value="">بدون مجموعة</option>
           {idx.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
       </Card>
-      <Card title="نقل إلى فصل آخر">
-        <div className="flex gap-2">
-          <select className={inputCls} value={target} onChange={(e) => setTarget(e.target.value)}>
-            <option value="">اختر الفصل…</option>
-            {classrooms.filter((c) => c.id !== s.classroom_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <Btn variant="primary" onClick={move} disabled={!target}>نقل</Btn>
-        </div>
-        <p className="text-xs text-slate-400 mt-2">يظهر الطالب في منطقة الانتظار بالفصل الجديد. الدرجات المرتبطة بأعمدة الفصل القديم لن تظهر هناك.</p>
-      </Card>
-      <ProfileSheet embed s={s} idx={idx} />
       <Card title="ملاحظات إدارية">
         <textarea rows={3} className={inputCls} defaultValue={s.info?.notes || ''} placeholder="ولي الأمر، رقم التواصل، ملاحظات صحية..." onBlur={(e) => e.target.value !== (s.info?.notes || '') && update('sc_students', s.id, { info: { ...(s.info || {}), notes: e.target.value } })} />
       </Card>

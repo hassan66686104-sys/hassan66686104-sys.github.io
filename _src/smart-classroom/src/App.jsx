@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useStore, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
+import { guardianFrom } from './lib/studentdata'
 import Timer from './components/Timer'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
@@ -156,6 +157,18 @@ export default function App() {
   if (st.status === 'signed-out') return (<><Auth /><Toasts toasts={st.toasts} /></>)
   if (st.status === 'syncing') return <Splash text="جارٍ تحميل بيانات فصولك..." />
 
+  // Guardian name is filled once for every student that has none (never overwrites a typed or cleared value)
+  useEffect(() => {
+    if (!idx) return
+    let n = 0, skip = 0
+    for (const s of idx.students) {
+      if (s.info?.guardian || s.info?.guardianSet) continue
+      const g = guardianFrom(s.full_name)
+      if (!g) { skip++; continue }
+      update('sc_students', s.id, { info: { ...(s.info || {}), guardian: g, guardianSet: true } }); n++
+    }
+    if (n) toast(`تمت تعبئة اسم ولي الأمر لـ ${n} طالب` + (skip ? ` (${skip} بلا اسم عربي كامل)` : ''), 'success')
+  }, [cls?.id, idx?.students.length])
   const props = { cls, idx, data: st.data, openStudent: setStudentId, setTab }
 
   actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
