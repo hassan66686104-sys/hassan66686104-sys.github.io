@@ -47,6 +47,21 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     for (const s of idx.students) if (s.seat_row != null && s.seat_row < cls.rows_count && s.seat_col < cls.seats_per_row) m.set(s.seat_row + ':' + s.seat_col, s)
     return m
   }, [idx.students, cls.rows_count, cls.seats_per_row])
+  // Four-column rooms are laid out as 2x2 blocks; each block is one team (right-top, left-top, right-bottom, left-bottom).
+  const blocks = cls.seats_per_row === 4
+  const blockOf = (r, c) => Math.floor(r / 2) * 2 + Math.floor(c / 2)
+  const BCOL = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ec4899', '#eab308', '#14b8a6', '#ef4444']
+  useEffect(() => {
+    if (!blocks) return
+    const need = Math.ceil(cls.rows_count / 2) * 2
+    const gs = idx.groups
+    if (gs.length < need) { for (let i = gs.length; i < need; i++) insert('sc_groups', { classroom_id: cls.id, name: `المجموعة ${i + 1}`, color: BCOL[i % BCOL.length], sort: i }); return }
+    for (const st of idx.students) {
+      if (st.seat_row == null || st.seat_row >= cls.rows_count || st.seat_col >= 4) continue
+      const g = gs[blockOf(st.seat_row, st.seat_col)]
+      if (g && st.group_id !== g.id) update('sc_students', st.id, { group_id: g.id })
+    }
+  }, [blocks, cls.id, cls.rows_count, idx.students, idx.groups])
   const unseated = useMemo(() => idx.students.filter((s) => s.seat_row == null || s.seat_row >= cls.rows_count || s.seat_col >= cls.seats_per_row).sort(byName), [idx.students, cls])
   const q = search.trim()
   const matches = useMemo(() => (q ? new Set(idx.students.filter((s) => s.full_name.includes(q) || (s.student_code || '').includes(q)).map((s) => s.id)) : null), [q, idx.students])
@@ -139,14 +154,14 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     update('sc_classrooms', cls.id, { rows_count: cls.rows_count - 1, row_labels: l })
   }
   const layout44 = () => {
-    if (!confirm('تجهيز الفصل بتقسيمة 4 مجموعات × 4 طلاب (16 طالبًا) بأربعة صفوف، كل صف مجموعة؟\nأول 16 طالبًا فقط يُرتّبون؛ الباقون يبقون في منطقة الانتظار بلا مجموعة، ولا يُحذف أحد.')) return
+    if (!confirm('تجهيز الفصل بتقسيمة 4 مجموعات × 4 طلاب (16 طالبًا) في أربع مجموعات كل واحدة 2×2؟\nأول 16 طالبًا فقط يُرتّبون؛ الباقون يبقون في منطقة الانتظار بلا مجموعة، ولا يُحذف أحد.')) return
     const COL = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7']
     const gs = [...idx.groups]
     for (let i = gs.length; i < 4; i++) gs.push(insert('sc_groups', { classroom_id: cls.id, name: `المجموعة ${i + 1}`, color: COL[i], sort: i }))
     const pick = [...idx.students].sort((a, b) => ((a.seat_row ?? 99) * 100 + (a.seat_col ?? 99)) - ((b.seat_row ?? 99) * 100 + (b.seat_col ?? 99)) || byName(a, b)).slice(0, 16)
     const ids = new Set(pick.map((x) => x.id))
     update('sc_classrooms', cls.id, { rows_count: 4, seats_per_row: 4, row_labels: gs.slice(0, 4).map((g) => g.name) })
-    pick.forEach((st, i) => update('sc_students', st.id, { group_id: gs[Math.floor(i / 4)].id, seat_row: Math.floor(i / 4), seat_col: i % 4 }))
+    pick.forEach((st, i) => { const b = Math.floor(i / 4), k = i % 4; update('sc_students', st.id, { group_id: gs[b].id, seat_row: Math.floor(b / 2) * 2 + Math.floor(k / 2), seat_col: (b % 2) * 2 + (k % 2) }) })
     for (const st of idx.students) if (!ids.has(st.id)) update('sc_students', st.id, { group_id: null, seat_row: null, seat_col: null })
     gs.slice(0, 4).forEach((g) => g.leader_id && update('sc_groups', g.id, { leader_id: null }))
     localStorage.removeItem('sc-zoom'); setTimeout(fit, 50)
@@ -267,6 +282,42 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
               </div>
               <div className="shrink-0 px-3 py-2 rounded-lg bg-gradient-to-b from-amber-100 to-amber-200 border-2 border-amber-700 text-amber-900 text-xs font-semibold shadow">🧑‍🏫 مكتب المعلم</div>
             </div>
+            {blocks ? (
+              <div className="grid grid-cols-[repeat(2,max-content)] gap-x-4 gap-y-4 justify-start">
+                {Array.from({ length: Math.ceil(cls.rows_count / 2) * 2 }, (_, b) => {
+                  const g = idx.groups[b]
+                  const rp = Math.floor(b / 2) * 2, cp = (b % 2) * 2
+                  const color = g?.color || BCOL[b % BCOL.length]
+                  return (
+                    <div key={b} className="rounded-2xl p-2 shrink-0" style={{ border: `3px solid ${color}`, background: color + '14' }}>
+                      <div className="flex items-center justify-between mb-1.5 px-1">
+                        <span className="text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: color }}>{g?.name || `المجموعة ${b + 1}`}</span>
+                        <button onClick={() => { const ids = idx.students.filter((x) => x.seat_row != null && blockOf(x.seat_row, x.seat_col) === b).map((x) => x.id); setSelected(new Set(ids)); setMode('select') }} title="تحديد المجموعة" className="text-slate-400 hover:text-brand-700 text-sm">☑</button>
+                      </div>
+                      {[rp, rp + 1].filter((r) => r < cls.rows_count).map((r) => (
+                        <div key={r} className="flex gap-2 mb-2 last:mb-0">
+                          {[cp, cp + 1].map((c) => {
+                            const s = seatMap.get(r + ':' + c)
+                            return (
+                              <SeatSlot key={c} id={`seat:${r}:${c}`} w={seatW}>
+                                {s && (
+                                  <StudentSeat s={s} w={seatW} zoom={zoom}
+                                    ind={s.indicator_id ? indMap.get(s.indicator_id) : null}
+                                    stat={idx.stats.get(s.id)}
+                                    group={s.group_id ? groupsMap.get(s.group_id) : null}
+                                    activeStatus={activeTask ? (idx.assignmentsByStudent.get(s.id) || []).find((a) => a.task_id === activeTask.id)?.status : null}
+                                    selected={selected.has(s.id)} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
+                                )}
+                              </SeatSlot>
+                            )
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (<>
             {/* column headers */}
             <div className="flex items-center gap-2 mb-1">
               <div className="w-24 shrink-0" />
@@ -310,6 +361,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 </div>
               </div>
             ))}
+            </>)}
           </div>
         </div>
 
