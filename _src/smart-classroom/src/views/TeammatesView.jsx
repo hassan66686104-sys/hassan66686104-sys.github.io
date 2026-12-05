@@ -133,11 +133,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const absent = (s) => att.get(s.id) === 'absent'
   const setRole = (s, role) => update('sc_students', s.id, { info: { ...(s.info || {}), role: role || null } })
   const rolesFor = (gid) => {
-    const mem = idx.students.filter((s) => s.group_id === gid && att.get(s.id) !== 'absent').sort(() => Math.random() - 0.5)
-    ROLES.forEach(([k], i) => {
-      for (const s of idx.students.filter((x) => x.group_id === gid && x.info?.role === k)) setRole(s, null)
-      if (mem[i]) setRole(mem[i], k)
-    })
+    // one update per student: present students cycle through the roles so nobody is left empty
+    const all = idx.students.filter((s) => s.group_id === gid)
+    const mem = all.filter((s) => att.get(s.id) !== 'absent').sort(() => Math.random() - 0.5)
+    const pick = new Map(mem.map((s, i) => [s.id, ROLES[i % ROLES.length][0]]))
+    for (const s of all) { const r = pick.get(s.id) || null; setRole(s, r) }
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
@@ -145,9 +145,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <Photo s={s} size={big ? 44 : 30} show={photos} />
       <span className="flex-1 min-w-0 text-sm">
         <span className="block truncate">{s.full_name}</span>
+        {s.info?.role && <span className="inline-block mt-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-800 px-1.5 leading-4">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}
         {s.info?.vip && <span className="block text-[10px] leading-tight font-semibold text-amber-900/80 whitespace-normal">🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة</span>}
       </span>
-      {s.info?.role && <span className="text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 shrink-0">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
       {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
@@ -157,7 +157,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   )
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
-    <div key={g?.id || 'none'} className="gloss-card rounded-xl overflow-hidden border-2 shadow-md" style={{ borderColor: (g?.color || '#94a3b8'), background: (g?.color || '#94a3b8') + '14' }}>
+    <div key={g?.id || 'none'} className="gloss-card rounded-xl overflow-hidden border-2 shadow-md" style={{ borderColor: (g?.color || '#94a3b8'), background: '#fff' }}>
       <div className="glossy gloss-strong flex items-center gap-2 px-3 py-2 text-white" style={{ background: jewel(g?.color || '#94a3b8') }}>
         <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex border border-white rounded overflow-hidden bg-white/10" dir="ltr">
@@ -178,7 +178,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const Toggle = ({ on }) => <span className={`w-11 h-6 rounded-full p-0.5 transition ${on ? 'bg-sky-600' : 'bg-slate-300'}`}><span className={`block w-5 h-5 rounded-full bg-white transition ${on ? '-translate-x-5' : ''}`} /></span>
 
   return (
-    <div className="min-h-[calc(100vh-7rem)] bg-white">
+    <div className="min-h-[calc(100vh-7rem)] overflow-x-hidden" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
       <div className="glossy text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: color }}>
         <div className="absolute -bottom-6 -left-2 opacity-10 text-[7rem] leading-none select-none pointer-events-none">{meta.get(cls, ci).icon}</div>
         <div className="relative flex items-center gap-3">
@@ -188,8 +188,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         </div>
       </div>
       <div className="p-3 sm:p-5">
-        {idx.students.length === 0 ? <div className="text-center text-slate-500 py-16">لا يوجد طلاب في هذا الفصل. أضفهم من تبويب الفصل أو الإعدادات.</div>
-          : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-slate-500 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
+        {idx.students.length === 0 ? <div className="text-center text-white/90 py-16">لا يوجد طلاب في هذا الفصل. أضفهم من تبويب الفصل أو الإعدادات.</div>
+          : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-white/90 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
           : mode === 'name' ? <div className="max-w-2xl mx-auto rounded-lg border border-slate-200 overflow-hidden">{sorted.map((s) => row(s))}</div>
           : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
       </div>
