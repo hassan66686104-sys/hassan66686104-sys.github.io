@@ -44,11 +44,16 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [collapsed, setCollapsed] = useState(() => { try { return JSON.parse(localStorage.getItem(ckey) || '[]') } catch { return [] } })
   const toggleCat = (n) => setCollapsed((cur) => { const nx = cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]; localStorage.setItem(ckey, JSON.stringify(nx)); return nx })
   const hasCats = idx.columns.some((c) => splitCat(c.name)[0])
-  const groups = useMemo(() => {
+  const [view, setViewS] = useState(() => localStorage.getItem('sc-gview-' + cls.id) || '')
+  const setView = (v) => { setViewS(v); localStorage.setItem('sc-gview-' + cls.id, v) }
+  const [catMenu, setCatMenu] = useState(false)
+  const [extraCats, setExtraCats] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gcats-' + cls.id) || '[]') } catch { return [] } })
+  const allGroups = useMemo(() => {
     const m = new Map()
     idx.columns.forEach((c, ci) => { const cat = hasCats ? (splitCat(c.name)[0] || 'عام') : ''; if (!m.has(cat)) m.set(cat, []); m.get(cat).push({ c, ci }) })
-    return [...m.entries()].map(([name, cols]) => ({ name, cols, shut: hasCats && collapsed.includes(name), sigma: hasCats && (collapsed.includes(name) || cols.length > 1), max: cols.reduce((a, x) => a + Number(x.c.max_score), 0) }))
-  }, [idx.columns, hasCats, collapsed])
+    return [...m.entries()].map(([name, cols]) => ({ name, cols, shut: !view && hasCats && collapsed.includes(name), sigma: hasCats && (collapsed.includes(name) || cols.length > 1), max: cols.reduce((a, x) => a + Number(x.c.max_score), 0) }))
+  }, [idx.columns, hasCats, collapsed, view])
+  const groups = useMemo(() => (view ? allGroups.filter((g) => g.name === view) : allGroups), [allGroups, view])
   const catSum = (r, g) => g.cols.reduce((a, x) => a + (r.scores[x.ci] == null ? 0 : Number(r.scores[x.ci])), 0)
   const catHas = (r, g) => g.cols.some((x) => r.scores[x.ci] != null)
 
@@ -115,7 +120,7 @@ export default function GradesView({ cls, idx, openStudent }) {
 
       {idx.students.length ? (<>
         <div className="flex items-center justify-end gap-1.5 shrink-0 text-sm" style={{ color: '#0b4d66' }}>
-          <span className="text-xs text-slate-500 me-auto">🔍 تكبير الجدول: اضغط بإصبعين أو الأزرار</span>
+          <button onClick={() => setCatMenu(true)} className="pressable glossy h-9 px-3 rounded-xl font-extrabold text-sm text-white me-auto truncate max-w-[55%]" style={{ background: '#0f7381' }}>📂 {view || 'كل القوائم'} ▾</button>
           <button onClick={() => setGz(gz - 0.1)} aria-label="تصغير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>−</button>
           <button onClick={() => setGz(1)} className="pressable h-8 px-2 rounded-lg font-bold text-xs min-w-[3.2rem]" style={{ background: '#e0f2f1' }}>{Math.round(gz * 100)}%</button>
           <button onClick={() => setGz(gz + 0.1)} aria-label="تكبير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>+</button>
@@ -210,16 +215,26 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </Modal>
       {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
-      <ColumnModal value={colModal} onClose={() => setColModal(null)} cls={cls} count={idx.columns.length} cats={groups.map((g) => g.name).filter((n) => n && n !== 'عام')} />
+      <Modal open={catMenu} onClose={() => setCatMenu(false)} title="📂 اختر القائمة">
+        <div className="divide-y divide-slate-100 -my-2">
+          {[['', '📚', 'كل القوائم'], ...[['سلوك', '😊'], ['تدريبات', '✏️'], ['الواجبات', '📝'], ['الاختبارات القصيرة', '⚡']].map(([n, i]) => [n, i, n]), ...[...new Set([...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام' && !['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].includes(n)).map((n) => [n, '🗂️', n])].map(([n, ic, label]) => (
+            <button key={n || 'all'} className="w-full flex items-center gap-3 py-3 text-start text-base" onClick={() => { setView(n); setCatMenu(false) }}>
+              <span className="text-2xl w-9 text-center">{ic}</span><span className="flex-1 font-semibold">{label}</span>{view === n && <span className="text-teal-700 font-black">✓</span>}</button>))}
+          <button className="w-full flex items-center gap-3 py-3 text-start text-base" onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } setCatMenu(false) }}>
+            <span className="text-2xl w-9 text-center">＋</span><span className="flex-1 font-semibold">إنشاء قائمة أخرى</span></button>
+        </div>
+      </Modal>
+      {view && !groups.some((g) => g.cols.length) && idx.students.length > 0 && null}
+      <ColumnModal defaultCat={view} value={colModal} onClose={() => setColModal(null)} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>
   )
 }
 
-function ColumnModal({ value, onClose, cls, count, cats = [] }) {
+function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '' }) {
   const isNew = value === 'new'
   const [f, setF] = useState(null)
   if (!value) { if (f) setF(null); return null }
-  const cur = f || (isNew ? { cat: '', name: '', max_score: 10, taken_on: todayISO() } : { cat: splitCat(value.name)[0], name: splitCat(value.name)[1], max_score: value.max_score, taken_on: value.taken_on })
+  const cur = f || (isNew ? { cat: defaultCat, name: '', max_score: 10, taken_on: todayISO() } : { cat: splitCat(value.name)[0], name: splitCat(value.name)[1], max_score: value.max_score, taken_on: value.taken_on })
   const save = () => {
     if (!cur.name.trim() || !(+cur.max_score > 0)) return
     const v = { name: (cur.cat?.trim() ? cur.cat.trim().replace(/‖/g, '') + '‖' : '') + cur.name.trim().replace(/‖/g, ''), max_score: +cur.max_score, taken_on: cur.taken_on || todayISO() }

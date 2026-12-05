@@ -26,6 +26,15 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); setGdrag(null); setGoff((o) => { localStorage.setItem(goKey, JSON.stringify(o)); return o }) }
     el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
   }
+  const startGResize = (gk) => (e) => {
+    e.preventDefault(); e.stopPropagation()
+    const h = e.currentTarget, el = h.parentElement; try { h.setPointerCapture(e.pointerId) } catch {}
+    const sx = e.clientX, sy = e.clientY, w0 = el.offsetWidth, h0 = el.offsetHeight
+    // RTL: dragging the left corner outward (left) grows the box
+    const mv = (ev) => { const w = Math.max(90, Math.round(w0 - (ev.clientX - sx))), hh = Math.max(70, Math.round(h0 + (ev.clientY - sy))); setGoff((o) => ({ ...o, [gk]: { x: 0, y: 0, ...(o[gk] || {}), w, h: hh } })) }
+    const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); setGoff((o) => { localStorage.setItem(goKey, JSON.stringify(o)); return o }) }
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up)
+  }
   const resetGoff = () => { setGoff({}); localStorage.removeItem(goKey) }
   const [mode, setMode] = useState('open') // open | select | brush
   const [brush, setBrush] = useState(null) // indicator or 'clear'
@@ -237,8 +246,9 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const box = (c, children, cls2 = '') => {
     const gk = c.g?.id || 'none'; const o = goff[gk]
     return (
-    <div key={gk} className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e', position: 'relative', transform: o ? `translate(${o.x}px,${o.y}px)` : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
+    <div key={gk} className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e', position: 'relative', transform: o && (o.x || o.y) ? `translate(${o.x}px,${o.y}px)` : undefined, width: o?.w, height: o?.h, maxWidth: o?.w ? 'none' : undefined, overflow: o?.w || o?.h ? 'auto' : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
       <div onPointerDown={startGDrag(gk)} title="اسحب لتحريك المجموعة" className="mb-1.5 px-1 flex items-center justify-between gap-2" style={{ touchAction: 'none', cursor: 'grab' }}>{chip(c)}<span className="text-white/90 text-base leading-none select-none">✥</span></div>{children}
+      <div onPointerDown={startGResize(gk)} title="اسحب لتكبير أو تصغير المربع" className="absolute left-0 bottom-0 w-9 h-9 grid place-items-center text-lg select-none" style={{ touchAction: 'none', cursor: 'nesw-resize', color: '#0b4d66', background: 'rgba(255,255,255,.75)', borderTopRightRadius: 14, borderBottomLeftRadius: 12 }}>⤡</div>
     </div>
     )
   }
