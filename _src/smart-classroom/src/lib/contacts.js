@@ -48,6 +48,37 @@ export async function readRosterFile(file) {
   return out
 }
 
+const ORD = { 'السابع': 7, 'سابع': 7, 'الثامن': 8, 'ثامن': 8, 'التاسع': 9, 'تاسع': 9, 'العاشر': 10, 'عاشر': 10, 'الحاديعشر': 11, 'حاديعشر': 11, 'الثانيعشر': 12, 'ثانيعشر': 12 }
+const ORDN = { 7: 'سابع', 8: 'ثامن', 9: 'تاسع', 10: 'عاشر', 11: '11', 12: '12' }
+// Canonical class label: «سابع A», «11 A». Understands 7/A, A/7, B/7, السابع - B, سابع B ... Returns null when it does not look like a grade+section.
+export function canonClass(label) {
+  const s = String(label || '').split(/[–—]/)[0].replace(/(الحادي|الثاني)\s+عشر/g, '$1عشر').replace(/[\/\-_.]+/g, ' ').replace(/\s+/g, ' ').trim()
+  const parts = s.split(' ').filter(Boolean)
+  const num = (x) => (/^\d+$/.test(x) ? +x : ORD[x.replace(/\s/g, '')] || null)
+  const sec = (x) => (/^[A-Za-z\u0621-\u064A]$/.test(x) ? x.toUpperCase() : null)
+  let g = null, c = null
+  if (parts.length === 2) {
+    if (num(parts[0]) && sec(parts[1])) { g = num(parts[0]); c = sec(parts[1]) }
+    else if (num(parts[1]) && sec(parts[0])) { g = num(parts[1]); c = sec(parts[0]) }
+  } else if (parts.length === 1) {
+    const m = /^(\d+)([A-Za-z])$/.exec(parts[0]) || /^([A-Za-z])(\d+)$/.exec(parts[0])
+    if (m) { if (/^\d/.test(m[1])) { g = +m[1]; c = m[2].toUpperCase() } else { g = +m[2]; c = m[1].toUpperCase() } }
+    else { const m2 = /^(السابع|الثامن|التاسع|العاشر|الحاديعشر|الثانيعشر|سابع|ثامن|تاسع|عاشر)([A-Za-z])$/.exec(parts[0]); if (m2) { g = ORD[m2[1]]; c = m2[2].toUpperCase() } }
+  }
+  return g && c && ORDN[g] ? ORDN[g] + ' ' + c : null
+}
+// One-time: rename existing classrooms to the canonical names (no merging; a name that is already taken is left alone)
+export function renameClassesCanonical() {
+  const cl = rows('sc_classrooms')
+  const used = new Set(cl.map((c) => c.name))
+  const out = []
+  for (const c of cl) {
+    const n = canonClass(c.name)
+    if (n && n !== c.name && !used.has(n)) { update('sc_classrooms', c.id, { name: n }); used.add(n); out.push([c.name, n]) }
+  }
+  return out
+}
+
 // Creates missing classrooms, adds new students, and updates the contact info of existing ones.
 export function applyRoster(list) {
   const byCls = new Map()
@@ -63,7 +94,9 @@ export function applyRoster(list) {
     const alias = mm && AR[+mm[1]] ? cn(AR[+mm[1]] + mm[2]) : null
     const alias2 = mm ? cn(mm[1] + mm[2]) : null
     const alias3 = mm ? cn(mm[2] + mm[1]) : null
+    const canon = canonClass(label)
     let cls = rows('sc_classrooms').find((c) => cn(c.name) === cn(label))
+      || (canon && rows('sc_classrooms').find((c) => canonClass(c.name) === canon))
       || rows('sc_classrooms').find((c) => { const n = cn(c.name.split(/[–—]| - /)[0]); return n === alias || n === alias2 || n === alias3 })
     const current = cls ? rows('sc_students').filter((s) => s.classroom_id === cls.id) : []
     const all = rows('sc_students')
@@ -76,7 +109,7 @@ export function applyRoster(list) {
     }
     if (fresh.length) {
     if (!cls) {
-      cls = insert('sc_classrooms', { name: label, subject: 'التربية الإسلامية', rows_count: 4, seats_per_row: 4, row_labels: [], sort: rows('sc_classrooms').length })
+      cls = insert('sc_classrooms', { name: canon || label, subject: 'التربية الإسلامية', rows_count: 4, seats_per_row: 4, row_labels: [], sort: rows('sc_classrooms').length })
       classes++
     }
       const taken = new Set(current.filter((s) => s.seat_row != null).map((s) => s.seat_row + ':' + s.seat_col))

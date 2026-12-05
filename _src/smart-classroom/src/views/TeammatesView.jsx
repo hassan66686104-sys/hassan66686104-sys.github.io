@@ -46,7 +46,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
         <Row icon={<span className="text-3xl text-slate-500">⚙</span>} color="#9aa9ab" title="الإعدادات والبيانات" onClick={() => setTab('data')} />
         {classrooms.map((c, i) => {
           const m = meta.get(c, i)
-          return <Row key={c.id} icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name + (c.subject ? ` – ${c.subject}` : '')} sub={`${counts[c.id] || 0} طالب`}
+          return <Row key={c.id} icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name} sub={`${counts[c.id] || 0} طالب`}
             onClick={() => { setClassId(c.id); setTab('teams') }} onMore={(e) => { e.stopPropagation(); setMenu(c) }} />
         })}
       </div>
