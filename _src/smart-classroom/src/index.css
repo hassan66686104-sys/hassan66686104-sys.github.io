@@ -64,7 +64,7 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 @keyframes viprow{to{filter:brightness(1.08)}}
 @keyframes vipglow{0%,100%{box-shadow:0 0 0 2px #d4a017 inset,0 0 6px 0 rgba(255,215,80,.2) inset}50%{box-shadow:0 0 0 2px #f2c230 inset,0 0 22px 4px rgba(255,235,120,.95) inset}}
 
-.vip-box{animation:vipglow 2.4s ease-in-out infinite;background:linear-gradient(100deg,#fff1a8,#ffd54a 40%,#fff1a8 70%,#f6c744)!important;box-shadow:0 0 0 2px #d4a017 inset;position:relative;overflow:hidden}
+.vip-box{animation:vipglow 2.6s ease-in-out infinite,vipunit 1.3s ease-in-out infinite;-webkit-animation:vipglow 2.6s ease-in-out infinite,vipunit 1.3s ease-in-out infinite;will-change:transform;background:linear-gradient(100deg,#fff1a8,#ffd54a 40%,#fff1a8 70%,#f6c744)!important;box-shadow:0 0 0 2px #d4a017 inset;position:relative;overflow:hidden}
 .vip-box::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
 .vip-box::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:38%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.55) 35%,#fff 50%,rgba(255,255,255,.55) 65%,transparent 100%);transform:translateX(-130%) skewX(-18deg);animation:vipsweep 5.2s ease-in-out infinite;pointer-events:none;will-change:transform}
 @keyframes vipsweep{0%{transform:translateX(-130%) skewX(-18deg)}45%,100%{transform:translateX(330%) skewX(-18deg)}}
@@ -82,5 +82,7 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 
 @keyframes vipbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
 @keyframes vipbeat-soft{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.9}}
-.vip-av{display:inline-flex;flex-shrink:0;border-radius:9999px;animation:vipbeat 1.3s ease-in-out infinite;-webkit-animation:vipbeat 1.3s ease-in-out infinite;will-change:transform;box-shadow:0 0 0 2px #f2c230,0 0 10px rgba(255,200,40,.8)}
-@media (prefers-reduced-motion: reduce){.vip-av{animation:vipbeat-soft 1.6s ease-in-out infinite;-webkit-animation:vipbeat-soft 1.6s ease-in-out infinite}.vip-box{animation:vipglow 3.2s ease-in-out infinite!important}}
+.vip-av{display:inline-flex;flex-shrink:0;border-radius:9999px;box-shadow:0 0 0 2px #f2c230,0 0 10px rgba(255,200,40,.8)}
+@keyframes vipunit{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes vipunit-soft{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+@media (prefers-reduced-motion: reduce){.vip-box{animation:vipglow 3.2s ease-in-out infinite,vipunit-soft 1.8s ease-in-out infinite!important}}
