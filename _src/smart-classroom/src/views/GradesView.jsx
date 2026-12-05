@@ -57,7 +57,10 @@ export default function GradesView({ cls, idx, openStudent }) {
       const b = boxRef.current, tb = tblRef.current; if (!b || !tb) return
       const st = parseFloat(localStorage.getItem('sc-gzoom')); const stored = st >= 0.5 ? Math.min(st, ZMAX()) : 1
       if (!view) { setGzS(stored); return }
-      const natural = tb.scrollWidth / gzRef.current
+      const ps = { z: tb.style.zoom, w: tb.style.width, m: tb.style.minWidth }
+      tb.style.zoom = '1'; tb.style.minWidth = '0'; tb.style.width = 'max-content'
+      const natural = tb.getBoundingClientRect().width
+      tb.style.zoom = ps.z; tb.style.width = ps.w; tb.style.minWidth = ps.m
       setGzS(Math.max(0.6, Math.min(stored, Math.floor(((b.clientWidth - 4) / natural) * 100) / 100)))
     }, 60)
     return () => clearTimeout(id)
@@ -106,6 +109,7 @@ export default function GradesView({ cls, idx, openStudent }) {
     return c
   }
   const darken = (h, f = 0.62) => { const n = parseInt(h.slice(1), 16); const r = Math.round((n >> 16) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f); return `rgb(${r},${g},${b})` }
+  const mixW = (h, a) => { const n = parseInt(h.slice(1), 16); const f = (v) => Math.round(255 - (255 - v) * a); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})` }
   const catHead = (n) => { const c = catColor(n); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
   const headStyle = { background: 'linear-gradient(#0b5a70,#073a4c)', borderBottom: '3px solid #2dd4bf' }
   const th = (key, label, extra = '') => (
@@ -169,9 +173,9 @@ export default function GradesView({ cls, idx, openStudent }) {
                     <th key={g.name} style={{ ...catHead(g.name), borderBottom: '2px solid rgba(255,255,255,.7)' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
                       <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
                     </th>) })}
-                  <th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>
-                  <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[48px] cursor-pointer" onClick={() => setSort({ key: 'sum', dir: sort.key === 'sum' ? -sort.dir : -1 })}>الكل{sort.key === 'sum' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
-                  <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[44px] cursor-pointer" onClick={() => setSort({ key: 'pct', dir: sort.key === 'pct' ? -sort.dir : -1 })}>%{sort.key === 'pct' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+                  <th style={view ? catHead(view) : headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>
+                  <th style={view ? catHead(view) : headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[48px] cursor-pointer" onClick={() => setSort({ key: 'sum', dir: sort.key === 'sum' ? -sort.dir : -1 })}>الكل{sort.key === 'sum' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+                  <th style={view ? catHead(view) : headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[44px] cursor-pointer" onClick={() => setSort({ key: 'pct', dir: sort.key === 'pct' ? -sort.dir : -1 })}>%{sort.key === 'pct' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   
                 </tr>
               )}
@@ -192,7 +196,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                     {g.sigma && <th style={{ ...catHead(g.name) }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">/{fmt(g.max)}</div></th>}
                   </Fragment>
                 ))}
-                {!hasCats && <><th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}</>}
+                {!hasCats && <><th style={view ? catHead(view) : headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}</>}
               </tr>
             </thead>
             <tbody>
@@ -200,7 +204,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 const lv = level(r.pct)
                 return (
                   <tr key={r.s.id} className="">
-                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell w-[150px] min-w-[150px] max-w-[150px] overflow-hidden" style={{ boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? catColor(view) + '26' : undefined }}>
+                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell w-[150px] min-w-[150px] max-w-[150px] overflow-hidden" style={{ boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
                       <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start w-full max-w-full min-w-0" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight truncate min-w-0"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
@@ -215,8 +219,8 @@ export default function GradesView({ cls, idx, openStudent }) {
                       </td>
                     ))}
                     {g.sigma && <td className="px-1 border-t border-slate-100 text-center font-extrabold text-xs" style={{ background: 'rgba(14,116,144,.08)' }}>{catHas(r, g) ? fmt(catSum(r, g)) : '·'}</td>}</Fragment>))}
-                    <td className="px-1 py-0.5 border-t border-slate-100 text-center font-semibold whitespace-nowrap text-xs sm:text-sm">{fmt(r.sum)}<span className="text-slate-400 font-normal text-[10px] hidden sm:inline"> / {fmt(r.max)}</span></td>
-                    <td className="px-1 py-0.5 border-t border-slate-100 text-center font-bold text-xs sm:text-sm" ><span className="pct-pill" style={r.pct == null ? undefined : { background: lv.color }}>{r.pct == null ? '—' : fmt(r.pct) + '%'}</span></td>
+                    <td style={view ? { background: mixW(catColor(view), 0.1) } : undefined} className="px-1 py-0.5 border-t border-slate-100 text-center font-semibold whitespace-nowrap text-xs sm:text-sm">{fmt(r.sum)}<span className="text-slate-400 font-normal text-[10px] hidden sm:inline"> / {fmt(r.max)}</span></td>
+                    <td style={view ? { background: mixW(catColor(view), 0.1) } : undefined} className="px-1 py-0.5 border-t border-slate-100 text-center font-bold text-xs sm:text-sm" ><span className="pct-pill" style={r.pct == null ? undefined : { background: lv.color }}>{r.pct == null ? '—' : fmt(r.pct) + '%'}</span></td>
                     <td className="border-t border-slate-100" />
                   </tr>
                 )
