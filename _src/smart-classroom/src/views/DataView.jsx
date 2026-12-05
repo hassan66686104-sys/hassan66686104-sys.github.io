@@ -3,9 +3,9 @@ import { supabase } from '../lib/supabase'
 import { TABLES, rows, getState, reload, toast, bulkInsert, update } from '../lib/store'
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
 import { createSampleClass } from '../lib/sample'
-import { downloadBlob, todayISO, fmtDateTime } from '../lib/utils'
+import { downloadBlob, todayISO, fmtDateTime, jewel } from '../lib/utils'
 import { addStudents } from '../components/AddStudentsModal'
-import { Btn, Card, inputCls, Modal } from '../components/ui'
+import { Btn, inputCls, Modal } from '../components/ui'
 import { readRosterFile, applyRoster, exportContacts } from '../lib/contacts'
 import { decodeRoster, toRosterList } from '../lib/linkImport'
 import { findDuplicates, mergeDuplicates } from '../lib/dedupe'
@@ -20,6 +20,7 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
   const [showInd, setShowInd] = useState(false)
   const [audit, setAudit] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [openKey, setOpenKey] = useState('import')
   const [roster, setRoster] = useState(null)
   const onRoster = async (file) => {
     if (!file) return
@@ -106,69 +107,65 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
     toast(error ? error.message : 'تم تغيير كلمة المرور', error ? 'error' : 'success')
   }
 
+  const gb = 'glossy pressable inline-flex items-center gap-1.5 rounded-xl text-white text-sm font-bold px-3.5 py-2 shadow'
   return (
-    <div className="p-3 sm:p-5 grid lg:grid-cols-2 gap-4 max-w-6xl">
-      <Card title="📥 استيراد الطلاب من Excel">
-        {cls ? (
-          <>
-            <p className="text-sm text-slate-500 mb-3">ملف Excel أو CSV يحتوي عمود «الاسم» وعمود «الرقم» (اختياري). يُضاف الطلاب إلى فصل <b>{cls.name}</b> في المقاعد الفارغة.</p>
-            <label className="inline-flex"><span className="cursor-pointer px-3.5 py-2 rounded-lg bg-brand-600 text-white text-sm">اختيار ملف…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onImport(e.target.files[0]); e.target.value = '' }} /></label>
-          </>
-        ) : <p className="text-sm text-slate-500">أنشئ فصلًا أولًا.</p>}
-      </Card>
+    <div className="min-h-[calc(100vh-7rem)] p-3 sm:p-5" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+      <div className="max-w-xl mx-auto space-y-2.5">
+        <Section icon="📥" color="#1f6fc5" k="import" openKey={openKey} setOpenKey={setOpenKey} title="استيراد الطلاب من Excel" desc={`ملف فيه «الاسم» و«الرقم» — يُضافون إلى ${cls?.name || 'الفصل'}`}>
+          {cls ? (
+            <label className="inline-flex"><span className={gb + ' cursor-pointer'} style={{ background: jewel('#1f6fc5') }}>📂 اختيار ملف…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onImport(e.target.files[0]); e.target.value = '' }} /></label>
+          ) : <p className="text-sm text-slate-500">أنشئ فصلًا أولًا.</p>}
+        </Section>
 
-      <Card title="📇 استيراد قائمة المدرسة (طلاب وأرقام)">
-        <p className="text-sm text-slate-500 mb-3">ملف Excel فيه الفصل والاسم وأرقام الهواتف. ينشئ الفصول الناقصة ويضيف الطلاب ويربط أرقامهم بأزرار واتساب. تُحفظ الأرقام والبيانات الشخصية في متصفح هذا الجهاز فقط (ليست في الموقع العام ولا في السحابة). على جهاز آخر استورد الملف نفسه، أو نزّل نسخة من هنا.</p>
-        <label className="inline-flex"><span className="cursor-pointer px-3.5 py-2 rounded-lg bg-brand-600 text-white text-sm">اختيار ملف القائمة…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onRoster(e.target.files[0]); e.target.value = '' }} /></label>
-        <Btn className="ms-2" onClick={() => exportContacts(classrooms, data)}>⬇️ نسخة من الأرقام</Btn>
-        <div className="mt-3 pt-3 border-t border-slate-100">
-          <p className="text-sm text-slate-500 mb-2">أو الصق رابط الاستيراد الخاص هنا:</p>
-          <textarea dir="ltr" rows={2} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} placeholder="https://…#roster=…" />
-          <Btn variant="primary" className="mt-2" onClick={pasteRoster} disabled={!code.trim()}>استيراد من الرابط</Btn>
-        </div>
-      </Card>
+        <Section icon="📇" color="#8e44ad" k="roster" openKey={openKey} setOpenKey={setOpenKey} title="استيراد قائمة المدرسة" desc="فصول وأسماء وهواتف — الأرقام تُحفظ على هذا الجهاز فقط">
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex"><span className={gb + ' cursor-pointer'} style={{ background: jewel('#8e44ad') }}>📂 اختيار ملف القائمة…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onRoster(e.target.files[0]); e.target.value = '' }} /></label>
+            <button className={gb} style={{ background: jewel('#16a085') }} onClick={() => exportContacts(classrooms, data)}>⬇️ نسخة من الأرقام</button>
+          </div>
+          <div className="mt-3 pt-3 border-t border-slate-100">
+            <p className="text-xs text-slate-400 mb-2">أو الصق رابط الاستيراد الخاص هنا:</p>
+            <textarea dir="ltr" rows={2} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} placeholder="https://…#roster=…" />
+            <button className={gb + ' mt-2 disabled:opacity-50'} style={{ background: jewel('#f39c12') }} onClick={pasteRoster} disabled={!code.trim()}>استيراد من الرابط</button>
+          </div>
+        </Section>
 
-      <Card title="🧹 تنظيف الأسماء المكررة">
-        <p className="text-sm text-slate-500 mb-3">يبحث عن طلاب مكررين في الفصل نفسه (نفس رقم الطالب أو نفس الاسم الكامل). يحذف فقط المكرر الذي ليس له درجات أو حضور أو ملاحظات، ويحتفظ بالنسخة الأكمل مع الصورة والمقعد. يسألك قبل الحذف.</p>
-        <Btn onClick={cleanDupes}>🧹 فحص وتنظيف المكررات</Btn>
-      </Card>
+        <Section icon="🧹" color="#f39c12" k="dupes" openKey={openKey} setOpenKey={setOpenKey} title="تنظيف الأسماء المكررة" desc="يحذف فقط المكرر بلا درجات أو حضور، ويسأل قبل الحذف">
+          <button className={gb} style={{ background: jewel('#f39c12') }} onClick={cleanDupes}>🧹 فحص وتنظيف المكررات</button>
+        </Section>
 
-      <Card title="📤 تصدير البيانات">
-        <div className="flex flex-wrap gap-2">
-          <Btn onClick={() => exportStudentsExcel(classrooms, data)}>📗 قوائم الطلاب (كل الفصول)</Btn>
-          {cls && <Btn onClick={() => exportGradesExcel(cls, idx, idx.students)}>📗 درجات {cls.name}</Btn>}
-        </div>
-      </Card>
+        <Section icon="📤" color="#27ae60" k="export" openKey={openKey} setOpenKey={setOpenKey} title="تصدير البيانات" desc="قوائم الطلاب والدرجات بصيغة Excel">
+          <div className="flex flex-wrap gap-2">
+            <button className={gb} style={{ background: jewel('#27ae60') }} onClick={() => exportStudentsExcel(classrooms, data)}>📗 قوائم الطلاب (كل الفصول)</button>
+            {cls && <button className={gb} style={{ background: jewel('#16a085') }} onClick={() => exportGradesExcel(cls, idx, idx.students)}>📗 درجات {cls.name}</button>}
+          </div>
+        </Section>
 
-      <Card title="💾 النسخ الاحتياطي والاستعادة">
-        <p className="text-sm text-slate-500 mb-3">كل تعديل يُحفظ تلقائيًا في السحابة فورًا (ويُحتفظ به على الجهاز إن انقطع الاتصال حتى يُرفع). يمكنك أيضًا تنزيل نسخة كاملة لحفظها لديك.</p>
-        <div className="flex flex-wrap gap-2">
-          <Btn variant="primary" onClick={backup}>⬇️ تنزيل نسخة احتياطية</Btn>
-          <label className="inline-flex"><span className={`cursor-pointer px-3.5 py-2 rounded-lg border border-slate-200 text-sm ${busy ? 'opacity-50' : 'hover:bg-slate-50'}`}>{busy ? 'جارٍ الاستعادة…' : '⬆️ استعادة من ملف'}</span><input type="file" accept=".json" className="hidden" disabled={busy} onChange={(e) => { restore(e.target.files[0]); e.target.value = '' }} /></label>
-          <Btn onClick={() => reload().then((ok) => ok && toast('تمت المزامنة', 'success'))}>🔄 مزامنة الآن</Btn>
-        </div>
-      </Card>
+        <Section icon="💾" color="#16a085" k="backup" openKey={openKey} setOpenKey={setOpenKey} title="النسخ الاحتياطي والاستعادة" desc="حفظ تلقائي في السحابة، ونسخة كاملة عند الطلب">
+          <div className="flex flex-wrap gap-2">
+            <button className={gb} style={{ background: jewel('#16a085') }} onClick={backup}>⬇️ تنزيل نسخة احتياطية</button>
+            <label className="inline-flex"><span className={gb + ' cursor-pointer ' + (busy ? 'opacity-50' : '')} style={{ background: jewel('#5b6fd6') }}>{busy ? 'جارٍ الاستعادة…' : '⬆️ استعادة من ملف'}</span><input type="file" accept=".json" className="hidden" disabled={busy} onChange={(e) => { restore(e.target.files[0]); e.target.value = '' }} /></label>
+            <button className={gb} style={{ background: jewel('#64748b') }} onClick={() => reload().then((ok) => ok && toast('تمت المزامنة', 'success'))}>🔄 مزامنة الآن</button>
+          </div>
+        </Section>
 
-      <Card title="🚦 المؤشرات">
-        <div className="flex flex-wrap gap-1.5 mb-3">{indicators.map((i) => <span key={i.id} className="text-sm px-2 py-1 rounded-full" style={{ background: i.color + '18', color: i.color }}>{i.emoji} {i.name}</span>)}</div>
-        <Btn onClick={() => setShowInd(true)}>⚙️ إدارة المؤشرات</Btn>
-      </Card>
+        <Section icon="🚦" color="#ef5f5a" k="ind" openKey={openKey} setOpenKey={setOpenKey} title="المؤشرات" desc={indicators.map((i) => i.emoji + ' ' + i.name).join(' · ') || 'لا توجد مؤشرات'}>
+          <div className="flex flex-wrap gap-1.5 mb-3">{indicators.map((i) => <span key={i.id} className="text-sm px-2 py-1 rounded-full" style={{ background: i.color + '18', color: i.color }}>{i.emoji} {i.name}</span>)}</div>
+          <button className={gb} style={{ background: jewel('#ef5f5a') }} onClick={() => setShowInd(true)}>⚙️ إدارة المؤشرات</button>
+        </Section>
 
-      <Card title="🧪 بيانات تجريبية (اختيارية)">
-        <p className="text-sm text-slate-500 mb-3">ينشئ فصلًا تجريبيًا منفصلًا فيه 16 طالبًا في 4 مجموعات (كل مجموعة 4 طلاب) ومهام ومهام ودرجات وملاحظات وحضور لتجربة كل الميزات. لا يمس فصولك الحقيقية.</p>
-        <Btn onClick={sample}>🧪 إنشاء فصل تجريبي</Btn>
-      </Card>
+        <Section icon="🧪" color="#5b6fd6" k="sample" openKey={openKey} setOpenKey={setOpenKey} title="بيانات تجريبية" desc="فصل تجريبي منفصل لتجربة الميزات، لا يمس فصولك">
+          <button className={gb} style={{ background: jewel('#5b6fd6') }} onClick={sample}>🧪 إنشاء فصل تجريبي</button>
+        </Section>
 
-      <Card title="📜 سجل التعديلات">
-        <p className="text-sm text-slate-500 mb-3">يحتفظ النظام تلقائيًا بسجل لكل إضافة وتعديل وحذف على الطلاب والدرجات والمهام والتقييمات.</p>
-        <Btn onClick={loadAudit}>عرض آخر 300 تعديل</Btn>
-      </Card>
+        <Section icon="📜" color="#0ea5e9" k="audit" openKey={openKey} setOpenKey={setOpenKey} title="سجل التعديلات" desc="سجل تلقائي لكل إضافة وتعديل وحذف">
+          <button className={gb} style={{ background: jewel('#0ea5e9') }} onClick={loadAudit}>عرض آخر 300 تعديل</button>
+        </Section>
 
-      <Card title="👤 الحساب والأمان">
-        <div className="text-sm text-slate-500 mb-3" dir="ltr">{getState().user?.email}</div>
-        <p className="text-xs text-slate-400 mb-3">بياناتك محمية بسياسات أمان على مستوى قاعدة البيانات: لا يستطيع أي زائر أو معلم آخر رؤيتها.</p>
-        <Btn onClick={changePw}>🔑 تغيير كلمة المرور</Btn>
-      </Card>
+        <Section icon="👤" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={getState().user?.email || ''}>
+          <p className="text-xs text-slate-400 mb-3">بياناتك محمية: لا يستطيع أي زائر أو معلم آخر رؤيتها.</p>
+          <button className={gb} style={{ background: jewel('#334155') }} onClick={changePw}>🔑 تغيير كلمة المرور</button>
+        </Section>
+      </div>
 
       <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
       <Modal open={!!preview} onClose={() => setPreview(null)} title={`معاينة الاستيراد (${preview?.length || 0})`} footer={<><Btn onClick={() => setPreview(null)}>إلغاء</Btn><Btn variant="primary" onClick={confirmImport}>استيراد</Btn></>}>
@@ -188,6 +185,23 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
           {audit && !audit.length && <div className="text-slate-400 py-6 text-center">لا يوجد سجل بعد</div>}
         </div>
       </Modal>
+    </div>
+  )
+}
+
+function Section({ icon, color, title, desc, k, openKey, setOpenKey, children }) {
+  const open = openKey === k
+  return (
+    <div className="gloss-card bg-white rounded-2xl overflow-hidden">
+      <button onClick={() => setOpenKey(open ? null : k)} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-start">
+        <span className="glossy w-10 h-10 grid place-items-center rounded-xl text-xl text-white shrink-0" style={{ background: jewel(color) }}>{icon}</span>
+        <span className="flex-1 min-w-0">
+          <span className="font-bold text-slate-800 block leading-tight">{title}</span>
+          <span className="text-[11px] text-slate-400 block truncate" dir="auto">{desc}</span>
+        </span>
+        <span className={`text-slate-300 text-lg transition-transform ${open ? 'rotate-180' : ''}`}>▾</span>
+      </button>
+      {open && <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100">{children}</div>}
     </div>
   )
 }
