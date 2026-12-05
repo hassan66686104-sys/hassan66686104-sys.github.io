@@ -145,7 +145,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-black/5 text-start ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <Photo s={s} size={big ? 44 : 30} show={photos} />
-      <span className="flex-1 min-w-0 truncate text-sm">{s.full_name}</span>
+      <span className="flex-1 min-w-0 text-sm">
+        <span className="block truncate">{s.full_name}</span>
+        {s.info?.vip && <span className="block text-[10px] leading-tight font-semibold text-amber-900/80 whitespace-normal">🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة</span>}
+      </span>
       {s.info?.role && <span className="text-[11px] font-bold rounded-full bg-indigo-100 text-indigo-800 px-2 py-0.5 shrink-0">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
