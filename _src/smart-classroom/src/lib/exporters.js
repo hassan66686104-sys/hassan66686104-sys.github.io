@@ -19,7 +19,7 @@ export function avgPct(idx, sid) {
 
 export async function exportGradesExcel(cls, idx, students) {
   const XLSX = await loadXLSX()
-  const head = ['#', 'اسم الطالب', 'المعرّف', ...idx.columns.map((c) => `${c.name} (${fmt(c.max_score)})`), 'المجموع', 'من', 'النسبة %', 'المتوسط %', 'المستوى']
+  const head = ['#', 'اسم الطالب', 'المعرّف', ...idx.columns.map((c) => `${String(c.name).replace('‖', ' › ')} (${fmt(c.max_score)})`), 'المجموع', 'من', 'النسبة %', 'المتوسط %', 'المستوى']
   const body = gradeRows(idx, students).map((r) => [r.n, r.s.full_name, r.s.student_code || '', ...r.scores.map((v) => (v == null ? '' : Number(v))), r.sum, r.max, r.pct == null ? '' : +r.pct.toFixed(1), r.avg == null ? '' : +r.avg.toFixed(1), r.level])
   const ws = XLSX.utils.aoa_to_sheet([head, ...body])
   ws['!cols'] = head.map((h, i) => ({ wch: i === 1 ? 28 : Math.max(8, String(h).length + 2) }))
@@ -32,7 +32,7 @@ export async function exportGradesExcel(cls, idx, students) {
 export function exportGradesPDF(cls, idx, students) {
   const rows = gradeRows(idx, students)
   const html = `<h1>كشف درجات: ${esc(cls.name)}${cls.subject ? ' – ' + esc(cls.subject) : ''}</h1><div class="muted">تاريخ الطباعة: ${new Date().toLocaleDateString('ar')} · عدد الطلاب: ${students.length}</div>
-  <table><thead><tr><th>#</th><th>اسم الطالب</th>${idx.columns.map((c) => `<th>${esc(c.name)}<br><span class="muted">${fmt(c.max_score)}</span></th>`).join('')}<th>المجموع</th><th>النسبة</th><th>المستوى</th></tr></thead>
+  <table><thead><tr><th>#</th><th>اسم الطالب</th>${idx.columns.map((c) => `<th>${esc(String(c.name).replace('‖', ' › '))}<br><span class="muted">${fmt(c.max_score)}</span></th>`).join('')}<th>المجموع</th><th>النسبة</th><th>المستوى</th></tr></thead>
   <tbody>${rows.map((r) => `<tr><td>${r.n}</td><td class="name">${esc(r.s.full_name)}</td>${r.scores.map((v) => `<td>${v == null ? '' : fmt(v)}</td>`).join('')}<td>${fmt(r.sum)} / ${fmt(r.max)}</td><td>${r.pct == null ? '—' : fmt(r.pct) + '%'}</td><td>${r.level}</td></tr>`).join('')}</tbody></table>`
   printHTML('كشف الدرجات', html)
 }

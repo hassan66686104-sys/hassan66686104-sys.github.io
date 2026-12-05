@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect, useRef } from 'react'
+import { useMemo, useState, useEffect, useRef, Fragment } from 'react'
 import { insert, update, remove } from '../lib/store'
 import { fmt, level, fmtDate, todayISO, byName, jewel, dn } from '../lib/utils'
 import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
@@ -13,6 +13,7 @@ const TYPES = [
   ['📝', 'اختبار قصير', 10], ['📚', 'واجب', 10], ['🙋', 'مشاركة صفية', 10], ['✅', 'صح وخطأ (✔ / ✘)', 1],
   ['📄', 'اختبار فترة', 20], ['🏁', 'اختبار نهائي', 50], ['🧮', 'مجموع (من 100)', 100],
 ]
+export const splitCat = (n) => { const i = String(n || '').indexOf('‖'); return i < 0 ? ['', n] : [n.slice(0, i).trim(), n.slice(i + 1).trim()] }
 const shortName = (n) => { const w = (n || '').trim().split(/\s+/); return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : w.join(' ') }
 
 export default function GradesView({ cls, idx, openStudent }) {
@@ -22,6 +23,17 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [typeMenu, setTypeMenu] = useState(false)
   const [attCell, setAttCell] = useState(null)
   useAttachTick()
+  const ckey = 'sc-gcol-' + (cls?.id || '')
+  const [collapsed, setCollapsed] = useState(() => { try { return JSON.parse(localStorage.getItem(ckey) || '[]') } catch { return [] } })
+  const toggleCat = (n) => setCollapsed((cur) => { const nx = cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]; localStorage.setItem(ckey, JSON.stringify(nx)); return nx })
+  const hasCats = idx.columns.some((c) => splitCat(c.name)[0])
+  const groups = useMemo(() => {
+    const m = new Map()
+    idx.columns.forEach((c, ci) => { const cat = hasCats ? (splitCat(c.name)[0] || 'عام') : ''; if (!m.has(cat)) m.set(cat, []); m.get(cat).push({ c, ci }) })
+    return [...m.entries()].map(([name, cols]) => ({ name, cols, shut: hasCats && collapsed.includes(name), sigma: hasCats && (collapsed.includes(name) || cols.length > 1), max: cols.reduce((a, x) => a + Number(x.c.max_score), 0) }))
+  }, [idx.columns, hasCats, collapsed])
+  const catSum = (r, g) => g.cols.reduce((a, x) => a + (r.scores[x.ci] == null ? 0 : Number(r.scores[x.ci])), 0)
+  const catHas = (r, g) => g.cols.some((x) => r.scores[x.ci] != null)
 
   const rowsData = useMemo(() => {
     let r = gradeRows(idx, [...idx.students].sort(byName))
@@ -54,7 +66,9 @@ export default function GradesView({ cls, idx, openStudent }) {
     if (next) { next.focus(); next.select() } else e.target.blur()
   }
   const moveCol = (i, d) => {
-    const j = i + d
+    const cat = splitCat(idx.columns[i].name)[0]
+    let j = i + d
+    while (j >= 0 && j < idx.columns.length && hasCats && splitCat(idx.columns[j].name)[0] !== cat) j += d
     if (j < 0 || j >= idx.columns.length) return
     idx.columns.forEach((c, k) => { const s = k === i ? j : k === j ? i : k; if (c.sort !== s) update('sc_grade_columns', c.id, { sort: s }) })
   }
@@ -86,21 +100,37 @@ export default function GradesView({ cls, idx, openStudent }) {
         <div onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
           <table className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-10">
+              {hasCats && (
+                <tr>
+                  <th style={headStyle} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[128px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+                  {groups.map((g) => { const span = (g.shut ? 0 : g.cols.length) + (g.sigma ? 1 : 0); return (
+                    <th key={g.name} style={{ ...headStyle, borderBottom: '2px solid #5eead4' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
+                      <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
+                    </th>) })}
+                  <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[48px] cursor-pointer" onClick={() => setSort({ key: 'sum', dir: sort.key === 'sum' ? -sort.dir : -1 })}>الكل{sort.key === 'sum' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+                  <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[44px] cursor-pointer" onClick={() => setSort({ key: 'pct', dir: sort.key === 'pct' ? -sort.dir : -1 })}>%{sort.key === 'pct' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+                  <th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setTypeMenu(true)} className="pressable w-8 h-8 rounded-lg bg-amber-400 text-amber-950 text-xl font-black leading-none shadow" title="إضافة عمود">＋</button></th>
+                </tr>
+              )}
               <tr>
-                                {th('name', 'الطالب', 'text-right sticky right-0 z-20 min-w-[112px] text-xs')}
-                {idx.columns.map((c, i) => (
-                  <th key={c.id} style={headStyle} className="px-0.5 py-1 font-extrabold text-white min-w-[62px] sm:min-w-[92px] align-top text-xs sm:text-sm leading-tight">
-                    <div className="cursor-pointer hover:text-amber-200" onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{c.name}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
-                    <div className="text-[10px] text-white/90 font-semibold">/{fmt(c.max_score)}<span className="hidden sm:inline"> · {fmtDate(c.taken_on)}</span></div>
-                    <div className="flex justify-center gap-1 text-[11px] text-white/80 font-normal">
-                      <button onClick={() => moveCol(i, -1)} className="hover:text-amber-200">›</button>
-                      <button onClick={() => setColModal(c)} className="hover:text-amber-200">✏️</button>
-                      <button onClick={() => moveCol(i, 1)} className="hover:text-amber-200">‹</button>
-                    </div>
-                  </th>
+                {!hasCats && th('name', 'الطالب', 'text-right sticky right-0 z-20 min-w-[128px] text-xs')}
+                {groups.map((g) => (
+                  <Fragment key={g.name}>
+                    {!g.shut && g.cols.map(({ c, ci }) => (
+                      <th key={c.id} style={headStyle} className="px-0.5 py-1 font-extrabold text-white min-w-[50px] align-top text-[11px] leading-tight">
+                        <div className="cursor-pointer hover:text-amber-200 line-clamp-2" onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
+                        <div className="text-[10px] text-white/90 font-semibold">/{fmt(c.max_score)}</div>
+                        <div className="flex justify-center gap-1 text-[11px] text-white/80 font-normal">
+                          <button onClick={() => moveCol(ci, 1)} className="hover:text-amber-200">›</button>
+                          <button onClick={() => setColModal(c)} className="hover:text-amber-200">✏️</button>
+                          <button onClick={() => moveCol(ci, -1)} className="hover:text-amber-200">‹</button>
+                        </div>
+                      </th>
+                    ))}
+                    {g.sigma && <th style={{ ...headStyle, background: 'linear-gradient(#0e7490,#0b5a70)' }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">/{fmt(g.max)}</div></th>}
+                  </Fragment>
                 ))}
-                {th('sum', 'المجموع', 'text-xs sm:text-sm min-w-[72px]')}{th('pct', 'النسبة', 'text-xs sm:text-sm min-w-[64px]')}{th('avg', 'المتوسط', 'hidden sm:table-cell')}<th style={headStyle} className="px-2 py-2 font-bold text-white hidden sm:table-cell">المستوى</th>
-                <th style={headStyle} className="px-1 w-9"><button onClick={() => setTypeMenu(true)} className="pressable w-8 h-8 rounded-lg bg-amber-400 text-amber-950 text-xl font-black leading-none shadow" title="إضافة عمود">＋</button></th>
+                {!hasCats && <>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}<th style={headStyle} className="px-1 w-9"><button onClick={() => setTypeMenu(true)} className="pressable w-8 h-8 rounded-lg bg-amber-400 text-amber-950 text-xl font-black leading-none shadow" title="إضافة عمود">＋</button></th></>}
               </tr>
             </thead>
             <tbody>
@@ -108,24 +138,23 @@ export default function GradesView({ cls, idx, openStudent }) {
                 const lv = level(r.pct)
                 return (
                   <tr key={r.s.id} className="">
-                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 name-cell max-w-[110px] sm:max-w-none">
-                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[11px] sm:text-[13px] font-semibold leading-tight"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
+                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 name-cell min-w-[128px]">
+                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight whitespace-nowrap"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
                     </td>
-                    {idx.columns.map((c, ci) => (
+                    {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
                         <div className="relative inline-block">{c.max_score === 1 ? (
-                          <button onClick={() => { const v = r.scores[ci]; saveGrade(c, r.s.id, v == null ? '1' : Number(v) === 1 ? '0' : '', v) }} className={`pressable w-11 sm:w-14 h-9 rounded-lg border text-base font-black ${r.scores[ci] == null ? 'border-slate-200 bg-slate-50 text-slate-300' : Number(r.scores[ci]) === 1 ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{r.scores[ci] == null ? '·' : Number(r.scores[ci]) === 1 ? '✔' : '✘'}</button>
+                          <button onClick={() => { const v = r.scores[ci]; saveGrade(c, r.s.id, v == null ? '1' : Number(v) === 1 ? '0' : '', v) }} className={`pressable w-9 sm:w-12 h-8 rounded-lg border text-base font-black ${r.scores[ci] == null ? 'border-slate-200 bg-slate-50 text-slate-300' : Number(r.scores[ci]) === 1 ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{r.scores[ci] == null ? '·' : Number(r.scores[ci]) === 1 ? '✔' : '✘'}</button>
                         ) : (<input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
-                          className={`no-spin w-11 sm:w-14 h-9 text-center rounded-lg border px-0 py-1 text-[14px] font-bold focus:outline-none focus:ring-2 focus:ring-teal-300 ${r.scores[ci] != null && r.scores[ci] / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
+                          className={`no-spin w-9 sm:w-12 h-8 text-center rounded-lg border px-0 py-0 text-[13px] font-bold focus:outline-none focus:ring-2 focus:ring-teal-300 ${r.scores[ci] != null && r.scores[ci] / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={r.scores[ci] ?? ''} key={c.id + ':' + r.scores[ci]}
                           onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, r.scores[ci])} />)}
                         {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute -top-1.5 -left-1.5 leading-none rounded-full text-[10px] shadow ${n ? 'bg-amber-400 text-amber-950 px-1 py-0.5 font-black' : 'bg-white border border-slate-200 px-0.5 py-0.5 ' + (r.scores[ci] == null ? 'hidden' : '')}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
                       </td>
                     ))}
+                    {g.sigma && <td className="px-1 border-t border-slate-100 text-center font-extrabold text-xs" style={{ background: 'rgba(14,116,144,.08)' }}>{catHas(r, g) ? fmt(catSum(r, g)) : '·'}</td>}</Fragment>))}
                     <td className="px-1 py-0.5 border-t border-slate-100 text-center font-semibold whitespace-nowrap text-xs sm:text-sm">{fmt(r.sum)}<span className="text-slate-400 font-normal text-[10px] hidden sm:inline"> / {fmt(r.max)}</span></td>
                     <td className="px-1 py-0.5 border-t border-slate-100 text-center font-bold text-xs sm:text-sm" ><span className="pct-pill" style={r.pct == null ? undefined : { background: lv.color }}>{r.pct == null ? '—' : fmt(r.pct) + '%'}</span></td>
-                    <td className="px-2 py-1 border-t border-slate-100 text-center text-slate-600 hidden sm:table-cell">{r.avg == null ? '—' : fmt(r.avg) + '%'}</td>
-                    <td className="px-2 py-1 border-t border-slate-100 text-center hidden sm:table-cell"><span className="text-xs px-2 py-0.5 rounded-full whitespace-nowrap" style={{ background: lv.color, color: '#fff', fontWeight: 800 }}>{lv.label}</span></td>
                     <td className="border-t border-slate-100" />
                   </tr>
                 )
@@ -134,8 +163,13 @@ export default function GradesView({ cls, idx, openStudent }) {
             <tfoot className="sticky bottom-0">
               <tr className="avg-row">
                 <td className="px-1 py-1.5 text-xs font-bold text-white sticky right-0 border-t border-white/30">متوسط الفصل</td>
-                {idx.columns.map((c, ci) => { const a = colAvg(ci); return <td key={c.id} className="text-center font-bold border-t border-teal-100" ><span className="pct-pill" style={a == null ? undefined : { background: level(a).color }}>{a == null ? '—' : fmt(a, 0) + '%'}</span></td> })}
-                <td className="border-t border-teal-100" /><td className="text-center font-bold border-t border-teal-100 text-xs" ><span className="pct-pill" style={classAvg == null ? undefined : { background: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg) + '%'}</span></td><td className="border-t border-teal-100 hidden sm:table-cell" /><td className="border-t border-teal-100 hidden sm:table-cell" /><td className="sticky left-0 name-cell border-t border-white/30" />
+                {groups.map((g) => (
+                  <Fragment key={g.name}>
+                    {!g.shut && g.cols.map(({ c, ci }) => { const a = colAvg(ci); return <td key={c.id} className="text-center font-bold border-t border-teal-100" ><span className="pct-pill" style={a == null ? undefined : { background: level(a).color }}>{a == null ? '—' : fmt(a, 0) + '%'}</span></td> })}
+                    {g.sigma && <td className="border-t border-teal-100" />}
+                  </Fragment>
+                ))}
+                <td className="border-t border-teal-100" /><td className="text-center font-bold border-t border-teal-100 text-xs" ><span className="pct-pill" style={classAvg == null ? undefined : { background: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg, 0) + '%'}</span></td><td className="border-t border-teal-100" />
               </tr>
             </tfoot>
           </table>
@@ -153,25 +187,26 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </Modal>
       {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
-      <ColumnModal value={colModal} onClose={() => setColModal(null)} cls={cls} count={idx.columns.length} />
+      <ColumnModal value={colModal} onClose={() => setColModal(null)} cls={cls} count={idx.columns.length} cats={groups.map((g) => g.name).filter((n) => n && n !== 'عام')} />
     </div>
   )
 }
 
-function ColumnModal({ value, onClose, cls, count }) {
+function ColumnModal({ value, onClose, cls, count, cats = [] }) {
   const isNew = value === 'new'
   const [f, setF] = useState(null)
   if (!value) { if (f) setF(null); return null }
-  const cur = f || (isNew ? { name: '', max_score: 10, taken_on: todayISO() } : { name: value.name, max_score: value.max_score, taken_on: value.taken_on })
+  const cur = f || (isNew ? { cat: '', name: '', max_score: 10, taken_on: todayISO() } : { cat: splitCat(value.name)[0], name: splitCat(value.name)[1], max_score: value.max_score, taken_on: value.taken_on })
   const save = () => {
     if (!cur.name.trim() || !(+cur.max_score > 0)) return
-    const v = { name: cur.name.trim(), max_score: +cur.max_score, taken_on: cur.taken_on || todayISO() }
+    const v = { name: (cur.cat?.trim() ? cur.cat.trim().replace(/‖/g, '') + '‖' : '') + cur.name.trim().replace(/‖/g, ''), max_score: +cur.max_score, taken_on: cur.taken_on || todayISO() }
     if (isNew) insert('sc_grade_columns', { ...v, classroom_id: cls.id, sort: count }); else update('sc_grade_columns', value.id, v)
     setF(null); onClose()
   }
   return (
     <Modal open onClose={() => { setF(null); onClose() }} title={isNew ? 'عمود تقييم جديد' : 'تعديل عمود التقييم'}
       footer={<>{!isNew && <Btn variant="danger" className="ml-auto" onClick={() => { if (confirm(`حذف العمود «${value.name}» وكل درجاته؟`)) { remove('sc_grade_columns', value.id); setF(null); onClose() } }}>حذف العمود</Btn>}<Btn onClick={() => { setF(null); onClose() }}>إلغاء</Btn><Btn variant="primary" onClick={save}>حفظ</Btn></>}>
+      <Field label="الفئة (اختياري): سلوك، تحصيل، تدريبات…"><input list="sc-cat-suggest" className={inputCls} placeholder="مثال: السلوك" value={cur.cat || ''} onChange={(e) => setF({ ...cur, cat: e.target.value })} /><datalist id="sc-cat-suggest">{['السلوك', 'التحصيل', 'التدريبات', ...cats].filter((x, i, a) => a.indexOf(x) === i).map((x) => <option key={x} value={x} />)}</datalist></Field>
       <Field label="اسم العمود"><input autoFocus list="sc-col-suggest" className={inputCls} value={cur.name} onChange={(e) => setF({ ...cur, name: e.target.value })} /></Field>
       <datalist id="sc-col-suggest">{SUGGESTED.map((s) => <option key={s} value={s} />)}</datalist>
       <div className="grid grid-cols-2 gap-3">

@@ -151,7 +151,7 @@ export default function App() {
     <div className="min-h-full flex flex-col lg:pr-72">
       <header className="sticky top-0 z-30 no-print text-white shadow-lg" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.2) 100%),linear-gradient(135deg,#0b8f93 0%,#0f6f86 45%,#123a63 100%)" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
-          <button onClick={() => setMenu(true)} aria-label="القائمة" className="lg:hidden glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-white/20 text-white text-2xl grid place-items-center">☰</button>
+          <button onClick={() => setMenu(true)} aria-label="القائمة" className="lg:hidden glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 font-extrabold text-lg text-white">🏠 الصفحة الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
@@ -194,26 +194,26 @@ export default function App() {
       {(
         <div className={(menu ? '' : 'hidden lg:block ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/45 lg:hidden" />
-          <aside style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }} className="absolute top-0 bottom-0 right-0 w-[82vw] max-w-sm lg:w-72 lg:max-w-none text-white shadow-2xl lg:shadow-none lg:border-l lg:border-white/20 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 py-5 text-white" style={{ background: 'rgba(255,255,255,.12)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255,255,255,.25)' }}>
+          <aside style={{ background: '#fff' }} className="absolute top-0 bottom-0 right-0 w-[82vw] max-w-sm lg:w-72 lg:max-w-none text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-5 text-white" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)', borderBottom: '1px solid rgba(255,255,255,.25)' }}>
               <div className="text-xl font-bold">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
               <div className="text-xs opacity-80 mt-1 truncate" dir="ltr">{st.user?.email}</div>
               {cls && <div className="mt-2 text-sm bg-white/15 rounded-lg px-3 py-1.5 inline-block">{cls.name}</div>}
             </div>
             {GROUPS.map((g) => (
               <div key={g.title} className="py-2">
-                <div className="px-5 pt-2 pb-1 text-xs font-extrabold text-amber-200">{L(g.title)}</div>
+                <div className="px-5 pt-2 pb-1 text-xs font-extrabold text-teal-700">{L(g.title)}</div>
                 {g.items.map((t) => (
                   <button key={t.key} onClick={() => { setTab(t.key); setMenu(false) }}
-                    className={`w-full flex items-center gap-3 px-5 py-3 text-start text-base ${tab === t.key ? 'bg-white/25 text-white font-extrabold border-e-4 border-amber-300' : 'text-white active:bg-white/15'}`}>
-                    <span className={`w-9 h-9 rounded-xl grid place-items-center glossy ${tab === t.key ? 'bg-white/35' : 'bg-white/20'}`}>{iconize(t.icon, '1.3rem')}</span>{L(t.label)}</button>
+                    className={`w-full flex items-center gap-3 px-5 py-1.5 text-start text-base ${tab === t.key ? 'bg-teal-50 text-teal-900 font-extrabold border-e-4 border-teal-600' : 'text-slate-800 active:bg-slate-100'}`}>
+                    <span className={`w-9 h-9 rounded-xl grid place-items-center glossy ${tab === t.key ? 'bg-teal-100' : 'bg-slate-100'}`}>{iconize(t.icon, '1.3rem')}</span>{L(t.label)}</button>
                 ))}
               </div>
             ))}
-            <div className="border-t border-white/25 mt-1 py-2">
-              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-white/20 text-white"><Icon n="tools" size="1.3rem" /></span>{L('أدوات الصف')}</button>}
-              {cls && <button onClick={() => { setMenu(false); setPicker(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-white/20 text-white"><Icon n="dice" size="1.3rem" /></span>{L('اختيار عشوائي')}</button>}
-              <button onClick={signOut} className="w-full flex items-center gap-3 px-5 py-3 text-start text-red-200"><span className="w-9 h-9 rounded-xl grid place-items-center bg-white/20 text-red-100"><Icon n="undo" size="1.3rem" /></span>{L('خروج')}</button>
+            <div className="border-t border-slate-200 mt-1 py-2">
+              {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-slate-100 text-slate-700"><Icon n="tools" size="1.3rem" /></span>{L('أدوات الصف')}</button>}
+              {cls && <button onClick={() => { setMenu(false); setPicker(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-slate-100 text-slate-700"><Icon n="dice" size="1.3rem" /></span>{L('اختيار عشوائي')}</button>}
+              <button onClick={signOut} className="w-full flex items-center gap-3 px-5 py-3 text-start text-red-600"><span className="w-9 h-9 rounded-xl grid place-items-center bg-red-50 text-red-600"><Icon n="undo" size="1.3rem" /></span>{L('خروج')}</button>
             </div>
           </aside>
         </div>
