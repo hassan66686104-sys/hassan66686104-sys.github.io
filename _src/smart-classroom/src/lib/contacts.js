@@ -5,7 +5,8 @@
 const KEY = 'sc-contacts-v1'
 export const getContacts = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 const saveContacts = (m) => { localStorage.setItem(KEY, JSON.stringify(m)); window.dispatchEvent(new Event('sc-contacts')) }
-export const infoOf = (s) => (s?.student_code ? getContacts()[s.student_code] : null) || null
+export const nameKey = (n) => 'n:' + String(n || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim()
+export const infoOf = (s) => { if (!s) return null; const m = getContacts(); return (s.student_code && m[s.student_code]) || m[nameKey(s.full_name)] || null }
 import { rows, insert, update, bulkInsert, toast } from './store'
 
 export const normPhone = (v) => {
@@ -53,7 +54,7 @@ export function applyRoster(list) {
   for (const s of list) { if (!byCls.has(s.cls)) byCls.set(s.cls, []); byCls.get(s.cls).push(s) }
   let added = 0, updated = 0, classes = 0
   const cmap = getContacts()
-  for (const s of list) if (s.student_code) cmap[s.student_code] = s.info
+  for (const s of list) { if (s.student_code) cmap[s.student_code] = s.info; cmap[nameKey(s.full_name)] = s.info }
   saveContacts(cmap)
   for (const [label, studs] of byCls) {
     const cn = (x) => String(x).replace(/\s|[\/\-–_.]/g, '').toLowerCase()
@@ -92,7 +93,7 @@ export async function exportContacts(classrooms, data) {
   const head = ['الفصل', 'الاسم', 'رقم الطالب', 'الاسم بالإنجليزية', 'تاريخ الميلاد', 'رقم 1', 'رقم 2', 'رقم 3', 'هوية ولي الأمر', 'البريد']
   const body = []
   for (const c of classrooms) for (const s of [...data.sc_students.values()].filter((x) => x.classroom_id === c.id)) {
-    const i = cm[s.student_code] || {}; const p = (k) => (i.phones?.[k]?.num ? showNum(i.phones[k].num) : '')
+    const i = infoOf(s) || {}; const p = (k) => (i.phones?.[k]?.num ? showNum(i.phones[k].num) : '')
     if (i.phones?.length) body.push([c.name, s.full_name, s.student_code || '', i.nameEn || '', i.bdate || '', p(0), p(1), p(2), i.parentQid || '', i.email || ''])
   }
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }
