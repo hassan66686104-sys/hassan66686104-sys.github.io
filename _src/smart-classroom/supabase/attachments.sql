@@ -23,3 +23,5 @@ drop policy if exists sc_attach_files_own on storage.objects;
 create policy sc_attach_files_own on storage.objects for all to authenticated
   using (bucket_id = 'sc-attach' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'sc-attach' and (storage.foldername(name))[1] = auth.uid()::text);
+
+grant select, insert, update, delete on public.sc_attachments to authenticated;

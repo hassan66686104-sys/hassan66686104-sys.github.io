@@ -64,10 +64,17 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 @keyframes viprow{to{filter:brightness(1.08)}}
 
 .vip-box{background:linear-gradient(100deg,#fff1a8,#ffd54a 40%,#fff1a8 70%,#f6c744)!important;box-shadow:0 0 0 2px #d4a017 inset;position:relative;overflow:hidden}
-.vip-box::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.8) 50%,transparent 65%);transform:translateX(-120%);animation:vipshine 2.2s ease-in-out infinite;pointer-events:none}
+.vip-box::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.vip-box::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:38%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.55) 35%,#fff 50%,rgba(255,255,255,.55) 65%,transparent 100%);transform:translateX(-130%) skewX(-18deg);animation:vipsweep 2.4s ease-in-out infinite;pointer-events:none;will-change:transform}
+@keyframes vipsweep{0%{transform:translateX(-130%) skewX(-18deg)}55%,100%{transform:translateX(330%) skewX(-18deg)}}
+@media (prefers-reduced-motion: reduce){.vip-box::after{animation:none}}
 
 /* light glint sweeping across group badges */
 .shine { position: relative; overflow: hidden; }
 .shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.65) 50%, transparent 65%); transform: translateX(-130%); animation: shine-sweep 2.8s ease-in-out infinite; pointer-events: none; }
 @keyframes shine-sweep { 60%, 100% { transform: translateX(130%) } }
 @media (prefers-reduced-motion: reduce) { .shine::after { animation: none } }
+
+/* moving glossy sweep on class cards */
+.row-sweep::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:30%;background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.4) 35%,rgba(255,255,255,.85) 50%,rgba(255,255,255,.4) 65%,transparent 100%);transform:translateX(-130%) skewX(-18deg);animation:vipsweep 3s ease-in-out infinite;animation-delay:var(--d,0s);pointer-events:none;will-change:transform}
+@media (prefers-reduced-motion: reduce){.row-sweep::after{animation:none}}
