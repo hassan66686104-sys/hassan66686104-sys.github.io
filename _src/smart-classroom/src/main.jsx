@@ -49,3 +49,10 @@ try {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check() })
   setInterval(check, 180000); setTimeout(check, 20000)
 } catch {}
+
+// lock the page to the screen width: no pinch-zoom of the page, no sideways drift
+;['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }))
+const lockX = () => { if (window.scrollX) window.scrollTo(0, window.scrollY); if (document.documentElement.scrollLeft) document.documentElement.scrollLeft = 0; if (document.body.scrollLeft) document.body.scrollLeft = 0 }
+window.addEventListener('scroll', lockX, { passive: true })
+window.visualViewport?.addEventListener('scroll', lockX)
+window.visualViewport?.addEventListener('resize', lockX)

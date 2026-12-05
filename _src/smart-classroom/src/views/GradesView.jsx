@@ -116,7 +116,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   }
   const onTE = () => { const k = lock.current; k.touching = false; clearTimeout(k.tm); k.tm = setTimeout(() => { k.on = false }, 450) }
   return (
-    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden" style={{ height: 'calc(100dvh - 4.2rem)', overscrollBehavior: 'none', background: '#fff' }}>
+    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden w-full max-w-full min-w-0" style={{ height: 'calc(100dvh - 4.2rem)', overscrollBehavior: 'none', background: '#fff' }}>
       {!idx.columns.length && (
         <div className="glass-pane rounded-2xl p-4" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
@@ -125,15 +125,15 @@ export default function GradesView({ cls, idx, openStudent }) {
       )}
 
       {idx.students.length ? (<>
-        <div className="flex items-center gap-1.5 shrink-0" style={{ color: '#0b4d66' }}>
+        <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#0b4d66' }}>
           <button onClick={() => { setAddCat(view); setColModal('new') }} className="pressable h-9 px-3 rounded-xl font-extrabold text-sm shrink-0" style={{ background: '#f59e0b', color: '#422006' }}>＋ عمود</button>
-          <div className="flex gap-1.5 overflow-x-auto scroll-thin flex-1 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <div className="flex gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {[['', '📚 الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
               <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={view === n ? { background: '#0f7381', color: '#fff', border: '2px solid #0f7381' } : { background: '#fff', color: '#0b4d66', border: '2px solid #b9d3d7' }}>{label}</button>))}
             <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e0f2f1', color: '#0b4d66', border: '2px dashed #0f7381' }}>＋ قائمة</button>
           </div>
         </div>
-        <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
+        <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
           <table ref={tblRef} style={{ zoom: gz }} className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-[20]">
               {hasCats && (

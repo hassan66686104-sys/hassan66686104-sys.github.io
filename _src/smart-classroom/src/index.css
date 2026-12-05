@@ -230,3 +230,4 @@ html,body{background-color:#0b4d66}
 .drawer-body.dw-white [class*="text-emerald-"],.drawer-body.dw-white [class*="text-green-"]{color:#047857!important}
 .drawer-body.dw-white [class*="text-rose-"],.drawer-body.dw-white [class*="text-red-"]{color:#b91c1c!important}
 .drawer-body.dw-white [class*="text-amber-"],.drawer-body.dw-white [class*="text-yellow-"]{color:#92400e!important}
+html, body, #root { width: 100%; max-width: 100%; overflow-x: hidden; overscroll-behavior-x: none; position: relative; }
