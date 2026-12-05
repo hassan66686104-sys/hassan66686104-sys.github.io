@@ -56,7 +56,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
       <div className="px-4 pt-3 pb-3 text-white" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)" }}>
         <div className="flex gap-4 items-start">
           <div className="relative group">
-            <Avatar student={s} size={92} className="ring-4 ring-white/80 shadow-xl" />
+            <Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} />
             <div className="flex gap-1.5 mt-2 justify-center">
               <label className="w-10 h-10 grid place-items-center text-lg bg-white/90 text-slate-800 rounded-full shadow active:scale-90 cursor-pointer" title="رفع صورة">📁<input type="file" accept="image/*" className="hidden" onChange={(e) => setPhoto(e.target.files[0])} /></label>
               <button className="w-10 h-10 grid place-items-center text-lg bg-white/90 text-slate-800 rounded-full shadow active:scale-90 cursor-pointer" onClick={() => setCam(true)} title="الكاميرا">📷</button>

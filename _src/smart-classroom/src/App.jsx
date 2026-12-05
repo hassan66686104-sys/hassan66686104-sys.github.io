@@ -29,7 +29,7 @@ const SendReportsView = lazy(() => import('./views/SendReportsView'))
 
 const GROUPS = [
   { title: 'إدارة الصف', items: [
-    { key: 'classes', label: 'الفصول', icon: '🏠' }, { key: 'teams', label: 'الفرق', icon: '🏅' },
+    { key: 'classes', label: 'الصفحة الرئيسية', icon: '🏠' }, { key: 'teams', label: 'الفرق', icon: '🏅' },
     { key: 'class', label: 'الفصل', icon: '🪑' }, { key: 'contacts', label: 'أولياء الأمور', icon: '📞' }, { key: 'live', label: 'المراقبة المباشرة', icon: '📡' }] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
@@ -149,18 +149,18 @@ export default function App() {
 
   actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
   return (
-    <div className="min-h-full flex flex-col">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div className="min-h-full flex flex-col lg:pr-72">
+      <header className="sticky top-0 z-30 no-print text-white shadow-lg" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.2) 100%),linear-gradient(135deg,#0b8f93 0%,#0f6f86 45%,#123a63 100%)" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
-          <button onClick={() => setMenu(true)} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center">☰</button>
-          {tab === 'classes' ? <div className="flex-1 font-extrabold text-lg text-slate-800">🏠 الفصول</div> : <select className={inputCls + ' !py-2.5 font-semibold flex-1 min-w-0 sm:max-w-sm'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
+          <button onClick={() => setMenu(true)} aria-label="القائمة" className="lg:hidden glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-white/20 text-white text-2xl grid place-items-center">☰</button>
+          {tab === 'classes' ? <div className="flex-1 font-extrabold text-lg text-white">🏠 الصفحة الرئيسية</div> : <select className={inputCls + ' !py-2.5 font-semibold flex-1 min-w-0 sm:max-w-sm'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>}
-          <button onClick={() => (tab === 'class' && cls ? window.dispatchEvent(new Event('sc-pick')) : (sessionStorage.setItem('sc-open-wheel', '1'), window.dispatchEvent(new Event('sc-open-wheel')), setTab('teams')))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="اختيار عشوائي">🎲</button>
-          <button onClick={() => setTimerOpen(true)} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="المؤقت">⏱️</button>
+          <button onClick={() => (tab === 'class' && cls ? window.dispatchEvent(new Event('sc-pick')) : (sessionStorage.setItem('sc-open-wheel', '1'), window.dispatchEvent(new Event('sc-open-wheel')), setTab('teams')))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي">🎲</button>
+          <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>
           {(
-            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="الأدوات">⚙️</button>
+            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="الأدوات">⚙️</button>
           )}
         </div>
       </header>
@@ -193,10 +193,10 @@ export default function App() {
         )}
       </main>
 
-      {menu && (
-        <div className="fixed inset-0 z-[55] no-print" onClick={() => setMenu(false)}>
-          <div className="absolute inset-0 bg-slate-900/45" />
-          <aside className="absolute top-0 bottom-0 right-0 w-[82vw] max-w-sm bg-white shadow-2xl overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+      {(
+        <div className={(menu ? '' : 'hidden lg:block ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
+          <div className="absolute inset-0 bg-slate-900/45 lg:hidden" />
+          <aside className="absolute top-0 bottom-0 right-0 w-[82vw] max-w-sm lg:w-72 lg:max-w-none bg-white shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
             <div className="px-5 py-5 text-white" style={{ background: 'linear-gradient(135deg,#286c67,#1d4f4b)' }}>
               <div className="text-xl font-bold">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
               <div className="text-xs opacity-80 mt-1 truncate" dir="ltr">{st.user?.email}</div>

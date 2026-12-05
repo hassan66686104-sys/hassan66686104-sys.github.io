@@ -40,14 +40,58 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
       {onMore && <button onClick={onMore} className="absolute top-1/2 -translate-y-1/2 left-2 text-2xl px-2 leading-none" style={{ color: textDark ? '#555' : '#fff' }}>⋮</button>}
     </div>
   )
+  // free placement: positions saved as fractions of the canvas so they adapt to phone, tablet and laptop
+  const cv = useRef(null)
+  const [box, setBox] = useState({ w: 360, h: 600 })
+  const [arr, setArr] = useState(false)
+  const [pos, setPos] = useState(() => lsGet('sc-clspos', {}))
+  const [drag, setDrag] = useState(null)
+  useEffect(() => {
+    const f = () => cv.current && setBox({ w: cv.current.clientWidth, h: cv.current.clientHeight })
+    f(); window.addEventListener('resize', f); const t = setTimeout(f, 300)
+    return () => { window.removeEventListener('resize', f); clearTimeout(t) }
+  }, [])
+  const CH = 64, GAP = 14
+  const CW = box.w < 520 ? box.w - 32 : Math.min(400, box.w - 64)
+  const n = classrooms.length
+  const blockH = n * CH + Math.max(0, n - 1) * GAP
+  const place = (c, i) => {
+    const sp = pos[c.id]
+    if (sp) return { x: sp.fx * Math.max(0, box.w - CW), y: sp.fy * Math.max(0, box.h - CH) }
+    return { x: (box.w - CW) / 2, y: Math.max(8, (box.h - blockH) / 2) + i * (CH + GAP) }
+  }
+  const onDown = (e, c, i) => {
+    if (!arr) return
+    e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId)
+    const o = place(c, i); setDrag({ id: c.id, dx: e.clientX - o.x, dy: e.clientY - o.y, x: o.x, y: o.y })
+  }
+  const onMove = (e) => { if (drag) setDrag({ ...drag, x: Math.max(0, Math.min(box.w - CW, e.clientX - drag.dx)), y: Math.max(0, Math.min(box.h - CH, e.clientY - drag.dy)) }) }
+  const onUp = () => {
+    if (!drag) return
+    const n2 = { ...pos, [drag.id]: { fx: drag.x / Math.max(1, box.w - CW), fy: drag.y / Math.max(1, box.h - CH) } }
+    setPos(n2); lsSet('sc-clspos', n2); setDrag(null)
+  }
   return (
-    <div className="min-h-[calc(100vh-7rem)] p-4 sm:p-8" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
-      <div className="max-w-xl mx-auto space-y-3 pt-4">
+    <div className="relative" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+      <div ref={cv} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
         {classrooms.map((c, i) => {
           const m = meta.get(c, i)
-          return <Row key={c.id} icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name} sub={`${counts[c.id] || 0} طالب`}
-            onClick={() => { setClassId(c.id); setTab('teams') }} onMore={(e) => { e.stopPropagation(); setMenu(c) }} />
+          const o = drag?.id === c.id ? drag : place(c, i)
+          return (
+            <div key={c.id} onPointerDown={(e) => onDown(e, c, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+              className={arr ? 'ring-2 ring-white/80 ring-dashed rounded-xl cursor-grab' : ''}
+              style={{ position: 'absolute', width: CW, left: o.x, top: o.y, touchAction: arr ? 'none' : 'auto', zIndex: drag?.id === c.id ? 5 : 1, transition: drag?.id === c.id ? 'none' : 'left .25s,top .25s', transform: drag?.id === c.id ? 'scale(1.04)' : 'none' }}>
+              <div style={{ pointerEvents: arr ? 'none' : 'auto' }}>
+                <Row icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name} sub={`${counts[c.id] || 0} طالب`}
+                  onClick={() => { setClassId(c.id); setTab('teams') }} onMore={(e) => { e.stopPropagation(); setMenu(c) }} />
+              </div>
+            </div>
+          )
         })}
+        <div className="absolute bottom-3 inset-x-0 flex justify-center gap-2">
+          <button onClick={() => setArr(!arr)} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: arr ? '#16a34a' : '#0b4d66' }}>{arr ? '✅ تم' : '✋ ترتيب البطاقات'}</button>
+          {Object.keys(pos).length > 0 && <button onClick={() => { setPos({}); lsSet('sc-clspos', {}) }} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: '#b45309' }}>↺ إعادة الترتيب</button>}
+        </div>
       </div>
       {menu && (() => {
         const i = classrooms.findIndex((c) => c.id === menu.id), m = meta.get(menu, i)
@@ -142,7 +186,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-black/5 text-start ${absent(s) ? 'opacity-40' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <Photo s={s} size={big ? 44 : 30} show={photos} />
+      <span className={s.info?.vip ? 'vip-av' : 'contents'}><Photo s={s} size={big ? 44 : 30} show={photos} /></span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="block truncate">{s.full_name}</span>
         {s.info?.role && <span className="inline-block mt-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-800 px-1.5 leading-4">{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}
@@ -178,11 +222,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const Toggle = ({ on }) => <span className={`w-11 h-6 rounded-full p-0.5 transition ${on ? 'bg-sky-600' : 'bg-slate-300'}`}><span className={`block w-5 h-5 rounded-full bg-white transition ${on ? '-translate-x-5' : ''}`} /></span>
 
   return (
-    <div className="min-h-[calc(100vh-7rem)] overflow-x-hidden" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+    <div className="min-h-[calc(100dvh-4.2rem)] overflow-x-hidden" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
       <div className="glossy text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: color }}>
         <div className="absolute -bottom-6 -left-2 opacity-10 text-[7rem] leading-none select-none pointer-events-none">{meta.get(cls, ci).icon}</div>
         <div className="relative flex items-center gap-3">
-          <button onClick={() => setTab('classes')} className="pressable text-sm bg-white text-slate-800 rounded-xl px-3.5 min-h-[40px] inline-flex items-center gap-1.5 font-bold shadow-md"><Icon n="home" size="1.1rem" />الفصول</button>
+          <button onClick={() => setTab('classes')} className="pressable text-sm bg-white text-slate-800 rounded-xl px-3.5 min-h-[40px] inline-flex items-center gap-1.5 font-bold shadow-md"><Icon n="home" size="1.1rem" />الرئيسية</button>
           <div className="flex-1 text-center text-2xl font-extrabold drop-shadow-[0_1px_2px_rgba(0,0,0,.35)] truncate">{cls.name}</div>
           <div className="w-[88px]" />
         </div>
