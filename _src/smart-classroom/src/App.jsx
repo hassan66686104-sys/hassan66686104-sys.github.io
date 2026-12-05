@@ -127,6 +127,8 @@ export default function App() {
   const [muted, setMut] = useState(isMuted())
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
+  const [sbOpen, setSbOpen] = useState(() => localStorage.getItem('sc-sidebar') !== '0')
+  const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { localStorage.setItem('sc-sidebar', v ? '0' : '1'); return !v }); else setMenu(true) }
   const [prefs] = usePrefs()
   const L = (x) => tr(prefs.lang, x)
   const curTab = TABS.find((t) => t.key === tab)
@@ -173,10 +175,10 @@ export default function App() {
 
   actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
   return (
-    <div className="min-h-full flex flex-col lg:pr-72">
+    <div className={'min-h-full flex flex-col ' + (sbOpen ? 'lg:pr-72' : '')}>
       <header className="sticky top-0 z-30 no-print text-white shadow-lg" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.2) 100%),linear-gradient(135deg,#0b8f93 0%,#0f6f86 45%,#123a63 100%)" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
-          <button onClick={() => setMenu(true)} aria-label="القائمة" className="lg:hidden glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
+          <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 font-extrabold text-lg text-white">🏠 الصفحة الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
@@ -214,7 +216,7 @@ export default function App() {
       </main>
 
       {(
-        <div className={(menu ? '' : 'hidden lg:block ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
+        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/45 lg:hidden" />
           <aside style={{ background: '#fff' }} className="absolute top-0 bottom-0 right-0 w-full lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 pt-3 pb-2 text-white relative" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
