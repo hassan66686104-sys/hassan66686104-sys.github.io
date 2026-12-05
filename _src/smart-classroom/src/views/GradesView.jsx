@@ -61,12 +61,16 @@ export default function GradesView({ cls, idx, openStudent }) {
 
   const rowsData = useMemo(() => {
     let r = gradeRows(idx, [...idx.students].sort(byName))
+    if (view) {
+      const vc = idx.columns.map((c, i) => [c, i]).filter(([c]) => (splitCat(c.name)[0] || 'عام') === view)
+      r = r.map((x) => { let sum = 0, max = 0, any = false; vc.forEach(([c, i]) => { const v = x.scores[i]; if (v != null) { any = true; sum += Number(v); max += Number(c.max_score) } }); return { ...x, sum, max, pct: any && max ? (sum / max) * 100 : null } })
+    }
     if (filter) r = r.filter((x) => x.s.full_name.includes(filter))
     const k = sort.key
     const val = (x) => k === 'name' ? x.s.full_name : k === 'sum' ? x.sum : k === 'pct' ? x.pct ?? -1 : k === 'avg' ? x.avg ?? -1 : x.scores[idx.columns.findIndex((c) => c.id === k)] ?? -1
     r.sort((a, b) => { const va = val(a), vb = val(b); return (typeof va === 'string' ? va.localeCompare(vb, 'ar') : va - vb) * sort.dir })
     return r
-  }, [idx, sort, filter])
+  }, [idx, sort, filter, view])
 
   const colAvg = (ci) => {
     const c = idx.columns[ci]

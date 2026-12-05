@@ -198,11 +198,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} />{s.info?.role && <span className="absolute -bottom-1 -left-1 grid place-items-center rounded-full bg-white shadow border border-slate-200 leading-none" style={{ width: big ? 20 : 16, height: big ? 20 : 16, fontSize: big ? 12 : 10 }}>{ROLES.find((r) => r[0] === s.info.role)?.[2]}</span>}</span>{s.info?.role && <span className="mt-0.5 font-extrabold leading-none whitespace-nowrap text-teal-900" style={{ fontSize: 12 }}>{ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
+      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-teal-900" style={{ fontSize: 11 }}>{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
-        {s.info?.vip && <span className="vip-perks flex items-center gap-1 mt-1 text-xs font-bold whitespace-nowrap" title="🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة"><span>🍽️ أكل</span><span>·</span><span>✖️2 نقاط</span><span>·</span><span>💺 مقعد</span></span>}
+        {s.info?.vip && <span className="vip-perks flex items-center gap-1 mt-1 text-xs font-bold whitespace-nowrap" title="🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة"><span>🍽️</span><span>✖️2</span><span>💺</span></span>}
       </span>
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
@@ -216,9 +216,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: `2px solid ${g?.color || '#94a3b8'}`, background: 'linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', boxShadow: '0 6px 18px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)' }}>
       <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: `linear-gradient(160deg,${g?.color || '#94a3b8'}dd,${g?.color || '#94a3b8'}88)`, borderBottom: `1px solid ${g?.color || '#94a3b8'}88`, textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
         <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
-        {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex border border-white rounded overflow-hidden bg-white/10" dir="ltr">
-          {digits(g.points).map((d, i) => <span key={i} className="w-6 h-8 grid place-items-center text-xl border-s first:border-s-0 border-white/70">{d}</span>)}</button>}
-        {g && <button onClick={() => setTeam(g)} className="text-xl px-1">⋮</button>}
+        {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex gap-1 rounded-lg bg-black/20 p-1" dir="ltr">
+          {digits(g.points).map((d, i) => <span key={i} className="w-7 h-9 grid place-items-center text-xl font-bold rounded-md bg-white/25">{d}</span>)}</button>}
+        {g && <button onClick={() => setTeam(g)} className="w-9 h-9 rounded-full grid place-items-center text-2xl leading-none font-black bg-white/30 border border-white/60 active:scale-95">⋮</button>}
       </div>
       <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-white/70 p-3">لا يوجد طلاب</div>}</div>
     </div>

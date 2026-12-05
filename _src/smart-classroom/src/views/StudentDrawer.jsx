@@ -105,6 +105,12 @@ function Overview({ s, idx, stat, data }) {
         <Mini label="المشاركات" value={stat.participation} color="#2563eb" />
         <Mini label="الحضور" value={att.length ? `${present}/${att.length}` : '—'} color="#16a34a" />
       </div>
+      {(() => {
+        const g = idx.grades.get(s.id); const m = new Map()
+        idx.columns.forEach((c) => { const sc = g?.get(c.id)?.score; if (sc == null) return; const cat = c.name.includes('‖') ? c.name.split('‖')[0] : 'عام'; const o = m.get(cat) || { sum: 0, max: 0 }; o.sum += Number(sc); o.max += Number(c.max_score); m.set(cat, o) })
+        if (!m.size) return null
+        return <Card title="ملخص الدرجات"><div className="grid grid-cols-2 gap-2">{[...m.entries()].map(([k, o]) => <div key={k} className="rounded-xl border border-slate-200 p-2 text-center"><div className="text-xs text-slate-500 font-bold truncate">{k}</div><div className="font-extrabold">{fmt(o.sum)}<span className="text-slate-400 text-xs font-normal"> / {fmt(o.max)}</span></div><div className="text-xs font-bold text-teal-700">{o.max ? fmt((o.sum / o.max) * 100) + '%' : '—'}</div></div>)}</div></Card>
+      })()}
       <Card title="تطور الأداء">
         {chart.length > 1 ? (
           <div className="h-44" dir="ltr">
