@@ -3,6 +3,7 @@ import { nameMode } from '../lib/utils'
 import { voiceCount, voiceTest } from '../lib/voice'
 import { isMuted, speakName } from '../lib/sound'
 import { usePrefs } from '../lib/prefs'
+import RoulettesView from './RoulettesView'
 
 const Row = ({ icon, title, children }) => (
   <div className="px-4 py-3.5">
@@ -53,7 +54,7 @@ const Card = ({ icon, color, title, children, open: o0 = true }) => {
   )
 }
 
-export default function SettingsView({ setTab }) {
+export default function SettingsView({ setTab, cls, idx }) {
   const [p, set] = usePrefs(); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
   return (
     <div className="pg-white min-h-full" style={{ background: '#fff' }}>
@@ -72,7 +73,11 @@ export default function SettingsView({ setTab }) {
             <Chip on={p.lang === 'en'} onClick={() => set({ lang: 'en' })}>English</Chip>
           </Row>
         </Card>
-        <div className="rounded-2xl bg-white/15 text-white text-sm px-3 py-2 text-center">🎡 {T('إعدادات العجلة (الأرضية، الستائر، الشارة، الألوان) أصبحت داخل العجلة نفسها: زر ⚙️', 'Wheel options (floor, curtains, badge, colors) now live inside the wheel: ⚙️ button')}</div>
+        <Card icon="🎡" color="#e11d48" title={T('الروليت (إنشاء وتعديل واختيار)', 'Roulettes')}>
+          <div className="px-3 pt-2 text-xs text-slate-500">{T('أنشئ روليت أو عدّله، وشغّله بعجلة 1 أو عجلة 2. زر النرد في الأعلى للاختيار العشوائي السريع.', 'Create, edit and run roulettes. The header dice is the quick random pick.')}</div>
+          {cls ? <RoulettesView cls={cls} idx={idx} embedded /> : <div className="p-4 text-sm text-slate-400 text-center">{T('اختر فصلًا لتظهر قوائم الطلاب والفرق', 'Pick a class')}</div>}
+        </Card>
+        <div className="rounded-2xl bg-teal-50 text-teal-900 text-sm px-3 py-2 text-center">🎡 {T('إعدادات العجلة (الأرضية، الستائر، الشارة، الألوان) أصبحت داخل العجلة نفسها: زر ⚙️', 'Wheel options (floor, curtains, badge, colors) now live inside the wheel: ⚙️ button')}</div>
         <button onClick={() => setTab('data')} className="w-full rounded-2xl glass-pane flex items-center gap-3 px-3 py-3 text-start">
           <span className="w-10 h-10 rounded-xl grid place-items-center text-2xl text-white" style={{ background: 'linear-gradient(160deg,#f59e0b,#f59e0bbb)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.45), 0 3px 6px rgba(0,0,0,.2)' }}>💾</span>
           <span className="flex-1 font-extrabold text-white">{T('البيانات والنسخ الاحتياطي', 'Data & backup')}</span><span className="text-xl text-slate-400">‹</span>

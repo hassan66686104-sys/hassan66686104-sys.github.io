@@ -193,7 +193,7 @@ export default function App() {
             {tab === 'grades' && <GradesView {...props} />}
             {tab === 'groups' && <GroupsView {...props} />}
             {tab === 'reports' && <ReportsHub send={cls ? <SendReportsView {...props} /> : null}><Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense></ReportsHub>}
-            {tab === 'settings' && <SettingsView setTab={setTab} />}
+            {tab === 'settings' && <SettingsView setTab={setTab} cls={cls} idx={idx} />}
             {tab === 'data' && <DataView {...props} classrooms={classrooms} setClassId={setClassId} />}
           </>
         )}
