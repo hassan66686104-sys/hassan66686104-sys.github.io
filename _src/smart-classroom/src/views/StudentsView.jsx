@@ -49,7 +49,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
 }
 
 function Sec({ embed, title, children }) {
-  if (embed) return <Card title={title}><div className="px-4 pb-3.5 pt-1">{children}</div></Card>
+  if (embed) return <Card title={title}><div className="px-3 pb-2 pt-0">{children}</div></Card>
   return <section className="rounded-2xl p-3 glass-sec"><div className="font-bold text-white mb-2">{title}</div>{children}</section>
 }
 
@@ -79,7 +79,7 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
     </div>
   )
   const body = (
-        <div className="p-4 space-y-4 rounded-t-3xl">
+        <div className={(embed ? "p-3 space-y-2" : "p-4 space-y-4") + " rounded-t-3xl"}>
           <Sec embed={embed} title="👨‍👦 ولي الأمر">
             <input className={inputCls + ' mb-2'} placeholder="اسم ولي الأمر (اختياري)" defaultValue={s.info?.guardian || ''} key={'g' + s.id} onBlur={(e) => e.target.value.trim() !== (s.info?.guardian || '') && patchInfo(s.id, { guardian: e.target.value.trim(), guardianSet: true })} />
             {ph.length ? <div className="space-y-1.5">{ph.map((p, i) => (
@@ -89,8 +89,10 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
             {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-sm text-slate-600 space-y-1">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
           </Sec>
-          {(embed || showLevels()) && <Sec embed={embed} title={<>📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</>}>
-                        <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
+          {embed ? <Sec embed title={<>📊 المستوى <span className="text-xs font-normal text-slate-400">({LEVELS.find((l) => l.v === lv)?.label || 'تلقائي'}{!s.info?.lvl ? '، تلقائي من الدرجات' : ''})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2"><div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
+              <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div></div></details></Sec>
+          : showLevels() && <Sec title={<>📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</>}>
+            <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
               <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div>
           </Sec>}
           {embed ? <Sec embed title={<>💚 ينسجم مع <span className="text-xs font-normal text-slate-400">({goodOf(s).length})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2">{chips('good', '#16a34a')}</div></details></Sec>
