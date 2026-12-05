@@ -8,6 +8,7 @@ const saveContacts = (m) => { localStorage.setItem(KEY, JSON.stringify(m)); wind
 export const nameKey = (n) => 'n:' + String(n || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim()
 export const infoOf = (s) => { if (!s) return null; const m = getContacts(); return (s.student_code && m[s.student_code]) || m[nameKey(s.full_name)] || s.info?.contact || null }
 import { rows, insert, update, bulkInsert, toast } from './store'
+import { downloadBlob } from './utils'
 
 export const normPhone = (v) => {
   let d = String(v ?? '').replace(/\D/g, '')
@@ -122,6 +123,25 @@ export function applyRoster(list) {
     }
   }
   return { added, updated, classes }
+}
+
+// One .vcf with every parent's number of a class, so the teacher can save them all
+// to the phone's contacts in one go. Generated locally in the browser only.
+export function exportParentsVcf(cls, students) {
+  const esc = (t) => String(t).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ')
+  const cards = []
+  for (const s of [...students].sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'))) {
+    const ph = phonesOf(s)
+    ph.forEach((p, i) => {
+      const num = normPhone(p.num)
+      if (!num) return
+      const fn = esc(`ولي أمر ${s.full_name}${ph.length > 1 ? ' ' + (i + 1) : ''} - ${cls.name}`)
+      cards.push(`BEGIN:VCARD\r\nVERSION:3.0\r\nPRODID:-//smart-classroom//AR\r\nFN;CHARSET=UTF-8:${fn}\r\nN;CHARSET=UTF-8:${fn};;;;\r\nTEL;TYPE=CELL:+${num}\r\nEND:VCARD`)
+    })
+  }
+  if (!cards.length) return 0
+  downloadBlob(new Blob(['\ufeff' + cards.join('\r\n')], { type: 'text/vcard;charset=utf-8' }), `أرقام-أولياء-${cls.name}.vcf`)
+  return cards.length
 }
 
 export async function exportContacts(classrooms, data) {

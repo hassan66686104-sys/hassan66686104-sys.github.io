@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { Empty, inputCls, Avatar } from '../components/ui'
-import { phonesOf, waLink, showNum, normPhone, infoOf, importFromText, importFromFile } from '../lib/contacts'
+import { phonesOf, waLink, showNum, normPhone, infoOf, importFromText, importFromFile, exportParentsVcf } from '../lib/contacts'
 import { toast } from '../lib/store'
 import { savedPackRef, importPack, packMsg } from '../lib/pack'
 
@@ -68,6 +68,7 @@ export default function ContactsView({ cls, idx, openStudent }) {
       <div className="flex items-center gap-3 mb-3 flex-wrap">
         <div className="font-bold text-lg">📞 أولياء الأمور · {cls.name}</div>
         <span className="text-sm text-slate-500">{withPhones} من {idx.students.length} لديهم أرقام</span>
+        {withPhones > 0 && <button onClick={() => { const n = exportParentsVcf(cls, idx.students); n ? toast(`تم تنزيل ملف جهات الاتصال (${n} رقم) — افتحه لحفظ الكل دفعة واحدة`, 'success') : toast('لا توجد أرقام', 'error') }} className="glossy pressable rounded-xl bg-emerald-600 text-white text-sm font-bold px-3 py-2 shadow" title="تنزيل ملف جهات اتصال فيه كل أرقام أولياء الأمور">📇 حفظ الأرقام</button>}
         <input className={inputCls + ' max-w-xs ms-auto'} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {!withPhones && <Empty icon="📇" title="لا توجد أرقام بعد"><p>استورد ملف قائمة المدرسة (طلاب وأرقام) من هنا مباشرة.</p><ImportBox /></Empty>}
