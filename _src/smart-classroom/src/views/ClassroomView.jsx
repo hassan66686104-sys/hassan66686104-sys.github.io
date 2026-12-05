@@ -480,8 +480,6 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         </DragOverlay>
       </DndContext>
 
-      <Legend indicators={indicators} />
-
       <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
       <AddStudentsModal open={showAdd} onClose={() => setShowAdd(false)} cls={cls} />
       <ArrangeModal open={showArrange} onClose={() => setShowArrange(false)} cls={cls} idx={idx} />
@@ -552,12 +550,10 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
 function Tray({ students, onOpen, indMap }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'tray' })
   return (
-    <div ref={setNodeRef} className={`rounded-2xl border-2 border-dashed p-3 transition ${isOver ? 'border-brand-400 bg-brand-50' : 'border-slate-200 bg-white'}`}>
-      <div className="text-sm font-semibold text-slate-600 mb-2">🪑 منطقة الانتظار — طلاب بلا مقعد ({students.length}) <span className="font-normal text-slate-400 text-xs">اسحب الطالب إلى أي مقعد أو أسقطه هنا لإزالته من مقعده</span></div>
-      <div className="flex flex-wrap gap-2">
-        {students.map((s) => <TrayChip key={s.id} s={s} onOpen={onOpen} ind={s.indicator_id ? indMap.get(s.indicator_id) : null} />)}
-        {!students.length && <span className="text-xs text-slate-400">لا يوجد</span>}
-      </div>
+    <div ref={setNodeRef} className={`rounded-xl border p-2 flex flex-wrap items-center gap-1.5 transition shadow-card ${isOver ? 'border-brand-400 bg-brand-50' : 'border-slate-200 bg-white'}`}>
+      <span className="text-xs font-bold text-slate-600 whitespace-nowrap px-1">🪑 الانتظار ({students.length})</span>
+      {students.map((s) => <TrayChip key={s.id} s={s} onOpen={onOpen} ind={s.indicator_id ? indMap.get(s.indicator_id) : null} />)}
+      {!students.length && <span className="text-[11px] text-slate-400">الكل جالس ✓ — اسحب طالبًا هنا لإزالته من مقعده</span>}
     </div>
   )
 }
@@ -565,18 +561,8 @@ function TrayChip({ s, onOpen, ind }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: s.id })
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} onClick={() => onOpen(s.id)} style={{ opacity: isDragging ? 0.3 : 1 }}
-      className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-full pl-3 pr-1 py-1 cursor-grab text-sm">
-      <Avatar student={s} size={26} />{s.full_name}{ind && <span>{ind.emoji}</span>}
-    </div>
-  )
-}
-
-function Legend({ indicators }) {
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 px-1">
-      <span>💡 اسحب الطلاب لتغيير المقاعد (اضغط مطولًا على اللمس).</span>
-      <span>الرقم = النسبة المئوية للدرجات، والشريط = إنجاز المهام.</span>
-      <span>الإطار النابض = يحتاج إلى مساعدة.</span>
+      className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full pl-2.5 pr-1 py-0.5 cursor-grab text-xs font-semibold">
+      <Avatar student={s} size={22} />{s.full_name}{ind && <span>{ind.emoji}</span>}
     </div>
   )
 }
