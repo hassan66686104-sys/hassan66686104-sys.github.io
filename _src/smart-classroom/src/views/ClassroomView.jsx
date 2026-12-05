@@ -399,7 +399,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                   return (
                     <div key={b} className={`rounded-2xl p-2 shrink-0 transition-transform duration-150 ${pickG && pickG === g?.id ? 'scale-[1.12] shadow-xl ring-4 ring-white/90 relative z-10' : ''}`} style={{ border: `3px solid ${color}`, background: color + '14' }}>
                       <div className="flex items-center justify-between mb-1.5 px-1">
-                        <span className="glossy text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: color }}>{g?.name || `المجموعة ${b + 1}`}</span>
+                        <span className="shine glossy text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: color }}>{g?.name || `المجموعة ${b + 1}`}</span>
                         <button onClick={() => { const ids = idx.students.filter((x) => x.seat_row != null && blockOf(x.seat_row, x.seat_col) === b).map((x) => x.id); setSelected(new Set(ids)); setMode('select') }} title="تحديد المجموعة" className="text-slate-400 hover:text-brand-700 text-sm">☑</button>
                       </div>
                       {[rp, rp + 1].filter((r) => r < cls.rows_count).map((r) => (
