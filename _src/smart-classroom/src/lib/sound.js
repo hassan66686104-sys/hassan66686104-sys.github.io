@@ -30,20 +30,26 @@ export const sfx = {
   whoosh: () => tone(200, 0, 0.5, { type: 'sine', vol: 0.12, to: 900 }),
   bell: () => { tone(1568, 0, 0.4, { vol: 0.2 }); tone(2093, 0.08, 0.5, { vol: 0.15 }) },
 }
-// Spoken greeting with the student's name when picked (Arabic TTS; silent when muted).
+// Spoken announcement of the picked student (free on-device Arabic TTS, deep male voice if available; silent when muted).
+const MALE = /majed|maged|tarik|tarek|naayf|hamed|hamad|khalid|male|رجل|ماجد|طارق|مجد/i
+const pickVoice = () => {
+  const vs = (speechSynthesis.getVoices() || []).filter((x) => /^ar/i.test(x.lang || ''))
+  const score = (v) => (/ar[-_]SA/i.test(v.lang) ? 4 : 0) + (MALE.test(v.name) ? 6 : 0) + (/enhanced|premium|natural|neural/i.test(v.name) ? 2 : 0) + (/female|laila|maged? ?f|zariyah|salma|hoda/i.test(v.name) && !MALE.test(v.name) ? -5 : 0) + (v.localService ? 1 : 0)
+  return vs.sort((a, b) => score(b) - score(a))[0] || null
+}
 export function speakName(fullName) {
   if (isMuted()) return
   try {
     if (!('speechSynthesis' in window)) return
-    const first = String(fullName || '').trim().split(/\s+/)[0]
-    if (!first) return
-    const u = new SpeechSynthesisUtterance(`أحسنت يا ${first}`)
-    u.lang = 'ar'
-    u.rate = 0.95
-    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith('ar'))
-    if (v) u.voice = v
-    speechSynthesis.cancel()
-    speechSynthesis.speak(u)
+    const nm = String(fullName || '').trim().split(/\s+/).slice(0, 2).join(' ')
+    if (!nm) return
+    const say = () => {
+      const u = new SpeechSynthesisUtterance(`الطَّالِبُ الْمُخْتَارُ: ${nm}`)
+      u.lang = 'ar-SA'; u.rate = 0.78; u.pitch = 0.55; u.volume = 1
+      const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang }
+      speechSynthesis.cancel(); speechSynthesis.speak(u)
+    }
+    if (!speechSynthesis.getVoices().length) { let done = false; const go = () => { if (!done) { done = true; say() } }; speechSynthesis.addEventListener('voiceschanged', go, { once: true }); setTimeout(go, 600) } else setTimeout(say, 350)
   } catch { /* no TTS */ }
 }
 // Points added to a group: one rising "coin" per point (up to 10), then a chime for big amounts.
