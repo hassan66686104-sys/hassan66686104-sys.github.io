@@ -104,7 +104,7 @@ export default function App() {
         </div>
         {cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab) && (
           <div className="flex gap-2 px-3 sm:px-5 pb-2.5">
-            <button onClick={() => setPicker(true)} className="glossy pressable flex-1 min-h-[40px] rounded-xl bg-amber-400 text-slate-900 font-bold text-sm inline-flex items-center justify-center gap-2">🎲 اختيار طالب عشوائي</button>
+            <button onClick={() => { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')); setTab('teams') }} className="glossy pressable flex-1 min-h-[40px] rounded-xl bg-amber-400 text-slate-900 font-bold text-sm inline-flex items-center justify-center gap-2">🎲 اختيار طالب عشوائي</button>
             <button onClick={() => setTimerOpen(true)} className="glossy pressable flex-1 min-h-[40px] rounded-xl bg-sky-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2">⏱️ المؤقت</button>
           </div>
         )}

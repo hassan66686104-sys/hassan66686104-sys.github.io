@@ -91,6 +91,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [stu, setStu] = useState(null)
   const [team, setTeam] = useState(null)
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
+  useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
   const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
   const [hist, setHist] = useState(() => lsGet('sc-rhist-' + cls.id, { s: [], t: [] }))
   useEffect(() => { setHist(lsGet('sc-rhist-' + cls.id, { s: [], t: [] })) }, [cls.id])
