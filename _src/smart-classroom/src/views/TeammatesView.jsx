@@ -270,7 +270,6 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
                 </div>
               ))}
             </div>
-            <div className="text-[11px] mt-3" style={{ opacity: .65 }}>اضغط في أي مكان للإغلاق</div>
           </div>
         </div>
       )}
