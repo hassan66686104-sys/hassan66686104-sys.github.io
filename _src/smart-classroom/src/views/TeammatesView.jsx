@@ -144,17 +144,17 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [details, setDetails] = useState(() => localStorage.getItem('sc-tdetails') === '1')
   const [sheet, setSheet] = useState(null) // 'tools' | 'view'
   const [splash, setSplash] = useState(null)
+  const vipShown = useRef(null)
   useEffect(() => {
-    if (sessionStorage.getItem('sc-vip-seen-' + cls.id)) return
+    if (vipShown.current === cls.id) return
     const v = idx.students.filter((s) => s.info?.vip)
     if (!v.length) return
-    sessionStorage.setItem('sc-vip-seen-' + cls.id, '1')
+    vipShown.current = cls.id
     setSplash({ list: v, out: false })
     if (!isMuted()) { try { v.slice(0, 3).reduce((pr, s) => pr.then(() => speakName(s.full_name)), Promise.resolve()).catch(() => {}) } catch {} }
-    const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 4200)
-    const b = setTimeout(() => setSplash(null), 4650)
-    return () => { clearTimeout(a); clearTimeout(b) }
   }, [cls.id, idx.students.length])
+  const hasSplash = !!splash
+  useEffect(() => { if (!hasSplash) return; const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 4200); return () => clearTimeout(a) }, [hasSplash])
   useEffect(() => { if (splash?.out) { const c = setTimeout(() => setSplash(null), 450); return () => clearTimeout(c) } }, [splash?.out])
   const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
   useEffect(() => { const f = () => setSheet('tools'); window.addEventListener('sc-open-tools', f); return () => window.removeEventListener('sc-open-tools', f) }, [])
