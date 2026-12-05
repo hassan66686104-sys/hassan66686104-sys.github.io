@@ -157,6 +157,8 @@ export default function App() {
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>}
+          <button onClick={() => (tab === 'class' && cls ? window.dispatchEvent(new Event('sc-pick')) : (sessionStorage.setItem('sc-open-wheel', '1'), window.dispatchEvent(new Event('sc-open-wheel')), setTab('teams')))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="اختيار عشوائي">🎲</button>
+          <button onClick={() => setTimerOpen(true)} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="المؤقت">⏱️</button>
           {(
             <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="الأدوات">⚙️</button>
           )}
