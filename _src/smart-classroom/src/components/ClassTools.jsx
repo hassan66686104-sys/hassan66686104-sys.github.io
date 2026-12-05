@@ -6,7 +6,6 @@ import { insert, remove, update, toast } from '../lib/store'
 import { QBANK_CATS, loadCustomQuestions, saveCustomQuestion, deleteCustomQuestion, pickQuestion } from '../lib/qbank'
 
 const TABS = [
-  ['wheel', '🎡', 'عجلة الأسماء'],
   ['points', '⭐', 'نقاط الطلاب'],
   ['sotd', '🌟', 'طالب اليوم'],
   ['race', '🏁', 'سباق الأسئلة'],
@@ -21,7 +20,7 @@ const TABS = [
 const COLORS = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#ec4899']
 
 export default function ClassTools({ open, onClose, cls, idx, data }) {
-  const [tab, setTab] = useState('wheel')
+  const [tab, setTab] = useState('points')
   const [light, setLight] = useState(null) // fullscreen quiet light
   const [finale, setFinale] = useState(false) // fullscreen end-of-lesson
   const absent = useMemo(() => {

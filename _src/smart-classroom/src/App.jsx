@@ -5,10 +5,8 @@ import { classIndex } from './lib/utils'
 import Timer from './components/Timer'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
-import RandomPicker from './components/RandomPicker'
 import ClassTools from './components/ClassTools'
 import { isMuted, setMuted, sfx } from './lib/sound'
-import RoulettesView from './views/RoulettesView'
 import SettingsView from './views/SettingsView'
 import { usePrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
@@ -32,8 +30,7 @@ const GROUPS = [
     { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' },] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'tasks', label: 'المهام', icon: '📋' }, { key: 'grades', label: 'الدرجات', icon: '🧮' },
-    { key: 'groups', label: 'إدارة المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }, { key: 'sendwa', label: 'إرسال التقارير', icon: '📲' }] },
-  { title: 'الأدوات', items: [{ key: 'roulettes', label: 'الروليت', icon: '🎡' }] },
+    { key: 'groups', label: 'إدارة المجموعات', icon: '👥' }, { key: 'reports', label: 'التقارير', icon: '📊' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
 const TABS = GROUPS.flatMap((g) => g.items)
@@ -76,6 +73,20 @@ function PageLook() {
   )
 }
 
+function ReportsHub({ children, send }) {
+  const [sub, setSub] = useState('reports')
+  return (
+    <div>
+      <div className="flex gap-1.5 p-2 sticky top-0 z-20" style={{ background: '#fff', borderBottom: '1px solid #e2eef0' }}>
+        {[['reports', '📊 التقارير'], ['send', '📲 إرسال التقارير']].map(([k, l]) => (
+          <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#0f7381', color: '#fff' } : { background: '#e0f2f1', color: '#0b4d66' }}>{l}</button>
+        ))}
+      </div>
+      {sub === 'reports' ? children : <div className="pg-white" style={{ background: '#fff', minHeight: '70vh' }}><Suspense fallback={<Splash small />}>{send}</Suspense></div>}
+    </div>
+  )
+}
+
 export default function App() {
   const st = useStore()
   const [tab, setTab] = useState('classes')
@@ -83,7 +94,6 @@ export default function App() {
   const [studentId, setStudentId] = useState(null)
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)
-  const [picker, setPicker] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
   const [gear, setGear] = useState(false)
   const actRef = useRef({})
@@ -165,7 +175,7 @@ export default function App() {
       </header>
 
       <main className="flex-1 min-h-0">
-        {!cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab) ? (
+        {!cls && !['data', 'classes', 'settings'].includes(tab) ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
             <div className="flex gap-2 justify-center">
@@ -182,9 +192,7 @@ export default function App() {
             {tab === 'tasks' && <TasksView {...props} />}
             {tab === 'grades' && <GradesView {...props} />}
             {tab === 'groups' && <GroupsView {...props} />}
-            {tab === 'reports' && <Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense>}
-            {tab === 'sendwa' && cls && <Suspense fallback={<Splash small />}><SendReportsView {...props} /></Suspense>}
-            {tab === 'roulettes' && <RoulettesView cls={cls} idx={idx} />}
+            {tab === 'reports' && <ReportsHub send={cls ? <SendReportsView {...props} /> : null}><Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense></ReportsHub>}
             {tab === 'settings' && <SettingsView setTab={setTab} />}
             {tab === 'data' && <DataView {...props} classrooms={classrooms} setClassId={setClassId} />}
           </>
@@ -212,7 +220,6 @@ export default function App() {
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
               {cls && <button onClick={() => { setMenu(false); setTools(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-slate-100 text-slate-700"><Icon n="tools" size="1.3rem" /></span>{L('أدوات الصف')}</button>}
-              {cls && <button onClick={() => { setMenu(false); setPicker(true) }} className="w-full flex items-center gap-3 px-5 py-3 text-start"><span className="w-9 h-9 rounded-xl grid place-items-center bg-slate-100 text-slate-700"><Icon n="dice" size="1.3rem" /></span>{L('اختيار عشوائي')}</button>}
               <button onClick={signOut} className="w-full flex items-center gap-3 px-5 py-3 text-start text-red-600"><span className="w-9 h-9 rounded-xl grid place-items-center bg-red-50 text-red-600"><Icon n="undo" size="1.3rem" /></span>{L('خروج')}</button>
             </div>
           </aside>
@@ -246,7 +253,6 @@ export default function App() {
           </div>
         </div>
       )}
-      {cls && <RandomPicker open={picker} onClose={() => setPicker(false)} cls={cls} idx={idx} data={st.data} />}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
       <RecoveryModal open={recovery} onClose={() => setRecovery(false)} />
       <Toasts toasts={st.toasts} />
