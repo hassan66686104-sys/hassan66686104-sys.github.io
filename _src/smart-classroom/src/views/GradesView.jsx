@@ -22,6 +22,10 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
   const [addCat, setAddCat] = useState('')
+  const [sugOpen, setSugOpen] = useState(false)
+  const SUG = { 'سلوك': ['الأدوات', 'الانضباط', 'التأخر', 'الحضور', 'المشاركة', 'النظافة', 'الاحترام', 'التعاون'], 'تدريبات': ['تدريب الدرس', 'تدريب الكتاب', 'تدريب صفي', 'تدريب منزلي'], 'الواجبات': ['واجب اليوم', 'واجب الكتاب', 'واجب إضافي', 'واجب التسميع'], 'الاختبارات القصيرة': ['اختبار قصير ١', 'اختبار قصير ٢', 'اختبار الوحدة', 'اختبار شفهي'], 'الاختبارات': ['اختبار قصير', 'اختبار الوحدة', 'اختبار منتصف الفصل', 'اختبار نهاية الفصل'], 'الدرجات': ['واجب', 'مشاركة', 'اختبار قصير', 'مشروع', 'نشاط'] }
+  const sugFor = (v) => SUG[v] || ['المشاركة', 'الواجب', 'النشاط', 'الاختبار', 'التقييم']
+  const addSug = (cat, n) => { const have = new Set(idx.columns.map((c) => c.name)); const name = cat ? cat + '‖' + n : n; if (have.has(name)) { setSugOpen(false); return } insert('sc_grade_columns', { classroom_id: cls.id, name, max_score: 10, sort: idx.columns.length, taken_on: todayISO() }); setSugOpen(false) }
   const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 ? Math.min(v, ZMAX()) : 1 })
   const gzRef = useRef(gz); gzRef.current = gz
   const setGz = (v) => { v = Math.max(0.5, Math.min(ZMAX(), Math.round(v * 100) / 100)); setGzS(v); localStorage.setItem('sc-gzoom', String(v)) }
@@ -126,7 +130,6 @@ export default function GradesView({ cls, idx, openStudent }) {
 
       {idx.students.length ? (<>
         <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#0b4d66' }}>
-          <button onClick={() => { setAddCat(view); setColModal('new') }} className="pressable h-9 px-3 rounded-xl font-extrabold text-sm shrink-0" style={{ background: '#f59e0b', color: '#422006' }}>＋ عمود</button>
           <div className="flex gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {[['', '📚 الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
               <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={view === n ? { background: '#0f7381', color: '#fff', border: '2px solid #0f7381' } : { background: '#fff', color: '#0b4d66', border: '2px solid #b9d3d7' }}>{label}</button>))}
@@ -143,6 +146,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                     <th key={g.name} style={{ ...headStyle, borderBottom: '2px solid #5eead4' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
                       <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
                     </th>) })}
+                  <th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>
                   <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[48px] cursor-pointer" onClick={() => setSort({ key: 'sum', dir: sort.key === 'sum' ? -sort.dir : -1 })}>الكل{sort.key === 'sum' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   <th style={headStyle} rowSpan={2} className="px-1 text-white text-xs font-bold min-w-[44px] cursor-pointer" onClick={() => setSort({ key: 'pct', dir: sort.key === 'pct' ? -sort.dir : -1 })}>%{sort.key === 'pct' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   
@@ -165,7 +169,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                     {g.sigma && <th style={{ ...headStyle, background: 'linear-gradient(#0e7490,#0b5a70)' }} className="px-1 text-white text-[11px] font-extrabold min-w-[46px]">Σ<div className="text-[10px] font-semibold text-white/85">/{fmt(g.max)}</div></th>}
                   </Fragment>
                 ))}
-                {!hasCats && <>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}</>}
+                {!hasCats && <><th style={headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#f59e0b', color: '#422006' }}>＋</button></th>{th('sum', 'الكل', 'text-xs min-w-[48px]')}{th('pct', '%', 'text-xs min-w-[44px]')}</>}
               </tr>
             </thead>
             <tbody>
@@ -211,6 +215,10 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل" />}
 
+      <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
+        <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-teal-200 bg-teal-50 text-teal-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
+        <button className="w-full flex items-center gap-3 py-3 text-start border-t border-slate-100" onClick={() => { setSugOpen(false); setAddCat(view); setColModal('new') }}><span className="text-2xl w-9 text-center">✏️</span><span className="flex-1 font-bold">عمود مخصص</span></button>
+      </Modal>
       <Modal open={typeMenu} onClose={() => setTypeMenu(false)} title="＋ إضافة عمود">
         <div className="divide-y divide-slate-100 -my-2">
           {TYPES.map(([ic, name, max]) => (
