@@ -238,3 +238,13 @@ html, body, #root { width: 100%; max-width: 100%; overflow-x: hidden; overscroll
 .fw-p{position:absolute;width:6px;height:6px;border-radius:50%;opacity:0;animation:fwb 1.1s ease-out 3 both;box-shadow:0 0 6px currentColor}
 @keyframes fwb{0%{transform:translate(0,0) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
 @media (prefers-reduced-motion:reduce){.fw-p{animation:none}}
+
+.win-bg{background:
+radial-gradient(circle at 12% 18%,#fde047 0 5px,transparent 6px),radial-gradient(circle at 85% 12%,#22d3ee 0 6px,transparent 7px),radial-gradient(circle at 30% 82%,#f472b6 0 6px,transparent 7px),radial-gradient(circle at 90% 70%,#a3e635 0 5px,transparent 6px),radial-gradient(circle at 60% 30%,#fb923c 0 4px,transparent 5px),radial-gradient(circle at 8% 55%,#60a5fa 0 4px,transparent 5px),radial-gradient(circle at 70% 90%,#fde047 0 4px,transparent 5px),
+radial-gradient(circle at 50% 38%,rgba(255,255,255,.38),transparent 55%),
+linear-gradient(155deg,#7c3aed 0%,#db2777 48%,#f97316 100%)}
+.win-bg::before{content:"";position:absolute;left:50%;top:38%;width:170%;aspect-ratio:1;margin:-85% 0 0 -85%;background:repeating-conic-gradient(rgba(255,255,255,.14) 0 8deg,transparent 8deg 20deg);animation:winspin 24s linear infinite;pointer-events:none;border-radius:50%}
+.win-bg>*{position:relative}
+@keyframes winspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.win-bg::before{animation:none}}
+.win-bg .text-3xl{text-shadow:0 2px 6px rgba(0,0,0,.5)}

@@ -463,7 +463,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       {win && (
         <div className={`absolute inset-0 z-[30] bg-black/85 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
           <Fireworks />
-          <div className="pop-in relative rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
+          <div className="pop-in win-bg relative rounded-3xl p-6 text-center text-white w-full max-w-sm overflow-hidden" style={{ border: '2px solid rgba(255,255,255,.7)', boxShadow: '0 20px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6)' }} onClick={(e) => e.stopPropagation()}>
                         {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={170} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
             <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : dn(win.full_name)}</div>
             {kind !== 'team' && win.info?.role && (() => { const r = ROLES.find((x) => x[0] === win.info.role); return r ? <div className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 bg-white/25 font-bold">{r[2]} {r[1]}</div> : null })()}
