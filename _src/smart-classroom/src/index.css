@@ -48,3 +48,17 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 @keyframes timerPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.045); } }
 .timer-warn { animation: timerPulse .8s ease-in-out infinite; box-shadow: 0 0 0 3px #facc15aa; }
 .timer-done { animation: timerPulse .5s ease-in-out infinite; box-shadow: 0 0 0 3px #ef4444aa; }
+
+.vip-card{background:linear-gradient(135deg,#fff7d1 0%,#ffe27a 28%,#fff3b0 50%,#f6c744 75%,#fff0a8 100%);border:4px solid #d4a017;box-shadow:0 0 0 3px #fff3b0 inset,0 20px 60px rgba(212,160,23,.55);overflow:hidden}
+.vip-card::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%);animation:vipshine 2.6s ease-in-out infinite;pointer-events:none}
+.vip-badge{display:inline-block;background:linear-gradient(#f9d34c,#c8900b);color:#4a2f00;font-weight:900;letter-spacing:.12em;padding:4px 16px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.3),inset 0 1px 0 #fff8;font-size:1.05rem}
+.vip-photo{border-radius:9999px;padding:6px;background:linear-gradient(135deg,#fff3b0,#d4a017,#fff3b0,#b8860b);box-shadow:0 8px 24px rgba(180,130,0,.5)}
+.vip-in{animation:vipzoom .6s cubic-bezier(.2,.9,.25,1.2) both;transform-origin:50% 90%}
+.vip-out .vip-card{animation:vipback .4s ease-in both;transform-origin:50% 90%}
+.vip-out{animation:vipfade .4s ease-in both}
+.vip-row{background:linear-gradient(90deg,#fff3b0,#ffd84d)!important;box-shadow:0 0 0 2px #d4a017 inset;animation:viprow 1.2s ease-in-out infinite alternate}
+@keyframes vipshine{to{transform:translateX(120%)}}
+@keyframes vipzoom{from{transform:translateY(38vh) scale(.12);opacity:.2}to{transform:none;opacity:1}}
+@keyframes vipback{to{transform:translateY(38vh) scale(.12);opacity:0}}
+@keyframes vipfade{to{background:transparent}}
+@keyframes viprow{to{filter:brightness(1.08)}}

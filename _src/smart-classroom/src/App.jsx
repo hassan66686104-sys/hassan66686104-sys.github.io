@@ -41,7 +41,7 @@ const TABS = GROUPS.flatMap((g) => g.items)
 
 export default function App() {
   const st = useStore()
-  const [tab, setTab] = useState(() => { if (!localStorage.getItem('sc-v4')) { localStorage.setItem('sc-v4', '1'); return 'classes' } return localStorage.getItem('sc-tab') || 'classes' })
+  const [tab, setTab] = useState('classes')
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
   const [studentId, setStudentId] = useState(null)
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
