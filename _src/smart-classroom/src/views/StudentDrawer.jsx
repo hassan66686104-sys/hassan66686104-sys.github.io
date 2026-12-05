@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { update, remove, insert, upsertBy, findBy } from '../lib/store'
 import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
-import { classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
+import { dn, classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
 import { Drawer, Avatar, Btn, inputCls, Progress, Segmented, Card } from '../components/ui'
 import CameraModal from '../components/CameraModal'
 import { ContactButtons, WaPdfButton } from './ContactsView'
@@ -61,10 +61,10 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
             {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}>📷 الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer">🖼️ اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}>🗑️ حذف الصورة</button>}</div></div>}
           </div>
           <div className="flex-1 min-w-0">
-            <input className="text-2xl font-extrabold text-white w-full bg-transparent focus:bg-white/10 rounded px-1 -mx-1" defaultValue={s.full_name} key={'n' + s.full_name}
-              onBlur={(e) => e.target.value.trim() && e.target.value !== s.full_name && update('sc_students', s.id, { full_name: e.target.value.trim() })} />
+            <input className="text-xl font-extrabold text-white w-full bg-transparent focus:bg-white/10 rounded px-1 -mx-1 truncate" defaultValue={dn(s.full_name)} key={'n' + s.full_name} onFocus={(e) => { e.target.value = s.full_name }}
+              onBlur={(e) => e.target.value.trim() && e.target.value !== s.full_name && e.target.value !== dn(s.full_name) && update('sc_students', s.id, { full_name: e.target.value.trim() })} />
             <div className="flex flex-wrap gap-1.5 mt-2">
-              <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: '#fff', color: lv.color }}>{lv.label} {stat.pct != null && `· ${fmt(stat.pct)}%`}</span>
+              {stat.pct != null && <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: '#fff', color: lv.color }}>{lv.label} · {fmt(stat.pct)}%</span>}
               {rank && <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">الترتيب {rank} من {idx.students.length}</span>}
               {ind && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: '#fff', color: ind.color }}>{ind.emoji} {ind.name}</span>}
             </div>
@@ -72,12 +72,12 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
         </div>
         <div className="mt-3 flex gap-1 overflow-x-auto scroll-thin pb-1 -mx-1 px-1">
           {[['overview','📊','نظرة عامة','#0ea5a4'],['grades','📝','الدرجات','#2563eb'],['tasks','✅','المهام','#16a34a'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
-            <button key={v} onClick={() => setTab(v)} className={'glossy flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1.5 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-2 ring-white scale-105' : 'opacity-75')} style={{ background: col }}>
-              <span className="text-xl leading-none">{ic}</span>{lb}
+            <button key={v} onClick={() => setTab(v)} className={'flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-1 ring-white/70' : 'opacity-85')} style={{ background: tab === v ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.3)', borderBottom: '3px solid ' + col }}>
+              <span className="text-lg leading-none">{ic}</span>{lb}
             </button>))}
         </div>
       </div>
-      <div className="drawer-body p-4 space-y-3 -mt-px" style={{ background: "radial-gradient(circle at 80% 0%,#168f90,#0f7381 45%,#0b4d66)", minHeight: "60vh" }}>
+      <div className="drawer-body dw-white p-3 space-y-3 -mt-px" style={{ background: "#fff", minHeight: "60vh" }}>
         {tab === 'overview' && <div><WaPdfButton s={s} data={data} idx={idx} /></div>}
         {tab === 'overview' && <Overview s={s} idx={idx} stat={stat} data={data} />}
         {tab === 'grades' && <Grades s={s} idx={idx} stat={stat} />}
@@ -146,26 +146,26 @@ function Grades({ s, idx, stat }) {
   if (!idx.columns.length) return <div className="text-sm text-slate-500 text-center py-6">لا توجد أعمدة تقييم بعد. أضفها من صفحة الدرجات.</div>
   const pct = stat.max ? Math.round((stat.sum / stat.max) * 100) : 0
   return (
-    <div className="space-y-3">
-      <div className="glossy rounded-2xl text-white p-4 flex items-center gap-3 shadow-lg" style={{ background: '#0f7381' }}>
-        <div className="text-4xl">🏆</div>
-        <div className="flex-1"><div className="text-sm opacity-90">المجموع</div><div className="text-3xl font-extrabold leading-tight">{fmt(stat.sum)} <span className="text-lg opacity-80">/ {fmt(stat.max)}</span></div></div>
-        <div className="text-2xl font-extrabold bg-white/20 rounded-xl px-3 py-1">{pct}%</div>
+    <div className="space-y-2 rounded-2xl p-2" style={{ background: '#fff' }}>
+      <div className="sf-card rounded-2xl p-3 flex items-center gap-3" style={{ border: '2px solid #0f7381' }}>
+        <div className="text-3xl">🏆</div>
+        <div className="flex-1"><div className="text-sm opacity-80">المجموع</div><div className="text-2xl font-extrabold leading-tight">{fmt(stat.sum)} <span className="text-lg opacity-80">/ {fmt(stat.max)}</span></div></div>
+        <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e0f2f1', color: '#0b4d66' }}>{pct}%</div>
       </div>
       {idx.columns.map((c, i) => {
         const v = g?.get(c.id)?.score
         const col = GCOL[i % GCOL.length]
         const n = cellAttachments(c.id, s.id).length
         return (
-          <div key={c.id} className="glass-acc rounded-2xl overflow-hidden" style={{ border: `2px solid ${col}` }}>
-            <div className="px-3 py-1.5 text-white flex items-center gap-2" style={{ background: `linear-gradient(160deg,${col}77,${col}22)`, borderBottom: `1px solid ${col}99`, textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+          <div key={c.id} className="sf-card rounded-2xl overflow-hidden" style={{ border: `2px solid ${col}` }}>
+            <div className="px-3 py-1.5 text-white flex items-center gap-2" style={{ background: `linear-gradient(160deg,${col},${col}cc)`, textShadow: '0 1px 3px rgba(0,0,0,.45)' }}>
               <span className="flex-1 font-bold truncate">{c.name}</span><span className="text-xs opacity-90">{fmtDate(c.taken_on)}</span>
             </div>
-            <div className="flex items-center gap-3 p-3">
-              <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="—" className="w-24 h-14 text-center text-3xl font-extrabold rounded-xl border-2 outline-none glass-field" style={{ borderColor: col }} defaultValue={v ?? ''} key={c.id + String(v)}
+            <div className="flex items-center gap-2 px-3 py-2">
+              <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="—" className="w-20 h-11 text-center text-2xl font-extrabold rounded-xl border-2 outline-none sf-input" style={{ borderColor: col }} defaultValue={v ?? ''} key={c.id + String(v)}
                 onBlur={(e) => saveGrade(c, s.id, e.target.value, v)} />
               <span className="text-xl font-bold text-slate-400">/ {fmt(c.max_score)}</span>
-              <button onClick={() => setAtt({ col: c, stu: s })} className="ms-auto glossy rounded-xl px-3 py-2 text-sm font-bold text-white active:scale-95" style={{ background: n ? '#f59e0b' : '#64748b' }}>📎 {n ? n + ' مرفق' : 'مرفقات'}</button>
+              <button onClick={() => setAtt({ col: c, stu: s })} title="مرفقات" className="ms-auto rounded-full px-2.5 h-8 text-sm font-bold active:scale-95" style={{ background: n ? '#fbbf24' : '#f1f5f9', color: n ? '#451a03' : '#475569', border: '1px solid #cbd5e1' }}>📎{n ? ' ' + n : ''}</button>
             </div>
             {v != null && <div className="h-1.5 bg-slate-100"><div className="h-full" style={{ width: Math.min(100, (v / c.max_score) * 100) + '%', background: col }} /></div>}
           </div>
@@ -254,11 +254,11 @@ function Attendance({ s, data }) {
   return (
     <>
       <Card title="تسجيل الحضور">
-        <input type="date" className={inputCls + ' mb-2'} value={day} onChange={(e) => setDay(e.target.value)} />
+        <input type="date" className={inputCls + ' mb-2 min-w-0 max-w-full'} value={day} onChange={(e) => setDay(e.target.value)} />
         <div className="grid grid-cols-4 gap-1.5">
           {Object.entries(ATTENDANCE).map(([k, v]) => (
-            <button key={k} onClick={() => setAttendance([s.id], k, day)} className="rounded-lg py-2 text-sm border-2 transition"
-              style={cur?.status === k ? { background: v.color, color: '#fff', borderColor: v.color } : { borderColor: v.color + '55', color: v.color }}>{v.label}</button>
+            <button key={k} onClick={() => setAttendance([s.id], k, day)} className="rounded-xl py-2.5 text-sm font-extrabold border-2 transition active:scale-95"
+              style={cur?.status === k ? { background: v.color, color: '#fff', borderColor: '#0f2e38', boxShadow: '0 0 0 2px #fff,0 0 0 4px ' + v.color } : { background: v.color + 'cc', color: '#fff', borderColor: 'transparent' }}>{cur?.status === k ? '✔ ' : ''}{v.label}</button>
           ))}
         </div>
         {cur && <button className="text-xs text-slate-400 mt-2" onClick={() => remove('sc_attendance', cur.id)}>مسح تسجيل هذا اليوم</button>}
