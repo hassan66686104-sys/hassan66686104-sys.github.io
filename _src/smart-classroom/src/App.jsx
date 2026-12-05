@@ -156,7 +156,7 @@ export default function App() {
           </aside>
         </div>
       )}
-      <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} data={st.data} classrooms={classrooms} />
+      <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
       {cls && <RandomPicker open={picker} onClose={() => setPicker(false)} cls={cls} idx={idx} data={st.data} />}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}

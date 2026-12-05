@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Btn, Card, Avatar, inputCls, Empty, Progress } from '../components/ui'
 import { phonesOf, showNum, normPhone } from '../lib/contacts'
 import { level, fmt, byName, fmtDateTime, downloadBlob } from '../lib/utils'
@@ -65,6 +65,8 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
   const [editTpl, setEditTpl] = useState(false)
   const [busy, setBusy] = useState('') // student id or 'zip'
   const [zipProg, setZipProg] = useState('')
+  const [opened, setOpened] = useState('') // student id whose WhatsApp/share is currently open
+  const waWin = useRef(null)
   const shareOk = useMemo(canShareFiles, [])
 
   const list = useMemo(() => [...idx.students].sort(byName), [idx])
@@ -90,11 +92,19 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
   const saveTpl = (v) => { setTpl(v); localStorage.setItem(TKEY, v) }
   const saveMeta = (patch) => { const m = { ...meta, ...patch }; setMeta(m); store(MKEY, m) }
 
-  const openWaText = (s, markIt = true) => {
+  const openWaText = (s) => {
     const { num } = phoneOf(s)
     if (!num) return
-    if (markIt) mark(s.id, true)
-    window.open(`https://wa.me/${normPhone(num)}?text=${encodeURIComponent(msgOf(s))}`, '_blank', 'noopener')
+    waWin.current = window.open(`https://wa.me/${normPhone(num)}?text=${encodeURIComponent(msgOf(s))}`, '_blank', 'noopener')
+    setOpened(s.id)
+  }
+
+  // «تم، إغلاق والتالي»: the teacher sent the message in WhatsApp - close its tab, mark sent, advance.
+  const closeNext = (s) => {
+    try { waWin.current?.close?.() } catch { /* cross-origin or already closed */ }
+    waWin.current = null
+    mark(s.id, true)
+    setOpened('')
   }
 
   const sharePdf = async (s) => {
@@ -103,7 +113,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
       const { blob, name } = await pdfOf(s)
       const file = new File([blob], name, { type: 'application/pdf' })
       await navigator.share({ files: [file], text: msgOf(s) })
-      mark(s.id, true)
+      setOpened(s.id) // he confirms with «تم، إغلاق والتالي» after sending in WhatsApp
     } catch (e) {
       if (e?.name !== 'AbortError') alert('تعذّرت المشاركة: ' + e.message)
     } finally { setBusy('') }
@@ -168,7 +178,11 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                   </div>
                 </div>
                 <pre className="mt-3 whitespace-pre-wrap bg-slate-50 border border-slate-100 rounded-xl p-3 text-sm leading-relaxed font-[inherit]">{msgOf(next)}</pre>
-                {shareOk ? (
+                {opened === next.id ? (
+                  <Btn variant="primary" className="w-full mt-3 !py-3 !text-base" onClick={() => closeNext(next)}>
+                    ✓ تم الإرسال — إغلاق والتالي ({doneCount + 1}/{withPhones.length})
+                  </Btn>
+                ) : shareOk ? (
                   <Btn variant="primary" className="w-full mt-3 !py-3 !text-base" disabled={!!busy} onClick={() => sharePdf(next)}>
                     {busy === next.id ? '⏳ جارٍ إنشاء PDF…' : `📤 مشاركة تقرير ${next.full_name.split(' ').slice(0, 2).join(' ')} PDF (${doneCount + 1}/${withPhones.length})`}
                   </Btn>
@@ -183,7 +197,11 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                   <button className="text-slate-500 underline" disabled={!!busy} onClick={() => downloadPdf(next)}>تحميل الPDF</button>
                 </div>
                 <div className="text-xs text-slate-400 mt-1.5 text-center">
-                  {shareOk ? 'يفتح PDF التقرير في قائمة المشاركة — اختر واتساب ثم ولي الأمر واضغط إرسال، ثم عد هنا للتالي.' : 'حمّل الPDF ثم افتح واتساب وأرفقه يدويًا قبل الإرسال.'}
+                  {opened === next.id
+                    ? 'أرسلت الرسالة في واتساب؟ اضغط الزر الأخضر للانتقال إلى ولي الأمر التالي.'
+                    : shareOk
+                      ? 'يفتح PDF التقرير في قائمة المشاركة — اختر واتساب ثم ولي الأمر واضغط إرسال، ثم عد هنا واضغط «تم، إغلاق والتالي».'
+                      : 'حمّل الPDF ثم افتح واتساب وأرفقه يدويًا وأرسل، ثم عد هنا واضغط «تم، إغلاق والتالي».'}
                 </div>
               </div>
             ) : (
@@ -221,6 +239,8 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                         <span className="text-xs text-emerald-700 whitespace-nowrap" title={fmtDateTime(sentAt)}>✓ أُرسل</span>
                         <button className="text-xs text-slate-400 hover:text-red-600" title="تراجع" onClick={() => mark(s.id, false)}>↩</button>
                       </span>
+                    ) : opened === s.id ? (
+                      <Btn size="sm" variant="primary" onClick={() => closeNext(s)}>✓ تم، التالي</Btn>
                     ) : (
                       <span className="flex gap-1.5">
                         {shareOk

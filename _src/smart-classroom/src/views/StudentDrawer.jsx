@@ -2,16 +2,31 @@ import { useMemo, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { update, remove, insert, upsertBy, findBy } from '../lib/store'
 import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
-import { classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
+import { classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
 import { Drawer, Avatar, Btn, inputCls, Progress, Segmented, Card } from '../components/ui'
 import CameraModal from '../components/CameraModal'
 import { ContactButtons } from './ContactsView'
 import { infoOf } from '../lib/contacts'
 
-export default function StudentDrawer({ studentId, onClose, data, classrooms }) {
+export default function StudentDrawer({ studentId, onClose, onNavigate, data, classrooms }) {
   const s = studentId ? data.sc_students.get(studentId) : null
+  // prev/next across the student's classmates, so an open report can flip to the next student directly
+  const nav = useMemo(() => {
+    if (!s) return { prev: null, next: null, pos: 0, total: 0 }
+    const mates = [...data.sc_students.values()].filter((x) => x.classroom_id === s.classroom_id).sort(byName)
+    const i = mates.findIndex((x) => x.id === s.id)
+    return { prev: mates[i - 1] || null, next: mates[i + 1] || null, pos: i + 1, total: mates.length }
+  }, [s, data.sc_students])
   return (
     <Drawer open={!!s} onClose={onClose} title="ملف الطالب">
+      {s && onNavigate && (
+        <div className="flex items-center gap-2 px-4 py-2 bg-white border-b border-slate-200 sticky top-0 z-10">
+          <Btn size="sm" disabled={!nav.prev} onClick={() => onNavigate(nav.prev.id)} title={nav.prev?.full_name}>← السابق</Btn>
+          <span className="text-xs text-slate-400 whitespace-nowrap">{nav.pos}/{nav.total}</span>
+          <Btn size="sm" disabled={!nav.next} onClick={() => onNavigate(nav.next.id)} title={nav.next?.full_name}>التالي →</Btn>
+          <Btn size="sm" variant="ghost" className="ms-auto" onClick={onClose}>✕ إغلاق</Btn>
+        </div>
+      )}
       {s && <Profile key={s.id} s={s} data={data} classrooms={classrooms} onClose={onClose} />}
     </Drawer>
   )
