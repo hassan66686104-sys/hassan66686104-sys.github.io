@@ -336,6 +336,19 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   )
 }
 
+const FWC = ['#fde047', '#f87171', '#60a5fa', '#34d399', '#f472b6', '#fb923c']
+function Fireworks() {
+  const bursts = [[22, 24, 0], [78, 20, 0.45], [50, 12, 0.9], [14, 62, 1.3], [86, 58, 1.7]]
+  return (
+    <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden" aria-hidden>
+      {bursts.map(([x, y, d], b) => Array.from({ length: 14 }, (_, k) => {
+        const a = (k / 14) * Math.PI * 2, r = 46 + (k % 3) * 14
+        return <i key={b + '-' + k} className="fw-p" style={{ left: x + '%', top: y + '%', background: FWC[(b + k) % FWC.length], '--dx': Math.round(Math.cos(a) * r) + 'px', '--dy': Math.round(Math.sin(a) * r) + 'px', animationDelay: d + 's' }} />
+      }))}
+    </div>
+  )
+}
+
 /* ================= stage wheel ================= */
 const SLICE = ['#e74c3c', '#3b8fd6', '#9b59b6', '#27ae60', '#f1c40f', '#1abc9c', '#e67e22', '#d35db0', '#5b6fd6', '#2ecc71']
 export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist, saveHist, onPoint, onTeamPoint, onClose }) {
@@ -416,7 +429,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       rot.current = cur + (end - cur) * e; draw()
       const k = Math.floor((-rot.current + a0 / 2) / a0); if (k !== lastTick) { lastTick = k; if (snd) sfx.tick(k) }
       if (p < 1) raf.current = requestAnimationFrame(step)
-      else { setSpinning(false); const w = pool[pick]; setWin(w); if (snd) sfx.fanfare(); if (kind === 'student' && snd) speakName(w.full_name).then(setVoiceSt); saveHist({ ...hist, [key]: [...hist[key], w.id] }) }
+      else { setSpinning(false); const w = pool[pick]; setWin(w); if (kind === 'student' && snd) speakName(w.full_name).then(setVoiceSt); saveHist({ ...hist, [key]: [...hist[key], w.id] }) }
     }
     raf.current = requestAnimationFrame(step)
   }
@@ -440,20 +453,16 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة">⚙️</button>
         {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
       </div>
-      <div className="absolute top-3 right-3 z-10 text-white/90 text-xs bg-black/30 rounded-lg px-2.5 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
+      <div className="absolute top-3 right-3 z-10 text-white text-sm font-bold bg-black/60 rounded-lg px-3 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
       {win && (
-        <div className={`absolute inset-0 z-[30] bg-black/70 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
-          <div className="pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
-            <div className="text-sm text-white/85 mb-3">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
-            {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={190} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
+        <div className={`absolute inset-0 z-[30] bg-black/85 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
+          <Fireworks />
+          <div className="pop-in relative rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,165,154,.55),rgba(11,77,102,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
+                        {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={170} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
             <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : dn(win.full_name)}</div>
             {kind !== 'team' && win.info?.role && (() => { const r = ROLES.find((x) => x[0] === win.info.role); return r ? <div className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 bg-white/25 font-bold">{r[2]} {r[1]}</div> : null })()}
-            {kind === 'student' && <div className="mt-3 flex items-center justify-center gap-2 text-xs text-white/80">
-              <button className="px-3 py-1.5 rounded-full bg-white/20 text-white font-semibold" onClick={() => { setVoiceSt(''); speakName(win.full_name).then(setVoiceSt) }}>🔊 أعِد النطق</button>
-              <span>{voiceSt === 'site' ? 'صوت الموقع' : voiceSt === 'device' ? 'صوت الجوال (إن لم تسمع: أوقف الصامت 🔕 أو اجلب الأصوات من الإعدادات)' : voiceSt === 'muted' ? 'الأصوات مكتومة' : voiceSt === 'none' ? '⚠️ لا يوجد صوت: ارفع الصوت وأوقف الصامت' : ''}</span>
-            </div>}
             <div className="flex gap-2 mt-4">
-              <button className="flex-1 rounded-xl bg-white/25 border border-white/50 text-white font-bold py-3 active:scale-95" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>
+              <button className="flex-1 rounded-xl bg-emerald-500 border border-emerald-300 text-white font-extrabold py-3 active:scale-95 shadow" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>
               <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { closeWin(); setTimeout(spin, 450) }}>🎲 التالي</button>
               <button className="flex-1 rounded-xl bg-black/30 border border-white/30 text-white py-3 active:scale-95" onClick={() => closeWin()}>✕ إغلاق</button>
             </div>
