@@ -37,7 +37,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   )
 }
 
-export function Drawer({ open, onClose, children, title }) {
+export function Drawer({ open, onClose, children, title, teal }) {
   useEffect(() => {
     if (!open) return
     const k = (e) => e.key === 'Escape' && onClose?.()
@@ -49,11 +49,11 @@ export function Drawer({ open, onClose, children, title }) {
     <div className="fixed inset-0 z-40 flex" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="absolute inset-0 bg-slate-900/30 fade-in" onClick={onClose} />
       <aside className="relative mr-auto h-full w-full sm:w-[480px] lg:w-[560px] bg-slate-50 shadow-2xl flex flex-col slide-in">
-        <div className="flex items-center justify-between px-5 py-3 bg-white border-b border-slate-200">
-          <h3 className="font-bold text-slate-800">{title}</h3>
-          <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500" aria-label="إغلاق">✕</button>
+        <div className={teal ? 'flex items-center justify-between px-5 py-3 text-white' : 'flex items-center justify-between px-5 py-3 bg-white border-b border-slate-200'} style={teal ? { background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' } : undefined}>
+          <h3 className={teal ? 'font-bold text-lg' : 'font-bold text-slate-800'}>{title}</h3>
+          <button onClick={onClose} className={teal ? 'w-9 h-9 rounded-full bg-white/20 text-white text-lg' : 'w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500'} aria-label="إغلاق">✕</button>
         </div>
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="flex-1 overflow-y-auto" style={teal ? { background: 'linear-gradient(180deg,#0f7381,#0b4d66 28%,#e8f3f4 28.1%)' } : undefined}>{children}</div>
       </aside>
     </div>
   )

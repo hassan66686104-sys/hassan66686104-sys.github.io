@@ -80,7 +80,7 @@ function Photo({ s, size, show }) {
   return <div style={{ width: size, height: size, background: `hsl(${hue} 45% 88%)`, color: `hsl(${hue} 45% 30%)`, fontSize: size * 0.34 }} className="rounded-full grid place-items-center font-bold shrink-0">{initials(s.full_name)}</div>
 }
 
-const ROLES = [['leader', 'قائد المجموعة', '👑', 'قائد'], ['deputy', 'نائب القائد', '🥈', 'نائب'], ['speaker', 'المتحدث باسم المجموعة', '🎤', 'متحدث'], ['scribe', 'الكاتب', '✍️', 'كاتب']]
+const ROLES = [['leader', 'قائد المجموعة', '👑', 'قائد'], ['deputy', 'نائب القائد', '🥈', 'نائب'], ['speaker', 'المتحدث باسم المجموعة', '🎤', 'متحدث'], ['scribe', 'الكاتب', '✍️', 'كاتب'], ['timekeeper', 'مراقب الوقت', '⏱️', 'مراقب'], ['materials', 'مسؤول المواد', '📦', 'مواد']]
 export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classrooms }) {
   const ci = Math.max(0, classrooms.findIndex((c) => c.id === cls.id))
   const color = meta.get(cls, ci).color
