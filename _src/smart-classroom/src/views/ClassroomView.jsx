@@ -1,9 +1,9 @@
 import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
-import { update, rows, toast, insert } from '../lib/store'
+import { update, rows, toast, insert, undo } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
-import { STATUS, fmt, level, byName, todayISO, esc, printHTML } from '../lib/utils'
-import { sfx } from '../lib/sound'
+import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL } from '../lib/utils'
+import { sfx, speakName } from '../lib/sound'
 import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
 import IndicatorManager from '../components/IndicatorManager'
 import AddStudentsModal from '../components/AddStudentsModal'
@@ -32,6 +32,12 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const [dragId, setDragId] = useState(null)
   const [showInd, setShowInd] = useState(false)
   const [showAdd, setShowAdd] = useState(false)
+  const [tools, setTools] = useState(false)
+  const [pickCur, setPickCur] = useState(null)
+  const [pickWin, setPickWin] = useState(null)
+  const pickBusy = useRef(false)
+  const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
+  useEffect(() => { const f = () => setTools(true); window.addEventListener('sc-open-tools', f); return () => window.removeEventListener('sc-open-tools', f) }, [])
   const [showArrange, setShowArrange] = useState(false)
   const [showExam, setShowExam] = useState(false)
   const [search, setSearch] = useState('')
@@ -188,32 +194,77 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const seatW = Math.round(104 * zoom)
   const dragStudent = dragId ? data.sc_students.get(dragId) : null
   const selCount = selected.size
+  const pickRandom = () => {
+    if (pickBusy.current) return
+    const pool = idx.students.filter((s) => attMap.get(s.id) !== 'absent')
+    if (!pool.length) { toast('لا يوجد طلاب', 'error'); return }
+    pickBusy.current = true; setPickWin(null); setTools(false)
+    const target = pool[Math.floor(Math.random() * pool.length)]
+    const steps = 26 + Math.floor(Math.random() * pool.length)
+    let i = 0
+    const run = () => {
+      if (i >= steps) { setPickCur(target.id); pickBusy.current = false; setPickWin(target); sfx.fanfare(); speakName(target.full_name).catch?.(() => {}); return }
+      setPickCur(i === steps - 1 ? target.id : pool[Math.floor(Math.random() * pool.length)].id)
+      sfx.tick(i)
+      i++
+      setTimeout(run, 70 + (i / steps) ** 3 * 330)
+    }
+    run()
+  }
 
   return (
     <div className="p-3 sm:p-5 space-y-3">
-      {/* toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmented value={mode} onChange={(m) => { setMode(m); if (m !== 'brush') setBrush(null); if (m === 'open') setSelected(new Set()) }}
-          options={[{ value: 'open', label: '👆 فتح الملف' }, { value: 'select', label: '☑️ تحديد' }, { value: 'brush', label: '🖌️ تطبيق مؤشر' }]} />
-        <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1">
-          <Btn size="sm" variant="ghost" onClick={() => setZ(zoom - 0.1)} title="تصغير">－</Btn>
-          <input type="range" min="0.5" max="1.8" step="0.05" value={zoom} onChange={(e) => setZ(+e.target.value)} className="w-20 sm:w-28 accent-brand-600" />
-          <Btn size="sm" variant="ghost" onClick={() => setZ(zoom + 0.1)} title="تكبير">＋</Btn>
-          <span className="text-xs text-slate-500 w-9">{Math.round(zoom * 100)}%</span>
-          <Btn size="sm" variant="ghost" onClick={fit} title="ملاءمة الفصل للشاشة">⤢ ملاءمة</Btn>
+      {/* tools live under the gear */}
+      {tools && (
+        <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setTools(false)}>
+          <div className="bg-white rounded-t-3xl w-full max-w-md max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ أدوات الفصل</div>
+            <div className="px-4 pb-2"><Segmented value={mode} onChange={(m) => { setMode(m); if (m !== 'brush') setBrush(null); if (m === 'open') setSelected(new Set()) }}
+              options={[{ value: 'open', label: '👆 فتح الملف' }, { value: 'select', label: '☑️ تحديد' }, { value: 'brush', label: '🖌️ مؤشر' }]} /></div>
+            <div className="px-4 pb-2 flex items-center gap-2">
+              <input className={inputCls + ' flex-1 !py-2'} placeholder="🔍 بحث عن طالب" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            <div className="px-4 pb-3 flex items-center gap-1">
+              <Btn size="sm" variant="ghost" onClick={() => setZ(zoom - 0.1)}>－</Btn>
+              <input type="range" min="0.5" max="1.8" step="0.05" value={zoom} onChange={(e) => setZ(+e.target.value)} className="flex-1 accent-brand-600" />
+              <Btn size="sm" variant="ghost" onClick={() => setZ(zoom + 0.1)}>＋</Btn>
+              <Btn size="sm" variant="ghost" onClick={() => { fit(); setTools(false) }}>⤢ ملاءمة</Btn>
+            </div>
+            {[
+              ['🎲', 'اختيار طالب عشوائي هنا', pickRandom],
+              ['⏱️', 'المؤقت', () => { setTools(false); act('timer') }],
+              ['↩️', 'تراجع عن آخر إجراء', () => { undo(); setTools(false) }],
+              ['✅', mode === 'attend' ? 'إنهاء التحضير' : 'تحضير باللمس', () => { setTools(false); if (mode === 'attend') { setMode('open') } else { setMode('attend'); setBrush(null); setSelected(new Set()) } }],
+              ['🧩', 'تقسيمة 4×4', () => { setTools(false); layout44() }],
+              ['📝', 'وضع الاختبار', () => { setTools(false); setShowExam(true) }],
+              ['🔀', 'ترتيب المقاعد', () => { setTools(false); setShowArrange(true) }],
+              ['➕', 'صف جديد', () => { addRow(); setTools(false) }],
+              ['👤', 'إضافة طالب', () => { setTools(false); setShowAdd(true) }],
+              ['✏️', 'تعديل الفصل', () => { setTools(false); act('edit') }],
+              ['☰', 'القائمة (كل الصفحات)', () => { setTools(false); act('menu') }],
+            ].map(([ic, tx, f]) => (
+              <button key={tx} onClick={f} className="w-full flex items-center gap-4 px-5 py-3.5 text-start border-t border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
+            ))}
+            <button className="w-full py-3 text-slate-500 text-sm border-t border-slate-100" onClick={() => setTools(false)}>إغلاق</button>
+          </div>
         </div>
-        <input className={inputCls + ' !w-40 !py-1.5'} placeholder="🔍 بحث عن طالب" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="flex-1" />
-        <Btn size="sm" variant={mode === 'attend' ? 'primary' : 'default'} onClick={() => { if (mode === 'attend') { setMode('open') } else { setMode('attend'); setBrush(null); setSelected(new Set()) } }} title="اضغط على المقعد لتسجيل حاضر/غائب">✅ تحضير باللمس</Btn>
-        <Btn size="sm" onClick={layout44} title="4 مجموعات × 4 طلاب">🧩 تقسيمة 4×4</Btn>
-        <Btn size="sm" onClick={() => setShowExam(true)} title="ترتيب مقاعد متباعدة (تبادلي) مع طباعة">📝 وضع الاختبار</Btn>
-        <Btn size="sm" onClick={() => setShowArrange(true)}>🔀 ترتيب المقاعد</Btn>
-        <Btn size="sm" onClick={addRow}>➕ صف</Btn>
-        <Btn size="sm" variant="primary" onClick={() => setShowAdd(true)}>＋ طالب</Btn>
-      </div>
-
+      )}
+      {pickWin && (
+        <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-4 fade-in" onClick={() => { setPickWin(null); setPickCur(null) }}>
+          <div className="pop-in bg-white rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-sm text-slate-500 mb-3">الطالب المختار 🎉</div>
+            <div className="flex justify-center"><Avatar student={pickWin} size={190} /></div>
+            <div className="text-3xl font-extrabold mt-4 leading-snug">{pickWin.full_name}</div>
+            <div className="mt-3"><button className="px-3 py-1.5 rounded-full bg-slate-100 font-semibold text-xs" onClick={() => speakName(pickWin.full_name)}>🔊 أعِد النطق</button></div>
+            <div className="flex gap-2 mt-4">
+              <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { setPickWin(null); setTimeout(pickRandom, 50) }}>🎲 التالي</button>
+              <button className="flex-1 rounded-xl bg-slate-800 text-white py-3" onClick={() => { setPickWin(null); setPickCur(null) }}>✕ إغلاق</button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* indicator palette */}
-      <div className="bg-white border border-slate-200 rounded-2xl px-3 py-2 flex items-center gap-1.5 overflow-x-auto scroll-thin shadow-card">
+      {mode !== 'open' && <div className="bg-white border border-slate-200 rounded-2xl px-3 py-2 flex items-center gap-1.5 overflow-x-auto scroll-thin shadow-card">
         <span className="text-xs font-semibold text-slate-500 whitespace-nowrap ml-1">المؤشرات:</span>
         {indicators.map((ind) => (
           <button key={ind.id} onClick={() => pickIndicator(ind)} title={selCount ? `تطبيق على ${selCount} طالب` : 'اختر ثم اضغط على الطلاب'}
@@ -224,7 +275,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         ))}
         <button onClick={() => pickIndicator(null)} className={`whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm border border-slate-200 text-slate-500 hover:bg-slate-50 ${brush === 'clear' ? 'ring-2 ring-slate-400' : ''}`}>⚪ إزالة المؤشر</button>
         <Btn size="sm" variant="ghost" onClick={() => setShowInd(true)} className="whitespace-nowrap">⚙️ إدارة</Btn>
-      </div>
+      </div>}
 
       {mode === 'attend' && (
         <div className="flex flex-wrap items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-sm fade-in">
@@ -273,14 +324,21 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">🚪 الباب</div>
               </div>
-              <div className="flex-1 max-w-3xl mx-auto">
-                <div className="rounded-lg border-[6px] border-slate-400 bg-white shadow-lg px-4 py-3 text-center" style={{ boxShadow: 'inset 0 0 18px #cbd5e1, 0 4px 10px #94a3b855' }}>
-                  <div className="text-slate-700 font-bold text-lg">{cls.name}{cls.subject ? ` – ${cls.subject}` : ''}</div>
-                  <div className="text-sm text-slate-500 mt-0.5">{activeTask ? <>المهمة الحالية: <b className="text-brand-700">{activeTask.title}</b></> : 'السبورة'}</div>
+              <div className="flex-1 max-w-[13rem] mx-auto">
+                <div className="rounded-md border-4 border-slate-400 bg-white shadow px-2 py-1.5 text-center" style={{ boxShadow: 'inset 0 0 18px #cbd5e1, 0 4px 10px #94a3b855' }}>
+                  <div className="text-slate-700 font-bold text-sm">{cls.name}</div>
+                  <div className="text-[11px] text-slate-500">{activeTask ? <>المهمة الحالية: <b className="text-brand-700">{activeTask.title}</b></> : 'السبورة'}</div>
                 </div>
-                <div className="mx-auto w-40 h-2 rounded-b bg-slate-400 flex gap-1 justify-center items-center"><span className="w-4 h-1 bg-rose-500 rounded" /><span className="w-4 h-1 bg-sky-600 rounded" /><span className="w-4 h-1 bg-emerald-600 rounded" /></div>
+                <div className="mx-auto w-24 h-1.5 rounded-b bg-slate-400 flex gap-1 justify-center items-center"><span className="w-4 h-1 bg-rose-500 rounded" /><span className="w-4 h-1 bg-sky-600 rounded" /><span className="w-4 h-1 bg-emerald-600 rounded" /></div>
+                <div className="flex flex-col items-center mt-1.5" title="مكتب المعلم">
+                  <div className="relative w-14 h-12">
+                    <div className="absolute inset-x-1 top-3 bottom-0 rounded-t-xl bg-slate-500" />
+                    <div className="absolute left-1/2 -translate-x-1/2 top-0 w-7 h-7 rounded-full bg-amber-200 border-2 border-white grid place-items-center text-sm">🧑‍🏫</div>
+                    <div className="absolute left-1/2 -translate-x-1/2 top-6 w-9 h-6 rounded-t-full bg-indigo-500" />
+                  </div>
+                  <div className="-mt-2 z-10 px-3 py-0.5 rounded-md bg-gradient-to-b from-amber-200 to-amber-300 border-b-4 border-amber-800 text-[10px] font-bold text-amber-950 shadow">مكتب المعلم</div>
+                </div>
               </div>
-              <div className="shrink-0 px-3 py-2 rounded-lg bg-gradient-to-b from-amber-100 to-amber-200 border-2 border-amber-700 text-amber-900 text-xs font-semibold shadow">🧑‍🏫 مكتب المعلم</div>
             </div>
             {blocks ? (
               <div className="grid grid-cols-[repeat(2,max-content)] gap-x-10 gap-y-8 justify-start">
@@ -306,7 +364,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                                     stat={idx.stats.get(s.id)}
                                     group={s.group_id ? groupsMap.get(s.group_id) : null}
                                     activeStatus={activeTask ? (idx.assignmentsByStudent.get(s.id) || []).find((a) => a.task_id === activeTask.id)?.status : null}
-                                    selected={selected.has(s.id)} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
+                                    selected={selected.has(s.id) || pickCur === s.id} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
                                 )}
                               </SeatSlot>
                             )
@@ -353,7 +411,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                             stat={idx.stats.get(s.id)}
                             group={s.group_id ? groupsMap.get(s.group_id) : null}
                             activeStatus={activeTask ? (idx.assignmentsByStudent.get(s.id) || []).find((a) => a.task_id === activeTask.id)?.status : null}
-                            selected={selected.has(s.id)} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
+                            selected={selected.has(s.id) || pickCur === s.id} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
                         )}
                       </SeatSlot>
                     )
@@ -398,19 +456,31 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
   const lv = level(pct)
   const help = activeStatus === 'help' || (!activeStatus && stat?.help)
   const name = s.full_name.split(/\s+/).slice(0, 2).join(' ')
-  const fs = Math.max(10, 12 * zoom)
+  const fs = Math.max(13, 15 * zoom)
   return (
     <div ref={overlay ? undefined : drag.setNodeRef} {...(overlay ? {} : drag.listeners)} {...(overlay ? {} : drag.attributes)}
       onClick={() => onClick?.(s)}
-      style={{ width: w, minHeight: Math.round(w * 1.12), opacity: drag.isDragging ? 0.3 : dim ? 0.25 : 1, borderColor: ind ? ind.color : undefined, touchAction: 'manipulation' }}
-      className={`seat desk relative cursor-pointer select-none rounded-xl border-2 ${ind ? '' : 'border-slate-200'} shadow-sm flex flex-col items-center pt-2 pb-1.5 px-1 ${selected ? 'ring-4 ring-brand-400' : ''} ${help ? 'pulse-ring' : ''}`}>
+      style={{ width: w, minHeight: Math.round(w * 1.0), opacity: drag.isDragging ? 0.3 : dim ? 0.25 : 1, borderColor: ind ? ind.color : undefined, touchAction: 'manipulation' }}
+      className={`seat relative cursor-pointer select-none rounded-xl flex flex-col items-center pt-1.5 pb-1 px-1 ${selected ? 'ring-4 ring-brand-400 bg-brand-50' : ''} ${help ? 'pulse-ring' : ''}`}>
       {ind && <span className="absolute -top-2 -left-1.5 text-base leading-none drop-shadow" title={ind.name} style={{ fontSize: 16 * Math.max(zoom, 0.8) }}>{ind.emoji}</span>}
       {activeStatus && <span className="absolute -top-2 -right-1.5 rounded-full text-[10px] px-1 leading-4 text-white" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
       {att && <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 z-10 rounded-full text-[11px] px-2 leading-5 text-white font-bold shadow ${att === 'present' ? 'bg-emerald-500' : att === 'absent' ? 'bg-rose-500' : 'bg-slate-400'}`}>{att === 'present' ? '✔ حاضر' : att === 'absent' ? '✖ غائب' : '؟'}</span>}
       {att === 'absent' && <div className="absolute inset-0 rounded-xl bg-rose-100/60 pointer-events-none" />}
       {selected && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-brand-600 text-white text-[10px] grid place-items-center">✓</span>}
-      <Avatar student={s} size={Math.round(w * 0.46)} />
-      <div className="mt-1 text-center font-semibold text-slate-700 leading-tight line-clamp-2" style={{ fontSize: fs }}>{name}</div>
+      <div className="relative w-full" style={{ height: Math.round(w * 0.62) }}>
+        <div className="absolute inset-x-[10%] top-[34%] bottom-0 rounded-t-2xl" style={{ background: 'linear-gradient(#94a3b8,#64748b)', borderTop: '3px solid #475569' }} />
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-0 rounded-t-full" style={{ width: '62%', height: '52%', background: group?.color || `hsl(${[...(s.full_name || '?')].reduce((x, c) => x + c.charCodeAt(0), 0) % 360} 55% 55%)`, boxShadow: 'inset 0 4px 6px rgba(255,255,255,.35)' }} />
+        <div className="absolute left-1/2 -translate-x-1/2 top-0 rounded-full ring-2 ring-white shadow">
+          <Avatar student={s} size={Math.round(w * 0.42)} />
+          {!s.photo && !overlay && (
+            <label onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="absolute -bottom-1 -right-2 w-6 h-6 rounded-full bg-white shadow border border-slate-200 grid place-items-center text-xs cursor-pointer" title="إضافة صورة">📷
+              <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) update('sc_students', s.id, { photo: await resizeImage(await fileToDataURL(f)) }) }} />
+            </label>
+          )}
+        </div>
+      </div>
+      <div className="-mt-1.5 z-10 w-full rounded-lg px-1 pt-1 pb-1 text-center shadow" style={{ background: 'linear-gradient(#fde9b8,#f3cf84)', borderBottom: '4px solid #92602a' }}>
+        <div className="font-bold text-slate-900 leading-tight line-clamp-2" style={{ fontSize: fs }}>{name}</div>
       {zoom >= 0.7 && (
         <div className="mt-auto w-full px-1 pt-1">
           <div className="flex items-center justify-between" style={{ fontSize: fs * 0.82 }}>
@@ -421,6 +491,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
           <div className="h-1 bg-slate-100 rounded-full mt-0.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${stat?.taskPct || 0}%`, background: '#348780' }} /></div>
         </div>
       )}
+      </div>
     </div>
   )
 })

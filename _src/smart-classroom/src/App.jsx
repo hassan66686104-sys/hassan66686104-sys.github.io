@@ -147,27 +147,20 @@ export default function App() {
 
   const props = { cls, idx, data: st.data, openStudent: setStudentId, setTab }
 
-  actRef.current = { mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
+  actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
   return (
     <div className="min-h-full flex flex-col">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
-        <div className="flex items-center gap-2.5 px-3 sm:px-5 py-2.5">
-          <button onClick={() => setMenu(true)} aria-label="القائمة" className="glossy pressable w-12 h-12 shrink-0 rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center">☰</button>
+        <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
+          <button onClick={() => setMenu(true)} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-700 text-white text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 font-extrabold text-lg text-slate-800">🏠 الفصول</div> : <select className={inputCls + ' !py-2.5 font-semibold flex-1 min-w-0 sm:max-w-sm'} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>}
           {(
-            <button onClick={() => (tab === 'teams' && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="الأدوات">⚙️</button>
+            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 shrink-0 rounded-xl text-xl grid place-items-center bg-slate-100" aria-label="الأدوات">⚙️</button>
           )}
         </div>
-        {cls && !['data', 'classes', 'settings', 'roulettes'].includes(tab) && (
-          <div className="flex gap-2.5 px-3 sm:px-5 pb-3">
-            <button onClick={() => { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')); setTab('teams') }} className="glossy pressable flex-1 whitespace-nowrap text-sm min-h-[44px] rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm inline-flex items-center justify-center gap-2">🎲 عشوائي</button>
-            <button onClick={() => setTimerOpen(true)} className="glossy pressable flex-1 whitespace-nowrap text-sm min-h-[44px] rounded-2xl bg-sky-600 text-white font-bold text-sm inline-flex items-center justify-center gap-2">⏱️ المؤقت</button>
-          <button onClick={() => undo()} aria-label="تراجع" disabled={!uc} className={'w-12 min-h-[44px] rounded-2xl text-xl font-bold shadow ' + (uc ? 'bg-rose-500 text-white active:scale-95' : 'bg-slate-200 text-slate-400')}>↩️</button>
-          </div>
-        )}
       </header>
 
       <main className="flex-1 min-h-0">
@@ -233,7 +226,7 @@ export default function App() {
             <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ {(TABS.find((x) => x.key === tab) || {}).label || 'الصفحة'}</div>
             {tab === 'classes' && <ClassManager classrooms={classrooms} meta={meta} />}
             <PageLook />
-            {[['↩️', 'تراجع عن آخر إجراء' + (uc ? ` (${uc})` : ''), () => { undo(); setGear(false) }], ['🖼️', 'استعادة الصور المفقودة', () => { setGear(false); restoreMissingPhotos().catch((e) => toast('تعذّر: ' + e.message, 'error')) }], [muted ? '🔇' : '🔊', 'الصوت', () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime(); setGear(false) }], ...(cls ? [['✏️', 'تعديل الفصل', () => { setGear(false); setClassModal(cls) }]] : []), ['➕', 'فصل جديد', () => { setGear(false); setClassModal('new') }], ['☰', 'القائمة (كل الصفحات)', () => { setGear(false); setMenu(true) }]].map(([ic, tx, f]) => (
+            {[['🎲', 'اختيار طالب عشوائي', () => { setGear(false); sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')); setTab('teams') }], ['⏱️', 'المؤقت', () => { setGear(false); setTimerOpen(true) }], ['↩️', 'تراجع عن آخر إجراء' + (uc ? ` (${uc})` : ''), () => { undo(); setGear(false) }], ['🖼️', 'استعادة الصور المفقودة', () => { setGear(false); restoreMissingPhotos().catch((e) => toast('تعذّر: ' + e.message, 'error')) }], [muted ? '🔇' : '🔊', 'الصوت', () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime(); setGear(false) }], ...(cls ? [['✏️', 'تعديل الفصل', () => { setGear(false); setClassModal(cls) }]] : []), ['➕', 'فصل جديد', () => { setGear(false); setClassModal('new') }], ['☰', 'القائمة (كل الصفحات)', () => { setGear(false); setMenu(true) }]].map(([ic, tx, f]) => (
               <button key={tx} onClick={f} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
             ))}
             <div className="px-5 py-3 flex items-center gap-3 text-sm text-slate-500"><SyncBadge pending={st.pending} online={st.online} /> حالة المزامنة</div>

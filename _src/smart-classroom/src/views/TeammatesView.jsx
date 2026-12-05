@@ -1,7 +1,7 @@
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
 import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { insert, update, toast } from '../lib/store'
+import { insert, update, toast, undo } from '../lib/store'
 import { setAttendance } from '../lib/actions'
 import { byName, todayISO, initials, jewel } from '../lib/utils'
 import Stage from '../components/Stage'
@@ -212,6 +212,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'tools' && <>
+              <Item icon="⏱️" text="المؤقت" onClick={() => { act('timer'); setSheet(null) }} />
+              <Item icon="↩️" text="تراجع عن آخر إجراء" onClick={() => { undo(); setSheet(null) }} />
               <Item icon="👁️" text="العرض" onClick={() => setSheet('view')} />
               <Item icon="🎭" text="توزيع عشوائي للأدوار (كل المجموعات)" onClick={() => { rolesAll(); setSheet(null) }} />
               <Item icon="👥" text="إنشاء فرق" onClick={() => { setSheet(null); setTab('groups') }} />
