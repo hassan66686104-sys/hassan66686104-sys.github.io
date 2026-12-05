@@ -118,3 +118,39 @@ export function playAlarm() {
     playBlob(alarmBlob)
   } catch { /* ignore */ }
 }
+
+// VIP attention effect (no music, no pitched notes): a rising whoosh, firework crackle and a crowd-like cheer swell, all made from filtered noise.
+let vipBlob = null
+function makeVipFx() {
+  const sr = 22050, dur = 2.1, n = Math.floor(sr * dur), out = new Float32Array(n)
+  let seed = 12345; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 * 2 - 1 }
+  const svf = () => { let lo = 0, bd = 0; return (x, fc, q) => { const f = 2 * Math.sin(Math.PI * Math.min(fc, sr * 0.45) / sr); lo += f * bd; const hi = x - lo - q * bd; bd += f * hi; return bd } }
+  const sw = svf(), ch = svf(); let prev = 0
+  const clicks = []; for (let k = 0; k < 70; k++) clicks.push([0.45 + Math.random() * 1.4, 0.4 + Math.random() * 0.6])
+  for (let i = 0; i < n; i++) {
+    const t = i / sr; let y = 0
+    if (t < 0.75) { const e = Math.sin(Math.PI * Math.min(1, t / 0.75)) ** 1.5; y += sw(rnd(), 300 + 4200 * (t / 0.75) ** 1.6, 0.35) * e * 1.6 }
+    const ce = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.45) / 1.6)))) ** 1.2
+    if (ce > 0) y += ch(rnd(), 900 + 500 * Math.sin(t * 3), 0.9) * ce * (0.55 + 0.45 * Math.sin(t * 57 + Math.sin(t * 9) * 3)) * 1.1
+    const x = rnd(); const hp = x - prev; prev = x
+    for (const [ct, a] of clicks) { const d = t - ct; if (d >= 0 && d < 0.035) y += hp * a * Math.exp(-d * 140) * 1.3 }
+    out[i] = y
+  }
+  let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(out[i]))
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf)
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true)
+  const fade = Math.floor(sr * 0.08)
+  for (let i = 0; i < n; i++) { const g = Math.min(1, (n - i) / fade); v.setInt16(44 + i * 2, Math.round((out[i] / (mx || 1)) * 0.92 * g * 32767), true) }
+  return new Blob([buf], { type: 'audio/wav' })
+}
+// Resolves true when the effect played through the unlocked <audio> element.
+export async function playVipFx() {
+  try {
+    if (localStorage.getItem('sc-muted') === '1') return false
+    setSession(); unlockAudio()
+    if (!vipBlob) vipBlob = makeVipFx()
+    return await playBlob(vipBlob)
+  } catch { return false }
+}

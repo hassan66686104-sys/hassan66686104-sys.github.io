@@ -151,7 +151,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     if (!v.length) return
     vipShown.current = cls.id
     setSplash({ list: v, out: false })
-    if (!isMuted()) { try { v.slice(0, 3).reduce((pr, s) => pr.then(() => speakName(s.full_name)), Promise.resolve()).catch(() => {}) } catch {} }
+    if (!isMuted()) {
+      import('../lib/voice').then((m) => m.playVipFx()).then((ok) => { if (!ok) sfx.whoosh() }).catch(() => { try { sfx.whoosh() } catch {} })
+        .then(() => new Promise((res) => { try { const u = new SpeechSynthesisUtterance('V. I. P!'); u.lang = 'en-US'; u.pitch = 0.2; u.rate = 0.75; u.volume = 1; u.onend = u.onerror = () => res(); speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(res, 2500) } catch { res() } }))
+        .then(() => v.slice(0, 3).reduce((pr, s) => pr.then(() => speakName(s.full_name)), Promise.resolve())).catch(() => {})
+    }
   }, [cls.id, idx.students.length])
   const hasSplash = !!splash
   useEffect(() => { if (!hasSplash) return; const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 4200); return () => clearTimeout(a) }, [hasSplash])
