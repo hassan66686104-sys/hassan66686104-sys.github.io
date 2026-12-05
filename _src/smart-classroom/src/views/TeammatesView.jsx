@@ -43,8 +43,6 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
   return (
     <div className="min-h-[calc(100vh-7rem)] p-4 sm:p-8" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
       <div className="max-w-xl mx-auto space-y-3 pt-4">
-        <Row icon={<span className="text-4xl text-indigo-600">⊕</span>} color="#4f46e5" title="إضافة فصل جديد" onClick={onNew} />
-        <Row icon={<span className="text-3xl text-slate-500">⚙</span>} color="#9aa9ab" title="الإعدادات والبيانات" onClick={() => setTab('data')} />
         {classrooms.map((c, i) => {
           const m = meta.get(c, i)
           return <Row key={c.id} icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name} sub={`${counts[c.id] || 0} طالب`}
