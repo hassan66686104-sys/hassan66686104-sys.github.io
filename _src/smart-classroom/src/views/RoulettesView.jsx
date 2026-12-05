@@ -32,10 +32,13 @@ const Wheel = forwardRef(function Wheel({ slices, palette, slow, snd, onWin, siz
       ctx.beginPath(); ctx.moveTo(cx, cx); ctx.arc(cx, cx, R, a, a + a0); ctx.closePath()
       ctx.fillStyle = palette[x.i % palette.length]; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.stroke()
       ctx.save(); ctx.translate(cx, cx); ctx.rotate(a + a0 / 2)
+      const flip = Math.cos(a + a0 / 2) < 0
       ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3
       ctx.font = `bold ${Math.max(12, Math.min(30, R * a0 * 0.4))}px Cairo,sans-serif`
       let t = x.t; while (ctx.measureText(t).width > R * 0.72 && t.length > 2) t = t.slice(0, -1)
-      ctx.fillText(t === x.t ? t : t + '…', R - 20, 0); ctx.restore()
+      const tt = t === x.t ? t : t + '…'
+      if (flip) { ctx.rotate(Math.PI); ctx.textAlign = 'left'; ctx.fillText(tt, -(R - 20), 0) } else ctx.fillText(tt, R - 20, 0)
+      ctx.restore()
     })
     const g = ctx.createRadialGradient(cx, cx, 4, cx, cx, 40); g.addColorStop(0, '#f4f4f4'); g.addColorStop(1, '#8a8f95')
     ctx.beginPath(); ctx.arc(cx, cx, 38, 0, 7); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 3; ctx.stroke()

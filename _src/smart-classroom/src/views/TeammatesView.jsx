@@ -251,10 +251,12 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       ctx.beginPath(); ctx.moveTo(cx, cx); ctx.arc(cx, cx, R, a, a + a0); ctx.closePath()
       ctx.fillStyle = colorOf(x, i); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.stroke()
       ctx.save(); ctx.translate(cx, cx); ctx.rotate(a + a0 / 2)
+      const flip = Math.cos(a + a0 / 2) < 0 // left half: draw upright instead of upside-down
       const pr = Math.min(R * 0.13, (R * a0) / 2.6)
       const img = imgs.current[x.id]
       if (kind === 'student' && R * a0 > 26) {
-        ctx.save(); ctx.beginPath(); ctx.arc(R - pr - 10, 0, pr, 0, 7); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip()
+        ctx.save(); if (flip) { ctx.translate(R - pr - 10, 0); ctx.rotate(Math.PI); ctx.translate(-(R - pr - 10), 0) }
+        ctx.beginPath(); ctx.arc(R - pr - 10, 0, pr, 0, 7); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip()
         if (img && img.complete && img.naturalWidth) ctx.drawImage(img, R - 2 * pr - 10, -pr, 2 * pr, 2 * pr)
         else { ctx.fillStyle = '#e5e7eb'; ctx.fillRect(R - 2 * pr - 10, -pr, 2 * pr, 2 * pr); ctx.fillStyle = '#475569'; ctx.font = `bold ${pr * 0.8}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(initials(x.full_name), R - pr - 10, 0) }
         ctx.restore()
@@ -264,7 +266,8 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         const fs = Math.max(11, Math.min(26, (R * a0) * 0.42)); ctx.font = `bold ${fs}px Cairo,"IBM Plex Sans Arabic",sans-serif`
         const maxW = R * (kind === 'student' && R * a0 > 26 ? 0.55 : 0.8)
         let t = label(x); while (ctx.measureText(t).width > maxW && t.length > 2) t = t.slice(0, -1)
-        ctx.fillText(t === label(x) ? t : t + '…', R - (kind === 'student' && R * a0 > 26 ? 2 * pr + 22 : 22), 0)
+        const tx = R - (kind === 'student' && R * a0 > 26 ? 2 * pr + 22 : 22), tt = t === label(x) ? t : t + '…'
+        if (flip) { ctx.rotate(Math.PI); ctx.textAlign = 'left'; ctx.fillText(tt, -tx, 0) } else ctx.fillText(tt, tx, 0)
       }
       ctx.restore()
     })
@@ -317,14 +320,15 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       </div>
       <div className="absolute top-3 right-3 z-10 text-white/90 text-xs bg-black/30 rounded-lg px-2.5 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
       {win && (
-        <div className="absolute inset-0 bg-black/55 grid place-items-center p-4" onClick={() => setWin(null)}>
-          <div className="bg-white rounded-3xl p-6 text-center w-full max-w-xs shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="text-xs text-slate-500 mb-2">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
-            {kind === 'student' ? <Photo s={win} size={110} show /> : <div className="w-24 h-24 rounded-full mx-auto grid place-items-center text-4xl text-white" style={{ background: win.color }}>👥</div>}
-            <div className="text-2xl font-bold mt-3" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : win.full_name}</div>
-            <div className="flex gap-2 mt-4">
-              <button className="flex-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-2" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>
-              <button className="flex-1 rounded-xl bg-slate-800 text-white py-2" onClick={() => setWin(null)}>تم</button>
+        <div className="absolute inset-0 z-[30] bg-black/70 grid place-items-center p-4 fade-in" onClick={() => setWin(null)}>
+          <div className="pop-in bg-white rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="text-sm text-slate-500 mb-3">{kind === 'team' ? 'الفريق المختار' : 'الطالب المختار'} 🎉</div>
+            {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={190} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
+            <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : win.full_name}</div>
+            <div className="flex gap-2 mt-5">
+              <button className="flex-1 rounded-xl bg-emerald-100 text-emerald-800 font-bold py-3" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>
+              <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { setWin(null); setTimeout(spin, 50) }}>🎲 التالي</button>
+              <button className="flex-1 rounded-xl bg-slate-800 text-white py-3" onClick={() => setWin(null)}>✕ إغلاق</button>
             </div>
           </div>
         </div>
