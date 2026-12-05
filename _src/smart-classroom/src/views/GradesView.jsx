@@ -52,6 +52,16 @@ export default function GradesView({ cls, idx, openStudent }) {
   const hasCats = idx.columns.some((c) => splitCat(c.name)[0])
   const [view, setViewS] = useState(() => localStorage.getItem('sc-gview-' + cls.id) || '')
   const setView = (v) => { setViewS(v); localStorage.setItem('sc-gview-' + cls.id, v) }
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const b = boxRef.current, tb = tblRef.current; if (!b || !tb) return
+      const st = parseFloat(localStorage.getItem('sc-gzoom')); const stored = st >= 0.5 ? Math.min(st, ZMAX()) : 1
+      if (!view) { setGzS(stored); return }
+      const natural = tb.scrollWidth / gzRef.current
+      setGzS(Math.max(0.6, Math.min(stored, Math.floor(((b.clientWidth - 4) / natural) * 100) / 100)))
+    }, 60)
+    return () => clearTimeout(id)
+  }, [view, idx.columns.length, idx.students.length])
   const [catMenu, setCatMenu] = useState(false)
   const [extraCats, setExtraCats] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gcats-' + cls.id) || '[]') } catch { return [] } })
   const allGroups = useMemo(() => {
@@ -96,7 +106,7 @@ export default function GradesView({ cls, idx, openStudent }) {
     return c
   }
   const darken = (h, f = 0.62) => { const n = parseInt(h.slice(1), 16); const r = Math.round((n >> 16) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f); return `rgb(${r},${g},${b})` }
-  const catHead = (n) => { const c = catColor(n); return { background: `linear-gradient(${c},${darken(c)})`, borderBottom: '3px solid ' + c } }
+  const catHead = (n) => { const c = catColor(n); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
   const headStyle = { background: 'linear-gradient(#0b5a70,#073a4c)', borderBottom: '3px solid #2dd4bf' }
   const th = (key, label, extra = '') => (
     <th style={headStyle} className={`px-2 py-2 font-bold text-white cursor-pointer select-none whitespace-nowrap ${extra}`} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : key === 'name' ? 1 : -1 })}>
@@ -154,7 +164,7 @@ export default function GradesView({ cls, idx, openStudent }) {
             <thead className="sticky top-0 z-[20]">
               {hasCats && (
                 <tr>
-                  <th style={headStyle} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[128px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
+                  <th style={{ ...(view ? catHead(view) : headStyle), borderLeft: '2px solid #cfe3e6', boxShadow: '-4px 0 6px -2px rgba(0,0,0,.25)' }} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-w-[150px]" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   {groups.map((g) => { const span = (g.shut ? 0 : g.cols.length) + (g.sigma ? 1 : 0); return (
                     <th key={g.name} style={{ ...catHead(g.name), borderBottom: '2px solid rgba(255,255,255,.7)' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
                       <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
@@ -190,8 +200,8 @@ export default function GradesView({ cls, idx, openStudent }) {
                 const lv = level(r.pct)
                 return (
                   <tr key={r.s.id} className="">
-                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[128px]">
-                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight whitespace-nowrap"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
+                                        <td className="px-1 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell w-[150px] min-w-[150px] max-w-[150px] overflow-hidden" style={{ boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? catColor(view) + '26' : undefined }}>
+                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start w-full max-w-full min-w-0" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={24} /><span className="text-[12px] sm:text-[13px] font-bold leading-tight truncate min-w-0"><span className="sm:hidden">{shortName(r.s.full_name)}</span><span className="hidden sm:inline">{dn(r.s.full_name)}</span></span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
