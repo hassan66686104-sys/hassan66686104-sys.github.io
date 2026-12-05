@@ -8,6 +8,7 @@ import { Icon, iconize } from './components/Icon'
 import ClassTools from './components/ClassTools'
 import { isMuted, setMuted, sfx } from './lib/sound'
 import SettingsView from './views/SettingsView'
+import ListPicker from './components/ListPicker'
 import { usePrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
 import { takePendingRoster, takeBadRoster, takePendingPack } from './lib/linkImport'
@@ -96,6 +97,8 @@ export default function App() {
   const [recovery, setRecovery] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
   const [gear, setGear] = useState(false)
+  const [lpick, setLpick] = useState(false)
+  const randomPick = () => { if (tab === 'class' && cls) window.dispatchEvent(new Event('sc-pick')); else if (tab === 'teams') { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')) } else if (cls) setLpick(true) }
   const actRef = useRef({})
   useEffect(() => { const f = (e) => actRef.current[e.detail]?.(); window.addEventListener('sc-act', f); return () => window.removeEventListener('sc-act', f) }, [])
   const [uc, setUc] = useState(0)
@@ -166,7 +169,7 @@ export default function App() {
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
           </select>}
-          <button onClick={() => (tab === 'class' && cls ? window.dispatchEvent(new Event('sc-pick')) : (sessionStorage.setItem('sc-open-wheel', '1'), window.dispatchEvent(new Event('sc-open-wheel')), setTab('teams')))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي">🎲</button>
+          <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي">🎲</button>
           <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>
           {(
             <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="الأدوات">⚙️</button>
@@ -237,7 +240,7 @@ export default function App() {
             {tab === 'grades' && cls && [['＋', 'إضافة عمود تقييم', 'newcol'], ['📕', 'تصدير PDF', 'pdf'], ['📗', 'تصدير Excel', 'excel'], ['🔍', 'بحث عن طالب', 'search']].map(([ic, tx, k]) => (
               <button key={k} onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new CustomEvent('sc-grades', { detail: k })), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
             ))}
-            {[['🎲', 'اختيار طالب عشوائي', () => { setGear(false); sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')); setTab('teams') }], ['⏱️', 'المؤقت', () => { setGear(false); setTimerOpen(true) }], ['↩️', 'تراجع عن آخر إجراء' + (uc ? ` (${uc})` : ''), () => { undo(); setGear(false) }], ['🖼️', 'استعادة الصور المفقودة', () => { setGear(false); restoreMissingPhotos().catch((e) => toast('تعذّر: ' + e.message, 'error')) }], [muted ? '🔇' : '🔊', 'الصوت', () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime(); setGear(false) }], ...(cls ? [['✏️', 'تعديل الفصل', () => { setGear(false); setClassModal(cls) }]] : []), ['➕', 'فصل جديد', () => { setGear(false); setClassModal('new') }], ['⚙️', 'الإعدادات', () => { setGear(false); setTab('settings') }], ['💾', 'البيانات والنسخ الاحتياطي', () => { setGear(false); setTab('data') }], ['☰', 'القائمة (كل الصفحات)', () => { setGear(false); setMenu(true) }]].map(([ic, tx, f]) => (
+            {[['🎲', 'اختيار طالب عشوائي', () => { setGear(false); randomPick() }], ['⏱️', 'المؤقت', () => { setGear(false); setTimerOpen(true) }], ['↩️', 'تراجع عن آخر إجراء' + (uc ? ` (${uc})` : ''), () => { undo(); setGear(false) }], ['🖼️', 'استعادة الصور المفقودة', () => { setGear(false); restoreMissingPhotos().catch((e) => toast('تعذّر: ' + e.message, 'error')) }], [muted ? '🔇' : '🔊', 'الصوت', () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime(); setGear(false) }], ...(cls ? [['✏️', 'تعديل الفصل', () => { setGear(false); setClassModal(cls) }]] : []), ['➕', 'فصل جديد', () => { setGear(false); setClassModal('new') }], ['⚙️', 'الإعدادات', () => { setGear(false); setTab('settings') }], ['💾', 'البيانات والنسخ الاحتياطي', () => { setGear(false); setTab('data') }], ['☰', 'القائمة (كل الصفحات)', () => { setGear(false); setMenu(true) }]].map(([ic, tx, f]) => (
               <button key={tx} onClick={f} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
             ))}
             <div className="px-5 py-3 flex items-center gap-3 text-sm text-slate-500"><SyncBadge pending={st.pending} online={st.online} /> حالة المزامنة</div>
@@ -245,6 +248,7 @@ export default function App() {
           </div>
         </div>
       )}
+      {lpick && idx && <ListPicker students={idx.students} onClose={() => setLpick(false)} />}
       {cls && timerOpen && (
         <div className="fixed inset-0 z-[70] grid place-items-center p-4 bg-black/55 backdrop-blur-sm no-print" onClick={() => setTimerOpen(false)}>
           <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-4 pop-in" onClick={(e) => e.stopPropagation()}>

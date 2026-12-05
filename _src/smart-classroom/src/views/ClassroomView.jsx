@@ -3,7 +3,7 @@ import { ROLES } from '../lib/studentdata'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert, undo } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
-import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL, dn } from '../lib/utils'
+import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL, dn, showLevels } from '../lib/utils'
 import { sfx, speakName } from '../lib/sound'
 import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
 import IndicatorManager from '../components/IndicatorManager'
@@ -612,7 +612,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
 {s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: '#0f7381' }}>{r[3]}</div> : null })()}
       <div className="mt-1 w-full text-center font-bold text-white leading-tight whitespace-nowrap" style={{ fontSize: Math.round(fs * Math.min(1, 10 / Math.max(1, String(name).length)) * 10) / 10, textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
       
-      {zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
+      {showLevels() && zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>
   )
 })

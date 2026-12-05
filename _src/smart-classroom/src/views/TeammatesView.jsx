@@ -266,6 +266,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {sheet && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 z-10 flex justify-start px-3 pt-2 pb-1 bg-white/95"><button onClick={() => setSheet(null)} aria-label="إغلاق" className="w-9 h-9 rounded-full grid place-items-center text-lg font-bold pressable" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕</button></div>
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'tools' && <>
               <Item icon="⏱️" text="المؤقت" onClick={() => { act('timer'); setSheet(null) }} />

@@ -3,7 +3,7 @@ import { Avatar, inputCls, Empty } from '../components/ui'
 import { update, toast } from '../lib/store'
 import { phonesOf, waLink, showNum, normPhone, infoOf, exportParentsVcf } from '../lib/contacts'
 import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
-import { byName, dn } from '../lib/utils'
+import { byName, dn, showLevels } from '../lib/utils'
 
 const BG = 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)'
 
@@ -24,15 +24,15 @@ export default function StudentsView({ cls, idx, openStudent }) {
         {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل" />}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((s) => {
-            const lm = levelMeta(levelOf(s, idx)); const ph = phonesOf(s)
+            const lm = levelMeta(levelOf(s, idx)); const ph = phonesOf(s); const SL = showLevels()
             return (
-              <div key={s.id} className="stu-card rounded-xl overflow-hidden" style={{ background: '#fff', border: '1.5px solid ' + lm.color, boxShadow: '0 1px 5px rgba(0,0,0,.1)' }}>
+              <div key={s.id} className="stu-card rounded-xl overflow-hidden" style={{ background: '#fff', border: '1.5px solid ' + (SL ? lm.color : '#cfe3e5'), boxShadow: '0 1px 5px rgba(0,0,0,.1)' }}>
                 <div className="flex items-center gap-2 px-2.5 py-1.5">
                   <button onClick={() => setSel(s.id)} className="flex items-center gap-2.5 flex-1 min-w-0 text-start pressable">
                     <Avatar student={s} size={42} className="ring-2" />
                     <span className="flex-1 min-w-0">
                       <span className="block font-extrabold truncate" style={{ color: '#000' }}>{dn(s.full_name)}</span>
-                      <span className="inline-block mt-0.5 text-[11px] font-bold text-white rounded-full px-2 leading-5" style={{ background: lm.color }}>{lm.icon} {lm.label}</span>
+                      {SL && <span className="inline-block mt-0.5 text-[11px] font-bold text-white rounded-full px-2 leading-5" style={{ background: lm.color }}>{lm.icon} {lm.label}</span>}
                       {(goodOf(s).length > 0 || badOf(s).length > 0) && <span className="ms-1 text-xs text-slate-500">💚{goodOf(s).length} ⛔{badOf(s).length}</span>}
                     </span>
                   </button>
@@ -96,11 +96,11 @@ function Sheet({ s, idx, onClose, openStudent }) {
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
             {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-xs text-slate-500 space-y-0.5">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
           </section>
-          <section className="rounded-2xl p-3 glass-sec">
+          {showLevels() && <section className="rounded-2xl p-3 glass-sec">
             <div className="font-bold text-white mb-2">📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</div>
             <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
               <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div>
-          </section>
+          </section>}
           <section className="rounded-2xl p-3 glass-sec">
             <div className="font-bold text-emerald-200 mb-2">💚 ينسجم مع</div>{chips('good', '#16a34a')}
           </section>

@@ -173,4 +173,5 @@ export const jewel = (c) => JEWEL[String(c).toLowerCase()] || c
 
 // display name: first + last word by default, or full (setting 'sc-namemode')
 export const nameMode = () => { try { return localStorage.getItem('sc-namemode') || 'short' } catch { return 'short' } }
+export const showLevels = () => { try { return localStorage.getItem('sc-showlevels') === '1' } catch { return false } }
 export const dn = (n) => { const x = String(n || '').trim().replace(/\s+/g, ' '); if (nameMode() === 'full') return x; const w = x.split(' '); return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : x }

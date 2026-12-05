@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { update, remove, insert, upsertBy, findBy } from '../lib/store'
 import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
-import { dn, classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
+import { showLevels, dn, classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
 import { Drawer, Avatar, Btn, inputCls, Progress, Segmented, Card } from '../components/ui'
 import CameraModal from '../components/CameraModal'
 import { ContactButtons, WaPdfButton } from './ContactsView'
@@ -64,7 +64,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
             <input className="text-xl font-extrabold text-white w-full bg-transparent focus:bg-white/10 rounded px-1 -mx-1 truncate" defaultValue={dn(s.full_name)} key={'n' + s.full_name} onFocus={(e) => { e.target.value = s.full_name }}
               onBlur={(e) => e.target.value.trim() && e.target.value !== s.full_name && e.target.value !== dn(s.full_name) && update('sc_students', s.id, { full_name: e.target.value.trim() })} />
             <div className="flex flex-wrap gap-1.5 mt-2">
-              {stat.pct != null && <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: '#fff', color: lv.color }}>{lv.label} · {fmt(stat.pct)}%</span>}
+              {showLevels() && stat.pct != null && <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: '#fff', color: lv.color }}>{lv.label} · {fmt(stat.pct)}%</span>}
               {rank && <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">الترتيب {rank} من {idx.students.length}</span>}
               {ind && <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: '#fff', color: ind.color }}>{ind.emoji} {ind.name}</span>}
             </div>
@@ -100,7 +100,7 @@ function Overview({ s, idx, stat, data }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <Mini label="المعدل العام" value={stat.pct == null ? '—' : fmt(stat.pct) + '%'} color={level(stat.pct).color} />
+        <Mini label="المعدل العام" value={stat.pct == null ? '—' : fmt(stat.pct) + '%'} color={showLevels() ? level(stat.pct).color : '#0b4d66'} />
         <Mini label="إنجاز المهام" value={stat.tasksTotal ? `${stat.tasksDone}/${stat.tasksTotal}` : '—'} color="#348780" bar={stat.taskPct} />
         <Mini label="المشاركات" value={stat.participation} color="#2563eb" />
         <Mini label="الحضور" value={att.length ? `${present}/${att.length}` : '—'} color="#16a34a" />

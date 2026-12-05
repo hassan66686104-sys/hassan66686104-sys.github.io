@@ -19,6 +19,22 @@ const shortName = (n) => { const w = (n || '').trim().split(/\s+/); return w.len
 export default function GradesView({ cls, idx, openStudent }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
+  const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 && v <= 2 ? v : 1 })
+  const gzRef = useRef(gz); gzRef.current = gz
+  const setGz = (v) => { v = Math.max(0.5, Math.min(2, Math.round(v * 100) / 100)); setGzS(v); localStorage.setItem('sc-gzoom', String(v)) }
+  const boxRef = useRef(null), tblRef = useRef(null)
+  const fit = () => { const b = boxRef.current, t = tblRef.current; if (!b || !t) return; const natural = t.scrollWidth / gzRef.current; setGz(Math.min(1.6, (b.clientWidth - 4) / natural)) }
+  useEffect(() => {
+    const el = boxRef.current; if (!el) return
+    let d0 = 0, z0 = 1
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+    const ts = (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = gzRef.current } }
+    const tm = (e) => { if (e.touches.length === 2 && d0) { e.preventDefault(); const v = Math.max(0.5, Math.min(2, z0 * dist(e.touches) / d0)); setGzS(v) } }
+    const te = (e) => { if (d0 && e.touches.length < 2) { d0 = 0; localStorage.setItem('sc-gzoom', String(gzRef.current)) } }
+    const gs = (e) => e.preventDefault()
+    el.addEventListener('touchstart', ts, { passive: true }); el.addEventListener('touchmove', tm, { passive: false }); el.addEventListener('touchend', te); el.addEventListener('gesturestart', gs)
+    return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('gesturestart', gs) }
+  }, [idx.students.length])
   const [filter, setFilter] = useState('')
   const [typeMenu, setTypeMenu] = useState(false)
   const [attCell, setAttCell] = useState(null)
@@ -96,9 +112,16 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       )}
 
-      {idx.students.length ? (
-        <div onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
-          <table className="min-w-full text-sm border-separate border-spacing-0">
+      {idx.students.length ? (<>
+        <div className="flex items-center justify-end gap-1.5 shrink-0 text-sm" style={{ color: '#0b4d66' }}>
+          <span className="text-xs text-slate-500 me-auto">🔍 تكبير الجدول: اضغط بإصبعين أو الأزرار</span>
+          <button onClick={() => setGz(gz - 0.1)} aria-label="تصغير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>−</button>
+          <button onClick={() => setGz(1)} className="pressable h-8 px-2 rounded-lg font-bold text-xs min-w-[3.2rem]" style={{ background: '#e0f2f1' }}>{Math.round(gz * 100)}%</button>
+          <button onClick={() => setGz(gz + 0.1)} aria-label="تكبير" className="pressable w-9 h-8 rounded-lg font-black text-lg" style={{ background: '#e0f2f1' }}>+</button>
+          <button onClick={fit} className="pressable h-8 px-2.5 rounded-lg font-bold text-xs" style={{ background: '#0f7381', color: '#fff' }}>ملاءمة</button>
+        </div>
+        <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin max-h-full min-h-0" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
+          <table ref={tblRef} style={{ zoom: gz }} className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-10">
               {hasCats && (
                 <tr>
@@ -117,13 +140,12 @@ export default function GradesView({ cls, idx, openStudent }) {
                 {groups.map((g) => (
                   <Fragment key={g.name}>
                     {!g.shut && g.cols.map(({ c, ci }) => (
-                      <th key={c.id} style={headStyle} className="px-0.5 py-1 font-extrabold text-white min-w-[50px] align-top text-[11px] leading-tight">
-                        <div className="cursor-pointer hover:text-amber-200 line-clamp-2" onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
-                        <div className="text-[10px] text-white/90 font-semibold">/{fmt(c.max_score)}</div>
-                        <div className="flex justify-center gap-1 text-[11px] text-white/80 font-normal">
-                          <button onClick={() => moveCol(ci, 1)} className="hover:text-amber-200">›</button>
-                          <button onClick={() => setColModal(c)} className="hover:text-amber-200">✏️</button>
-                          <button onClick={() => moveCol(ci, -1)} className="hover:text-amber-200">‹</button>
+                      <th key={c.id} style={headStyle} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
+                        <div className="cursor-pointer hover:text-amber-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
+                        <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
+                          <button onClick={() => moveCol(ci, 1)} className="hover:text-amber-200 px-0.5">›</button>
+                          <button onClick={() => setColModal(c)} className="hover:text-amber-200">/{fmt(c.max_score)} ✏️</button>
+                          <button onClick={() => moveCol(ci, -1)} className="hover:text-amber-200 px-0.5">‹</button>
                         </div>
                       </th>
                     ))}
@@ -174,7 +196,7 @@ export default function GradesView({ cls, idx, openStudent }) {
             </tfoot>
           </table>
         </div>
-      ) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل" />}
+      </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل" />}
 
       <Modal open={typeMenu} onClose={() => setTypeMenu(false)} title="＋ إضافة عمود">
         <div className="divide-y divide-slate-100 -my-2">

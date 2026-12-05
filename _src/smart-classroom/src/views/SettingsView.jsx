@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { nameMode } from '../lib/utils'
+import { nameMode, showLevels } from '../lib/utils'
 import { voiceCount, voiceTest } from '../lib/voice'
 import { isMuted, speakName } from '../lib/sound'
 import { usePrefs } from '../lib/prefs'
@@ -66,6 +66,13 @@ export default function SettingsView({ setTab, cls, idx }) {
             <Chip on={nameMode() === 'short'} onClick={() => { localStorage.setItem('sc-namemode', 'short'); location.reload() }}>{T('الاسم الأول + العائلة', 'First + last')}</Chip>
             <Chip on={nameMode() === 'full'} onClick={() => { localStorage.setItem('sc-namemode', 'full'); location.reload() }}>{T('الاسم الكامل', 'Full name')}</Chip>
           </Row>
+        </Card>
+        <Card icon="📊" color="#0ea5a4" title={T('إظهار مستوى الطلاب وتصنيفهم', 'Show student levels')}>
+          <Row icon="" title="">
+            <Chip on={!showLevels()} onClick={() => { localStorage.setItem('sc-showlevels', '0'); location.reload() }}>{T('مخفي (خاص)', 'Hidden')}</Chip>
+            <Chip on={showLevels()} onClick={() => { localStorage.setItem('sc-showlevels', '1'); location.reload() }}>{T('ظاهر', 'Shown')}</Chip>
+          </Row>
+          <div className="px-4 pb-3 text-xs text-slate-500">{T('عند الإخفاء: لا تظهر الشارات ولا الألوان ولا النسب بجانب الطلاب في الطلاب والجلسة وملف الطالب.', 'When hidden, level badges, colors and percents are not shown next to students.')}</div>
         </Card>
         <Card icon="🗣️" color="#3b82f6" title={T('اللغة', 'Language')}>
           <Row icon="" title="">
