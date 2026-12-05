@@ -66,6 +66,19 @@ export default function GradesView({ cls, idx, openStudent }) {
     return () => { clearTimeout(id); clearTimeout(id2); window.removeEventListener('resize', run) }
   }, [view, idx.columns.length, idx.students.length, hasCats])
   const [rh, setRh] = useState(0)
+  // name column: fixed budget (~40% of screen); the font shrinks so the longest full name always fits inside it
+  const nameFit = useMemo(() => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 390
+    const budget = Math.max(118, Math.min(300, Math.round(vw * 0.46)))
+    let need = 0
+    try {
+      const c = document.createElement('canvas').getContext('2d'); c.font = '700 13px Cairo, system-ui, sans-serif'
+      for (const st of idx.students) need = Math.max(need, c.measureText(dn(st.full_name)).width)
+    } catch { need = 0 }
+    const room = budget - 20 - 16 - 24 - 8 - 8 // padding + row number + avatar + gaps
+    const f = need * 1.06 > room && need > 0 ? Math.max(8, 13 * room / need * 0.94) : 13
+    return { budget, f: Math.floor(f * 10) / 10 }
+  }, [idx.students.length, idx.students.map((x) => x.full_name).join('|')])
   const [catMenu, setCatMenu] = useState(false)
   const [extraCats, setExtraCats] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gcats-' + cls.id) || '[]') } catch { return [] } })
   const allGroups = useMemo(() => {
@@ -205,8 +218,8 @@ export default function GradesView({ cls, idx, openStudent }) {
                 const lv = level(r.pct)
                 return (
                   <tr key={r.s.id} style={rh ? { height: rh } : undefined}>
-                                        <td className="px-2 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[120px]" style={{ minWidth: 'max-content', paddingInlineEnd: 10, paddingInlineStart: 10, boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
-                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start w-full min-w-max" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight whitespace-nowrap" style={{ fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }}>{dn(r.s.full_name)}</span></button>
+                                        <td className="px-2 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[120px]" style={{ width: nameFit.budget, minWidth: nameFit.budget, maxWidth: nameFit.budget, paddingInlineEnd: 10, paddingInlineStart: 10, boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
+                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start w-full min-w-0 overflow-hidden" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight whitespace-nowrap" style={{ fontSize: Math.min(nameFit.f, rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) }}>{dn(r.s.full_name)}</span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
