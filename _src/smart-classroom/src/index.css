@@ -202,3 +202,15 @@ html,body{background-color:#0b4d66}
 .drawer-body.dw-white .glass-field{background:#f8fbfb!important;color:#0f2e38!important}
 .drawer-body.dw-white .text-3xl,.drawer-body.dw-white .text-2xl{text-shadow:none}
 .drawer-body.dw-white .sf-card input.sf-input{background:#f1f9f9!important;color:#0f2e38!important;border-width:2px!important}
+
+/* White pages (user request): glass cards keep a light teal tint, text turns dark */
+.pg-white{color:#0f2e38}
+.pg-white .glass-pane{background:linear-gradient(160deg,rgba(31,165,154,.16),rgba(31,165,154,.05))!important;border:1px solid rgba(15,115,129,.35)!important;box-shadow:0 2px 8px rgba(15,115,129,.12),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(8px);color:#0f2e38}
+.pg-white .glass-pane :is(span,div,p,h2,h3,label,summary).text-white:not(.glossy):not([style*="background"]){color:#0f2e38!important}
+.pg-white .glass-pane [class*="text-slate-"],.pg-white .glass-pane [class*="text-gray-"]{color:#64748b!important}
+.pg-white .glass-pane [class*="text-teal-"],.pg-white .glass-pane [class*="text-emerald-"],.pg-white .glass-pane [class*="text-brand-"]{color:#0f7381!important}
+.pg-white .glass-pane [class*="border-slate-"],.pg-white .glass-pane [class*="divide-"]>*{border-color:#d3e6e8!important}
+.pg-white .glass-pane input:not([type=checkbox]):not([type=range]),.pg-white .glass-pane select,.pg-white .glass-pane textarea{background:#fff!important;color:#0f2e38!important;border:1px solid #b9d3d7!important}
+.pg-white .glass-pane button.bg-white,.pg-white .glass-pane [class*="bg-brand-50"]{background:#fff!important;color:#0f2e38!important}
+.pg-white .glass-pane [class*="bg-slate-50"],.pg-white .glass-pane [class*="bg-slate-100"]{background:#eef6f7!important}
+.pg-white .glass-pane td,.pg-white .glass-pane td *{color:#0f2e38}

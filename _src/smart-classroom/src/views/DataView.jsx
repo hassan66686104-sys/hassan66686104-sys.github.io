@@ -109,7 +109,7 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
 
   const gb = 'glossy pressable inline-flex items-center gap-1.5 rounded-xl text-white text-sm font-bold px-3.5 py-2 shadow'
   return (
-    <div className="min-h-[calc(100vh-7rem)] p-3 sm:p-5" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+    <div className="pg-white min-h-[calc(100vh-7rem)] p-3 sm:p-5" style={{ background: '#fff' }}>
       <div className="max-w-xl mx-auto space-y-2.5">
         <Section icon="📥" color="#1f6fc5" k="import" openKey={openKey} setOpenKey={setOpenKey} title="استيراد الطلاب من Excel" desc={`ملف فيه «الاسم» و«الرقم» — يُضافون إلى ${cls?.name || 'الفصل'}`}>
           {cls ? (

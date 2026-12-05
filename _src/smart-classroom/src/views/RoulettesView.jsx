@@ -169,7 +169,7 @@ export default function RoulettesView({ cls, idx }) {
   const rows = [...custom, ...builtin]
   const Btn = ({ onClick, children, primary }) => <button onClick={onClick} className={`px-3.5 min-h-[40px] text-sm font-semibold rounded-xl border ${primary ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200'}`}>{children}</button>
   return (
-    <div className="min-h-[calc(100dvh-4.2rem)]" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}><div className="max-w-3xl mx-auto p-3 sm:p-5">
+    <div className="pg-white min-h-[calc(100dvh-4.2rem)]" style={{ background: '#fff' }}><div className="max-w-3xl mx-auto p-3 sm:p-5">
       <div className="glass-pane rounded-2xl overflow-hidden">
         <div className="px-4 py-3 text-center font-bold text-teal-900 bg-gradient-to-b from-sky-50 to-white border-b">{T('الروليت', 'Roulettes')}</div>
         <button onClick={() => setEdit({ name: '', slices: [] })} className="w-full flex items-center gap-4 px-4 py-4 border-b text-lg hover:bg-slate-50">

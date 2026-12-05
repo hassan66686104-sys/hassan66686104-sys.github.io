@@ -56,9 +56,9 @@ const Card = ({ icon, color, title, children, open: o0 = true }) => {
 export default function SettingsView({ setTab }) {
   const [p, set] = usePrefs(); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
   return (
-    <div className="min-h-full" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+    <div className="pg-white min-h-full" style={{ background: '#fff' }}>
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">
-        <div className="text-center text-white font-extrabold text-lg drop-shadow">⚙️ {T('الإعدادات', 'Settings')}</div>
+        <div className="text-center font-extrabold text-lg" style={{ color: "#0b4d66" }}>⚙️ {T('الإعدادات', 'Settings')}</div>
         <Card icon="🔊" color="#0f9d8f" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
         <Card icon="🏷️" color="#8b5cf6" title={T('عرض أسماء الطلاب', 'Student names')}>
           <Row icon="" title="">
