@@ -48,7 +48,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
   )
 }
 
-export function Sheet({ s, idx, onClose, openStudent }) {
+export function Sheet({ s, idx, onClose, openStudent, embed }) {
   const info = infoOf(s) || {}
   const ph = phonesOf(s)
   const mates = idx.students.filter((x) => x.id !== s.id).sort(byName)
@@ -73,14 +73,7 @@ export function Sheet({ s, idx, onClose, openStudent }) {
       })}
     </div>
   )
-  return (
-    <div className="fixed inset-0 z-[120] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="drawer-body dw-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
-        <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background: BG, borderBottom:'1px solid rgba(255,255,255,.35)' }}>
-          <Avatar student={s} size={64} className="ring-4 ring-white/80" />
-          <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{dn(s.full_name)}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
-          <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 text-lg">✕</button>
-        </div>
+  const body = (
         <div className="p-4 space-y-4 rounded-t-3xl">
           <section className="rounded-2xl p-3 glass-sec">
             <div className="font-bold text-white mb-2">👨‍👦 ولي الأمر</div>
@@ -105,6 +98,17 @@ export function Sheet({ s, idx, onClose, openStudent }) {
           </details>
           {openStudent && <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f7381' }}>📂 فتح الملف الكامل</button>}
         </div>
+  )
+  if (embed) return body
+  return (
+    <div className="fixed inset-0 z-[120] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
+      <div className="drawer-body dw-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
+        <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background: BG, borderBottom:'1px solid rgba(255,255,255,.35)' }}>
+          <Avatar student={s} size={64} className="ring-4 ring-white/80" />
+          <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{dn(s.full_name)}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
+          <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 text-lg">✕</button>
+        </div>
+        {body}
       </div>
     </div>
   )

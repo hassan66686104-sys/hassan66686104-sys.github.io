@@ -153,8 +153,6 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     setSplash({ list: v, out: false })
     if (!isMuted()) {
       import('../lib/voice').then((m) => m.playVipFx()).then((ok) => { if (!ok) sfx.whoosh() }).catch(() => { try { sfx.whoosh() } catch {} })
-        .then(() => new Promise((res) => { try { const u = new SpeechSynthesisUtterance('V. I. P!'); u.lang = 'en-US'; u.pitch = 0.2; u.rate = 0.75; u.volume = 1; u.onend = u.onerror = () => res(); speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(res, 2500) } catch { res() } }))
-        .then(() => v.slice(0, 3).reduce((pr, s) => pr.then(() => speakName(s.full_name)), Promise.resolve())).catch(() => {})
     }
   }, [cls.id, idx.students.length])
   const hasSplash = !!splash
@@ -220,12 +218,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2 px-2 py-1.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-teal-900" style={{ fontSize: 11 }}>{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
-        {s.info?.vip && <span className="vip-perks flex items-center gap-1 mt-1 text-xs font-bold whitespace-nowrap" title="🍽️ الأكل والشرب · ✖️2 النقاط مضاعفة · 💺 اختيار الجلسة"><span>🍽️</span><span>✖️2</span><span>💺</span></span>}
+        {s.info?.vip && <span className="vip-perks flex flex-wrap items-center gap-1 mt-1.5 text-[11px] font-bold leading-tight"><span className="rounded-full px-2 py-0.5" style={{ background: 'rgba(255,255,255,.65)' }}>🍽️ أكل وشرب</span><span className="rounded-full px-2 py-0.5" style={{ background: 'rgba(255,255,255,.65)' }}>✖️2 نقاط</span><span className="rounded-full px-2 py-0.5" style={{ background: 'rgba(255,255,255,.65)' }}>💺 اختيار المقعد</span></span>}
       </span>
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}

@@ -3,6 +3,9 @@ let ctx
 const KEY = 'sc-muted'
 export const isMuted = () => localStorage.getItem(KEY) === '1'
 export const setMuted = (v) => localStorage.setItem(KEY, v ? '1' : '0')
+// Master volume 0..1 (default 0.3 = quiet). Every effect and spoken clip is scaled by it.
+export const getVol = () => { const v = parseFloat(localStorage.getItem('sc-vol')); return v >= 0 && v <= 1 ? v : 0.3 }
+export const setVol = (v) => localStorage.setItem('sc-vol', String(Math.max(0, Math.min(1, v))))
 function ac() {
   if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch { return null } }
   if (ctx.state === 'suspended') ctx.resume()
@@ -15,7 +18,8 @@ function tone(freq, start, dur, { type = 'sine', vol = 0.2, to } = {}) {
   const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start
   o.type = type; o.frequency.setValueAtTime(freq, t)
   if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur)
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+  const vv = Math.max(0.0002, vol * getVol() / 0.6)
+  g.gain.setValueAtTime(vv, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02)
 }
 export const sfx = {
@@ -57,7 +61,7 @@ function deviceSpeak(fullName) {
     if (!nm) return false
     const say = () => {
       const u = new SpeechSynthesisUtterance(`الطَّالِبُ الْمُخْتَارُ: ${nm}`)
-      u.lang = 'ar-SA'; u.rate = 0.78; u.pitch = 0.55; u.volume = 1
+      u.lang = 'ar-SA'; u.rate = 0.78; u.pitch = 0.7; u.volume = Math.min(1, getVol() * 1.6)
       const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang }
       speechSynthesis.cancel(); speechSynthesis.speak(u)
     }

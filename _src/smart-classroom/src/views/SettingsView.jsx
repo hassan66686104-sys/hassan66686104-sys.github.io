@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { nameMode, showLevels } from '../lib/utils'
 import { voiceCount, voiceTest } from '../lib/voice'
-import { isMuted, speakName } from '../lib/sound'
+import { isMuted, speakName, setMuted, getVol, setVol, sfx } from '../lib/sound'
 import { usePrefs } from '../lib/prefs'
 import RoulettesView from './RoulettesView'
 
@@ -54,6 +54,18 @@ const Card = ({ icon, color, title, children, open: o0 = true }) => {
   )
 }
 
+function SoundCard() {
+  const [on, setOn] = useState(!isMuted()), [vol, setV] = useState(getVol())
+  return (
+    <div className="px-3 py-3 space-y-3" style={{ color: '#0f2e38' }}>
+      <button onClick={() => { const n = !on; setOn(n); setMuted(!n); if (n) sfx.chime() }} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-start" style={{ background: on ? '#e0f2f1' : '#f1f5f9' }}>
+        <span className="text-2xl">{on ? '🔊' : '🔇'}</span><span className="flex-1 font-extrabold">الأصوات</span>
+        <span className="relative inline-block w-12 h-7 rounded-full transition" style={{ background: on ? '#0f9d8f' : '#cbd5e1' }}><span className="absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all" style={{ right: on ? 2 : 22 }} /></span>
+      </button>
+      {on && <div className="flex items-center gap-3"><span className="text-sm font-bold">🔈</span><input type="range" min="0" max="1" step="0.05" value={vol} onChange={(e) => { const v = +e.target.value; setV(v); setVol(v) }} onPointerUp={() => sfx.chime()} className="flex-1 accent-teal-600" /><span className="text-sm font-bold">🔊</span></div>}
+    </div>
+  )
+}
 export default function SettingsView({ setTab, cls, idx }) {
   const [zv, setZv] = useState(() => parseFloat(localStorage.getItem('sc-gzoom')) || 1)
   const [p, set] = usePrefs(); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
@@ -61,6 +73,7 @@ export default function SettingsView({ setTab, cls, idx }) {
     <div className="pg-white min-h-full" style={{ background: '#fff' }}>
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">
         <div className="text-center font-extrabold text-lg" style={{ color: "#0b4d66" }}>⚙️ {T('الإعدادات', 'Settings')}</div>
+        <Card icon="🎚️" color="#0f9d8f" title={T('الأصوات والمستوى', 'Sounds & volume')}><SoundCard /></Card>
         <Card icon="🔊" color="#0f9d8f" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
         <Card icon="🏷️" color="#8b5cf6" title={T('عرض أسماء الطلاب', 'Student names')}>
           <Row icon="" title="">

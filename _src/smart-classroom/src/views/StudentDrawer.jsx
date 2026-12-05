@@ -39,7 +39,6 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
 function Profile({ s, data, classrooms, onClose, tab, setTab }) {
   const [cam, setCam] = useState(false)
   const [pm, setPm] = useState(false)
-  const [prof, setProf] = useState(false)
   const cls = data.sc_classrooms.get(s.classroom_id)
   const idx = useMemo(() => classIndex(data, s.classroom_id), [data, s.classroom_id])
   const stat = idx.stats.get(s.id) || {}
@@ -56,9 +55,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
 
   return (
     <div>
-      <div className="px-4 pt-3 pb-3 text-white relative" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)" }}>
-        <button onClick={() => setProf(true)} aria-label="بيانات الطالب" className="absolute top-2 left-2 z-10 w-9 h-9 rounded-full grid place-items-center text-lg bg-white/20 active:bg-white/30">⚙️</button>
-        {prof && <ProfileSheet s={s} idx={idx} onClose={() => setProf(false)} />}
+      <div className="px-4 pt-3 pb-3 text-white" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)" }}>
         <div className="flex gap-4 items-start">
           <div className="relative group">
             <button onClick={() => setPm(true)} className="block rounded-full active:scale-95" title="الصورة"><Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} /></button>
@@ -299,10 +296,7 @@ function Manage({ s, idx, classrooms, onClose }) {
         </div>
         <p className="text-xs text-slate-400 mt-2">يظهر الطالب في منطقة الانتظار بالفصل الجديد. الدرجات المرتبطة بأعمدة الفصل القديم لن تظهر هناك.</p>
       </Card>
-      <Card title="📞 التواصل (واتساب)">
-        <ContactButtons s={s} />
-        {infoOf(s)?.nameEn && <p className="text-xs text-slate-400 mt-2" dir="ltr">{infoOf(s).nameEn}{infoOf(s).bdate ? ` · ${infoOf(s).bdate}` : ''}{infoOf(s).email ? ` · ${infoOf(s).email}` : ''}</p>}
-      </Card>
+      <ProfileSheet embed s={s} idx={idx} />
       <Card title="ملاحظات إدارية">
         <textarea rows={3} className={inputCls} defaultValue={s.info?.notes || ''} placeholder="ولي الأمر، رقم التواصل، ملاحظات صحية..." onBlur={(e) => e.target.value !== (s.info?.notes || '') && update('sc_students', s.id, { info: { ...(s.info || {}), notes: e.target.value } })} />
       </Card>
