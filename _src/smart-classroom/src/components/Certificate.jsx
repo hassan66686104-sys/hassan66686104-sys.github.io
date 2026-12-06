@@ -5,7 +5,7 @@ import { dn } from '../lib/utils'
 
 const W = 1240, H = 877 // A4 landscape ratio
 const GOLD = '#b8860b', GOLD2 = '#e6c35c', INK = '#4a2f00', GREEN = '#0b4d66'
-const SCHOOL = 'QSTSS', TEACHER = 'حسن علي', SUBJ = 'معلم التربية الإسلامية'
+const SCHOOL = 'QSTSS', TEACHER = 'الحسن علي', SUBJ = 'معلم التربية الإسلامية'
 
 function CornerShape() {
   return (
