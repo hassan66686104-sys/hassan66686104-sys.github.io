@@ -250,3 +250,6 @@ linear-gradient(155deg,#7c3aed 0%,#db2777 48%,#f97316 100%)}
 @keyframes winspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.win-bg::before{animation:none}}
 .win-bg .text-3xl{text-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+@keyframes mp-lock { 0% { transform: scale(1.18); box-shadow: 0 0 0 0 rgba(13,148,136,.7) } 60% { transform: scale(.98) } 100% { transform: none; box-shadow: 0 0 0 10px rgba(13,148,136,0) } }
+.mp-lock { animation: mp-lock .45s cubic-bezier(.2,.9,.3,1.2) }

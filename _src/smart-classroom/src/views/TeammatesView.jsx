@@ -585,57 +585,92 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   )
 }
 
-/* ================= speed challenge: N students from every team ================= */
+/* ================= speed challenge: N students from every team, or N from the whole class ================= */
+const LOCK0 = 900, LOCKGAP = 420
 function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
-  const [n, setN] = useState(() => Math.max(1, Math.min(20, Number(localStorage.getItem('sc-multin')) || 4)))
-  const [picks, setPicks] = useState(null) // [{g, list}]
-  const [won, setWon] = useState({}) // groupId -> studentId
-  const setNN = (v) => { v = Math.max(1, Math.min(20, v)); setN(v); localStorage.setItem('sc-multin', String(v)) }
+  const [mode, setMode] = useState(() => localStorage.getItem('sc-multimode') || 'team') // team | class
+  const [nT, setNT] = useState(() => Math.max(1, Math.min(20, Number(localStorage.getItem('sc-multin')) || 4)))
+  const [nC, setNC] = useState(() => Math.max(1, Math.min(20, Number(localStorage.getItem('sc-multinc')) || 3)))
+  const n = mode === 'team' ? nT : nC
+  const [picks, setPicks] = useState(null) // [{g, list, pool}]
+  const [won, setWon] = useState({})
+  const [spin, setSpin] = useState(false)
+  const [, setTick] = useState(0)
+  const t0 = useRef(0), locked = useRef(0), timer = useRef(null)
+  useEffect(() => () => clearInterval(timer.current), [])
+  const chMode = (m) => { setMode(m); localStorage.setItem('sc-multimode', m); setPicks(null); setWon({}) }
+  const setNN = (v) => { v = Math.max(1, Math.min(20, v)); if (mode === 'team') { setNT(v); localStorage.setItem('sc-multin', String(v)) } else { setNC(v); localStorage.setItem('sc-multinc', String(v)) } }
   const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]] } return x }
+  // fair pick from a set of students: unpicked first; when too few are left, a new round starts for this set
+  const fair = (mem, cnt, h) => {
+    let take = shuffle(mem.filter((s) => !h.includes(s.id))).slice(0, cnt)
+    if (take.length < cnt && mem.length > take.length) {
+      h = h.filter((id) => !mem.some((s) => s.id === id))
+      take = [...take, ...shuffle(mem.filter((s) => !take.some((x) => x.id === s.id))).slice(0, cnt - take.length)]
+    }
+    return { take, h: [...h, ...take.map((s) => s.id)] }
+  }
   const draw = () => {
+    if (spin) return
     let h = [...hist.s]
     const out = []
-    for (const g of groups) {
-      const mem = students.filter((s) => s.group_id === g.id)
-      if (!mem.length) continue
-      let fresh = mem.filter((s) => !h.includes(s.id))
-      let take = shuffle(fresh).slice(0, n)
-      if (take.length < n && mem.length > take.length) { // everyone in the team was picked: new round for this team
-        h = h.filter((id) => !mem.some((s) => s.id === id))
-        const rest = shuffle(mem.filter((s) => !take.some((x) => x.id === s.id))).slice(0, n - take.length)
-        take = [...take, ...rest]
+    if (mode === 'team') {
+      for (const g of groups) {
+        const mem = students.filter((s) => s.group_id === g.id)
+        if (!mem.length) continue
+        const r = fair(mem, n, h); h = r.h
+        out.push({ g, list: r.take, pool: mem })
       }
-      h = [...h, ...take.map((s) => s.id)]
-      out.push({ g, list: take })
+    } else if (students.length) {
+      const r = fair(students, n, h); h = r.h
+      out.push({ g: { id: 'all', name: 'الفصل', color: '#0d9488' }, list: r.take, pool: students })
     }
-    saveHist({ ...hist, s: h }); setPicks(out); setWon({})
+    saveHist({ ...hist, s: h }); setPicks(out); setWon({}); setSpin(true)
+    t0.current = Date.now(); locked.current = 0
+    try { sfx.whoosh() } catch {}
+    const total = out.reduce((a, c) => a + c.list.length, 0)
+    const maxSlots = Math.max(0, ...out.map((c) => c.list.length))
+    clearInterval(timer.current)
+    timer.current = setInterval(() => {
+      const el = Date.now() - t0.current
+      const nl = out.reduce((a, c) => a + c.list.filter((_, i) => el >= LOCK0 + i * LOCKGAP).length, 0)
+      if (nl > locked.current) { locked.current = nl; try { sfx.pop(Math.min(nl, 8)) } catch {} } else if (nl < total) { try { sfx.tick(Math.floor(el / 90)) } catch {} }
+      setTick((x) => x + 1)
+      if (el >= LOCK0 + (maxSlots - 1) * LOCKGAP + 450) { clearInterval(timer.current); setSpin(false); try { sfx.bell() } catch {} }
+    }, 90)
   }
-  const award = (g, s) => { if (won[g.id]) return; setWon((w) => ({ ...w, [g.id]: s.id })); onPoint(s) }
+  const award = (g, s) => { if (spin || won[g.id]) return; setWon((w) => ({ ...w, [g.id]: s.id })); onPoint(s) }
+  const el = Date.now() - t0.current
+  const nm = (s) => dn(s.full_name).split(/\s+/).slice(0, 2).join(' ')
+  const seg = (m, l) => <button onClick={() => chMode(m)} className={`px-3 py-1.5 rounded-lg text-sm font-bold ${mode === m ? 'bg-teal-600 text-white' : 'text-slate-600'}`}>{l}</button>
   return (
     <div className="fixed inset-0 z-[60] bg-slate-100 flex flex-col" dir="rtl">
       <div className="flex items-center gap-2 px-3 py-2 bg-white border-b border-slate-200 flex-wrap">
         <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-slate-100 text-lg">✕</button>
         <div className="font-extrabold text-teal-800">تحدي السرعة</div>
         <span className="flex-1" />
-        <div className="flex items-center gap-1 text-sm font-bold">من كل فريق
+        <div className="flex rounded-xl bg-slate-100 p-0.5">{seg('team', 'من كل فريق')}{seg('class', 'من الفصل كله')}</div>
+        <div className="flex items-center gap-1 text-sm font-bold">العدد
           <button className="w-8 h-8 rounded-full bg-slate-200 text-lg" onClick={() => setNN(n - 1)}>−</button>
           <span className="w-6 text-center tabular-nums">{n}</span>
           <button className="w-8 h-8 rounded-full bg-slate-200 text-lg" onClick={() => setNN(n + 1)}>+</button>
         </div>
-        <button className="px-4 py-2 rounded-xl bg-teal-600 text-white font-extrabold active:scale-95" onClick={draw}>{picks ? '🎲 سحب جديد' : '🎲 اسحب'}</button>
+        <button disabled={spin} className="px-4 py-2 rounded-xl bg-teal-600 text-white font-extrabold active:scale-95 disabled:opacity-60" onClick={draw}>{picks ? '🎲 سحب جديد' : '🎲 اسحب'}</button>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
-        {!picks && <div className="text-center text-slate-500 mt-16 px-6">حدد العدد ثم اضغط «اسحب». سيُختار هذا العدد من كل فريق دون تكرار حتى يُختار الجميع. بعدها اضغط على أسرع طالب في كل فريق ليحصل على نقطة.</div>}
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
-          {picks && picks.map(({ g, list }) => (
+        {!picks && <div className="text-center text-slate-500 mt-16 px-6">اختر الطريقة والعدد ثم اضغط «اسحب». لا يتكرر الطالب حتى يُختار الجميع. بعد السحب اضغط على أسرع طالب ليحصل على نقطة.</div>}
+        <div className="grid gap-3" style={{ gridTemplateColumns: mode === 'class' ? '1fr' : 'repeat(auto-fit, minmax(150px, 1fr))', maxWidth: mode === 'class' ? 460 : undefined, margin: mode === 'class' ? '0 auto' : undefined }}>
+          {picks && picks.map(({ g, list, pool }) => (
             <div key={g.id} className="rounded-2xl bg-white overflow-hidden shadow" style={{ border: `2px solid ${g.color}` }}>
               <div className="px-3 py-1.5 text-white font-extrabold text-center" style={{ background: g.color }}>{g.name}</div>
               <div className="p-2 space-y-1.5">
-                {list.map((s) => {
+                {list.map((s, i) => {
+                  const done = el >= LOCK0 + i * LOCKGAP || !spin
                   const w = won[g.id] === s.id
+                  const shown = done ? s : pool[Math.floor(Math.random() * pool.length)]
                   return (
-                    <button key={s.id} onClick={() => award(g, s)} className={`w-full flex items-center gap-2 rounded-xl px-2 py-1.5 text-start border active:scale-[.98] ${w ? 'bg-amber-100 border-amber-400' : 'bg-slate-50 border-slate-200'} ${won[g.id] && !w ? 'opacity-50' : ''}`}>
-                      <Photo s={s} size={36} show /><span className="flex-1 text-sm font-bold truncate">{dn(s.full_name)}</span>{w && <span className="text-xs font-extrabold text-amber-700 whitespace-nowrap">⚡ +1</span>}
+                    <button key={s.id + (done ? 'd' : 'f')} onClick={() => award(g, s)} className={`w-full flex items-center gap-2 rounded-xl px-2 py-1.5 text-start border ${done ? 'mp-lock' : ''} ${!done ? 'bg-slate-100 border-slate-300 text-slate-400' : w ? 'bg-amber-100 border-amber-400' : 'bg-slate-50 border-slate-200'} ${won[g.id] && !w ? 'opacity-50' : ''}`} style={!done ? { filter: 'blur(.6px)' } : undefined}>
+                      <Photo s={shown} size={36} show={done} /><span className="flex-1 text-sm font-bold truncate">{nm(shown)}</span>{w && <span className="text-xs font-extrabold text-amber-700 whitespace-nowrap">⚡ +1</span>}
                     </button>
                   )
                 })}
@@ -643,6 +678,7 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
             </div>
           ))}
         </div>
+        {picks && !spin && <div className="text-center text-xs text-slate-500 mt-3">اضغط على الأسرع في الإجابة ليحصل على +1</div>}
       </div>
     </div>
   )
