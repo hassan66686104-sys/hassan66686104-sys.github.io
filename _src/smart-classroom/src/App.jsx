@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
 import Timer from './components/Timer'
+import { Ico } from './components/Icon'
 import LessonBar, { useLesson } from './components/LessonBar'
 import { patchLesson } from './lib/lesson'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
@@ -202,9 +203,9 @@ export default function App() {
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
           </select>}
           <HeaderSync pending={st.pending} online={st.online} />
-          <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي">🎲</button>
+          <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>
           <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>
-          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white/20')} aria-label="شريط وقت الحصة">⏳</button>}
+          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white/20')} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
           {(
             <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="الأدوات">⚙️</button>
           )}
@@ -268,7 +269,7 @@ export default function App() {
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
           <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
             <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ {(TABS.find((x) => x.key === tab) || {}).label || 'الصفحة'}</div>
-            {tab === 'classes' && <button onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new Event('sc-lesson-edit')), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">⏳</span>إعدادات شريط وقت الحصة</button>}
+            {tab === 'classes' && <button onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new Event('sc-lesson-edit')), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center"><Ico n="hourglass" size="1.5rem" /></span>إعدادات شريط وقت الحصة</button>}
             {tab === 'classes' && <ClassManager classrooms={classrooms} meta={meta} />}
             {tab === 'classes' && <button onClick={() => { localStorage.setItem('sc-clspos', '{}'); window.dispatchEvent(new Event('sc-clspos-reset')); setGear(false) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">↺</span>إعادة ترتيب بطاقات الصفحة الرئيسية</button>}
             {/* wheel look options moved into the wheel settings panel */}
@@ -276,7 +277,7 @@ export default function App() {
             {tab === 'grades' && cls && [['＋', 'إضافة عمود تقييم', 'newcol'], ['📕', 'تصدير PDF', 'pdf'], ['📗', 'تصدير Excel', 'excel'], ['🔍', 'بحث عن طالب', 'search']].map(([ic, tx, k]) => (
               <button key={k} onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new CustomEvent('sc-grades', { detail: k })), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
             ))}
-            {[['🎲', 'اختيار طالب عشوائي', () => { setGear(false); randomPick() }], ['⏱️', 'المؤقت', () => { setGear(false); setTimerOpen(true) }], ['↩️', 'تراجع عن آخر إجراء' + (uc ? ` (${uc})` : ''), () => { undo(); setGear(false) }], ['🖼️', 'استعادة الصور المفقودة', () => { setGear(false); restoreMissingPhotos().catch((e) => toast('تعذّر: ' + e.message, 'error')) }], [muted ? '🔇' : '🔊', 'الصوت', () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime(); setGear(false) }], ...(cls ? [['✏️', 'تعديل الفصل', () => { setGear(false); setClassModal(cls) }]] : []), ['➕', 'فصل جديد', () => { setGear(false); setClassModal('new') }], ['⚙️', 'الإعدادات', () => { setGear(false); setTab('settings') }], ['💾', 'البيانات والنسخ الاحتياطي', () => { setGear(false); setTab('data') }], ['☰', 'القائمة (كل الصفحات)', () => { setGear(false); setMenu(true) }]].map(([ic, tx, f]) => (
+            {[[<Ico key="d" n="dice" size="1.5rem" />, 'اختيار طالب عشوائي', () => { setGear(false); randomPick() }], ['⏱️', 'المؤقت', () => { setGear(false); setTimerOpen(true) }], ['↩️', 'تراجع عن آخر إجراء' + (uc ? ` (${uc})` : ''), () => { undo(); setGear(false) }], ['🖼️', 'استعادة الصور المفقودة', () => { setGear(false); restoreMissingPhotos().catch((e) => toast('تعذّر: ' + e.message, 'error')) }], [muted ? '🔇' : '🔊', 'الصوت', () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime(); setGear(false) }], ...(cls ? [['✏️', 'تعديل الفصل', () => { setGear(false); setClassModal(cls) }]] : []), ['➕', 'فصل جديد', () => { setGear(false); setClassModal('new') }], ['⚙️', 'الإعدادات', () => { setGear(false); setTab('settings') }], ['💾', 'البيانات والنسخ الاحتياطي', () => { setGear(false); setTab('data') }], ['☰', 'القائمة (كل الصفحات)', () => { setGear(false); setMenu(true) }]].map(([ic, tx, f]) => (
               <button key={tx} onClick={f} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
             ))}
             <div className="px-5 py-3 flex items-center gap-3 text-sm text-slate-500"><SyncBadge pending={st.pending} online={st.online} /> حالة المزامنة</div>

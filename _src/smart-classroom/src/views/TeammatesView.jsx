@@ -1,6 +1,6 @@
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
 import { ROLES, roleRank } from '../lib/studentdata'
-import { Icon } from '../components/Icon'
+import { Icon, Ico, emo } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast, undo, syncParticipation } from '../lib/store'
 import { setAttendance } from '../lib/actions'
@@ -268,7 +268,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-teal-900" style={{ fontSize: 11 }}>{ROLES.find((r) => r[0] === s.info.role)?.[2]} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
+      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-teal-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
@@ -279,9 +279,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           const label = isG ? (colMax ? `${fmt(barSum(s.id))}/${fmt(colMax)}` : '—') : (barMap.get(s.id) || 0)
           return <span className="flex items-center gap-1.5 mt-1" title={PBAR[pbar]}><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.14)' }}><span className="block h-full rounded-full" style={{ width: Math.min(100, frac * 100) + '%', background: `hsl(${Math.round(Math.max(0, Math.min(1, frac)) * 120)} 78% 44%)`, transition: 'width .4s, background .4s' }} /></span><span className="text-[11px] font-bold tabular-nums text-center whitespace-nowrap" style={{ minWidth: isG ? 38 : 24 }}>{label}</span></span>
         })()}
-        {s.info?.vip && <span className="vip-perks flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>💺 المقعد</span></span>}
+        {s.info?.vip && <span className="vip-perks flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
       </span>
-      {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
+      {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0"><Ico n="crown" /> VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
       {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
       {(details || pts.get(s.id) > 0) && pts.get(s.id) > 0 && <span className="text-xs font-bold rounded-full bg-black/10 px-1.5">{pts.get(s.id)}</span>}
@@ -349,7 +349,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <Fireworks />
           <div className={`vip-card vip-in rounded-3xl pt-5 pb-4 px-5 text-center w-full max-w-sm relative`}>
             <button onPointerDown={closeSplash} onClick={closeSplash} aria-label="إغلاق" className="absolute top-2 start-2 z-20 w-12 h-12 rounded-full grid place-items-center text-2xl font-black" style={{ background: 'rgba(91,26,10,.22)', color: '#5b1a0a', cursor: 'pointer' }}>✕</button>
-            <div className="vip-badge">👑 VIP</div>
+            <div className="vip-badge"><Ico n="crown" /> VIP</div>
             <div className="text-xs font-bold mt-1" style={{ opacity: .75 }}>{splash.list.length > 1 ? 'طلاب مميزون' : 'طالب مميز'}</div>
             <div className="flex flex-wrap justify-center gap-4 mt-3">
               {splash.list.map((s) => (
@@ -572,7 +572,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
           <div className="pop-in win-bg relative rounded-3xl p-6 text-center text-white w-full max-w-sm overflow-hidden" style={{ border: '2px solid rgba(255,255,255,.7)', boxShadow: '0 20px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6)' }} onClick={(e) => e.stopPropagation()}>
                         {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={170} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
             <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : dn(win.full_name)}</div>
-            {kind !== 'team' && win.info?.role && (() => { const r = ROLES.find((x) => x[0] === win.info.role); return r ? <div className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 bg-white/25 font-bold">{r[2]} {r[1]}</div> : null })()}
+            {kind !== 'team' && win.info?.role && (() => { const r = ROLES.find((x) => x[0] === win.info.role); return r ? <div className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 bg-white/25 font-bold">{emo(r[2])} {r[1]}</div> : null })()}
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl bg-emerald-500 border border-emerald-300 text-white font-extrabold py-3 active:scale-95 shadow" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>
               <button className="flex-1 rounded-xl bg-amber-400 text-amber-950 font-bold py-3" onClick={() => { closeWin(); setTimeout(spin, 450) }}>🎲 التالي</button>

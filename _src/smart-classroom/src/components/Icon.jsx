@@ -76,3 +76,16 @@ const RE = new RegExp(`(${Object.keys(MAP).join('|')})\\ufe0f?`, 'g')
 
 // Swaps mapped emoji inside strings (and arrays of nodes) for SVG icons; leaves everything else alone.
 export function iconize(node) { return node }
+
+// Inline SVG glyphs for symbols that some devices draw as empty boxes (newer emoji). currentColor, sized in em.
+const SVGS = {
+  crown: <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />,
+  seat: <><path d="M7 3h6a2 2 0 012 2v8H7z" fill="currentColor" /><path d="M5 14h13a1 1 0 011 1v1a1 1 0 01-1 1H6a1 1 0 01-1-1z" fill="currentColor" /><path d="M8 17v4M16 17v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" /></>,
+  dice: <><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" /><circle cx="15.5" cy="8.5" r="1.5" fill="currentColor" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><circle cx="8.5" cy="15.5" r="1.5" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor" /></>,
+  hourglass: <><path d="M6 2h12M6 22h12M7 2c0 5 3 6 5 10-2 4-5 5-5 10M17 2c0 5-3 6-5 10 2 4 5 5 5 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path d="M9 20c.8-2 2-3 3-3s2.200 1 3 3z" fill="currentColor" /></>,
+}
+export function Ico({ n, size = '1.1em', className = '', style }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} className={`inline-block align-[-0.15em] ${className}`} style={style} aria-hidden="true">{SVGS[n]}</svg>
+}
+// '👑' -> crown svg, anything else unchanged (role icons next to student names)
+export const emo = (e) => (e === '👑' ? <Ico n="crown" /> : e)

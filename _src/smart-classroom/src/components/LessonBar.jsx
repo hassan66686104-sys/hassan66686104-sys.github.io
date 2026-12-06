@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Ico } from './Icon'
 import { Modal, Btn } from './ui'
 import { sfx, isMuted } from '../lib/sound'
 import { DEFAULT_PERIODS, loadLesson, saveLesson, lessonState, passedBoundaries, fmtClock, DEFAULT_SECTIONS, dayKey } from '../lib/lesson'
@@ -160,7 +161,7 @@ function LessonSettings({ onClose }) {
   const tot = c.sections.reduce((a, x) => a + (Number(x.m) || 0), 0)
   const inp = 'rounded-lg border border-slate-300 px-2 py-1.5 text-sm bg-white text-slate-900'
   return (
-    <Modal open onClose={onClose} title="⏳ شريط وقت الحصة" footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={save}>حفظ</Btn></>}>
+    <Modal open onClose={onClose} title={<span className="inline-flex items-center gap-2"><Ico n="hourglass" /> شريط وقت الحصة</span>} footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={save}>حفظ</Btn></>}>
       <div className="space-y-5 text-sm text-slate-800">
         <label className="flex items-center gap-3 font-bold"><input type="checkbox" checked={c.show} onChange={(e) => up({ show: e.target.checked })} className="w-5 h-5" /> إظهار الشريط في كل الشاشات</label>
 
