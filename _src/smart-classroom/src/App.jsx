@@ -4,6 +4,8 @@ import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
 import Timer from './components/Timer'
+import LessonBar, { useLesson } from './components/LessonBar'
+import { patchLesson } from './lib/lesson'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
 import ClassTools from './components/ClassTools'
@@ -125,6 +127,7 @@ export default function App() {
   }, [st.status])
   const [tools, setTools] = useState(false)
   const [muted, setMut] = useState(isMuted())
+  const lessonCfg = useLesson()
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
   const [sbOpen, setSbOpen] = useState(() => localStorage.getItem('sc-sidebar') !== '0')
@@ -179,17 +182,19 @@ export default function App() {
       <header className="sticky top-0 z-30 no-print text-white shadow-lg" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.2) 100%),linear-gradient(135deg,#0b8f93 0%,#0f6f86 45%,#123a63 100%)" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
-          {tab === 'classes' ? <div className="flex-1 font-extrabold text-lg text-white">🏠 الصفحة الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
+          {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate">🏠 الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
           </select>}
           <HeaderSync pending={st.pending} online={st.online} />
           <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي">🎲</button>
           <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>
+          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white/20')} aria-label="شريط وقت الحصة">⏳</button>}
           {(
             <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="الأدوات">⚙️</button>
           )}
         </div>
+        <LessonBar />
       </header>
 
       <main className="flex-1 min-h-0">
@@ -248,6 +253,7 @@ export default function App() {
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
           <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
             <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ {(TABS.find((x) => x.key === tab) || {}).label || 'الصفحة'}</div>
+            {tab === 'classes' && <button onClick={() => { setGear(false); setTimeout(() => window.dispatchEvent(new Event('sc-lesson-edit')), 50) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">⏳</span>إعدادات شريط وقت الحصة</button>}
             {tab === 'classes' && <ClassManager classrooms={classrooms} meta={meta} />}
             {tab === 'classes' && <button onClick={() => { localStorage.setItem('sc-clspos', '{}'); window.dispatchEvent(new Event('sc-clspos-reset')); setGear(false) }} className="w-full flex items-center gap-4 px-5 py-4 text-start border-b border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">↺</span>إعادة ترتيب بطاقات الصفحة الرئيسية</button>}
             {/* wheel look options moved into the wheel settings panel */}

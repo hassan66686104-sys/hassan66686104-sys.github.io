@@ -253,3 +253,6 @@ linear-gradient(155deg,#7c3aed 0%,#db2777 48%,#f97316 100%)}
 
 @keyframes mp-lock { 0% { transform: scale(1.18); box-shadow: 0 0 0 0 rgba(13,148,136,.7) } 60% { transform: scale(.98) } 100% { transform: none; box-shadow: 0 0 0 10px rgba(13,148,136,0) } }
 .mp-lock { animation: mp-lock .45s cubic-bezier(.2,.9,.3,1.2) }
+
+@keyframes lessonpulse { 0%,100% { filter: brightness(1) } 50% { filter: brightness(1.18) } }
+.lesson-alert { animation: lessonpulse 1s ease-in-out infinite }
