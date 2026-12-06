@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast, undo, syncParticipation } from '../lib/store'
 import { setAttendance } from '../lib/actions'
-import { byName, todayISO, initials, jewel, dn } from '../lib/utils'
+import { byName, todayISO, initials, jewel, dn, fmt } from '../lib/utils'
 import Stage from '../components/Stage'
 import WheelSettings from '../components/WheelSettings'
 import { usePrefs, PALETTES } from '../lib/prefs'
@@ -211,9 +211,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const att = useMemo(() => { const day = todayISO(), m = new Map(); for (const a of data.sc_attendance.values()) if (a.day === day) m.set(a.student_id, a.status); return m }, [data.sc_attendance])
   const pts = useMemo(() => { const m = new Map(); for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
   const todayPts = useMemo(() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const m = new Map(); for (const n of data.sc_notes.values()) if (n.points && new Date(n.created_at) >= t0) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
-  const [pbar, setPbar] = useState(() => localStorage.getItem('sc-pbar') || 'total') // total | today | off
-  const cyclePbar = () => { const n = { total: 'today', today: 'off', off: 'total' }[pbar]; setPbar(n); localStorage.setItem('sc-pbar', n) }
-  const PBAR = { total: 'مجموع النقاط', today: 'نقاط اليوم', off: 'مخفي' }
+  const [pbar, setPbar] = useState(() => localStorage.getItem('sc-pbar') || 'grades') // grades | total | today | off
+  const cyclePbar = () => { const n = { grades: 'total', total: 'today', today: 'off', off: 'grades' }[pbar]; setPbar(n); localStorage.setItem('sc-pbar', n) }
+  const PBAR = { grades: 'مجموع الدرجات', total: 'مجموع النقاط', today: 'نقاط اليوم', off: 'مخفي' }
   const barMap = pbar === 'today' ? todayPts : pts
   const barMax = useMemo(() => { let m = 10; for (const s of idx.students) m = Math.max(m, barMap.get(s.id) || 0); return m }, [barMap, idx.students])
   const [top, setTop] = useState(null)
@@ -264,7 +264,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
-        {pbar !== 'off' && <span className="flex items-center gap-1.5 mt-1" title={PBAR[pbar]}><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.14)' }}><span className="block h-full rounded-full" style={{ width: Math.min(100, ((barMap.get(s.id) || 0) / barMax) * 100) + '%', background: gOf.get(s.group_id)?.color || '#16a34a', transition: 'width .4s' }} /></span><span className="text-[11px] font-bold tabular-nums w-6 text-center">{barMap.get(s.id) || 0}</span></span>}
+        {pbar !== 'off' && (() => {
+          const gs = idx.stats.get(s.id), isG = pbar === 'grades'
+          const frac = isG ? (gs?.max ? gs.sum / gs.max : 0) : (barMap.get(s.id) || 0) / barMax
+          const label = isG ? (gs?.max ? `${fmt(gs.sum)}/${fmt(gs.max)}` : '—') : (barMap.get(s.id) || 0)
+          return <span className="flex items-center gap-1.5 mt-1" title={PBAR[pbar]}><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.14)' }}><span className="block h-full rounded-full" style={{ width: Math.min(100, frac * 100) + '%', background: gOf.get(s.group_id)?.color || '#16a34a', transition: 'width .4s' }} /></span><span className="text-[11px] font-bold tabular-nums text-center whitespace-nowrap" style={{ minWidth: isG ? 38 : 24 }}>{label}</span></span>
+        })()}
         {s.info?.vip && <span className="vip-perks flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>💺 المقعد</span></span>}
       </span>
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
