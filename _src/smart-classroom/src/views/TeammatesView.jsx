@@ -175,6 +175,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     }
   }, [cls.id, idx.students.length])
   const hasSplash = !!splash
+  const closeSplash = () => setSplash((x) => (x && !x.out ? { ...x, out: true } : x))
   useEffect(() => { if (!hasSplash) return; const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 4200); return () => clearTimeout(a) }, [hasSplash])
   useEffect(() => { if (splash?.out) { const c = setTimeout(() => setSplash(null), 450); return () => clearTimeout(c) } }, [splash?.out])
   const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
@@ -290,10 +291,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       </div>
 
       {splash && (
-        <div className={`fixed inset-0 z-[60] bg-black/85 grid place-items-center p-4 ${splash.out ? 'vip-out' : 'fade-in'}`} style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }} onClick={() => setSplash((x) => x && { ...x, out: true })}>
+        <div className={`fixed inset-0 z-[60] bg-black/85 grid place-items-center p-4 ${splash.out ? 'vip-out' : 'fade-in'}`} style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', cursor: 'pointer', touchAction: 'manipulation' }} onPointerDown={closeSplash} onClick={closeSplash}>
           <Fireworks />
-          <div className={`vip-card vip-in rounded-3xl pt-5 pb-4 px-5 text-center w-full max-w-sm relative`} onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setSplash((x) => x && { ...x, out: true })} aria-label="إغلاق" className="absolute top-3 start-3 z-10 w-9 h-9 rounded-full grid place-items-center text-lg font-black" style={{ background: 'rgba(91,26,10,.15)', color: '#5b1a0a' }}>✕</button>
+          <div className={`vip-card vip-in rounded-3xl pt-5 pb-4 px-5 text-center w-full max-w-sm relative`}>
+            <button onPointerDown={closeSplash} onClick={closeSplash} aria-label="إغلاق" className="absolute top-2 start-2 z-20 w-12 h-12 rounded-full grid place-items-center text-2xl font-black" style={{ background: 'rgba(91,26,10,.22)', color: '#5b1a0a', cursor: 'pointer' }}>✕</button>
             <div className="vip-badge">👑 VIP</div>
             <div className="text-xs font-bold mt-1" style={{ opacity: .75 }}>{splash.list.length > 1 ? 'طلاب مميزون' : 'طالب مميز'}</div>
             <div className="flex flex-wrap justify-center gap-4 mt-3">
