@@ -2,44 +2,101 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { photoSrc } from './ui'
 import { dn } from '../lib/utils'
+import '@fontsource/amiri/arabic-400.css'
+import '@fontsource/amiri/arabic-700.css'
 
 const W = 1240, H = 877 // A4 landscape ratio
-const GOLD = '#b8860b', GOLD2 = '#e6c35c', INK = '#4a2f00', GREEN = '#0b4d66'
+const NAVY = '#0b3a53', GOLD = '#a8780f', GOLD2 = '#d9b44a', GOLD3 = '#f2dc9a', INK = '#2b2113'
 const SCHOOL = 'قطر للعلوم والتكنولوجيا', TEACHER = 'الحسن علي', SUBJ = 'معلم التربية الإسلامية'
+const SERIF = "Amiri, 'Traditional Arabic', Cairo, serif"
+const SANS = "Cairo, 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif"
 
-function CornerShape() {
+// eight-point star (two squares)
+const Star8 = ({ r, fill, stroke, sw = 0 }) => (
+  <g fill={fill} stroke={stroke} strokeWidth={sw}>
+    <rect x={-r} y={-r} width={2 * r} height={2 * r} />
+    <rect x={-r} y={-r} width={2 * r} height={2 * r} transform="rotate(45)" />
+  </g>
+)
+function Rosette({ r = 60, fill = 'none', stroke = GOLD, n = 12 }) {
   return (
-    <g fill="none" stroke={GOLD} strokeWidth="3">
-      <path d="M6 144 V30 Q6 6 30 6 H144" strokeWidth="5" />
-      <path d="M22 144 V42 Q22 22 42 22 H144" strokeWidth="2" />
-      <circle cx="36" cy="36" r="9" fill={GOLD2} />
-      <path d="M36 14 L40 32 L58 36 L40 40 L36 58 L32 40 L14 36 L32 32 Z" fill={GOLD} stroke="none" opacity=".85" />
-      <path d="M60 22 Q80 40 60 58 M22 60 Q40 80 58 60" strokeWidth="2" />
+    <g fill={fill} stroke={stroke} strokeWidth="1">
+      {Array.from({ length: n }, (_, i) => <ellipse key={i} rx={r} ry={r * 0.34} transform={`rotate(${(180 / n) * i})`} />)}
+      <circle r={r * 0.18} />
     </g>
   )
 }
-function Corners() {
-  const o = 22
+function Frame() {
+  const o = 62 // inner edge of the guilloche band
   return (
     <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
-      <g transform={`translate(${o},${o})`}><CornerShape /></g>
-      <g transform={`translate(${W - o},${o}) scale(-1,1)`}><CornerShape /></g>
-      <g transform={`translate(${o},${H - o}) scale(1,-1)`}><CornerShape /></g>
-      <g transform={`translate(${W - o},${H - o}) scale(-1,-1)`}><CornerShape /></g>
+      <defs>
+        <pattern id="guH" width="36" height="22" patternUnits="userSpaceOnUse">
+          <path d="M0 11 C9 -5 27 -5 36 11 C27 27 9 27 0 11 Z" fill="none" stroke={GOLD} strokeWidth="1.1" />
+          <path d="M-18 11 C-9 -3 9 -3 18 11 C9 25 -9 25 -18 11 Z M18 11 C27 -3 45 -3 54 11 C45 25 27 25 18 11 Z" fill="none" stroke={GOLD2} strokeWidth=".9" />
+        </pattern>
+        <pattern id="guV" width="22" height="36" patternUnits="userSpaceOnUse">
+          <path d="M11 0 C-5 9 -5 27 11 36 C27 27 27 9 11 0 Z" fill="none" stroke={GOLD} strokeWidth="1.1" />
+          <path d="M11 -18 C-3 -9 -3 9 11 18 C25 9 25 -9 11 -18 Z M11 18 C-3 27 -3 45 11 54 C25 45 25 27 11 18 Z" fill="none" stroke={GOLD2} strokeWidth=".9" />
+        </pattern>
+        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={GOLD3} /><stop offset=".5" stopColor={GOLD2} /><stop offset="1" stopColor={GOLD} /></linearGradient>
+      </defs>
+      <rect x="12" y="12" width={W - 24} height={H - 24} fill="none" stroke={NAVY} strokeWidth="7" />
+      <rect x="24" y="24" width={W - 48} height={H - 48} fill="none" stroke="url(#gold)" strokeWidth="3" />
+      <rect x="32" y="32" width={W - 64} height={30} fill="url(#guH)" />
+      <rect x="32" y={H - 62} width={W - 64} height={30} fill="url(#guH)" />
+      <rect x="32" y="32" width={30} height={H - 64} fill="url(#guV)" />
+      <rect x={W - 62} y="32" width={30} height={H - 64} fill="url(#guV)" />
+      <rect x="32" y="32" width={W - 64} height={H - 64} fill="none" stroke="url(#gold)" strokeWidth="1.6" />
+      <rect x={o} y={o} width={W - 2 * o} height={H - 2 * o} fill="none" stroke="url(#gold)" strokeWidth="2.2" />
+      <rect x={o + 6} y={o + 6} width={W - 2 * o - 12} height={H - 2 * o - 12} fill="none" stroke={NAVY} strokeWidth=".8" opacity=".55" />
+      {[[47, 47], [W - 47, 47], [47, H - 47], [W - 47, H - 47]].map(([x, y], i) => (
+        <g key={i} transform={`translate(${x},${y})`}>
+          <Star8 r={25} fill={NAVY} stroke="url(#gold)" sw={2.5} />
+          <Star8 r={14} fill="url(#gold)" />
+          <circle r="5" fill={NAVY} />
+        </g>
+      ))}
     </svg>
   )
 }
-function Emblem() {
+function Watermark() {
   return (
-    <svg width="80" height="80" viewBox="0 0 96 96">
-      <defs><radialGradient id="cg" cx="50%" cy="40%" r="60%"><stop offset="0" stopColor="#fff3b0" /><stop offset="1" stopColor={GOLD} /></radialGradient></defs>
-      <circle cx="48" cy="48" r="44" fill="url(#cg)" stroke={GOLD} strokeWidth="3" />
-      <circle cx="48" cy="48" r="36" fill="none" stroke="#fff8d6" strokeWidth="1.5" strokeDasharray="3 4" />
-      <path d="M58 26 A22 22 0 1 0 58 70 A17 17 0 1 1 58 26 Z" fill={INK} opacity=".9" />
-      <path d="M64 40 l3 7 7 .6 -5.4 4.6 1.8 7 -6.4 -3.8 -6.4 3.8 1.8 -7 -5.4 -4.6 7 -.6 z" fill={INK} opacity=".9" />
+    <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
+      <defs><pattern id="tile" width="70" height="70" patternUnits="userSpaceOnUse"><g transform="translate(35,35)"><Star8 r={11} fill="none" stroke={GOLD} sw={1} /></g><circle cx="0" cy="0" r="2" fill={GOLD} /><circle cx="70" cy="0" r="2" fill={GOLD} /><circle cx="0" cy="70" r="2" fill={GOLD} /><circle cx="70" cy="70" r="2" fill={GOLD} /></pattern></defs>
+      <rect x="70" y="70" width={W - 140} height={H - 140} fill="url(#tile)" opacity=".1" />
+      <g transform={`translate(${W / 2},${H / 2 + 20})`} opacity=".07">
+        <Rosette r={300} stroke={NAVY} n={16} />
+        <Rosette r={220} stroke={GOLD} n={12} />
+        <Star8 r={120} fill="none" stroke={NAVY} sw={2} />
+        <circle r="300" fill="none" stroke={NAVY} strokeWidth="2" />
+      </g>
     </svg>
   )
 }
+function Seal({ size = 120 }) {
+  return (
+    <svg width={size} height={size} viewBox="-60 -60 120 120">
+      <defs><radialGradient id="sg" cx="50%" cy="38%" r="70%"><stop offset="0" stopColor="#fff6cf" /><stop offset=".55" stopColor={GOLD2} /><stop offset="1" stopColor={GOLD} /></radialGradient></defs>
+      <g><Rosette r={57} stroke={GOLD} fill="none" n={18} /></g>
+      <circle r="52" fill="url(#sg)" stroke={GOLD} strokeWidth="2" />
+      <circle r="46" fill="none" stroke="#fff8dc" strokeWidth="1.2" strokeDasharray="2.5 3.5" />
+      <g transform="rotate(22.5)"><Star8 r={30} fill={NAVY} /></g>
+      <g><Star8 r={30} fill={NAVY} stroke={GOLD3} sw={1} /></g>
+      <circle r="21" fill="url(#sg)" />
+      <path d="M7 -15 A15.5 15.5 0 1 0 7 15 A12 12 0 1 1 7 -15 Z" fill={NAVY} />
+      <path d="M11 -4 l2.2 5 5 .5 -3.8 3.3 1.2 5 -4.6 -2.7 -4.6 2.7 1.2 -5 -3.8 -3.3 5 -.5 z" fill={NAVY} />
+    </svg>
+  )
+}
+const Divider = ({ w = 520 }) => (
+  <svg width={w} height="22" viewBox={`0 0 ${w} 22`}>
+    <defs><linearGradient id={'dv' + w} x1="0" x2="1"><stop offset="0" stopColor={GOLD} stopOpacity="0" /><stop offset=".25" stopColor={GOLD} /><stop offset=".75" stopColor={GOLD} /><stop offset="1" stopColor={GOLD} stopOpacity="0" /></linearGradient></defs>
+    <rect x="0" y="10" width={w} height="2" fill={`url(#dv${w})`} />
+    <g transform={`translate(${w / 2},11)`}><Star8 r={7} fill={GOLD} /><Star8 r={3} fill="#fff6cf" /></g>
+    <circle cx={w / 2 - 30} cy="11" r="2.4" fill={GOLD} /><circle cx={w / 2 + 30} cy="11" r="2.4" fill={GOLD} />
+  </svg>
+)
 
 export function dateLines(d = new Date()) {
   let h = ''
@@ -53,49 +110,46 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
   const { h, g } = dateLines()
   return (
     <div style={{ width: W * scale, height: H * scale, direction: 'ltr', overflow: 'hidden' }}>
-      <div ref={innerRef} dir="rtl" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', overflow: 'hidden', fontFamily: "Cairo, 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif", color: INK, background: 'radial-gradient(circle at 50% 45%, #fffdf3 0%, #fff6d8 60%, #f6e6b0 100%)' }}>
-        <div style={{ position: 'absolute', inset: 18, border: `6px solid ${GOLD}`, borderRadius: 6 }} />
-        <div style={{ position: 'absolute', inset: 32, border: `2px solid ${GOLD2}`, borderRadius: 4 }} />
-        <Corners />
-        <svg width={W} height={H} style={{ position: 'absolute', inset: 0, opacity: .05 }}><defs><pattern id="ptn" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M30 6 L36 24 L54 30 L36 36 L30 54 L24 36 L6 30 L24 24 Z" fill={GOLD} /></pattern></defs><rect width={W} height={H} fill="url(#ptn)" /></svg>
+      <div ref={innerRef} dir="rtl" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', overflow: 'hidden', fontFamily: SANS, color: INK, background: 'radial-gradient(ellipse at 50% 42%, #fffef9 0%, #fff9e6 55%, #f6e9c6 100%)' }}>
+        <Watermark />
+        <Frame />
 
-        <div style={{ position: 'absolute', top: 50, left: 0, right: 0, textAlign: 'center' }}>
-          <div style={{ display: 'flex', justifyContent: 'center' }}><Emblem /></div>
-          <div style={{ fontSize: 22, fontWeight: 800, color: GREEN, marginTop: 2 }}>بسم الله الرحمن الرحيم</div>
-          <div style={{ fontSize: 56, fontWeight: 900, color: GOLD, lineHeight: 1.15, marginTop: 2 }}>شهادة تميّز وشكر</div>
+        <div style={{ position: 'absolute', top: 74, left: 0, right: 0, textAlign: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'center' }}><Seal size={86} /></div>
+          <div style={{ fontFamily: SERIF, fontSize: 56, fontWeight: 700, color: NAVY, lineHeight: '78px', height: 78 }}>شهادة تميّز وشكر</div>
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}><Divider w={460} /></div>
         </div>
 
-        <div style={{ position: 'absolute', top: 262, left: 90, right: 90, textAlign: 'center' }}>
-          <div style={{ fontSize: 23, fontWeight: 700, lineHeight: 1.55 }}>يتشرّف الأستاذ <span style={{ fontWeight: 900 }}>{TEACHER}</span> معلم التربية الإسلامية في مدرسة <span style={{ fontWeight: 900 }}>{SCHOOL}</span> بمنح هذه الشهادة للطالب المتميّز</div>
+        <div style={{ position: 'absolute', top: 268, left: 120, right: 120, textAlign: 'center', fontFamily: SERIF, fontSize: 23.5, fontWeight: 400, lineHeight: '40px', color: INK }}>
+          يتشرّف الأستاذ <b style={{ color: NAVY }}>{TEACHER}</b> معلم التربية الإسلامية في مدرسة <b style={{ color: NAVY }}>{SCHOOL}</b> بمنح هذه الشهادة للطالب المتميّز
         </div>
 
-        <div style={{ position: 'absolute', top: 345, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 32 }}>
-          {student.photo ? <img src={photoSrc(student.photo)} alt="" crossOrigin="anonymous" style={{ width: 110, height: 110, borderRadius: '50%', objectFit: 'cover', border: `6px solid ${GOLD}`, boxShadow: '0 4px 14px rgba(120,80,0,.4)' }} /> : null}
+        <div style={{ position: 'absolute', top: 326, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 30 }}>
+          {student.photo ? <div style={{ padding: 4, borderRadius: '50%', background: 'linear-gradient(135deg,#f2dc9a,#a8780f,#f2dc9a)' }}><img src={photoSrc(student.photo)} alt="" crossOrigin="anonymous" style={{ width: 96, height: 96, borderRadius: '50%', objectFit: 'cover', display: 'block', border: '3px solid #fffdf3' }} /></div> : null}
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 52, fontWeight: 900, color: GREEN, lineHeight: 1.2 }}>{name}</div>
-            {cls ? <div style={{ fontSize: 22, fontWeight: 700, color: GOLD, marginTop: 2 }}>{cls}</div> : null}
+            <div style={{ fontFamily: SERIF, fontSize: 52, fontWeight: 700, color: GOLD, lineHeight: '72px' }}>{name}</div>
+            {cls ? <div style={{ fontSize: 19, fontWeight: 700, color: NAVY, marginTop: 0 }}>{cls}</div> : null}
           </div>
         </div>
+        <div style={{ position: 'absolute', top: 438, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}><Divider w={640} /></div>
 
-        <div style={{ position: 'absolute', top: 474, left: 110, right: 110, textAlign: 'center', fontSize: 22, lineHeight: 1.65, fontWeight: 600 }}>
-          <div style={{ fontWeight: 800 }}>إلى الفاضل ولي أمر الطالب {name}، حفظه الله ورعاه</div>
+        <div style={{ position: 'absolute', top: 470, left: 120, right: 120, textAlign: 'center', fontFamily: SERIF, fontSize: 21.5, lineHeight: '34px', color: INK }}>
+          <div style={{ fontWeight: 700, color: NAVY, fontSize: 23.5 }}>إلى الفاضل ولي أمر الطالب {name}، حفظه الله ورعاه</div>
           <div>السلام عليكم ورحمة الله وبركاته، وبعد،</div>
           <div>يسرّنا أن نتقدّم إليكم بخالص الشكر والتقدير على ما غرستموه في ابنكم من حسن الخلق وطيب التربية، وما ظهر عليه من أدبٍ جمٍّ واحترامٍ لمعلميه وزملائه، وعلى تفوّقه ومشاركته الفاعلة في حصص التربية الإسلامية. فهذا التميّز ثمرة رعايتكم واهتمامكم، فجزاكم الله خيرًا، وبارك لكم في ابنكم، وجعله قرّة عينٍ لكم ونفعَ به أهله ووطنه.</div>
         </div>
 
-        <div style={{ position: 'absolute', bottom: 52, left: 110, right: 110, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', fontSize: 21, fontWeight: 700 }}>
-          <div style={{ textAlign: 'center', minWidth: 300 }}>
-            <div style={{ fontWeight: 900, fontSize: 26 }}>{TEACHER}</div>
-            <div>{SUBJ}</div>
-            <div style={{ marginTop: 34, borderTop: `2px solid ${INK}`, width: 260, margin: '34px auto 0', paddingTop: 4, fontSize: 17, fontWeight: 600 }}>التوقيع</div>
+        <div style={{ position: 'absolute', bottom: 80, left: 130, right: 130, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div style={{ textAlign: 'center', width: 300 }}>
+            <div style={{ fontFamily: SERIF, fontSize: 28, fontWeight: 700, color: NAVY, lineHeight: '40px' }}>{TEACHER}</div>
+            <div style={{ marginTop: 6, fontSize: 17, fontWeight: 700, color: GOLD }}>{SUBJ}</div>
+            <div style={{ margin: '22px auto 0', borderTop: `1.6px solid ${NAVY}`, width: 240, paddingTop: 3, fontSize: 15, fontWeight: 600 }}>التوقيع</div>
           </div>
-          <div style={{ textAlign: 'center', fontSize: 18, lineHeight: 1.6 }}>
-            <div style={{ width: 104, height: 104, borderRadius: '50%', margin: '0 auto 6px', border: `3px double ${GOLD}`, display: 'grid', placeItems: 'center', color: GOLD, fontWeight: 900, fontSize: 20, opacity: .85 }}>ختم<br />المدرسة</div>
-          </div>
-          <div style={{ textAlign: 'center', minWidth: 300 }}>
-            <div style={{ fontWeight: 800 }}>التاريخ</div>
-            <div>{g}م</div>
-            {h ? <div style={{ fontSize: 18, opacity: .85 }}>{h}هـ</div> : null}
+          <div style={{ width: 100, height: 100, borderRadius: '50%', border: `2px solid ${GOLD2}`, outline: `1px solid ${GOLD}`, outlineOffset: 4, display: 'grid', placeItems: 'center', textAlign: 'center', color: GOLD, fontWeight: 800, fontSize: 17, lineHeight: 1.35, opacity: .9 }}>ختم<br />المدرسة</div>
+          <div style={{ textAlign: 'center', width: 300 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: GOLD }}>التاريخ</div>
+            <div style={{ fontFamily: SERIF, fontSize: 23, fontWeight: 700, color: NAVY, lineHeight: '32px' }}>{g}م</div>
+            {h ? <div style={{ fontFamily: SERIF, fontSize: 18, lineHeight: '26px', color: INK, opacity: .85 }}>{h}هـ</div> : null}
           </div>
         </div>
       </div>
@@ -103,9 +157,9 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
   )
 }
 
-async function toCanvas(node) {
+async function toCanvas(node, scale = 3) {
   const html2canvas = (await import('html2canvas')).default
-  return html2canvas(node, { scale: 2, backgroundColor: '#fff6d8', useCORS: true, logging: false, width: W, height: H })
+  return html2canvas(node, { scale, backgroundColor: '#fff6d8', useCORS: true, logging: false, width: W, height: H })
 }
 const blobOf = (c, type = 'image/png') => new Promise((res) => c.toBlob(res, type, 0.95))
 
@@ -129,9 +183,8 @@ export default function CertificateModal({ student, cls, onClose }) {
     root.render(<CertificateArt student={student} cls={cls} scale={1} innerRef={(n) => (r.current = n)} />)
     await new Promise((x) => setTimeout(x, 400))
     try {
-      try { await document.fonts?.ready } catch {}
-      const c = await toCanvas(r.current)
-      return c
+      try { await Promise.all([document.fonts?.load('700 60px Amiri', 'شهادة'), document.fonts?.load('400 24px Amiri', 'شهادة'), document.fonts?.ready]) } catch {}
+      try { return await toCanvas(r.current, 3) } catch { return await toCanvas(r.current, 2) } // 3x = about 318 dpi on A4; 2x if the device runs out of memory
     } finally { root.unmount(); host.remove() }
   }
   const run = async (kind) => {
@@ -141,7 +194,7 @@ export default function CertificateModal({ student, cls, onClose }) {
       if (kind === 'pdf') {
         const { jsPDF } = await import('jspdf')
         const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-        pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 297, 210)
+        pdf.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 297, 210, undefined, 'FAST')
         const blob = pdf.output('blob'); const file = new File([blob], fname + '.pdf', { type: 'application/pdf' })
         await out(file)
       } else {
