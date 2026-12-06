@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { photoSrc } from './ui'
 import { dn } from '../lib/utils'
+import { phonesOf, normPhone, showNum, setParentPhone } from '../lib/contacts'
 
 const W = 1240, H = 877 // A4 landscape ratio
 const NAVY = '#7a5208', GOLD = '#b8860b', GOLD2 = '#dcb74f', GOLD3 = '#f6e3a1', INK = '#4a2f00'
@@ -161,12 +162,19 @@ async function toCanvas(node, scale = 3) {
 const blobOf = (c, type = 'image/png') => new Promise((res) => c.toBlob(res, type, 0.95))
 
 export default function CertificateModal({ student, cls, onClose }) {
-  const ref = useRef(null), box = useRef(null)
+  const ref = useRef(null)
   const [scale, setScale] = useState(0.3)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [ready, setReady] = useState(false)
+  const png = useRef(null) // prepared image, so the WhatsApp tap needs no waiting (iOS only allows share/clipboard right after a tap)
+  const [, tick] = useState(0)
+  const [pi, setPi] = useState(0)
+  const [newNum, setNewNum] = useState('')
+  const phones = phonesOf(student)
+  const phone = phones[Math.min(pi, phones.length - 1)]?.num || ''
   useEffect(() => {
-    const f = () => setScale(Math.min(1, (Math.min(window.innerWidth, 900) - 24) / W, (window.innerHeight - 190) / H))
+    const f = () => setScale(Math.min(1, (Math.min(window.innerWidth, 900) - 24) / W, (window.innerHeight - 330) / H))
     f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f)
   }, [])
   const fname = `شهادة-${dn(student.full_name)}`.replace(/\s+/g, '-')
@@ -184,32 +192,50 @@ export default function CertificateModal({ student, cls, onClose }) {
       try { return await toCanvas(r.current, 3) } catch { return await toCanvas(r.current, 2) } // 3x = about 318 dpi on A4; 2x if the device runs out of memory
     } finally { root.unmount(); host.remove() }
   }
-  const run = async (kind) => {
-    setBusy(true); setMsg('جارٍ تجهيز الشهادة…')
-    try {
-      const c = await make()
-      if (kind === 'pdf') {
-        const { jsPDF } = await import('jspdf')
-        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
-        pdf.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 297, 210, undefined, 'FAST')
-        const blob = pdf.output('blob'); const file = new File([blob], fname + '.pdf', { type: 'application/pdf' })
-        await out(file)
-      } else {
-        const blob = await blobOf(c); const file = new File([blob], fname + '.png', { type: 'image/png' })
-        await out(file)
-      }
-    } catch (e) { setMsg('تعذّر إنشاء الشهادة: ' + (e?.message || '')) }
-    setBusy(false)
-  }
-  const out = async (file) => {
+  useEffect(() => {
+    let dead = false
+    ;(async () => {
+      try { const c = await make(); const b = await blobOf(c); if (!dead) { png.current = b; setReady(true) } } catch {}
+    })()
+    return () => { dead = true }
+  }, [])
+  const out = async (file, text) => {
     const share = !!(navigator.canShare && navigator.canShare({ files: [file] }))
     if (share) {
-      try { await navigator.share({ files: [file], title: 'شهادة تميّز وشكر' }); setMsg('تمت المشاركة'); return } catch (e) { if (e?.name === 'AbortError') { setMsg(''); return } }
+      try { await navigator.share(text ? { files: [file], text } : { files: [file], title: 'شهادة تميّز وشكر' }); setMsg('تمت المشاركة'); return } catch (e) { if (e?.name === 'AbortError') { setMsg(''); return } }
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove()
     setMsg('تم حفظ الملف في جهازك. أرسله من واتساب كمرفق')
   }
-  const wa = () => window.open('https://wa.me/?text=' + encodeURIComponent(`شهادة تميّز وشكر للطالب ${dn(student.full_name)}\nمدرسة ${SCHOOL} - معلم التربية الإسلامية: ${TEACHER}`), '_blank')
+  const text = `السلام عليكم ورحمة الله وبركاته\nالفاضل ولي أمر الطالب ${dn(student.full_name)}، حفظه الله\nيسرّني أن أرسل لكم شهادة شكر وتقدير على حسن تربيتكم وتميّز ابنكم.\nمعلم التربية الإسلامية: ${TEACHER}\nمدرسة ${SCHOOL}`
+  const run = async (kind) => {
+    setBusy(true); setMsg('جارٍ تجهيز الملف…')
+    try {
+      if (kind === 'pdf') {
+        const c = await make()
+        const { jsPDF } = await import('jspdf')
+        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+        pdf.addImage(c.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, 297, 210, undefined, 'FAST')
+        await out(new File([pdf.output('blob')], fname + '.pdf', { type: 'application/pdf' }))
+      } else {
+        const b = png.current || (await blobOf(await make()))
+        await out(new File([b], fname + '.png', { type: 'image/png' }), text)
+      }
+    } catch (e) { setMsg('تعذّر إنشاء الشهادة: ' + (e?.message || '')) }
+    setBusy(false)
+  }
+  // one tap: copy the certificate image, then open the parent's WhatsApp chat with the message already typed
+  const toParent = async () => {
+    const n = normPhone(phone); if (!n) return
+    const link = `https://wa.me/${n}?text=${encodeURIComponent(text)}`
+    let copied = false
+    try {
+      if (png.current && navigator.clipboard?.write && window.ClipboardItem) { await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': png.current })]); copied = true }
+    } catch {}
+    setMsg(copied ? 'الصورة منسوخة: في واتساب اضغط مطولًا في خانة الرسالة ثم «لصق» ثم إرسال' : 'تعذّر نسخ الصورة. بعد فتح المحادثة استخدم زر «مشاركة صورة»')
+    window.location.href = link
+  }
+  const saveNum = () => { if (setParentPhone(student, newNum)) { setNewNum(''); tick((x) => x + 1) } else setMsg('رقم غير صحيح') }
   const btn = 'flex-1 min-w-[7.5rem] rounded-xl py-3 font-extrabold text-sm text-white active:opacity-80 disabled:opacity-50'
   return createPortal(
     <div className="fixed inset-0 z-[120] flex flex-col items-center overflow-auto" style={{ background: 'rgba(20,12,0,.9)', paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} onClick={(e) => e.stopPropagation()}>
@@ -219,11 +245,23 @@ export default function CertificateModal({ student, cls, onClose }) {
           <svg width="20" height="20" viewBox="0 0 20 20" stroke="#fff" strokeWidth="2.6" strokeLinecap="round"><path d="M4 4l12 12M16 4L4 16" /></svg>
         </button>
       </div>
-      <div ref={box} className="mt-2 shadow-2xl rounded" style={{ background: '#fff' }}><CertificateArt student={student} cls={cls} scale={scale} innerRef={ref} /></div>
-      <div className="w-full max-w-xl px-3 mt-3 flex gap-2 flex-wrap" style={{ direction: 'rtl' }}>
-        <button disabled={busy} onClick={() => run('png')} className={btn} style={{ background: '#16a34a' }}>مشاركة صورة (واتساب)</button>
-        <button disabled={busy} onClick={() => run('pdf')} className={btn} style={{ background: '#0f7381' }}>مشاركة PDF</button>
-        <button onClick={wa} className={btn} style={{ background: '#25a244' }}>فتح واتساب برسالة</button>
+      <div className="mt-2 shadow-2xl rounded" style={{ background: '#fff' }}><CertificateArt student={student} cls={cls} scale={scale} innerRef={ref} /></div>
+      <div className="w-full max-w-xl px-3 mt-3 space-y-2" style={{ direction: 'rtl' }}>
+        {phone ? (
+          <>
+            {phones.length > 1 && <div className="flex gap-1.5 flex-wrap">{phones.map((p, i) => <button key={i} onClick={() => setPi(i)} className={`px-3 py-1.5 rounded-full text-xs font-bold ${i === pi ? 'bg-amber-300 text-amber-950' : 'bg-white/15 text-white'}`}>{p.label} <span dir="ltr">{showNum(p.num)}</span></button>)}</div>}
+            <button disabled={!ready} onClick={toParent} className={btn + ' w-full'} style={{ background: '#16a34a', fontSize: 16 }}>{ready ? <>إرسال لولي الأمر في واتساب <span dir="ltr">({showNum(phone)})</span></> : 'جارٍ تجهيز الشهادة…'}</button>
+          </>
+        ) : (
+          <div className="rounded-xl bg-white/10 p-2.5 text-white text-sm">
+            <div className="mb-1.5 font-bold">رقم ولي الأمر (مرة واحدة، يُحفظ في جهازك)</div>
+            <div className="flex gap-2"><input value={newNum} onChange={(e) => setNewNum(e.target.value)} inputMode="tel" dir="ltr" placeholder="مثال: 55123456" className="flex-1 min-w-0 rounded-lg px-3 py-2 text-slate-900 text-base" /><button onClick={saveNum} className="px-4 rounded-lg bg-amber-300 text-amber-950 font-extrabold">حفظ</button></div>
+          </div>
+        )}
+        <div className="flex gap-2 flex-wrap">
+          <button disabled={busy} onClick={() => run('png')} className={btn} style={{ background: '#0f7381' }}>مشاركة صورة + نص</button>
+          <button disabled={busy} onClick={() => run('pdf')} className={btn} style={{ background: '#6b5410' }}>مشاركة PDF</button>
+        </div>
       </div>
       <div className="text-amber-200 text-xs mt-2 min-h-[1.25rem] px-3 text-center">{msg}</div>
     </div>, document.body)

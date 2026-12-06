@@ -182,3 +182,15 @@ export async function importFromFile(file) {
   const l = await readRosterFile(file); if (!l.length) throw new Error('لم أجد طلابًا في الملف')
   const r = applyRoster(l); return `تم: ${r.added} طالب جديد، ${r.updated} تحديث، ${r.classes} فصل جديد`
 }
+
+// Save one parent number for a student (device only, same store as the imported roster). Used by the certificate's WhatsApp button.
+export function setParentPhone(s, num) {
+  const n = normPhone(num); if (!s || !n) return false
+  const m = getContacts()
+  const key = s.student_code || nameKey(s.full_name)
+  const cur = m[key] || infoOf(s) || {}
+  const phones = [...(cur.phones || []).filter((p) => normPhone(p.num) !== n), { label: 'ولي الأمر', num: n }]
+  m[key] = { ...cur, phones }
+  saveContacts(m)
+  return true
+}
