@@ -2,7 +2,7 @@
 import { ROLES, roleRank } from '../lib/studentdata'
 import { Icon } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { insert, update, toast, undo } from '../lib/store'
+import { insert, update, toast, undo, syncParticipation } from '../lib/store'
 import { setAttendance } from '../lib/actions'
 import { byName, todayISO, initials, jewel, dn } from '../lib/utils'
 import Stage from '../components/Stage'
@@ -210,6 +210,22 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
 
   const att = useMemo(() => { const day = todayISO(), m = new Map(); for (const a of data.sc_attendance.values()) if (a.day === day) m.set(a.student_id, a.status); return m }, [data.sc_attendance])
   const pts = useMemo(() => { const m = new Map(); for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
+  const todayPts = useMemo(() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const m = new Map(); for (const n of data.sc_notes.values()) if (n.points && new Date(n.created_at) >= t0) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
+  const [pbar, setPbar] = useState(() => localStorage.getItem('sc-pbar') || 'total') // total | today | off
+  const cyclePbar = () => { const n = { total: 'today', today: 'off', off: 'total' }[pbar]; setPbar(n); localStorage.setItem('sc-pbar', n) }
+  const PBAR = { total: 'مجموع النقاط', today: 'نقاط اليوم', off: 'مخفي' }
+  const barMap = pbar === 'today' ? todayPts : pts
+  const barMax = useMemo(() => { let m = 10; for (const s of idx.students) m = Math.max(m, barMap.get(s.id) || 0); return m }, [barMap, idx.students])
+  const [top, setTop] = useState(null)
+  // students with the most points today (ties are all shown)
+  const topToday = () => { let best = 0, list = []; for (const s of idx.students) { const v = todayPts.get(s.id) || 0; if (v > best) { best = v; list = [s] } else if (v === best && v > 0) list.push(s) } return best > 0 ? { list, pts: best } : null }
+  const showTop = (fromReset) => { const t = topToday(); if (!t) { if (!fromReset) toast('لا توجد مشاركات مسجلة اليوم بعد'); return false } setTop({ ...t, fromReset }); try { sfx.chime() } catch {} return true }
+  useEffect(() => { // one-time: copy existing student points into the participation grade column
+    const k = 'sc-partsync-' + cls.id
+    if (localStorage.getItem(k)) return
+    localStorage.setItem(k, '1')
+    for (const s of idx.students) if (pts.get(s.id) > 0) syncParticipation(s.id)
+  }, [cls.id])
   const sorted = useMemo(() => [...idx.students].sort(byName), [idx.students])
   const byGroup = useMemo(() => {
     const m = new Map(idx.groups.map((g) => [g.id, []])); const none = []
@@ -224,7 +240,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     const g = gOf.get(s.group_id); if (g) update('sc_groups', g.id, { points: Math.max(0, (g.points || 0) + d) })
     playPoints(d)
   }
-  const addTeam = (g, d) => { update('sc_groups', g.id, { points: Math.max(0, (g.points || 0) + d) }); playPoints(d) }
+  const addTeam = (g, d) => {
+    update('sc_groups', g.id, { points: Math.max(0, (g.points || 0) + d) })
+    // team points are also credited to every present member's own points, which feed the participation grade
+    if (d > 0) for (const s of idx.students) if (s.group_id === g.id && att.get(s.id) !== 'absent') insert('sc_notes', { student_id: s.id, kind: 'participation', body: d === 1 ? 'مشاركة صفية (نقاط الفريق)' : `نقاط الفريق (+${d})`, points: d })
+    playPoints(d)
+  }
   const setIcon = (s, ic) => { const n = { ...icons }; if (ic) n[s.id] = ic; else delete n[s.id]; setIcons(n); lsSet('sc-sicons', n) }
 
   const absent = (s) => att.get(s.id) === 'absent'
@@ -243,6 +264,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
+        {pbar !== 'off' && <span className="flex items-center gap-1.5 mt-1" title={PBAR[pbar]}><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.14)' }}><span className="block h-full rounded-full" style={{ width: Math.min(100, ((barMap.get(s.id) || 0) / barMax) * 100) + '%', background: gOf.get(s.group_id)?.color || '#16a34a', transition: 'width .4s' }} /></span><span className="text-[11px] font-bold tabular-nums w-6 text-center">{barMap.get(s.id) || 0}</span></span>}
         {s.info?.vip && <span className="vip-perks flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>💺 المقعد</span></span>}
       </span>
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0">👑 VIP</span>}
@@ -290,6 +312,24 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
       </div>
 
+      {top && (
+        <div className="fixed inset-0 z-[70] bg-black/85 grid place-items-center p-4 fade-in" style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', cursor: 'pointer', touchAction: 'manipulation' }} onPointerDown={() => setTop(null)} onClick={() => setTop(null)}>
+          <Fireworks />
+          <div className="vip-card vip-in rounded-3xl pt-5 pb-4 px-5 text-center w-full max-w-sm relative">
+            <div className="vip-badge">🏆 الأكثر مشاركة اليوم</div>
+            <div className="flex flex-wrap justify-center gap-4 mt-3">
+              {top.list.map((s) => (
+                <div key={s.id} className="text-center max-w-[11rem]">
+                  <div className="vip-photo inline-block"><Photo s={s} size={top.list.length > 1 ? 110 : 160} show /></div>
+                  <div className="font-black text-2xl mt-3 leading-snug">{dn(s.full_name)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 font-bold text-lg">{top.pts} {top.pts === 1 ? 'نقطة' : 'نقاط'} اليوم</div>
+            <div className="text-xs mt-1" style={{ opacity: .7 }}>اضغط في أي مكان للإغلاق</div>
+          </div>
+        </div>
+      )}
       {splash && (
         <div className={`fixed inset-0 z-[60] bg-black/85 grid place-items-center p-4 ${splash.out ? 'vip-out' : 'fade-in'}`} style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', cursor: 'pointer', touchAction: 'manipulation' }} onPointerDown={closeSplash} onClick={closeSplash}>
           <Fireworks />
@@ -329,7 +369,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <Item icon="🧹" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
               <Item icon="✅" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
               <Item icon="🚫" text="مسح كل الأيقونات" onClick={() => { setIcons({}); lsSet('sc-sicons', {}); toast('تم مسح الأيقونات'); setSheet(null) }} />
-              <Item icon="🔢" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm('تصفير نقاط كل الفرق ومسح سجل الاختيار؟ (نقاط الطلاب في ملفاتهم لا تتأثر)')) { idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null) } }} />
+              <Item icon="🔢" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm('تصفير نقاط كل الفرق ومسح سجل الاختيار؟ (درجات الطلاب ونقاطهم المتراكمة تبقى كما هي)')) { const t = topToday(); idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null); if (t) showTop(true) } }} />
+              <Item icon="🏆" text="الأكثر مشاركة اليوم" onClick={() => { setSheet(null); showTop(false) }} />
+              <Item icon="📊" text="مؤشر نقاط الطالب" onClick={cyclePbar} right={<span className="text-xs font-bold text-teal-700">{PBAR[pbar]}</span>} />
               <Item icon="👤" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
               <Item icon="🖼️" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />
             </>}

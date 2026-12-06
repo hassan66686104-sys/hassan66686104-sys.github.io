@@ -263,7 +263,30 @@ export function insert(t, values) {
   localSet(t, row)
   enqueue({ op: 'insert', t, row })
   record('إضافة', () => remove(t, row.id))
+  if (t === 'sc_notes' && row.points) syncParticipation(row.student_id)
   return row
+}
+
+// Student points (notes with points, e.g. from team points) feed the "المشاركة الصفية" grade column automatically.
+// The grade is the student's total points, capped at the column's maximum. Resetting team points never touches it.
+const PART_RE = /(^|‖)\s*المشاركة( الصفية)?\s*$/
+export function syncParticipation(studentId) {
+  const st = state.data.sc_students.get(studentId)
+  if (!st) return
+  let total = 0
+  for (const n of state.data.sc_notes.values()) if (n.student_id === studentId && n.points) total += Number(n.points)
+  let col = null, count = 0
+  for (const c of state.data.sc_grade_columns.values()) if (c.classroom_id === st.classroom_id) { count++; if (!col && PART_RE.test(c.name || '')) col = c }
+  if (!col) {
+    if (total <= 0) return
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+    col = insert('sc_grade_columns', { classroom_id: st.classroom_id, name: 'المشاركة الصفية', max_score: 10, sort: count, taken_on: d.toISOString().slice(0, 10) })
+  }
+  const score = Math.min(Number(col.max_score) || 10, Math.max(0, total))
+  const cur = Array.from(state.data.sc_grades.values()).find((g) => g.column_id === col.id && g.student_id === studentId)
+  if (cur && Number(cur.score) === score) return
+  if (cur) update('sc_grades', cur.id, { score })
+  else insert('sc_grades', { column_id: col.id, student_id: studentId, score })
 }
 export function update(t, id, patch) {
   const cur = state.data[t].get(id)
@@ -273,10 +296,13 @@ export function update(t, id, patch) {
   localSet(t, { ...cur, ...patch, updated_at: new Date().toISOString() })
   enqueue({ op: 'update', t, id, patch })
   record('تعديل', () => update(t, id, old))
+  if (t === 'sc_notes' && 'points' in patch) syncParticipation(cur.student_id)
 }
 export function remove(t, id) {
+  const noteStu = t === 'sc_notes' && state.data.sc_notes.get(id)?.points ? state.data.sc_notes.get(id).student_id : null
   const { acc, nulls } = snapRemove(t, id)
   localDel(t, id)
+  if (noteStu) syncParticipation(noteStu)
   enqueue({ op: 'delete', t, id })
   if (acc.length) record('حذف', () => {
     const by = {}
