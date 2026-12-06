@@ -4,6 +4,7 @@ import { update, toast } from '../lib/store'
 import { phonesOf, waLink, showNum, normPhone, infoOf, exportParentsVcf } from '../lib/contacts'
 import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
 import { byName, dn, showLevels } from '../lib/utils'
+import ParentMessage from '../components/ParentMessage'
 
 const BG = 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)'
 
@@ -54,6 +55,7 @@ function Sec({ embed, title, children }) {
 }
 
 export function Sheet({ s, idx, onClose, openStudent, embed }) {
+  const [pmOpen, setPmOpen] = useState(false)
   const info = infoOf(s) || {}
   const ph = phonesOf(s)
   const mates = idx.students.filter((x) => x.id !== s.id).sort(byName)
@@ -87,6 +89,8 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
                 <a href={waLink(p.num)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-lg py-1.5 px-2.5 text-white text-sm font-bold flex items-center gap-2" style={{ background: '#16a34a' }}>💬 <span>{p.label}</span><span dir="ltr" className="opacity-90 text-xs ms-auto">{showNum(p.num)}</span></a>
                 <a href={`tel:+${normPhone(p.num)}`} className="rounded-lg px-3 grid place-items-center bg-white border border-emerald-200 text-base">📞</a>
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
+            <button onClick={() => setPmOpen(true)} className="mt-2 w-full rounded-lg py-2.5 text-sm font-extrabold text-white" style={{ background: '#0f7381', touchAction: 'manipulation' }}>رسالة لولي الأمر</button>
+            {pmOpen && <ParentMessage student={s} onClose={() => setPmOpen(false)} />}
             {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-sm text-slate-600 space-y-1">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
           </Sec>
           {embed ? <Sec embed title={<>📊 المستوى <span className="text-xs font-normal text-slate-400">({LEVELS.find((l) => l.v === lv)?.label || 'تلقائي'}{!s.info?.lvl ? '، تلقائي من الدرجات' : ''})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2"><div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
