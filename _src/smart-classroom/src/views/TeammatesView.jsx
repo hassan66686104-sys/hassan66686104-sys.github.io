@@ -266,8 +266,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         </span>
         {pbar !== 'off' && (() => {
           const gs = idx.stats.get(s.id), isG = pbar === 'grades'
-          const frac = isG ? (gs?.max ? gs.sum / gs.max : 0) : (barMap.get(s.id) || 0) / barMax
-          const label = isG ? (gs?.max ? `${fmt(gs.sum)}/${fmt(gs.max)}` : '—') : (barMap.get(s.id) || 0)
+          const colMax = idx.columns.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
+          const frac = isG ? (colMax ? (gs?.sum || 0) / colMax : 0) : (barMap.get(s.id) || 0) / barMax
+          const label = isG ? (colMax ? `${fmt(gs?.sum || 0)}/${fmt(colMax)}` : '—') : (barMap.get(s.id) || 0)
           return <span className="flex items-center gap-1.5 mt-1" title={PBAR[pbar]}><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.14)' }}><span className="block h-full rounded-full" style={{ width: Math.min(100, frac * 100) + '%', background: gOf.get(s.group_id)?.color || '#16a34a', transition: 'width .4s' }} /></span><span className="text-[11px] font-bold tabular-nums text-center whitespace-nowrap" style={{ minWidth: isG ? 38 : 24 }}>{label}</span></span>
         })()}
         {s.info?.vip && <span className="vip-perks flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>💺 المقعد</span></span>}
