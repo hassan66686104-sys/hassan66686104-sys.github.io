@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, useCallback, useRef, useEffect } from 'react'
+import { memo, useMemo, useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react'
 import { ROLES, roleRank } from '../lib/studentdata'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert, undo } from '../lib/store'
@@ -13,7 +13,8 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const [layout, setLayoutS] = useState(() => localStorage.getItem('sc-seatlayout-' + cls.id) || 'groups')
   useEffect(() => { setLayoutS(localStorage.getItem('sc-seatlayout-' + cls.id) || 'groups') }, [cls.id])
   const setLayout = (l) => { setLayoutS(l); localStorage.setItem('sc-seatlayout-' + cls.id, l) }
-  const goKey = 'sc-grpoff-' + cls.id + '-' + layout
+  const goKey = 'sc-grpoff2-' + cls.id + '-' + layout
+  const stageScale = useRef(1)
   const [goff, setGoff] = useState({})
   const [gdrag, setGdrag] = useState(null)
   useEffect(() => { try { setGoff(JSON.parse(localStorage.getItem(goKey) || '{}')) } catch { setGoff({}) } }, [goKey])
@@ -32,7 +33,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         if (ox > 2 && oy > 2) {
           const opts = [[-(r.right - o.left + 6), 0], [o.right - r.left + 6, 0], [0, -(r.bottom - o.top + 6)], [0, o.bottom - r.top + 6]].sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))
           const vis = opts.filter((q) => r.left + q[0] >= 0 && r.right + q[0] <= window.innerWidth && r.top + q[1] >= 60); if (vis.length) opts.splice(0, opts.length, ...vis)
-          x += Math.round(opts[0][0]); y += Math.round(opts[0][1]); el.style.transform = `translate(${x}px,${y}px)`; moved = true; break
+          x += Math.round(opts[0][0] / (stageScale.current || 1)); y += Math.round(opts[0][1] / (stageScale.current || 1)); el.style.transform = `translate(${x}px,${y}px)`; moved = true; break
         }
       }
       if (!moved) break
@@ -44,7 +45,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     const el = e.currentTarget, box = el.parentElement; try { el.setPointerCapture(e.pointerId) } catch {}
     const sx = e.clientX, sy = e.clientY, base = { x: 0, y: 0, ...(goffRef.current[gk] || {}) }; let cur = { x: base.x, y: base.y }
     setGdrag(gk)
-    const mv = (ev) => { cur = { x: Math.round(base.x + ev.clientX - sx), y: Math.round(base.y + ev.clientY - sy) }; setGoff((o) => ({ ...o, [gk]: { ...base, ...cur } })) }
+    const mv = (ev) => { const k = stageScale.current || 1; cur = { x: Math.round(base.x + (ev.clientX - sx) / k), y: Math.round(base.y + (ev.clientY - sy) / k) }; setGoff((o) => ({ ...o, [gk]: { ...base, ...cur } })) }
     const up = () => {
       el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); setGdrag(null)
       box.style.transform = `translate(${cur.x}px,${cur.y}px)`
@@ -58,7 +59,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     const h = e.currentTarget, el = h.parentElement; try { h.setPointerCapture(e.pointerId) } catch {}
     const sx = e.clientX, sy = e.clientY, w0 = el.offsetWidth, h0 = el.offsetHeight, prev = goffRef.current[gk]
     // RTL: dragging the left corner outward (left) grows the box
-    const mv = (ev) => { const w = Math.max(110, Math.round(w0 - (ev.clientX - sx))), hh = Math.max(70, Math.round(h0 + (ev.clientY - sy))); setGoff((o) => ({ ...o, [gk]: { x: 0, y: 0, ...(o[gk] || {}), w, h: hh } })) }
+    const mv = (ev) => { const k = stageScale.current || 1; const w = Math.max(110, Math.round(w0 - (ev.clientX - sx) / k)), hh = Math.max(70, Math.round(h0 + (ev.clientY - sy) / k)); setGoff((o) => ({ ...o, [gk]: { x: 0, y: 0, ...(o[gk] || {}), w, h: hh } })) }
     const up = () => {
       h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up)
       const cur = goffRef.current[gk]
@@ -258,6 +259,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   }
 
   const seatW = Math.round(104 * zoom)
+  const zS = layout === 'groups' ? zoom : 1
   // layouts driven by group membership: each group stays together, layouts only change how its seats are placed
   const clusters = (() => {
     const out = idx.groups.map((g) => ({ g, list: idx.students.filter((s) => s.group_id === g.id).sort((a, b) => roleRank(a) - roleRank(b) || byName(a, b)) })).filter((c) => c.list.length)
@@ -267,7 +269,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   })()
   const seatEl = (s, w) => (
     <SeatSlot key={s.id} id={`auto:${s.id}`} w={w}>
-      <StudentSeat s={s} w={w} zoom={zoom}
+      <StudentSeat s={s} w={w} zoom={zS}
         ind={s.indicator_id ? indMap.get(s.indicator_id) : null}
         stat={idx.stats.get(s.id)}
         group={s.group_id ? groupsMap.get(s.group_id) : null}
@@ -290,27 +292,43 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     const n = clusters.length
     if (!n) return <div className="text-center text-white/90 py-10">لا توجد مجموعات بعد. أنشئ الفرق من «الفرق والنقاط» ← «إنشاء فرق».</div>
     if (layout === 'u') {
-      const w = Math.round(78 * zoom)
+      const w = 78
       const side = n >= 3 ? Math.max(1, Math.floor(n / 3)) : n === 2 ? 1 : 0
       const right = clusters.slice(0, side), bottom = clusters.slice(side, n - side), left = clusters.slice(n - side).reverse()
       const arm = (list) => <div className="flex flex-col gap-3">{list.map((c) => box(c, <div className="flex flex-col items-center gap-1.5">{c.list.map((s) => seatEl(s, w))}</div>, 'w-full'))}</div>
       return (
-        <div className="grid gap-3 justify-between grid-cols-2 sm:grid-cols-[auto_minmax(40px,1fr)_auto]">
-          <div className="self-start w-full sm:w-auto">{arm(right)}</div>
-          <div className="hidden sm:grid rounded-2xl place-items-center text-white/50 font-bold text-sm min-h-[120px]" style={{ background: 'rgba(15,115,129,.06)', border: '1px solid rgba(15,115,129,.25)' }}>ساحة الفصل</div>
-          <div className="self-start w-full sm:w-auto">{arm(left)}</div>
-          {bottom.length > 0 && <div className="col-span-2 sm:col-span-3 flex flex-col sm:flex-row sm:flex-wrap sm:justify-center gap-3">{bottom.map((c) => box(c, <div className="flex flex-wrap justify-around sm:justify-center gap-x-3 gap-y-2">{c.list.map((s) => <div key={s.id} className="shrink-0">{seatEl(s, w)}</div>)}</div>, 'w-full sm:w-auto'))}</div>}
+        <div className="grid gap-3 justify-between grid-cols-[auto_minmax(40px,1fr)_auto]">
+          <div className="self-start w-auto">{arm(right)}</div>
+          <div className="grid rounded-2xl place-items-center text-white/50 font-bold text-sm min-h-[120px]" style={{ background: 'rgba(15,115,129,.06)', border: '1px solid rgba(15,115,129,.25)' }}>ساحة الفصل</div>
+          <div className="self-start w-auto">{arm(left)}</div>
+          {bottom.length > 0 && <div className="col-span-3 flex flex-row flex-wrap justify-center gap-3">{bottom.map((c) => box(c, <div className="flex flex-wrap justify-center gap-x-3 gap-y-2">{c.list.map((s) => <div key={s.id} className="shrink-0">{seatEl(s, w)}</div>)}</div>, 'w-auto'))}</div>}
+        </div>
+      )
+    }
+    if (layout === 'rows' || layout === 'horseshoe') {
+      const all = clusters.flatMap((c) => c.list), w = 78
+      const cell = (st) => <div key={st.id} className="shrink-0 rounded-xl" style={{ background: 'rgba(15,115,129,.08)' }}>{seatEl(st, w)}</div>
+      if (layout === 'rows') {
+        const per = Math.max(3, Math.ceil(Math.sqrt(all.length * 1.5)))
+        return <div className="flex flex-wrap justify-center gap-2" style={{ maxWidth: per * (w + 8), margin: '0 auto' }}>{all.map(cell)}</div>
+      }
+      const side = Math.max(1, Math.round(all.length * 0.3))
+      const right = all.slice(0, side), bottom = all.slice(side, all.length - side), left = all.slice(all.length - side).reverse()
+      return (
+        <div className="grid gap-3 justify-between grid-cols-[auto_minmax(40px,1fr)_auto]">
+          <div className="flex flex-col gap-2">{right.map(cell)}</div>
+          <div className="grid rounded-2xl place-items-center text-white/50 font-bold text-sm min-h-[120px]" style={{ background: 'rgba(15,115,129,.06)', border: '1px solid rgba(15,115,129,.25)' }}>ساحة الفصل</div>
+          <div className="flex flex-col gap-2">{left.map(cell)}</div>
+          <div className="col-span-3 flex flex-row flex-wrap justify-center gap-2">{bottom.map(cell)}</div>
         </div>
       )
     }
     if (layout === 'pairs') {
-      const w = Math.round(92 * zoom)
+      const w = 92
       const desk = (a, i) => <div key={i} className="rounded-xl p-1.5 flex gap-1.5" style={{ background: 'rgba(15,115,129,.1)' }}>{a.map((s) => seatEl(s, w))}</div>
       return <div className="flex flex-wrap justify-center gap-4">{clusters.map((c) => box(c, <div className="flex flex-col gap-2.5">{[c.list.slice(0, 2), c.list.slice(2, 4), c.list.slice(4, 6), c.list.slice(6, 8)].filter((a) => a.length).map(desk)}</div>))}</div>
     }
-    const cw = (gridRef.current?.clientWidth || 360) - 28
-    const fitW = Math.max(54, Math.min(Math.round(84 * zoom), Math.floor((cw - n * 22 - (n - 1) * 8) / n)))
-    const w = localStorage.getItem('sc-zoomL-' + goKey) ? Math.round(84 * zoom) : fitW
+    const w = 84
     return (
       <div className="flex flex-wrap justify-center items-start gap-2">{clusters.map((c) => box(c, <div className="flex flex-col gap-1.5">{c.list.map((s) => <div key={s.id} className="rounded-xl" style={{ background: 'rgba(15,115,129,.08)' }}>{seatEl(s, w)}</div>)}</div>, 'box-compact'))}
       </div>
@@ -483,16 +501,17 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
 
       <div className="flex gap-1.5 overflow-x-auto scroll-thin pb-1">
         <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: '#0f7381', border: '1px solid #0b4d66' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
-        {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي']].map(([k, ic, lb]) => (
+        {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي'], ['rows', '📚', 'صفوف'], ['horseshoe', '🧲', 'حدوة فردي']].map(([k, ic, lb]) => (
           <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#0f7381' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
         ))}
-        {layout !== 'groups' && <span className="self-center text-xs text-white/80 whitespace-nowrap ps-2">اسحب ✥ لتحريك المجموعة</span>}
+        {layout !== 'groups' && <span className="self-center text-xs text-white/80 whitespace-nowrap ps-2">{['rows', 'horseshoe'].includes(layout) ? 'ترتيب تلقائي لكل الطلاب' : 'اسحب ✥ لتحريك المجموعة'}</span>}
         {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} className="glossy pressable shrink-0 rounded-full px-3 py-2 text-sm font-bold text-white" style={{ background: '#0f7381' }}>↺ إعادة الترتيب</button>}
       </div>
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         <div ref={gridRef} className="room-teal rounded-2xl overflow-auto scroll-thin">
           <div className={(layout === 'groups' ? 'inline-block min-w-full' : 'block w-full') + ' p-3 sm:p-4'}>
+            <Stage on={layout !== 'groups'} scaleRef={stageScale}>
             {/* front of the classroom: door, whiteboard, teacher desk */}
             <div className="relative flex justify-center mb-4">
               <div className="absolute start-0 bottom-0 flex flex-col items-center" title="باب الفصل">
@@ -598,6 +617,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
               </div>
             ))}
             </>)}
+            </Stage>
           </div>
         </div>
 
@@ -612,6 +632,39 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       <AddStudentsModal open={showAdd} onClose={() => setShowAdd(false)} cls={cls} />
       <ArrangeModal open={showArrange} onClose={() => setShowArrange(false)} cls={cls} idx={idx} />
       <ExamModal open={showExam} onClose={() => setShowExam(false)} cls={cls} idx={idx} printSeating={printSeating} />
+    </div>
+  )
+}
+
+const STAGE_W = 770
+// Seat plans are drawn on a fixed-size stage and scaled to fit the screen, so portrait and landscape show the same arrangement.
+function Stage({ on, scaleRef, children }) {
+  const outer = useRef(null), inner = useRef(null)
+  const [m, setM] = useState({ s: 1, h: 0 })
+  useLayoutEffect(() => {
+    if (!on) return
+    const calc = () => {
+      const o = outer.current, i = inner.current
+      if (!o || !i) return
+      const cw = o.clientWidth, nh = i.offsetHeight
+      if (!cw || !nh) return
+      const top = o.getBoundingClientRect().top + window.scrollY
+      // fit the rest of the screen below the tool row; on short landscape phones the tool row may scroll away instead
+      const availH = Math.max(window.innerHeight - top - 12, window.innerHeight - 70 > 330 ? window.innerHeight * 0.75 : window.innerHeight - 70)
+      const s = Math.max(0.2, Math.min(cw / STAGE_W, availH / nh, 1.25))
+      scaleRef.current = s
+      setM((p) => (Math.abs(p.s - s) < 0.003 && p.h === nh ? p : { s, h: nh }))
+    }
+    calc()
+    const ro = new ResizeObserver(calc)
+    ro.observe(outer.current); ro.observe(inner.current)
+    window.addEventListener('resize', calc); window.addEventListener('orientationchange', calc)
+    return () => { ro.disconnect(); window.removeEventListener('resize', calc); window.removeEventListener('orientationchange', calc) }
+  }, [on])
+  if (!on) return children
+  return (
+    <div ref={outer} style={{ width: '100%', position: 'relative', height: m.h * m.s }}>
+      <div ref={inner} style={{ width: STAGE_W, position: 'absolute', top: 0, left: '50%', transform: `translateX(-50%) scale(${m.s})`, transformOrigin: 'top center' }}>{children}</div>
     </div>
   )
 }
