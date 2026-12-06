@@ -268,7 +268,7 @@ export function insert(t, values) {
 }
 
 // Student points (notes with points, e.g. from team points) feed the "المشاركة الصفية" grade column automatically.
-// The grade is the student's total points, capped at the column's maximum. Resetting team points never touches it.
+// The grade is floor(total points / 5), capped at the column's maximum. Resetting team points never touches it.
 const PART_RE = /(^|‖)\s*المشاركة( الصفية)?\s*$/
 export function syncParticipation(studentId) {
   const st = state.data.sc_students.get(studentId)
@@ -278,11 +278,11 @@ export function syncParticipation(studentId) {
   let col = null, count = 0
   for (const c of state.data.sc_grade_columns.values()) if (c.classroom_id === st.classroom_id) { count++; if (!col && PART_RE.test(c.name || '')) col = c }
   if (!col) {
-    if (total <= 0) return
+    if (Math.floor(total / 5) <= 0) return
     const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
     col = insert('sc_grade_columns', { classroom_id: st.classroom_id, name: 'المشاركة الصفية', max_score: 10, sort: count, taken_on: d.toISOString().slice(0, 10) })
   }
-  const score = Math.min(Number(col.max_score) || 10, Math.max(0, total))
+  const score = Math.min(Number(col.max_score) || 10, Math.max(0, Math.floor(total / 5)))
   const cur = Array.from(state.data.sc_grades.values()).find((g) => g.column_id === col.id && g.student_id === studentId)
   if (cur && Number(cur.score) === score) return
   if (cur) update('sc_grades', cur.id, { score })

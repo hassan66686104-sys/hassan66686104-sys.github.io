@@ -221,7 +221,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const topToday = () => { let best = 0, list = []; for (const s of idx.students) { const v = todayPts.get(s.id) || 0; if (v > best) { best = v; list = [s] } else if (v === best && v > 0) list.push(s) } return best > 0 ? { list, pts: best } : null }
   const showTop = (fromReset) => { const t = topToday(); if (!t) { if (!fromReset) toast('لا توجد مشاركات مسجلة اليوم بعد'); return false } setTop({ ...t, fromReset }); try { sfx.chime() } catch {} return true }
   useEffect(() => { // one-time: copy existing student points into the participation grade column
-    const k = 'sc-partsync-' + cls.id
+    const k = 'sc-partsync5-' + cls.id
     if (localStorage.getItem(k)) return
     localStorage.setItem(k, '1')
     for (const s of idx.students) if (pts.get(s.id) > 0) syncParticipation(s.id)
