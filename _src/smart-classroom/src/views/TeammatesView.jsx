@@ -414,6 +414,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <span className="text-xs text-teal-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {pts.get(stu.id) || 0} نقطة</div></div></div>
             <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
             <button onClick={() => update('sc_students', stu.id, { info: { ...(stu.info || {}), vip: !stu.info?.vip } })} className={'w-full rounded-lg py-2 text-sm font-bold border-2 ' + (stu.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-amber-300 text-amber-800')}>{stu.info?.vip ? '⭐ VIP (إلغاء)' : '☆ تحديد كـ VIP'}</button>
+            {stu.info?.vip && (
+              <button onClick={() => { const v = stu; setStu(null); setCert(v) }} className="w-full rounded-lg py-2.5 text-sm font-extrabold flex items-center justify-center gap-2" style={{ background: 'linear-gradient(#fff3b0,#e8b930)', border: '2px solid #b8860b', color: '#4a2f00', boxShadow: '0 2px 6px rgba(120,80,0,.35)' }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4a2f00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-5 9 5-9 5z" /><path d="M7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5" /><path d="M21 9v6" /></svg>
+                الشهادة (شكر لولي الأمر)
+              </button>
+            )}
             <div className="text-xs text-slate-500">الدور في المجموعة</div>
             <div className="grid grid-cols-2 gap-1.5">{ROLES.map(([k, n, ic]) => <button key={k} onClick={() => setRole(stu, stu.info?.role === k ? null : k)} className={'rounded-lg border py-1.5 text-xs font-semibold ' + (stu.info?.role === k ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200')}>{ic} {n}</button>)}</div>
             <div className="text-xs text-slate-500">أيقونة</div>
