@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Ico } from './Icon'
 import { Modal, Btn } from './ui'
 import { sfx, isMuted } from '../lib/sound'
+import { newTopic, syncPush, cancelAll, testPush, pushStatus } from '../lib/push'
 import { DEFAULT_PERIODS, loadLesson, saveLesson, lessonState, passedBoundaries, fmtClock, DEFAULT_SECTIONS, dayKey } from '../lib/lesson'
 
 const COLS = ['#0ea5e9', '#f59e0b', '#22c55e', '#a855f7', '#ef4444', '#14b8a6', '#ec4899', '#6366f1']
@@ -43,6 +44,14 @@ export default function LessonBar() {
   const audio = useRef(null)
   useEffect(() => { const f = () => setEdit(true); window.addEventListener('sc-lesson-edit', f); return () => window.removeEventListener('sc-lesson-edit', f) }, [])
   const st = cfg.show ? lessonState(cfg) : null
+  // off-app alerts (ntfy): top up the server queue whenever the app opens or the settings change
+  useEffect(() => {
+    if (!cfg.push?.on) return
+    const t = setTimeout(() => syncPush(cfg), 1500)
+    const vis = () => { if (!document.hidden) syncPush(cfg) }
+    document.addEventListener('visibilitychange', vis)
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', vis) }
+  }, [cfg])
 
   // clock + alerts: one 1-second timer, only while the bar is shown; recomputed from the clock so it catches up after the app was in the background
   useEffect(() => {
@@ -94,19 +103,16 @@ export default function LessonBar() {
   }, [cfg.show, cfg.bg])
 
   if (!cfg.show) return edit ? createPortal(<LessonSettings onClose={() => setEdit(false)} />, document.body) : null
-  const hide = () => saveLesson({ ...cfg, show: false })
   return (
     <>
       <div className="no-print px-3 sm:px-5 pb-2" style={{ direction: 'rtl' }}>
         {alert && Date.now() < alert.until ? (
           <button onClick={() => setAlert(null)} className="w-full rounded-xl py-2.5 px-3 font-extrabold text-base text-amber-950 bg-amber-300 text-center lesson-alert">🔔 {alert.text}</button>
         ) : st && !st.none ? (
-          <Running st={st} onGear={() => setEdit(true)} onHide={hide} />
+          <Running st={st} onGear={() => setEdit(true)} />
         ) : (
-          <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-bold">
+          <div role="button" tabIndex={0} onClick={() => setEdit(true)} className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-bold cursor-pointer" style={{ touchAction: 'manipulation' }}>
             <span className="flex-1 truncate">{st?.off ? 'اليوم خارج أيام الدراسة' : st?.empty ? 'أضف مواعيد الحصص من الإعدادات' : st?.next ? `لا توجد حصة الآن • ${st.next.n || 'الحصة التالية'} بعد ${fmtClock(st.nextIn)}` : 'انتهى اليوم الدراسي'}</span>
-            <button onClick={() => setEdit(true)} className="w-9 h-9 rounded-lg bg-white/20" aria-label="إعدادات الحصص">⚙️</button>
-            <button onClick={hide} className="w-9 h-9 rounded-lg bg-white/20" aria-label="إخفاء">✕</button>
           </div>
         )}
       </div>
@@ -115,18 +121,16 @@ export default function LessonBar() {
   )
 }
 
-function Running({ st, onGear, onHide }) {
+function Running({ st, onGear }) {
   const { secs, el, L, cur, curLeft } = st
   const warn = curLeft <= 120
   return (
-    <div className="rounded-xl bg-black/25 px-2.5 py-1.5">
+    <div role="button" tabIndex={0} onClick={onGear} className="rounded-xl bg-black/25 px-2.5 py-1.5 cursor-pointer" style={{ touchAction: 'manipulation' }} aria-label="إعدادات الحصص">
       <div className="flex items-center gap-2 text-[13px] font-bold leading-tight">
         <span className="truncate min-w-0" title={st.period.n}>{st.period.n ? st.period.n + ' • ' : ''}{cur.n}</span>
         <span className="flex-1" />
         <span className={`tabular-nums text-sm shrink-0 ${warn ? 'text-amber-300' : ''}`} title="المتبقي في هذا القسم">{fmtClock(curLeft)}</span>
         <span className="tabular-nums text-xs opacity-80 shrink-0" title="المتبقي حتى نهاية الحصة">/ {fmtClock(st.left)}</span>
-        <button onClick={onGear} className="w-9 h-9 rounded-lg bg-white/20 text-sm shrink-0" style={{ touchAction: 'manipulation' }} aria-label="إعدادات الحصص">⚙️</button>
-        <button onClick={onHide} className="w-9 h-9 rounded-lg bg-white/20 text-sm shrink-0" style={{ touchAction: 'manipulation' }} aria-label="إخفاء">✕</button>
       </div>
       <div className="mt-1.5 flex gap-[3px]" style={{ direction: 'rtl' }}>
         {secs.map((x, i) => {
@@ -154,6 +158,8 @@ function LessonSettings({ onClose }) {
   const setS = (i, k, v) => up({ sections: c.sections.map((p, j) => (j === i ? { ...p, [k]: v } : p)) })
   const save = () => {
     const periods = c.periods.filter((p) => p.s && p.e)
+    const old = loadLesson()
+    if (old.push?.on && !c.push?.on) cancelAll(old)
     saveLesson({ ...c, periods, sections: c.sections.length ? c.sections : DEFAULT_SECTIONS })
     if (c.bg && 'Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission() } catch {} }
     onClose()
@@ -211,7 +217,45 @@ function LessonSettings({ onClose }) {
           <label className="flex items-center gap-3"><input type="checkbox" checked={c.bg} onChange={(e) => up({ bg: e.target.checked })} className="w-5 h-5" /> محاولة إبقاء التنبيهات تعمل في الخلفية (تجريبي)</label>
           <div className="text-xs text-slate-500">يشغّل صوتًا صامتًا ليبقي الصفحة تعمل أثناء وجودك في تطبيق آخر. على الآيباد قد لا يعمل دائمًا. الشريط نفسه دائمًا يتحدث من ساعة الجهاز عند الرجوع للتطبيق.</div>
         </div>
+
+        <PushBox c={c} up={up} />
       </div>
     </Modal>
+  )
+}
+
+function PushBox({ c, up }) {
+  const p = c.push || { on: false, topic: '' }
+  const [, f] = useState(0)
+  const [msg, setMsg] = useState('')
+  useEffect(() => { const h = () => f((x) => x + 1); window.addEventListener('sc-push-stat', h); return () => window.removeEventListener('sc-push-stat', h) }, [])
+  const set = (o) => up({ push: { ...p, ...o } })
+  const toggle = (on) => set({ on, topic: p.topic || newTopic() })
+  const copy = async () => { try { await navigator.clipboard.writeText(p.topic); setMsg('تم النسخ') } catch { setMsg('انسخه يدويًا') } }
+  const test = async () => { setMsg('جارٍ الإرسال…'); setMsg((await testPush(p.topic)) ? 'أُرسل. يجب أن يصلك إشعار خلال ثوانٍ' : 'تعذّر الإرسال، تحقق من الإنترنت') }
+  const stat = pushStatus()
+  return (
+    <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3 space-y-2">
+      <label className="flex items-center gap-3 font-extrabold"><input type="checkbox" checked={!!p.on} onChange={(e) => toggle(e.target.checked)} className="w-5 h-5" /> تنبيه مضمون خارج التطبيق (ntfy)</label>
+      <div className="text-xs text-slate-600">يصلك إشعار على الآيباد/الجوال عند نهاية كل قسم حتى لو كان البوربوينت أو أي تطبيق آخر أمامك، وحتى لو أُغلق الموقع. مجاني بدون حساب.</div>
+      {p.on && (
+        <div className="space-y-2">
+          <ol className="text-xs text-slate-700 list-decimal pr-5 space-y-0.5">
+            <li>نزّل تطبيق <b>ntfy</b> من App Store (مجاني).</li>
+            <li>اضغط «فتح في ntfy» أدناه، أو في التطبيق: ＋ ثم اكتب اسم القناة (الخادم الافتراضي ntfy.sh).</li>
+            <li>اسمح بالإشعارات عندما يسأل iOS، ثم اضغط «إرسال تجربة».</li>
+            <li>اضغط «حفظ» هنا. افتح الموقع مرة على الأقل كل يومين ليُجدول التنبيهات.</li>
+          </ol>
+          <div className="flex items-center gap-2 flex-wrap">
+            <code className="px-2 py-1 rounded bg-white border border-slate-300 text-xs select-all" style={{ direction: 'ltr' }}>{p.topic}</code>
+            <Btn size="sm" onClick={copy}>نسخ</Btn>
+            <a href={`ntfy://ntfy.sh/${p.topic}`} className="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold">فتح في ntfy</a>
+            <Btn size="sm" onClick={test}>إرسال تجربة</Btn>
+          </div>
+          <div className="text-[11px] text-slate-500">اسم القناة سرّي: لا تشاركه. {msg && <b className="text-teal-700">{msg}</b>}</div>
+          <div className="text-[11px] text-slate-600">{stat ? (stat.off ? 'متوقف' : stat.fail && !stat.n ? 'تعذّر الجدولة (سيعيد المحاولة عند فتح الموقع)' : `مجدول الآن: ${stat.n} تنبيه${stat.last ? ' حتى ' + new Date(stat.last * 1000).toLocaleString('ar', { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : ''}${stat.fail ? ' (الباقي عند فتح الموقع لاحقًا)' : ''}`) : 'سيُجدول التنبيه بعد الحفظ'}</div>
+        </div>
+      )}
+    </div>
   )
 }

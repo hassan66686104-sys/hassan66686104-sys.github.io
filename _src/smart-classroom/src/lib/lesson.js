@@ -16,7 +16,7 @@ export const DEFAULT_PERIODS = [
   { n: 'الحصة 6', s: '12:10', e: '12:55' },
   { n: 'الحصة 7', s: '13:00', e: '13:45' },
 ]
-export const DEFAULTS = { show: false, periods: DEFAULT_PERIODS, days: [0, 1, 2, 3, 4], sections: DEFAULT_SECTIONS, voice: true, bg: false }
+export const DEFAULTS = { show: false, periods: DEFAULT_PERIODS, days: [0, 1, 2, 3, 4], sections: DEFAULT_SECTIONS, voice: true, bg: false, push: { on: false, topic: '' } }
 export function loadLesson() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') } } catch { return { ...DEFAULTS } }
 }
