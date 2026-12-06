@@ -11,6 +11,7 @@ import { usePrefs, PALETTES } from '../lib/prefs'
 import { sfx, speakName, isMuted, setMuted, playPoints } from '../lib/sound'
 import { photoSrc } from '../components/ui'
 import CertificateModal from '../components/Certificate'
+import ParentMessage from '../components/ParentMessage'
 
 const CLS_COLORS = ['#1f6fc5', '#ef5f5a', '#fdd835', '#27ae60', '#8e44ad', '#f39c12', '#16a085', '#e84393']
 const CLS_ICONS = ['❄️', '💪', '🎯', '🚀', '🦁', '⭐', '📘', '🌙', '🏆', '🔥', '🌿', '🧠']
@@ -165,6 +166,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [sheet, setSheet] = useState(null) // 'tools' | 'view'
   const [splash, setSplash] = useState(null)
   const [cert, setCert] = useState(null)
+  const [pmsg, setPmsg] = useState(null)
   const vipShown = useRef(null)
   useEffect(() => {
     if (vipShown.current === cls.id) return
@@ -365,6 +367,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           </div>
         </div>
       )}
+      {pmsg && <ParentMessage student={pmsg} onClose={() => setPmsg(null)} />}
       {cert && <CertificateModal student={cert} cls={cls?.name} onClose={() => setCert(null)} />}
       {sheet && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
@@ -420,6 +423,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
                 الشهادة (شكر لولي الأمر)
               </button>
             )}
+            <button onClick={() => { const v = stu; setStu(null); setPmsg(v) }} className="w-full rounded-lg py-2.5 text-sm font-extrabold text-white" style={{ background: '#16a34a' }}>رسالة لولي الأمر</button>
             <div className="text-xs text-slate-500">الدور في المجموعة</div>
             <div className="grid grid-cols-2 gap-1.5">{ROLES.map(([k, n, ic]) => <button key={k} onClick={() => setRole(stu, stu.info?.role === k ? null : k)} className={'rounded-lg border py-1.5 text-xs font-semibold ' + (stu.info?.role === k ? 'bg-indigo-600 text-white border-indigo-600' : 'border-slate-200')}>{ic} {n}</button>)}</div>
             <div className="text-xs text-slate-500">أيقونة</div>
