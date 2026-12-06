@@ -213,6 +213,13 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const todayPts = useMemo(() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const m = new Map(); for (const n of data.sc_notes.values()) if (n.points && new Date(n.created_at) >= t0) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
   const [pbar, setPbar] = useState(() => localStorage.getItem('sc-pbar') || 'grades') // grades | total | today | off
   const cyclePbar = () => { const n = { grades: 'total', total: 'today', today: 'off', off: 'grades' }[pbar]; setPbar(n); localStorage.setItem('sc-pbar', n) }
+  const exKey = 'sc-pcols-' + cls.id
+  const [exCols, setExCols] = useState(() => { try { return JSON.parse(localStorage.getItem(exKey) || '[]') } catch { return [] } })
+  const toggleCol = (id) => { const n = exCols.includes(id) ? exCols.filter((x) => x !== id) : [...exCols, id]; setExCols(n); localStorage.setItem(exKey, JSON.stringify(n)) }
+  const setAllCols = (on) => { const n = on ? [] : idx.columns.map((c) => c.id); setExCols(n); localStorage.setItem(exKey, JSON.stringify(n)) }
+  const barCols = idx.columns.filter((c) => !exCols.includes(c.id))
+  const barColMax = barCols.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
+  const barSum = (sid) => { const g = idx.grades.get(sid); let s = 0; if (g) for (const c of barCols) { const v = g.get(c.id)?.score; if (v != null && v !== '') s += Number(v) || 0 } return s }
   const PBAR = { grades: 'مجموع الدرجات', total: 'مجموع النقاط', today: 'نقاط اليوم', off: 'مخفي' }
   const barMap = pbar === 'today' ? todayPts : pts
   const barMax = useMemo(() => { let m = 10; for (const s of idx.students) m = Math.max(m, barMap.get(s.id) || 0); return m }, [barMap, idx.students])
@@ -266,9 +273,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         </span>
         {pbar !== 'off' && (() => {
           const gs = idx.stats.get(s.id), isG = pbar === 'grades'
-          const colMax = idx.columns.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
-          const frac = isG ? (colMax ? (gs?.sum || 0) / colMax : 0) : (barMap.get(s.id) || 0) / barMax
-          const label = isG ? (colMax ? `${fmt(gs?.sum || 0)}/${fmt(colMax)}` : '—') : (barMap.get(s.id) || 0)
+          const colMax = barColMax
+          const frac = isG ? (colMax ? barSum(s.id) / colMax : 0) : (barMap.get(s.id) || 0) / barMax
+          const label = isG ? (colMax ? `${fmt(barSum(s.id))}/${fmt(colMax)}` : '—') : (barMap.get(s.id) || 0)
           return <span className="flex items-center gap-1.5 mt-1" title={PBAR[pbar]}><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.14)' }}><span className="block h-full rounded-full" style={{ width: Math.min(100, frac * 100) + '%', background: gOf.get(s.group_id)?.color || '#16a34a', transition: 'width .4s' }} /></span><span className="text-[11px] font-bold tabular-nums text-center whitespace-nowrap" style={{ minWidth: isG ? 38 : 24 }}>{label}</span></span>
         })()}
         {s.info?.vip && <span className="vip-perks flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>💺 المقعد</span></span>}
@@ -359,6 +366,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 z-10 flex justify-start px-3 pt-2 pb-1 bg-white/95"><button onClick={() => setSheet(null)} aria-label="إغلاق" className="w-9 h-9 rounded-full grid place-items-center text-lg font-bold pressable" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕</button></div>
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
+            {sheet === 'pcols' && <>
+              <div className="px-4 py-2 text-sm text-slate-600">اختر أعمدة الدرجات التي تُحتسب في مؤشر الطالب (المجموع والحد الأقصى).</div>
+              <div className="flex gap-2 px-4 pb-2"><button className="flex-1 py-2 rounded-xl bg-sky-600 text-white text-sm font-bold" onClick={() => setAllCols(true)}>تحديد الكل</button><button className="flex-1 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-bold" onClick={() => setAllCols(false)}>إلغاء الكل</button></div>
+              {idx.columns.length === 0 && <div className="px-4 py-6 text-center text-slate-500">لا توجد أعمدة درجات</div>}
+              {idx.columns.map((c) => <Item key={c.id} icon={exCols.includes(c.id) ? '☐' : '☑'} text={`${c.name} (${fmt(c.max_score)})`} onClick={() => toggleCol(c.id)} right={<Toggle on={!exCols.includes(c.id)} />} />)}
+              <div className="px-4 py-2 text-sm font-bold text-teal-800">الحد الأقصى للمؤشر: {fmt(barColMax)}</div>
+              <Item icon="↩️" text="رجوع" onClick={() => setSheet('tools')} />
+            </>}
             {sheet === 'tools' && <>
               <Item icon="⏱️" text="المؤقت" onClick={() => { act('timer'); setSheet(null) }} />
               <Item icon="↩️" text="تراجع عن آخر إجراء" onClick={() => { undo(); setSheet(null) }} />
@@ -378,6 +393,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <Item icon="🔢" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm('تصفير نقاط كل الفرق ومسح سجل الاختيار؟ (درجات الطلاب ونقاطهم المتراكمة تبقى كما هي)')) { const t = topToday(); idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null); if (t) showTop(true) } }} />
               <Item icon="🏆" text="الأكثر مشاركة اليوم" onClick={() => { setSheet(null); showTop(false) }} />
               <Item icon="📊" text="مؤشر نقاط الطالب" onClick={cyclePbar} right={<span className="text-xs font-bold text-teal-700">{PBAR[pbar]}</span>} />
+              <Item icon="🧮" text="الأعمدة المحتسبة في المؤشر" onClick={() => setSheet('pcols')} right={<span className="text-xs font-bold text-teal-700">{barCols.length}/{idx.columns.length}</span>} />
               <Item icon="👤" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
               <Item icon="🖼️" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />
             </>}
