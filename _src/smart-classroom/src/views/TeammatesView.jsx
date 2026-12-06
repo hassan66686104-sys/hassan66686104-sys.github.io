@@ -10,6 +10,7 @@ import WheelSettings from '../components/WheelSettings'
 import { usePrefs, PALETTES } from '../lib/prefs'
 import { sfx, speakName, isMuted, setMuted, playPoints } from '../lib/sound'
 import { photoSrc } from '../components/ui'
+import CertificateModal from '../components/Certificate'
 
 const CLS_COLORS = ['#1f6fc5', '#ef5f5a', '#fdd835', '#27ae60', '#8e44ad', '#f39c12', '#16a085', '#e84393']
 const CLS_ICONS = ['❄️', '💪', '🎯', '🚀', '🦁', '⭐', '📘', '🌙', '🏆', '🔥', '🌿', '🧠']
@@ -163,6 +164,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [details, setDetails] = useState(() => localStorage.getItem('sc-tdetails') === '1')
   const [sheet, setSheet] = useState(null) // 'tools' | 'view'
   const [splash, setSplash] = useState(null)
+  const [cert, setCert] = useState(null)
   const vipShown = useRef(null)
   useEffect(() => {
     if (vipShown.current === cls.id) return
@@ -176,7 +178,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }, [cls.id, idx.students.length])
   const hasSplash = !!splash
   const closeSplash = () => setSplash((x) => (x && !x.out ? { ...x, out: true } : x))
-  useEffect(() => { if (!hasSplash) return; const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 4200); return () => clearTimeout(a) }, [hasSplash])
+  useEffect(() => { if (!hasSplash) return; const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 8000); return () => clearTimeout(a) }, [hasSplash])
   useEffect(() => { if (splash?.out) { const c = setTimeout(() => setSplash(null), 450); return () => clearTimeout(c) } }, [splash?.out])
   const act = (a) => window.dispatchEvent(new CustomEvent('sc-act', { detail: a }))
   useEffect(() => { const f = () => setSheet('tools'); window.addEventListener('sc-open-tools', f); return () => window.removeEventListener('sc-open-tools', f) }, [])
@@ -356,12 +358,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
                 <div key={s.id} className="text-center max-w-[11rem]">
                   <div className="vip-photo inline-block"><Photo s={s} size={splash.list.length > 1 ? 110 : 160} show /></div>
                   <div className="font-black text-2xl mt-3 leading-snug">{dn(s.full_name)}</div>
+                  <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setCert(s) }} className="mt-2 px-4 py-2 rounded-full font-extrabold text-sm" style={{ background: 'linear-gradient(#fff8d6,#f1c850)', border: '2px solid #b8860b', touchAction: 'manipulation', boxShadow: '0 2px 6px rgba(91,26,10,.35)' }}>شهادة شكر لولي الأمر</button>
                 </div>
               ))}
             </div>
           </div>
         </div>
       )}
+      {cert && <CertificateModal student={cert} cls={cls?.name} onClose={() => setCert(null)} />}
       {sheet && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
           <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
