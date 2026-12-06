@@ -128,6 +128,21 @@ export default function App() {
   const [tools, setTools] = useState(false)
   const [muted, setMut] = useState(isMuted())
   const lessonCfg = useLesson()
+  // iOS can leave the sticky header shifted up after a rotation: re-seat it whenever the screen size changes
+  useEffect(() => {
+    let tm = []
+    const fix = () => {
+      const h = document.querySelector('header.sticky')
+      if (!h) return
+      h.style.position = 'relative'; void h.offsetHeight; h.style.position = ''
+      h.style.transform = 'translateZ(0)'; requestAnimationFrame(() => { h.style.transform = '' })
+      const y = window.scrollY; window.scrollTo(0, y + 1); window.scrollTo(0, y)
+    }
+    const later = () => { tm.forEach(clearTimeout); tm = [0, 120, 400, 900].map((d) => setTimeout(fix, d)) }
+    window.addEventListener('orientationchange', later); window.addEventListener('resize', later); window.addEventListener('pageshow', later)
+    window.visualViewport?.addEventListener('resize', later)
+    return () => { tm.forEach(clearTimeout); window.removeEventListener('orientationchange', later); window.removeEventListener('resize', later); window.removeEventListener('pageshow', later); window.visualViewport?.removeEventListener('resize', later) }
+  }, [])
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
   const [sbOpen, setSbOpen] = useState(() => localStorage.getItem('sc-sidebar') !== '0')

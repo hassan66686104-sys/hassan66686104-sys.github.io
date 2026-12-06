@@ -256,3 +256,9 @@ linear-gradient(155deg,#7c3aed 0%,#db2777 48%,#f97316 100%)}
 
 @keyframes lessonpulse { 0%,100% { filter: brightness(1) } 50% { filter: brightness(1.18) } }
 .lesson-alert { animation: lessonpulse 1s ease-in-out infinite }
+@media (orientation: landscape) and (max-height: 500px) { .lesson-lbl { display: none } }
+header.sticky { overflow-anchor: none }
+
+/* the header owns the notch / status-bar space (instead of the body), so it can never slide under it after a rotation or scroll */
+body { padding-top: 0 !important; }
+header.sticky { top: 0; padding-top: env(safe-area-inset-top); }

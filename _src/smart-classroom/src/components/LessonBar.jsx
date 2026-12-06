@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Modal, Btn } from './ui'
 import { sfx, isMuted } from '../lib/sound'
 import { DEFAULT_PERIODS, loadLesson, saveLesson, lessonState, passedBoundaries, fmtClock, DEFAULT_SECTIONS, dayKey } from '../lib/lesson'
@@ -91,7 +92,7 @@ export default function LessonBar() {
     return () => window.removeEventListener('pointerdown', f)
   }, [cfg.show, cfg.bg])
 
-  if (!cfg.show) return edit ? <LessonSettings onClose={() => setEdit(false)} /> : null
+  if (!cfg.show) return edit ? createPortal(<LessonSettings onClose={() => setEdit(false)} />, document.body) : null
   const hide = () => saveLesson({ ...cfg, show: false })
   return (
     <>
@@ -103,12 +104,12 @@ export default function LessonBar() {
         ) : (
           <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-sm font-bold">
             <span className="flex-1 truncate">{st?.off ? 'اليوم خارج أيام الدراسة' : st?.empty ? 'أضف مواعيد الحصص من الإعدادات' : st?.next ? `لا توجد حصة الآن • ${st.next.n || 'الحصة التالية'} بعد ${fmtClock(st.nextIn)}` : 'انتهى اليوم الدراسي'}</span>
-            <button onClick={() => setEdit(true)} className="w-8 h-8 rounded-lg bg-white/20" aria-label="إعدادات الحصص">⚙️</button>
-            <button onClick={hide} className="w-8 h-8 rounded-lg bg-white/20" aria-label="إخفاء">✕</button>
+            <button onClick={() => setEdit(true)} className="w-9 h-9 rounded-lg bg-white/20" aria-label="إعدادات الحصص">⚙️</button>
+            <button onClick={hide} className="w-9 h-9 rounded-lg bg-white/20" aria-label="إخفاء">✕</button>
           </div>
         )}
       </div>
-      {edit && <LessonSettings onClose={() => setEdit(false)} />}
+      {edit && createPortal(<LessonSettings onClose={() => setEdit(false)} />, document.body)}
     </>
   )
 }
@@ -123,8 +124,8 @@ function Running({ st, onGear, onHide }) {
         <span className="flex-1" />
         <span className={`tabular-nums text-sm shrink-0 ${warn ? 'text-amber-300' : ''}`} title="المتبقي في هذا القسم">{fmtClock(curLeft)}</span>
         <span className="tabular-nums text-xs opacity-80 shrink-0" title="المتبقي حتى نهاية الحصة">/ {fmtClock(st.left)}</span>
-        <button onClick={onGear} className="w-7 h-7 rounded-lg bg-white/20 text-sm shrink-0" aria-label="إعدادات الحصص">⚙️</button>
-        <button onClick={onHide} className="w-7 h-7 rounded-lg bg-white/20 text-sm shrink-0" aria-label="إخفاء">✕</button>
+        <button onClick={onGear} className="w-9 h-9 rounded-lg bg-white/20 text-sm shrink-0" style={{ touchAction: 'manipulation' }} aria-label="إعدادات الحصص">⚙️</button>
+        <button onClick={onHide} className="w-9 h-9 rounded-lg bg-white/20 text-sm shrink-0" style={{ touchAction: 'manipulation' }} aria-label="إخفاء">✕</button>
       </div>
       <div className="mt-1.5 flex gap-[3px]" style={{ direction: 'rtl' }}>
         {secs.map((x, i) => {
@@ -136,7 +137,7 @@ function Running({ st, onGear, onHide }) {
               <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,.22)', outline: isCur ? '1.5px solid rgba(255,255,255,.9)' : 'none' }}>
                 <div className="h-full rounded-full" style={{ width: f * 100 + '%', background: f >= 1 ? 'rgba(255,255,255,.5)' : COLS[i % COLS.length] }} />
               </div>
-              <div className={`text-[10px] leading-tight mt-0.5 truncate text-center ${isCur ? 'font-extrabold' : 'opacity-70'}`}>{x.n}</div>
+              <div className={`lesson-lbl text-[10px] leading-tight mt-0.5 truncate text-center ${isCur ? 'font-extrabold' : 'opacity-70'}`}>{x.n}</div>
             </div>
           )
         })}
