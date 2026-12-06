@@ -81,7 +81,7 @@ function ReportsHub({ children, send }) {
   const [sub, setSub] = useState('reports')
   return (
     <div>
-      <div className="flex gap-1.5 p-2 sticky top-0 z-20" style={{ background: '#fff', borderBottom: '1px solid #e2eef0' }}>
+      <div className="flex gap-1.5 p-2 sticky top-0 z-20 sticky-under-header" style={{ background: '#fff', borderBottom: '1px solid #e2eef0' }}>
         {[['reports', '📊 التقارير'], ['send', '📲 إرسال التقارير']].map(([k, l]) => (
           <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#0f7381', color: '#fff' } : { background: '#e0f2f1', color: '#0b4d66' }}>{l}</button>
         ))}
@@ -143,6 +143,12 @@ export default function App() {
     window.addEventListener('orientationchange', later); window.addEventListener('resize', later); window.addEventListener('pageshow', later)
     window.visualViewport?.addEventListener('resize', later)
     return () => { tm.forEach(clearTimeout); window.removeEventListener('orientationchange', later); window.removeEventListener('resize', later); window.removeEventListener('pageshow', later); window.visualViewport?.removeEventListener('resize', later) }
+  }, [])
+  // sticky rows inside pages sit right under the header, whatever its height (notch, lesson bar)
+  useEffect(() => {
+    const set = () => { const h = document.querySelector('header.sticky'); if (h) { const v = Math.round(h.getBoundingClientRect().height) + 'px'; if (document.documentElement.style.getPropertyValue('--hdr-h') !== v) document.documentElement.style.setProperty('--hdr-h', v) } }
+    set(); const t = setInterval(set, 400); window.addEventListener('resize', set)
+    return () => { clearInterval(t); window.removeEventListener('resize', set) }
   }, [])
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
