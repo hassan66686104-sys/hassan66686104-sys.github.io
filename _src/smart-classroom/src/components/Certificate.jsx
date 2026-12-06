@@ -5,7 +5,7 @@ import { dn } from '../lib/utils'
 
 const W = 1240, H = 877 // A4 landscape ratio
 const GOLD = '#b8860b', GOLD2 = '#e6c35c', INK = '#4a2f00', GREEN = '#0b4d66'
-const SCHOOL = 'QSTSS', TEACHER = 'الحسن علي', SUBJ = 'معلم التربية الإسلامية'
+const SCHOOL = 'قطر للعلوم والتكنولوجيا', TEACHER = 'الحسن علي', SUBJ = 'معلم التربية الإسلامية'
 
 function CornerShape() {
   return (
@@ -65,11 +65,11 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
           <div style={{ fontSize: 56, fontWeight: 900, color: GOLD, lineHeight: 1.15, marginTop: 2 }}>شهادة تميّز وشكر</div>
         </div>
 
-        <div style={{ position: 'absolute', top: 252, left: 90, right: 90, textAlign: 'center' }}>
-          <div style={{ fontSize: 24, fontWeight: 700 }}>تتشرّف إدارة مادة التربية الإسلامية في مدرسة <span dir="ltr" style={{ fontWeight: 900 }}>{SCHOOL}</span> بمنح هذه الشهادة للطالب المتميّز</div>
+        <div style={{ position: 'absolute', top: 262, left: 90, right: 90, textAlign: 'center' }}>
+          <div style={{ fontSize: 23, fontWeight: 700, lineHeight: 1.55 }}>يتشرّف الأستاذ <span style={{ fontWeight: 900 }}>{TEACHER}</span> معلم التربية الإسلامية في مدرسة <span style={{ fontWeight: 900 }}>{SCHOOL}</span> بمنح هذه الشهادة للطالب المتميّز</div>
         </div>
 
-        <div style={{ position: 'absolute', top: 296, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 32 }}>
+        <div style={{ position: 'absolute', top: 345, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 32 }}>
           {student.photo ? <img src={photoSrc(student.photo)} alt="" crossOrigin="anonymous" style={{ width: 110, height: 110, borderRadius: '50%', objectFit: 'cover', border: `6px solid ${GOLD}`, boxShadow: '0 4px 14px rgba(120,80,0,.4)' }} /> : null}
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 52, fontWeight: 900, color: GREEN, lineHeight: 1.2 }}>{name}</div>
@@ -77,7 +77,7 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
           </div>
         </div>
 
-        <div style={{ position: 'absolute', top: 442, left: 110, right: 110, textAlign: 'center', fontSize: 22.5, lineHeight: 1.75, fontWeight: 600 }}>
+        <div style={{ position: 'absolute', top: 474, left: 110, right: 110, textAlign: 'center', fontSize: 22, lineHeight: 1.65, fontWeight: 600 }}>
           <div style={{ fontWeight: 800 }}>إلى الفاضل ولي أمر الطالب {name}، حفظه الله ورعاه</div>
           <div>السلام عليكم ورحمة الله وبركاته، وبعد،</div>
           <div>يسرّنا أن نتقدّم إليكم بخالص الشكر والتقدير على ما غرستموه في ابنكم من حسن الخلق وطيب التربية، وما ظهر عليه من أدبٍ جمٍّ واحترامٍ لمعلميه وزملائه، وعلى تفوّقه ومشاركته الفاعلة في حصص التربية الإسلامية. فهذا التميّز ثمرة رعايتكم واهتمامكم، فجزاكم الله خيرًا، وبارك لكم في ابنكم، وجعله قرّة عينٍ لكم ونفعَ به أهله ووطنه.</div>
