@@ -200,6 +200,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     }
     step()
   }
+  const [multi, setMulti] = useState(false)
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
   useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
   const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
@@ -386,6 +387,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <Item icon="☰" text="القائمة (كل الصفحات)" onClick={() => { setSheet(null); act('menu') }} />
               <div className="h-3 bg-slate-100" />
               <Item icon="🎲" text="اختيار فريق عشوائي" onClick={() => { setSheet(null); setWheel('team') }} />
+              <Item icon="⚡" text="تحدي السرعة: اختيار عدة طلاب من كل فريق" onClick={() => { setSheet(null); setMulti(true) }} />
               <Item icon="🎲" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
               <Item icon="🧹" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
               <Item icon="✅" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
@@ -440,6 +442,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <button className="block w-full pt-3.5 text-white text-lg font-extrabold active:opacity-90" style={{ background: '#1e293b', paddingBottom: 'max(env(safe-area-inset-bottom), 14px)' }} onClick={() => setTeam(null)}>تم</button>
           </div>
         </div>) })()}
+      {multi && <MultiPick students={sorted.filter((s) => !absent(s))} groups={idx.groups} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onClose={() => setMulti(false)} />}
       {wheel && <StageWheel kind={wheel} setKind={setWheel} cls={cls} students={sorted.filter((s) => !absent(s))} groups={idx.groups} byGroup={byGroup.m} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onTeamPoint={(g) => addTeam(g, 1)} onClose={() => setWheel(null)} />}
     </div>
   )
@@ -538,7 +541,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
       rot.current = cur + (end - cur) * e; draw()
       const k = Math.floor((-rot.current + a0 / 2) / a0); if (k !== lastTick) { lastTick = k; if (snd) sfx.tick(k) }
       if (p < 1) raf.current = requestAnimationFrame(step)
-      else { setSpinning(false); const w = pool[pick]; setWin(w); if (kind === 'student' && snd) speakName(w.full_name).then(setVoiceSt); saveHist({ ...hist, [key]: [...hist[key], w.id] }) }
+      else { setSpinning(false); const w = pool[pick]; setWin(w); if (kind === 'student' && snd) speakName(w.full_name).then(setVoiceSt); const ids = (kind === 'team' ? groups.filter((g) => (byGroup.get(g.id) || []).length) : students).map((x) => x.id); let base = hist[key].filter((id) => ids.includes(id)); if (ids.every((id) => base.includes(id))) { base = []; toast('اكتملت الدورة، بدأت دورة جديدة') } saveHist({ ...hist, [key]: [...base, w.id] }) }
     }
     raf.current = requestAnimationFrame(step)
   }
@@ -562,7 +565,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة">⚙️</button>
         {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
       </div>
-      <div className="absolute top-3 right-3 z-10 text-white text-sm font-bold bg-black/60 rounded-lg px-3 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}</div>
+      <div className="absolute top-3 right-3 z-10 text-white text-sm font-bold bg-black/60 rounded-lg px-3 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}<button className="ms-2 px-2 rounded bg-white/25 active:scale-95" onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title="تصفير السجل">↺ تصفير</button></div>
       {win && (
         <div className={`absolute inset-0 z-[30] bg-black/85 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
           <Fireworks />
@@ -579,5 +582,68 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         </div>
       )}
     </Stage>
+  )
+}
+
+/* ================= speed challenge: N students from every team ================= */
+function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
+  const [n, setN] = useState(() => Math.max(1, Math.min(20, Number(localStorage.getItem('sc-multin')) || 4)))
+  const [picks, setPicks] = useState(null) // [{g, list}]
+  const [won, setWon] = useState({}) // groupId -> studentId
+  const setNN = (v) => { v = Math.max(1, Math.min(20, v)); setN(v); localStorage.setItem('sc-multin', String(v)) }
+  const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]] } return x }
+  const draw = () => {
+    let h = [...hist.s]
+    const out = []
+    for (const g of groups) {
+      const mem = students.filter((s) => s.group_id === g.id)
+      if (!mem.length) continue
+      let fresh = mem.filter((s) => !h.includes(s.id))
+      let take = shuffle(fresh).slice(0, n)
+      if (take.length < n && mem.length > take.length) { // everyone in the team was picked: new round for this team
+        h = h.filter((id) => !mem.some((s) => s.id === id))
+        const rest = shuffle(mem.filter((s) => !take.some((x) => x.id === s.id))).slice(0, n - take.length)
+        take = [...take, ...rest]
+      }
+      h = [...h, ...take.map((s) => s.id)]
+      out.push({ g, list: take })
+    }
+    saveHist({ ...hist, s: h }); setPicks(out); setWon({})
+  }
+  const award = (g, s) => { if (won[g.id]) return; setWon((w) => ({ ...w, [g.id]: s.id })); onPoint(s) }
+  return (
+    <div className="fixed inset-0 z-[60] bg-slate-100 flex flex-col" dir="rtl">
+      <div className="flex items-center gap-2 px-3 py-2 bg-white border-b border-slate-200 flex-wrap">
+        <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-slate-100 text-lg">✕</button>
+        <div className="font-extrabold text-teal-800">تحدي السرعة</div>
+        <span className="flex-1" />
+        <div className="flex items-center gap-1 text-sm font-bold">من كل فريق
+          <button className="w-8 h-8 rounded-full bg-slate-200 text-lg" onClick={() => setNN(n - 1)}>−</button>
+          <span className="w-6 text-center tabular-nums">{n}</span>
+          <button className="w-8 h-8 rounded-full bg-slate-200 text-lg" onClick={() => setNN(n + 1)}>+</button>
+        </div>
+        <button className="px-4 py-2 rounded-xl bg-teal-600 text-white font-extrabold active:scale-95" onClick={draw}>{picks ? '🎲 سحب جديد' : '🎲 اسحب'}</button>
+      </div>
+      <div className="flex-1 overflow-y-auto p-3">
+        {!picks && <div className="text-center text-slate-500 mt-16 px-6">حدد العدد ثم اضغط «اسحب». سيُختار هذا العدد من كل فريق دون تكرار حتى يُختار الجميع. بعدها اضغط على أسرع طالب في كل فريق ليحصل على نقطة.</div>}
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+          {picks && picks.map(({ g, list }) => (
+            <div key={g.id} className="rounded-2xl bg-white overflow-hidden shadow" style={{ border: `2px solid ${g.color}` }}>
+              <div className="px-3 py-1.5 text-white font-extrabold text-center" style={{ background: g.color }}>{g.name}</div>
+              <div className="p-2 space-y-1.5">
+                {list.map((s) => {
+                  const w = won[g.id] === s.id
+                  return (
+                    <button key={s.id} onClick={() => award(g, s)} className={`w-full flex items-center gap-2 rounded-xl px-2 py-1.5 text-start border active:scale-[.98] ${w ? 'bg-amber-100 border-amber-400' : 'bg-slate-50 border-slate-200'} ${won[g.id] && !w ? 'opacity-50' : ''}`}>
+                      <Photo s={s} size={36} show /><span className="flex-1 text-sm font-bold truncate">{dn(s.full_name)}</span>{w && <span className="text-xs font-extrabold text-amber-700 whitespace-nowrap">⚡ +1</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
