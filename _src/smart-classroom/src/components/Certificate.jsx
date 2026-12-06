@@ -235,6 +235,12 @@ export default function CertificateModal({ student, cls, onClose }) {
     setMsg(copied ? 'الصورة منسوخة: في واتساب اضغط مطولًا في خانة الرسالة ثم «لصق» ثم إرسال' : 'تعذّر نسخ الصورة. بعد فتح المحادثة استخدم زر «مشاركة صورة»')
     window.location.href = link
   }
+  const copyImg = async () => {
+    try {
+      if (!png.current) { setMsg('جارٍ تجهيز الصورة… حاول بعد لحظة'); return }
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': png.current })]); setMsg('تم النسخ')
+    } catch { setMsg('تعذّر نسخ الصورة على هذا الجهاز. استخدم «مشاركة صورة + نص»') }
+  }
   const saveNum = () => { if (setParentPhone(student, newNum)) { setNewNum(''); tick((x) => x + 1) } else setMsg('رقم غير صحيح') }
   const btn = 'flex-1 min-w-[7.5rem] rounded-xl py-3 font-extrabold text-sm text-white active:opacity-80 disabled:opacity-50'
   return createPortal(
@@ -258,6 +264,7 @@ export default function CertificateModal({ student, cls, onClose }) {
             <div className="flex gap-2"><input value={newNum} onChange={(e) => setNewNum(e.target.value)} inputMode="tel" dir="ltr" placeholder="مثال: 55123456" className="flex-1 min-w-0 rounded-lg px-3 py-2 text-slate-900 text-base" /><button onClick={saveNum} className="px-4 rounded-lg bg-amber-300 text-amber-950 font-extrabold">حفظ</button></div>
           </div>
         )}
+        <button onClick={copyImg} className={btn + ' w-full'} style={{ background: '#7a3fa0' }}>نسخ الصورة</button>
         <div className="flex gap-2 flex-wrap">
           <button disabled={busy} onClick={() => run('png')} className={btn} style={{ background: '#0f7381' }}>مشاركة صورة + نص</button>
           <button disabled={busy} onClick={() => run('pdf')} className={btn} style={{ background: '#6b5410' }}>مشاركة PDF</button>
