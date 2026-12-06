@@ -2,13 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { photoSrc } from './ui'
 import { dn } from '../lib/utils'
-import '@fontsource/amiri/arabic-400.css'
-import '@fontsource/amiri/arabic-700.css'
 
 const W = 1240, H = 877 // A4 landscape ratio
-const NAVY = '#0b3a53', GOLD = '#a8780f', GOLD2 = '#d9b44a', GOLD3 = '#f2dc9a', INK = '#2b2113'
+const NAVY = '#7a5208', GOLD = '#b8860b', GOLD2 = '#dcb74f', GOLD3 = '#f6e3a1', INK = '#4a3410'
 const SCHOOL = 'قطر للعلوم والتكنولوجيا', TEACHER = 'الحسن علي', SUBJ = 'معلم التربية الإسلامية'
-const SERIF = "Amiri, 'Traditional Arabic', Cairo, serif"
 const SANS = "Cairo, 'IBM Plex Sans Arabic', Tajawal, system-ui, sans-serif"
 
 // eight-point star (two squares)
@@ -110,30 +107,30 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
   const { h, g } = dateLines()
   return (
     <div style={{ width: W * scale, height: H * scale, direction: 'ltr', overflow: 'hidden' }}>
-      <div ref={innerRef} dir="rtl" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', overflow: 'hidden', fontFamily: SANS, color: INK, background: 'radial-gradient(ellipse at 50% 42%, #fffef9 0%, #fff9e6 55%, #f6e9c6 100%)' }}>
+      <div ref={innerRef} dir="rtl" style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', overflow: 'hidden', fontFamily: SANS, color: INK, background: 'radial-gradient(ellipse at 50% 42%, #fffdf2 0%, #fff6d6 55%, #f3e1a8 100%)' }}>
         <Watermark />
         <Frame />
 
         <div style={{ position: 'absolute', top: 74, left: 0, right: 0, textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center' }}><Seal size={86} /></div>
-          <div style={{ fontFamily: SERIF, fontSize: 56, fontWeight: 700, color: NAVY, lineHeight: '78px', height: 78 }}>شهادة تميّز وشكر</div>
+          <div style={{ fontFamily: SANS, fontSize: 54, fontWeight: 800, color: NAVY, lineHeight: '78px', height: 78 }}>شهادة تميّز وشكر</div>
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}><Divider w={460} /></div>
         </div>
 
-        <div style={{ position: 'absolute', top: 268, left: 120, right: 120, textAlign: 'center', fontFamily: SERIF, fontSize: 23.5, fontWeight: 400, lineHeight: '40px', color: INK }}>
+        <div style={{ position: 'absolute', top: 268, left: 96, right: 96, textAlign: 'center', fontFamily: SANS, fontSize: 20.5, fontWeight: 500, lineHeight: '40px', color: INK }}>
           يتشرّف الأستاذ <b style={{ color: NAVY }}>{TEACHER}</b> معلم التربية الإسلامية في مدرسة <b style={{ color: NAVY }}>{SCHOOL}</b> بمنح هذه الشهادة للطالب المتميّز
         </div>
 
         <div style={{ position: 'absolute', top: 326, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 30 }}>
           {student.photo ? <div style={{ padding: 4, borderRadius: '50%', background: 'linear-gradient(135deg,#f2dc9a,#a8780f,#f2dc9a)' }}><img src={photoSrc(student.photo)} alt="" crossOrigin="anonymous" style={{ width: 96, height: 96, borderRadius: '50%', objectFit: 'cover', display: 'block', border: '3px solid #fffdf3' }} /></div> : null}
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: SERIF, fontSize: 52, fontWeight: 700, color: GOLD, lineHeight: '72px' }}>{name}</div>
+            <div style={{ fontFamily: SANS, fontSize: 50, fontWeight: 800, color: '#9a6b00', lineHeight: '72px' }}>{name}</div>
             {cls ? <div style={{ fontSize: 19, fontWeight: 700, color: NAVY, marginTop: 0 }}>{cls}</div> : null}
           </div>
         </div>
         <div style={{ position: 'absolute', top: 438, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}><Divider w={640} /></div>
 
-        <div style={{ position: 'absolute', top: 470, left: 120, right: 120, textAlign: 'center', fontFamily: SERIF, fontSize: 21.5, lineHeight: '34px', color: INK }}>
+        <div style={{ position: 'absolute', top: 470, left: 120, right: 120, textAlign: 'center', fontFamily: SANS, fontSize: 20, fontWeight: 500, lineHeight: '34px', color: INK }}>
           <div style={{ fontWeight: 700, color: NAVY, fontSize: 23.5 }}>إلى الفاضل ولي أمر الطالب {name}، حفظه الله ورعاه</div>
           <div>السلام عليكم ورحمة الله وبركاته، وبعد،</div>
           <div>يسرّنا أن نتقدّم إليكم بخالص الشكر والتقدير على ما غرستموه في ابنكم من حسن الخلق وطيب التربية، وما ظهر عليه من أدبٍ جمٍّ واحترامٍ لمعلميه وزملائه، وعلى تفوّقه ومشاركته الفاعلة في حصص التربية الإسلامية. فهذا التميّز ثمرة رعايتكم واهتمامكم، فجزاكم الله خيرًا، وبارك لكم في ابنكم، وجعله قرّة عينٍ لكم ونفعَ به أهله ووطنه.</div>
@@ -141,15 +138,15 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
 
         <div style={{ position: 'absolute', bottom: 80, left: 130, right: 130, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div style={{ textAlign: 'center', width: 300 }}>
-            <div style={{ fontFamily: SERIF, fontSize: 28, fontWeight: 700, color: NAVY, lineHeight: '40px' }}>{TEACHER}</div>
+            <div style={{ fontFamily: SANS, fontSize: 28, fontWeight: 700, color: NAVY, lineHeight: '40px' }}>{TEACHER}</div>
             <div style={{ marginTop: 6, fontSize: 17, fontWeight: 700, color: GOLD }}>{SUBJ}</div>
             <div style={{ margin: '22px auto 0', borderTop: `1.6px solid ${NAVY}`, width: 240, paddingTop: 3, fontSize: 15, fontWeight: 600 }}>التوقيع</div>
           </div>
           <div style={{ width: 100, height: 100, borderRadius: '50%', border: `2px solid ${GOLD2}`, outline: `1px solid ${GOLD}`, outlineOffset: 4, display: 'grid', placeItems: 'center', textAlign: 'center', color: GOLD, fontWeight: 800, fontSize: 17, lineHeight: 1.35, opacity: .9 }}>ختم<br />المدرسة</div>
           <div style={{ textAlign: 'center', width: 300 }}>
             <div style={{ fontSize: 15, fontWeight: 700, color: GOLD }}>التاريخ</div>
-            <div style={{ fontFamily: SERIF, fontSize: 23, fontWeight: 700, color: NAVY, lineHeight: '32px' }}>{g}م</div>
-            {h ? <div style={{ fontFamily: SERIF, fontSize: 18, lineHeight: '26px', color: INK, opacity: .85 }}>{h}هـ</div> : null}
+            <div style={{ fontFamily: SANS, fontSize: 23, fontWeight: 700, color: NAVY, lineHeight: '32px' }}>{g}م</div>
+            {h ? <div style={{ fontFamily: SANS, fontSize: 18, lineHeight: '26px', color: INK, opacity: .85 }}>{h}هـ</div> : null}
           </div>
         </div>
       </div>
@@ -183,7 +180,7 @@ export default function CertificateModal({ student, cls, onClose }) {
     root.render(<CertificateArt student={student} cls={cls} scale={1} innerRef={(n) => (r.current = n)} />)
     await new Promise((x) => setTimeout(x, 400))
     try {
-      try { await Promise.all([document.fonts?.load('700 60px Amiri', 'شهادة'), document.fonts?.load('400 24px Amiri', 'شهادة'), document.fonts?.ready]) } catch {}
+      try { await Promise.all([document.fonts?.load('800 60px Cairo', 'شهادة'), document.fonts?.load('700 24px Cairo', 'شهادة'), document.fonts?.load('500 24px Cairo', 'شهادة'), document.fonts?.ready]) } catch {}
       try { return await toCanvas(r.current, 3) } catch { return await toCanvas(r.current, 2) } // 3x = about 318 dpi on A4; 2x if the device runs out of memory
     } finally { root.unmount(); host.remove() }
   }
