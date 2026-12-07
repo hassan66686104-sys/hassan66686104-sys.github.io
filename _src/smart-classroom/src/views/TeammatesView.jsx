@@ -1,6 +1,6 @@
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
 import { ROLES, roleRank } from '../lib/studentdata'
-import { Icon, Ico, emo } from '../components/Icon'
+import { Icon, Ico, emo, clsSvg } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast, undo, syncParticipation } from '../lib/store'
 import { setAttendance } from '../lib/actions'
@@ -96,8 +96,8 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
               const m = meta.get(c, i), dark = m.color === '#fdd835'
               return (
                 <div key={c.id} className={'relative ' + (!ready ? 'sc-hold' : i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: TS, height: TS, animationDelay: (i * 70) + 'ms' }}>
-                  <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center gap-1 rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#f0cf72', color: dark ? '#3b3b3b' : '#fff' }}>
-                    <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: TS * 0.42, height: TS * 0.42, fontSize: TS * 0.24 }}>{m.icon}</div>
+                  <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center gap-1 rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#f0cf72', color: dark ? '#3b3b3b' : '#fff', transform: 'translateY(-3px)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 8px rgba(0,0,0,.18), 0 3px 0 rgba(0,0,0,.22), 0 8px 12px rgba(0,0,0,.28), 0 16px 26px rgba(0,0,0,.28), 0 28px 40px rgba(0,0,0,.2)' }}>
+                    <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: TS * 0.42, height: TS * 0.42, color: darken(m.color) }}><Ico n={clsSvg(m.icon, i)} size={TS * 0.24 + 'px'} /></div>
                     <div className="font-bold leading-tight mt-2" style={{ fontSize: Math.round(TS * 0.14) }}>{c.name}</div>
                     <div className="text-xs opacity-90">{counts[c.id] || 0} طالب</div>
                   </button>
@@ -135,7 +135,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
               <div className="font-bold">{menu.name}</div>
               <div className="text-xs text-slate-500">الأيقونة</div>
-              <div className="flex flex-wrap gap-1.5">{CLS_ICONS.map((ic) => <button key={ic} onClick={() => meta.set(menu.id, { icon: ic })} className={`text-2xl w-10 h-10 rounded-lg border ${m.icon === ic ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'}`}>{ic}</button>)}</div>
+              <div className="flex flex-wrap gap-1.5">{CLS_ICONS.map((ic) => <button key={ic} onClick={() => meta.set(menu.id, { icon: ic })} className={`w-10 h-10 rounded-lg border grid place-items-center ${m.icon === ic ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200'}`} style={{ color: '#0d5673' }}><Ico n={clsSvg(ic)} size="1.4rem" /></button>)}</div>
               <div className="text-xs text-slate-500">اللون</div>
               <div className="flex flex-wrap gap-1.5">{CLS_COLORS.map((co) => <button key={co} onClick={() => meta.set(menu.id, { color: co })} className={`w-9 h-9 rounded-full border-4 ${m.color === co ? 'border-slate-800' : 'border-white shadow'}`} style={{ background: co }} />)}</div>
               <div className="flex gap-2 pt-1">
@@ -557,7 +557,8 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
     raf.current = requestAnimationFrame(step)
   }
 
-  const btn = 'w-11 h-11 rounded-full border-2 border-white/90 text-white grid place-items-center text-xl bg-black/20'
+  useEffect(() => { try { history.pushState({ scWheel: 1 }, '') } catch {} const pop = () => onClose(); const key = (e) => { if (e.key === 'Escape') onClose() }; window.addEventListener('popstate', pop); window.addEventListener('keydown', key); return () => { window.removeEventListener('popstate', pop); window.removeEventListener('keydown', key); try { if (history.state && history.state.scWheel) history.back() } catch {} } }, [])
+  const btn = 'w-11 h-11 rounded-full border border-white/70 text-white grid place-items-center bg-white/15 active:scale-95'
   return (
     <Stage>
       <div className="absolute inset-0 z-[7] flex flex-col items-center justify-center pb-2">
@@ -566,17 +567,17 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
           <canvas ref={cv} width={720} height={720} onClick={spin} className="w-full h-auto cursor-pointer" />
           <div className={`mx-auto -mt-6 text-center pt-3 pb-1 text-amber-900/80 ${prefs.badgePos === 'top' ? '!absolute left-1/2 -translate-x-1/2 -top-10 !mt-0' : ''} ${{ sm: 'w-1/4 text-xs', md: 'w-1/3 text-sm', lg: 'w-1/2 text-lg font-bold' }[prefs.badgeSize] || 'w-1/3 text-sm'}`} style={{ background: 'linear-gradient(#c8924f,#a8713a)', clipPath: 'polygon(12% 0,88% 0,100% 100%,0 100%)' }}>{cls.name}</div>
         </div>
-        <button onClick={spin} disabled={spinning} className="mt-3 rounded-full bg-amber-400 text-amber-950 font-bold px-8 py-2.5 shadow-lg disabled:opacity-60">{spinning ? '...' : kind === 'team' ? '🎲 لفّ لاختيار فريق' : '🎲 لفّ لاختيار طالب'}</button>
+        <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={{ background: '#0b4a68', border: '1.5px solid #f0cf72' }}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار فريق' : 'لفّ لاختيار طالب'}</button>
       </div>
       <div className="absolute top-3 left-3 z-10 flex flex-col gap-3">
-        <button className={btn} onClick={onClose} title="إغلاق">✕</button>
-        <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب">{kind === 'team' ? '👥' : '🧑‍🎓'}</button>
-        <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء">{names ? '👁' : '🙈'}</button>
-        <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت">{snd ? '🔊' : '🔇'}</button>
-        <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة">⚙️</button>
+        <button onClick={onClose} title="رجوع" aria-label="رجوع" className="h-12 px-4 rounded-full text-white font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72', fontSize: 16 }}><Ico n="w_back" size="1.2rem" />رجوع</button>
+        <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب"><Ico n={kind === 'team' ? 'w_team' : 'w_stu'} size="1.4rem" /></button>
+        <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء"><Ico n={names ? 'w_eye' : 'w_eyeoff'} size="1.4rem" /></button>
+        <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت"><Ico n={snd ? 'w_vol' : 'w_mute'} size="1.4rem" /></button>
+        <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة"><Ico n="w_gear" size="1.4rem" /></button>
         {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
       </div>
-      <div className="absolute top-3 right-3 z-10 text-white text-sm font-bold bg-black/60 rounded-lg px-3 py-1.5">{pool.length} في العجلة · المختارون سابقًا {hist[key].length}<button className="ms-2 px-2 rounded bg-white/25 active:scale-95" onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title="تصفير السجل">↺ تصفير</button></div>
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 text-white text-xs font-bold rounded-lg px-3 py-1.5 whitespace-nowrap" style={{ background: '#0a3550', border: '1px solid rgba(255,255,255,.25)' }}>{pool.length} في العجلة · المختارون سابقًا {hist[key].length}<button className="ms-2 px-2 rounded bg-white/25 active:scale-95" onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title="تصفير السجل"><Ico n="w_ref" size="1rem" /> تصفير</button></div>
       {win && (
         <div className={`absolute inset-0 z-[30] bg-black/85 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
           <Fireworks />

@@ -1,6 +1,7 @@
 // Random pick for pages other than Teams: a highlight bar scans down the student list, then lands on one student. Closing never navigates.
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from './ui'
+import { Ico } from './Icon'
 import { dn } from '../lib/utils'
 import { sfx, isMuted, speakName } from '../lib/sound'
 import { playFireworksFx } from '../lib/voice'
@@ -33,7 +34,7 @@ export default function ListPicker({ students, onClose }) {
       <div className="bg-white rounded-3xl w-full max-w-sm flex flex-col relative overflow-hidden" style={{ maxHeight: '74vh', boxShadow: '0 20px 60px rgba(0,0,0,.45)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: '#d5e6e8' }}>
           <button onClick={onClose} aria-label="إغلاق" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-bold" style={{ background: '#e1eef5', color: '#0b4260' }}>✕</button>
-          <div className="flex-1 text-center font-extrabold" style={{ color: '#0b4260' }}>🎲 اختيار عشوائي</div>
+          <div className="flex-1 text-center font-extrabold" style={{ color: '#0b4260' }}>اختيار عشوائي</div>
           <span className="w-9" />
         </div>
         <div className="overflow-y-auto px-2 py-2" style={{ minHeight: '40vh' }} style={{ overscrollBehavior: 'contain' }}>
@@ -48,15 +49,13 @@ export default function ListPicker({ students, onClose }) {
         </div>
       </div>
       {done && cur >= 0 && (
-        <div className="fixed inset-0 z-[95] grid place-items-center p-4 fade-in" style={{ background: 'rgba(20,12,0,.82)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }} onClick={(e) => { e.stopPropagation(); onClose() }}>
+        <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center p-5 fade-in text-white" style={{ background: '#0d5673' }}>
           <Fireworks />
-          <div className="vip-card vip-in rounded-3xl pt-5 pb-5 px-5 text-center w-full max-w-sm relative" onClick={(e) => e.stopPropagation()}>
-            <button onClick={onClose} aria-label="إغلاق" className="absolute top-3 start-3 z-10 w-9 h-9 rounded-full grid place-items-center text-lg font-black" style={{ background: 'rgba(91,26,10,.15)', color: '#5b1a0a' }}>✕</button>
-            <div className="vip-badge">🎆 الطالب المختار</div>
-            <div className="mt-4"><div className="vip-photo inline-block"><Avatar student={students[cur]} size={150} /></div></div>
-            <div className="font-black text-3xl mt-3 leading-snug">{dn(students[cur].full_name)}</div>
-            <button onClick={run} className="pressable mt-5 w-full h-12 rounded-2xl font-extrabold text-base" style={{ background: 'linear-gradient(#f9d34c,#c8900b)', color: '#4a2f00', boxShadow: '0 3px 8px rgba(0,0,0,.25), inset 0 1px 0 #fff8' }}>🎲 مرة أخرى</button>
-          </div>
+          <button onClick={onClose} aria-label="رجوع" className="absolute top-4 start-4 z-10 h-12 px-4 rounded-full font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72', paddingTop: 'env(safe-area-inset-top)' }}><Ico n="w_back" size="1.2rem" />رجوع</button>
+          <div className="text-sm font-bold opacity-80">الطالب المختار</div>
+          <div className="mt-4 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 5px #f0cf72, 0 10px 30px rgba(0,0,0,.4)' }}><Avatar student={students[cur]} size={220} /></div>
+          <div className="font-black mt-6 leading-snug text-center" style={{ fontSize: '2.2rem', textShadow: '0 2px 6px rgba(0,0,0,.4)' }}>{dn(students[cur].full_name)}</div>
+          <button onClick={run} className="pressable mt-8 h-14 px-8 rounded-2xl font-extrabold text-lg inline-flex items-center gap-2" style={{ background: '#0b4a68', border: '1.5px solid #f0cf72' }}><Ico n="dice" size="1.4rem" />اختيار مرة أخرى</button>
         </div>)}
     </div>
   )

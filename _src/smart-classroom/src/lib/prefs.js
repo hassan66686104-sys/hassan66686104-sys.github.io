@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 
 export const FLOORS = {
+  navy: { ar: 'كحلي', en: 'Navy', css: '#0a3550' },
   wood: { ar: 'خشب', en: 'Wood', css: 'repeating-linear-gradient(90deg,#c58a54 0,#b97d47 60px,#d29a62 62px,#c58a54 122px)' },
   dark: { ar: 'خشب داكن', en: 'Dark wood', css: 'repeating-linear-gradient(90deg,#6d4426 0,#5c371d 60px,#7a4f2e 62px,#6d4426 122px)' },
   gray: { ar: 'رمادي', en: 'Gray', css: 'repeating-linear-gradient(90deg,#9aa1a8 0,#8b9299 60px,#a6adb4 62px,#9aa1a8 122px)' },
@@ -9,6 +10,7 @@ export const FLOORS = {
   green: { ar: 'أخضر', en: 'Green', css: 'repeating-linear-gradient(90deg,#3c9a5f 0,#348a55 60px,#46a96b 62px,#3c9a5f 122px)' },
 }
 export const CURTAINS = {
+  navy: { ar: 'تركوازي كحلي', en: 'Teal navy', a: '#0d5673', b: '#0a3550' },
   red: { ar: 'أحمر', en: 'Red', a: '#a3171b', b: '#6a0a0d' },
   blue: { ar: 'أزرق', en: 'Blue', a: '#1f4f9a', b: '#12305f' },
   green: { ar: 'أخضر', en: 'Green', a: '#1f8a4c', b: '#115a30' },
@@ -22,9 +24,9 @@ export const PALETTES = {
   teal: { ar: 'أخضر وأزرق', en: 'Teal & blue', list: ['#0f766e', '#14b8a6', '#0e7490', '#2563eb', '#4f46e5', '#0891b2'] },
   warm: { ar: 'دافئة', en: 'Warm', list: ['#dc2626', '#ea580c', '#d97706', '#ca8a04', '#be185d', '#9a3412'] },
 }
-export const DEFAULTS = { floor: 'wood', curtains: 'red', badgeSize: 'md', badgePos: 'bottom', palette: 'bright', slow: true, noOpen: false, lang: 'ar' }
+export const DEFAULTS = { floor: 'navy', curtains: 'navy', badgeSize: 'md', badgePos: 'bottom', palette: 'bright', slow: true, noOpen: false, lang: 'ar' }
 
-const read = () => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('sc-prefs')) } } catch { return { ...DEFAULTS } } }
+const read = () => { try { const o = JSON.parse(localStorage.getItem('sc-prefs')) || {}; if (!o.v2) { if ((o.curtains || 'red') === 'red') o.curtains = 'navy'; if ((o.floor || 'wood') === 'wood') o.floor = 'navy'; o.v2 = 1 } return { ...DEFAULTS, ...o } } catch { return { ...DEFAULTS } } }
 export function getPrefs() { return read() }
 export function setPrefs(patch) { localStorage.setItem('sc-prefs', JSON.stringify({ ...read(), ...patch })); window.dispatchEvent(new Event('sc-prefs')) }
 export function usePrefs() {

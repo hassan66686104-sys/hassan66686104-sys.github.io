@@ -36,13 +36,13 @@ const SendReportsView = lazy(() => import('./views/SendReportsView'))
 const GROUPS = [
   { title: 'إدارة الصف', items: [
     { key: 'classes', label: 'الصفحة الرئيسية', icon: '🏠' }, { key: 'teams', label: 'الفرق والنقاط', icon: '🏅' },
-    { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' },] },
+    { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'wheel', label: 'روليت', icon: '🎡' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' },] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'grades', label: 'الدرجات', icon: '🧮' },
     { key: 'reports', label: 'التقارير', icon: '📊' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
-const MICON = { classes: 'm_home', teams: 'm_teams', class: 'm_seat', contacts: 'm_stu', grades: 'm_grades', reports: 'm_reports', settings: 'm_set', data: 'm_data' }
+const MICON = { wheel: 'm_wheel', classes: 'm_home', teams: 'm_teams', class: 'm_seat', contacts: 'm_stu', grades: 'm_grades', reports: 'm_reports', settings: 'm_set', data: 'm_data' }
 const TABS = [...GROUPS.flatMap((g) => g.items), { key: 'groups', label: 'إنشاء فرق', icon: '👥' }] // groups page: reached only from the Teams page
 
 function ClassManager({ classrooms, meta }) {
@@ -112,7 +112,8 @@ function AppInner() {
   const [pendingAdd, setPendingAdd] = useState(null)
   const [gear, setGear] = useState(false)
   const [lpick, setLpick] = useState(false)
-  const randomPick = () => { if (tab === 'class' && cls) window.dispatchEvent(new Event('sc-pick')); else if (tab === 'teams') { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')) } else if (cls) setLpick(true) }
+  const randomPick = () => { if (cls) setLpick(true) }
+  const openWheel = () => { if (!cls) return; sessionStorage.setItem('sc-open-wheel', '1'); if (tab === 'teams') window.dispatchEvent(new Event('sc-open-wheel')); else setTab('teams') }
   const actRef = useRef({})
   useEffect(() => { const f = (e) => actRef.current[e.detail]?.(); window.addEventListener('sc-act', f); return () => window.removeEventListener('sc-act', f) }, [])
   const [uc, setUc] = useState(0)
@@ -233,7 +234,7 @@ function AppInner() {
       <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#0d5673" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
-          {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate">🏠 الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
+          {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
             {!classrooms.some(isDemo) && <option value="__demo" style={{ color: '#0f172a' }}>🧪 صف تجريبي (إنشاء وفتح)</option>}
@@ -288,7 +289,7 @@ function AppInner() {
               <div key={g.title} className="pt-3 pb-1">
                 <div className="px-5 pb-1.5 text-xs font-extrabold text-brand-700">{L(g.title)}</div>
                 {g.items.map((t) => (
-                  <button key={t.key} onClick={() => { setTab(t.key); setMenu(false) }}
+                  <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else setTab(t.key); setMenu(false) }}
                     className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-brand-50 text-brand-900 font-extrabold border-e-4 border-brand-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
                     <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#0d5673' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
                 ))}

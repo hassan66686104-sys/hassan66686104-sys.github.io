@@ -303,3 +303,8 @@ html,body{overscroll-behavior:none}
 .sc-in-l { animation-name: sc-in-l; }
 @media all { .sc-in-r, .sc-in-l { animation-duration: 460ms !important; } }
 .sc-hold { opacity: 0; }
+
+/* header: crisp, no blur or glow */
+header, header * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+header .glossy { box-shadow: none !important; }
+header button.bg-slate-100 { box-shadow: 0 1px 2px rgba(0,0,0,.25) !important; }
