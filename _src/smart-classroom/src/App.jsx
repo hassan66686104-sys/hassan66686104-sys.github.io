@@ -105,6 +105,12 @@ function AppInner() {
   const [studentId, setStudentId] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
   useEffect(() => { const f = () => setAddOpen(true); window.addEventListener('sc-add-students', f); return () => window.removeEventListener('sc-add-students', f) }, [])
+  useEffect(() => {
+    const open = () => { const list = [...st.data.sc_classrooms.values()]; const c = list.find((x) => isDemo(x)) || list[0]; if (c) { setClassId(c.id); setTab('teams') } }
+    const home = () => { setStudentId(null); setTab('classes') }
+    window.addEventListener('sc-tour-open-class', open); window.addEventListener('sc-tour-home', home)
+    return () => { window.removeEventListener('sc-tour-open-class', open); window.removeEventListener('sc-tour-home', home) }
+  })
   useEffect(() => { const f = () => { setStudentId(null); setTab('classes') }; window.addEventListener('sc-go-home', f); return () => window.removeEventListener('sc-go-home', f) }, [])
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)

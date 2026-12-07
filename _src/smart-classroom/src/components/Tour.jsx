@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-const KEY = 'sc-tour-v3'
+const KEY = 'sc-tour-v4'
 const NAVY = '#0d5673', GOLD = '#f0cf72'
 const q = (s) => { try { return document.querySelector(s) } catch { return null } }
 
@@ -30,13 +30,14 @@ const STEPS = [
   { icon: 'bar', sel: '[aria-label="شريط وقت الحصة"]', title: 'شريط الحصة', text: 'يعرض أهداف الحصة ووقتها المتبقي أمام الطلاب.' },
   { icon: 'menu', sel: '[aria-label="القائمة"]', title: 'القائمة الجانبية', text: 'منها تصل إلى كل أقسام التطبيق.' },
   { icon: 'chart', sel: 'aside', open: true, title: 'أقسام التطبيق', text: 'الفصول، المجموعات، الدرجات، التقارير والإعدادات. من التقارير: رسائل أولياء الأمور وصورة أو PDF.' },
-  { icon: 'team', sel: '.team-card', title: 'المجموعات', text: 'كل مجموعة بطاقة. اضغط الصورة لتمنح +1 بسرعة.' },
-  { icon: 'star', sel: '[aria-label="+1"]', title: 'نقطة مشاركة', text: 'اضغط الصورة لمنح +1، واضغط الاسم لفتح ملف الطالب.' },
-  { icon: 'dice', sel: '[aria-label="اختيار عشوائي"]', title: 'الاختيار العشوائي', text: 'اختر طالبًا أو مجموعة بالقرعة، بإحساس ماكينة الحظ.' },
-  { icon: 'timer', sel: '[aria-label="المؤقت"]', title: 'المؤقت', text: 'مؤقت للنشاط وتحدي السرعة مع أصوات.' },
-  { icon: 'tools', sel: '[aria-label="الأدوات"]', title: 'الأدوات', text: 'أدوات الفصل: تحدي السرعة وغيره.' },
-  { icon: 'msg', title: 'رسائل أولياء الأمور والتقارير', text: 'من «التقارير» أنشئ رسالة مركّبة لولي الأمر وتقريرًا بصيغة PDF أو صورة. بيانات الطلاب تبقى على جهازك.' },
-  { icon: 'ok', title: 'جاهز!', text: 'تجد «دليل الاستخدام» في القائمة الجانبية متى أردت إعادة الجولة.' },
+  { icon: 'team', pre: 'class', sel: '.team-card', title: 'المجموعات', text: 'هذا فصلك: كل مجموعة بطاقة فيها أسماء طلابها ونقاطها.' },
+  { icon: 'star', pre: 'class', sel: '.team-row [aria-label="+1"]', title: 'نقطة مشاركة', text: 'اضغط صورة الطالب لتمنحه +1 فورًا. واضغط الاسم لفتح ملفه.' },
+  { icon: 'dice', pre: 'class', sel: '[aria-label="اختيار عشوائي"]', title: 'الاختيار العشوائي', text: 'اختر طالبًا أو مجموعة بالقرعة، بإحساس ماكينة الحظ.' },
+  { icon: 'timer', pre: 'class', sel: '[aria-label="المؤقت"]', title: 'المؤقت', text: 'مؤقت للنشاط وتحدي السرعة مع أصوات.' },
+  { icon: 'tools', pre: 'class', sel: '[aria-label="الأدوات"]', title: 'الأدوات', text: 'أدوات الفصل: تحدي السرعة وغيرها.' },
+  { icon: 'home', pre: 'class', sel: '[aria-label="الرئيسية"]', title: 'العودة للرئيسية', text: 'هذا الزر يرجعك لصفحة الفصول في أي وقت.' },
+  { icon: 'msg', pre: 'home', title: 'رسائل أولياء الأمور والتقارير', text: 'من «التقارير» أنشئ رسالة مركّبة لولي الأمر وتقريرًا بصيغة PDF أو صورة. بيانات الطلاب تبقى على جهازك.' },
+  { icon: 'ok', pre: 'home', title: 'جاهز!', text: 'تجد «دليل الاستخدام» في القائمة الجانبية متى أردت إعادة الجولة.' },
 ]
 
 export default function Tour() {
@@ -45,34 +46,43 @@ export default function Tour() {
   const [r, setR] = useState(null)
   const [vp, setVp] = useState({ w: window.innerWidth, h: window.innerHeight })
   const menuOpened = useRef(false)
+  const where = useRef('home')
 
   useEffect(() => {
     let t
-    const start = () => { setI(0); setR(null); setOn(true) }
+    const start = () => { where.current = 'home'; window.dispatchEvent(new Event('sc-tour-home')); setI(0); setR(null); setOn(true) }
     let seen = false
     try { seen = !!localStorage.getItem(KEY) } catch {}
     if (!seen) t = setTimeout(start, 2800)
+    where.current = 'home'
     const f = () => setTimeout(start, 450)
     window.addEventListener('sc-tour', f)
     return () => { clearTimeout(t); window.removeEventListener('sc-tour', f) }
   }, [])
 
   const closeDrawer = () => { if (menuOpened.current) { menuOpened.current = false; q('aside [aria-label="إغلاق"]')?.click() } }
-  const finish = () => { try { localStorage.setItem(KEY, '1') } catch {}; closeDrawer(); setOn(false) }
+  const finish = () => { try { localStorage.setItem(KEY, '1') } catch {}; closeDrawer(); if (where.current === 'class') { where.current = 'home'; window.dispatchEvent(new Event('sc-tour-home')) }; setOn(false) }
 
   const step = STEPS[i]
   useEffect(() => {
     if (!on) return
     let alive = true, tries = 0, raf
     setR(null)
+    const want = step.pre || 'home'
+    if (want !== where.current) {
+      where.current = want
+      window.dispatchEvent(new Event(want === 'class' ? 'sc-tour-open-class' : 'sc-tour-home'))
+      if (want === 'class') [1500, 2200, 2900, 3600, 4400, 5500, 7000].forEach((ms) => setTimeout(() => { const o = q('div.fixed.inset-0[class*="bg-black/85"]'); if (o) { o.dispatchEvent(new Event('pointerdown', { bubbles: true })); o.click() } }, ms))
+    }
     if (step.open) { if (!q('aside') || !menuOpened.current) { q('[aria-label="القائمة"]')?.click(); menuOpened.current = true } } else closeDrawer()
     const look = () => {
       if (!alive) return
+      if (want === 'class') { const o = q('div.fixed.inset-0[class*="bg-black/85"]'); if (o) { o.dispatchEvent(new Event('pointerdown', { bubbles: true })); o.click(); setTimeout(look, 300); return } }
       const el = step.sel ? q(step.sel) : null
       if (el) { const b = el.getBoundingClientRect(); if (b.width > 4 && b.height > 4 && b.bottom > 0 && b.top < window.innerHeight) { el.scrollIntoView?.({ block: 'nearest' }); const b2 = el.getBoundingClientRect(); setR({ x: b2.left, y: b2.top, w: b2.width, h: b2.height }); return } }
-      if (++tries < 36) raf = setTimeout(look, 50); else setR({ none: true })
+      if (++tries < 70) raf = setTimeout(look, 50); else setR({ none: true })
     }
-    const d = setTimeout(look, step.open ? 450 : 60)
+    const d = setTimeout(look, step.open ? 450 : want === 'class' ? 900 : 60)
     return () => { alive = false; clearTimeout(raf); clearTimeout(d) }
   }, [on, i])
 
