@@ -294,3 +294,11 @@ body { padding-bottom: 0 !important; }
 html,body{overscroll-behavior:none}
 
 #root { min-height: 100vh; min-height: 100dvh; }
+
+/* home tiles glide in from the right and left (alternating columns), staggered, once on load */
+@keyframes sc-in-r { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: none; } }
+@keyframes sc-in-l { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
+.sc-in-r, .sc-in-l { animation-duration: 460ms; animation-timing-function: cubic-bezier(.22,.8,.3,1); animation-fill-mode: both; }
+.sc-in-r { animation-name: sc-in-r; }
+.sc-in-l { animation-name: sc-in-l; }
+@media (prefers-reduced-motion: reduce) { .sc-in-r, .sc-in-l { animation: none; } }

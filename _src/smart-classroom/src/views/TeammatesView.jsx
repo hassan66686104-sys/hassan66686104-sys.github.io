@@ -86,14 +86,14 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     setPos(n2); lsSet('sc-clspos', n2); setDrag(null)
   }
   return (
-    <div className="relative" style={{ background: 'radial-gradient(circle at 20% 0%,#0f6f86,#0b4a68 55%,#0a3550)' }}>
+    <div className="relative" style={{ background: '#0d5673' }}>
       <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
         {wide && (
-          <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
+          <div className="absolute inset-0 flex flex-wrap content-start justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingTop: 18, paddingBottom: 80 }}>
             {classrooms.map((c, i) => {
               const m = meta.get(c, i), dark = m.color === '#fdd835'
               return (
-                <div key={c.id} className="relative" style={{ width: TS, height: TS }}>
+                <div key={c.id} className={'relative ' + (i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: TS, height: TS, animationDelay: (i * 70) + 'ms' }}>
                   <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center gap-1 rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#f0cf72', color: dark ? '#3b3b3b' : '#fff' }}>
                     <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: TS * 0.42, height: TS * 0.42, fontSize: TS * 0.24 }}>{m.icon}</div>
                     <div className="font-bold leading-tight mt-2" style={{ fontSize: Math.round(TS * 0.14) }}>{c.name}</div>
