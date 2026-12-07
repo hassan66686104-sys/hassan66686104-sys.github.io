@@ -17,6 +17,7 @@ import ListPicker from './components/ListPicker'
 import { usePrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
 import Logo from './components/Logo'
+import BootSplash from './components/BootSplash'
 import AddStudentsModal from './components/AddStudentsModal'
 import { takePendingRoster, takeBadRoster, takePendingPack, takeContactsMerged } from './lib/linkImport'
 import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
@@ -94,7 +95,7 @@ function ReportsHub({ children, send }) {
   )
 }
 
-export default function App() {
+function AppInner() {
   const st = useStore()
   const [tab, setTab] = useState('classes')
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
@@ -401,4 +402,9 @@ function RecoveryModal({ open, onClose }) {
       <input type="password" dir="ltr" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة المرور الجديدة" />
     </Modal>
   )
+}
+
+
+export default function App() {
+  return (<><AppInner /><BootSplash /></>)
 }

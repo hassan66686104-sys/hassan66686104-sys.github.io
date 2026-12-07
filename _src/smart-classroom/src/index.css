@@ -272,3 +272,14 @@ html { background: #124a6b; }
 /* page background fills edge to edge (under the status bar, the home indicator and the side insets) */
 html, body { background-color: #0b4d66 !important; min-height: 100vh; min-height: 100dvh; }
 body { padding-bottom: 0 !important; }
+
+/* launch screen: logo draws itself */
+.bs-tile{opacity:0;transform-box:fill-box;transform-origin:center;animation:bs-tile .6s ease forwards;animation-delay:var(--d)}
+.bs-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:bs-draw .9s cubic-bezier(.4,.1,.2,1) forwards;animation-delay:var(--d)}
+.bs-fade{opacity:0;transform-box:fill-box;transform-origin:center bottom;animation:bs-fade .6s ease forwards;animation-delay:var(--d)}
+.bs-pop{opacity:0;transform-box:fill-box;transform-origin:center;animation:bs-pop .6s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:var(--d)}
+@keyframes bs-tile{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes bs-draw{to{stroke-dashoffset:0}}
+@keyframes bs-fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes bs-pop{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bs-tile,.bs-draw,.bs-fade,.bs-pop{animation:none;opacity:1;stroke-dashoffset:0}}
