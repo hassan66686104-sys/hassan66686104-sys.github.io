@@ -171,16 +171,21 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [cert, setCert] = useState(null)
   const [pmsg, setPmsg] = useState(null)
   const vipShown = useRef(null)
+  const vipTimer = useRef(0)
   useEffect(() => {
     if (vipShown.current === cls.id) return
     const v = idx.students.filter((s) => s.info?.vip)
     if (!v.length) return
     vipShown.current = cls.id
-    setSplash({ list: v, out: false })
-    if (!isMuted()) {
-      import('../lib/voice').then((m) => m.playVipFx()).then((ok) => { if (!ok) sfx.whoosh() }).catch(() => { try { sfx.whoosh() } catch {} })
-    }
+    // short pause after the class page opens, then the ideal-student popup (about 2 s)
+    vipTimer.current = setTimeout(() => {
+      setSplash({ list: v, out: false })
+      if (!isMuted()) {
+        import('../lib/voice').then((m) => m.playVipFx()).then((ok) => { if (!ok) sfx.whoosh() }).catch(() => { try { sfx.whoosh() } catch {} })
+      }
+    }, 2000)
   }, [cls.id, idx.students.length])
+  useEffect(() => () => clearTimeout(vipTimer.current), [])
   const hasSplash = !!splash
   const closeSplash = () => setSplash((x) => (x && !x.out ? { ...x, out: true } : x))
   useEffect(() => { if (!hasSplash) return; const a = setTimeout(() => setSplash((x) => x && { ...x, out: true }), 8000); return () => clearTimeout(a) }, [hasSplash])
