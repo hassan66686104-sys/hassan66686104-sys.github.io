@@ -23,11 +23,15 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
   }, [s, data.sc_students])
   return (
     <Drawer open={!!s} onClose={onClose} title="ملف الطالب" teal>
-      {s && onNavigate && (
-        <div className="flex items-center gap-2 px-4 py-2 sticky top-0 z-10 text-white" style={{ background: "#0f6f86", borderBottom: "1px solid rgba(255,255,255,.3)" }}>
+      {s && (
+        <div className="flex items-center gap-2 px-3 py-2 sticky top-0 z-20 text-white" style={{ background: "#0b4a68", borderBottom: "1px solid rgba(255,255,255,.3)" }}>
+          <button onClick={onClose} className="flex items-center gap-1 px-3 h-10 rounded-full bg-white/20 text-sm font-extrabold active:scale-95" style={{ cursor: 'pointer' }} aria-label="رجوع"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>رجوع</button>
+          <button onClick={() => { onClose(); window.dispatchEvent(new Event('sc-go-home')) }} className="grid place-items-center w-10 h-10 rounded-full bg-white/20 active:scale-95" style={{ cursor: 'pointer' }} aria-label="الرئيسية"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" /></svg></button>
+          <span className="flex-1" />
+          {onNavigate && <>
           <button disabled={!nav.prev} onClick={() => onNavigate(nav.prev.id)} className="px-3 py-1.5 rounded-full bg-white/20 text-sm font-bold disabled:opacity-30 active:scale-95">← السابق</button>
           <span className="text-sm text-white/80 whitespace-nowrap font-bold">{nav.pos}/{nav.total}</span>
-          <button disabled={!nav.next} onClick={() => onNavigate(nav.next.id)} className="px-3 py-1.5 rounded-full bg-white/20 text-sm font-bold disabled:opacity-30 active:scale-95">التالي →</button>
+          <button disabled={!nav.next} onClick={() => onNavigate(nav.next.id)} className="px-3 py-1.5 rounded-full bg-white/20 text-sm font-bold disabled:opacity-30 active:scale-95">التالي →</button></>}
         </div>
       )}
       {s && <Profile key={s.id} tab={tab} setTab={setTab} s={s} data={data} classrooms={classrooms} onClose={onClose} />}

@@ -25,6 +25,7 @@ import { applyRoster, renameClassesCanonical } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
+import Timetable, { TimetableIcon } from './components/Timetable'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
@@ -102,9 +103,12 @@ function AppInner() {
   const [studentId, setStudentId] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
   useEffect(() => { const f = () => setAddOpen(true); window.addEventListener('sc-add-students', f); return () => window.removeEventListener('sc-add-students', f) }, [])
+  useEffect(() => { const f = () => { setStudentId(null); setTab('classes') }; window.addEventListener('sc-go-home', f); return () => window.removeEventListener('sc-go-home', f) }, [])
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
+  const [ttOpen, setTtOpen] = useState(false)
+  const [pendingAdd, setPendingAdd] = useState(null)
   const [gear, setGear] = useState(false)
   const [lpick, setLpick] = useState(false)
   const randomPick = () => { if (tab === 'class' && cls) window.dispatchEvent(new Event('sc-pick')); else if (tab === 'teams') { sessionStorage.setItem('sc-open-wheel', '1'); window.dispatchEvent(new Event('sc-open-wheel')) } else if (cls) setLpick(true) }
@@ -195,6 +199,7 @@ function AppInner() {
 
   const classrooms = useMemo(() => [...st.data.sc_classrooms.values()].sort((a, b) => a.sort - b.sort || a.created_at.localeCompare(b.created_at)), [st.data.sc_classrooms])
   const cls = st.data.sc_classrooms.get(classId) || classrooms[0]
+  useEffect(() => { if (pendingAdd && cls && cls.id === pendingAdd) { setPendingAdd(null); setTab("class"); setAddOpen(true) } }, [pendingAdd, cls])
   const idx = useMemo(() => (cls ? classIndex(st.data, cls.id) : null), [st.data, cls])
 
   // Guardian name is filled once for every student that has none (never overwrites a typed or cleared value)
@@ -233,8 +238,9 @@ function AppInner() {
             {!classrooms.some(isDemo) && <option value="__demo" style={{ color: '#0f172a' }}>🧪 صف تجريبي (إنشاء وفتح)</option>}
           </select>}
           <HeaderSync pending={st.pending} online={st.online} />
-          <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>
-          <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>
+          {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" style={{ cursor: 'pointer' }} aria-label="جدول الحصص"><TimetableIcon /></button>}
+          {tab !== 'classes' && <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
+          {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>}
           {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white/20')} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
           {(
             <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="الأدوات">⚙️</button>
@@ -293,9 +299,10 @@ function AppInner() {
           </aside>
         </div>
       )}
+      <Timetable open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
-      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setTimeout(() => window.dispatchEvent(new Event('sc-add-students')), 150) }} classrooms={classrooms} />
+      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} classrooms={classrooms} />
       {gear && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
           <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
