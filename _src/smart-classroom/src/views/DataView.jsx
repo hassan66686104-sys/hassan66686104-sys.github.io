@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { TABLES, rows, getState, reload, toast, bulkInsert, update } from '../lib/store'
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
+import { buildContactsLink } from '../lib/linkImport'
 import { createSampleClass, deleteDemoClasses, isDemo } from '../lib/sample'
 import { downloadBlob, todayISO, fmtDateTime, jewel } from '../lib/utils'
 import { addStudents } from '../components/AddStudentsModal'
@@ -107,6 +108,13 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
     if (rest) setClassId(rest.id)
     toast(n ? 'تم حذف الصف التجريبي' : 'لا يوجد صف تجريبي', 'success')
   }
+  const NEW_SITE = 'https://smartclassroom.online/'
+  const onOldLink = /github\.io$/.test(location.hostname)
+  const moveContacts = () => {
+    const { link, count } = buildContactsLink(NEW_SITE)
+    if (!count) return toast('لا توجد أرقام أولياء أمور محفوظة على هذا الجهاز', 'error')
+    if (confirm(`سيتم نقل ${count} بطاقة (أرقام أولياء الأمور) إلى الرابط الجديد. متابعة؟`)) location.href = link
+  }
   const changePw = async () => {
     const pw = prompt('كلمة المرور الجديدة (6 أحرف على الأقل)')
     if (!pw) return
@@ -165,6 +173,13 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
           {classrooms.some(isDemo) && <button className={gb + ' mr-2'} style={{ background: jewel('#ef5f5a') }} onClick={delDemo}>🗑️ حذف الصف التجريبي</button>}
           <div className="text-xs text-slate-500 mt-2 leading-6">يحتوي: طلاب، فرق، درجات (تدريبات، واجبات، اختبار، مشروع، سلوك)، حضور، ملاحظات، مهام، أولياء أمور بأرقام وهمية (لا ترسل لأحد)، وطلاب VIP للشهادات.</div>
         </Section>
+
+        {onOldLink && (
+          <Section icon="🌐" color="#0b8f93" k="move" openKey={openKey} setOpenKey={setOpenKey} title="الانتقال إلى الرابط الجديد" desc="smartclassroom.online، انقل أرقام أولياء الأمور بضغطة">
+            <p className="text-xs text-slate-500 mb-2 leading-6">أرقام أولياء الأمور محفوظة على جهازك فقط، فلا تنتقل وحدها مع الرابط الجديد. اضغط الزر لنقلها، ثم سجّل دخولك هناك بنفس الحساب وستجد فصولك وطلابك كما هي.</p>
+            <button className={gb} style={{ background: jewel('#0b8f93') }} onClick={moveContacts}>📲 نقل الأرقام وفتح الرابط الجديد</button>
+          </Section>
+        )}
 
         <Section icon="📜" color="#0ea5e9" k="audit" openKey={openKey} setOpenKey={setOpenKey} title="سجل التعديلات" desc="سجل تلقائي لكل إضافة وتعديل وحذف">
           <button className={gb} style={{ background: jewel('#0ea5e9') }} onClick={loadAudit}>عرض آخر 300 تعديل</button>

@@ -16,7 +16,7 @@ import SettingsView from './views/SettingsView'
 import ListPicker from './components/ListPicker'
 import { usePrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
-import { takePendingRoster, takeBadRoster, takePendingPack } from './lib/linkImport'
+import { takePendingRoster, takeBadRoster, takePendingPack, takeContactsMerged } from './lib/linkImport'
 import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
 import { applyRoster, renameClassesCanonical } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
@@ -161,6 +161,8 @@ export default function App() {
 
   useEffect(() => {
     if (st.status !== 'ready') return
+    const cm = takeContactsMerged()
+    if (cm) toast(cm === 'bad' ? 'تعذّر نقل الأرقام، حاول من جديد من الرابط القديم' : `تم نقل أرقام أولياء الأمور: ${cm} بطاقة`, cm === 'bad' ? 'error' : 'success')
     if (takeBadRoster()) toast('رابط الاستيراد ناقص أو تالف (ربما قصّه واتساب). استخدم مربع اللصق في البيانات والنسخ', 'error')
     const pk = takePendingPack()
     if (pk) { toast('جارٍ استيراد البيانات والصور…'); importPack(pk).then((r) => { toast(packMsg(r), 'success'); setTab('contacts') }).catch((e) => toast('تعذّر الاستيراد: ' + e.message, 'error')); return }

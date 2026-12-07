@@ -19,7 +19,31 @@ export const toRosterList = (json) => JSON.parse(json).map(([cls, full_name, stu
   cls, full_name, student_code, info: { nameEn, bdate, email, parentQid, phones: (phones || []).map((num, k) => ({ label: `رقم ${k + 1}`, num })) },
 }))
 
+// Moves the device-only parent phone numbers from the old link to the new domain (fragment never reaches a server).
+export function buildContactsLink(base) {
+  let m = {}; try { m = JSON.parse(localStorage.getItem('sc-contacts-v1')) || {} } catch {}
+  for (const k of Object.keys(m)) if (/^DEMO/.test(k) || /DEMO/.test(m[k]?.demo || '')) delete m[k]
+  const bytes = new TextEncoder().encode(JSON.stringify(m)); let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b) })
+  return { link: base + '#sc-contacts=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), count: Object.keys(m).length }
+}
+function takeContactsFromHash() {
+  const mm = /sc-contacts=([A-Za-z0-9_-]+)/.exec(location.hash)
+  if (!mm) return false
+  try {
+    const incoming = JSON.parse(new TextDecoder().decode(b64uToBytes(mm[1])))
+    let cur = {}; try { cur = JSON.parse(localStorage.getItem('sc-contacts-v1')) || {} } catch {}
+    let n = 0
+    for (const [k, v] of Object.entries(incoming)) if (!cur[k]) { cur[k] = v; n++ }
+    localStorage.setItem('sc-contacts-v1', JSON.stringify(cur))
+    sessionStorage.setItem('sc-contacts-merged', String(n))
+  } catch { sessionStorage.setItem('sc-contacts-merged', 'bad') }
+  history.replaceState(null, '', location.pathname + location.search)
+  return true
+}
+export const takeContactsMerged = () => { const v = sessionStorage.getItem('sc-contacts-merged'); sessionStorage.removeItem('sc-contacts-merged'); return v }
+
 export async function captureRosterLink() {
+  if (takeContactsFromHash()) return
   const pk = /pack=([0-9a-f]{8,32}\.[A-Za-z0-9_-]{40,})/.exec(location.hash)
   if (pk) { sessionStorage.setItem('sc-pending-pack', pk[1]); history.replaceState(null, '', location.pathname + location.search); return }
   if (!/roster=/.test(location.hash)) return
