@@ -16,6 +16,7 @@ import SettingsView from './views/SettingsView'
 import ListPicker from './components/ListPicker'
 import { usePrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
+import Logo from './components/Logo'
 import { takePendingRoster, takeBadRoster, takePendingPack, takeContactsMerged } from './lib/linkImport'
 import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
 import { applyRoster, renameClassesCanonical } from './lib/contacts'
@@ -339,7 +340,7 @@ function SyncBadge({ pending, online }) {
 function Splash({ text = 'جارٍ التحميل...', small }) {
   return (
     <div className={`${small ? 'py-20' : 'h-full'} grid place-items-center text-slate-500`}>
-      <div className="text-center"><div className="text-4xl mb-3 animate-bounce">🏫</div>{text}</div>
+      <div className="text-center"><div className="mb-3 flex justify-center animate-bounce"><Logo size={64} /></div>{text}</div>
     </div>
   )
 }

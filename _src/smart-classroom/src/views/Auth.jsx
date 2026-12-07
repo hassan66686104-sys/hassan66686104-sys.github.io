@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Btn, inputCls } from '../components/ui'
+import Logo from '../components/Logo'
 
 export default function Auth() {
   const [mode, setMode] = useState('login')
@@ -44,7 +45,7 @@ export default function Auth() {
   return (
     <div className="min-h-full grid lg:grid-cols-2">
       <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-brand-700 via-brand-600 to-teal-500 text-white relative overflow-hidden">
-        <div className="text-2xl font-bold">🏫 الفصل الذكي</div>
+        <div className="flex items-center gap-3 text-2xl font-bold"><Logo size={44} />الفصل الذكي</div>
         <div>
           <h1 className="text-4xl font-bold leading-snug mb-4">غرفة تحكّم تفاعلية لفصلك الدراسي</h1>
           <p className="text-brand-50/90 text-lg leading-relaxed">شاهد طلابك أمامك على مقاعدهم، تابع مهامهم ومؤشراتهم ودرجاتهم لحظة بلحظة، وتدخّل في الوقت المناسب.</p>
@@ -57,9 +58,9 @@ export default function Auth() {
         <div className="text-sm text-brand-100/70">Smart Classroom Management</div>
         <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-white/10" />
       </div>
-      <div className="flex items-center justify-center p-6">
-        <form onSubmit={submit} className="w-full max-w-sm">
-          <div className="lg:hidden text-center text-3xl mb-2">🏫</div>
+      <div className="flex items-center justify-center p-4 bg-slate-100 min-h-screen lg:min-h-0">
+        <form onSubmit={submit} className="w-full max-w-sm bg-white rounded-3xl shadow-xl p-6">
+          <div className="lg:hidden flex justify-center mb-3"><Logo size={72} /></div>
           <h2 className="text-2xl font-bold text-slate-800 mb-1">{mode === 'login' ? 'تسجيل دخول المعلم' : mode === 'signup' ? 'إنشاء حساب معلم' : 'استعادة كلمة المرور'}</h2>
           <p className="text-slate-500 text-sm mb-6">بيانات طلابك محمية ولا يطّلع عليها غيرك.</p>
           {mode === 'signup' && (
@@ -71,7 +72,7 @@ export default function Auth() {
           )}
           {mode !== 'reset' && (<>
             <div className="flex items-center gap-3 my-4 text-xs text-slate-400"><div className="flex-1 h-px bg-slate-200" />أو<div className="flex-1 h-px bg-slate-200" /></div>
-            <button type="button" disabled={busy} onClick={() => oauth('google')} className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white py-3 font-bold text-slate-700 shadow-sm active:scale-[.98]" style={{ minHeight: 48 }}>
+            <button type="button" disabled={busy} onClick={() => oauth('google')} className="w-full mb-3 flex items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white py-3 font-bold text-slate-700 shadow-sm active:scale-[.98]" style={{ minHeight: 48 }}>
               <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.5 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>
               المتابعة بحساب Google
             </button>
