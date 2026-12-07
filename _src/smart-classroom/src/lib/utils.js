@@ -136,21 +136,26 @@ export function downloadBlob(blob, name) {
 // Shows an RTL Arabic report in an in-app full-screen overlay (works inside phone browsers/PWA)
 // with a sticky bar: close, and print / save as PDF.
 export function printHTML(title, body) {
-  const doc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${title}</title>
+  // tables scroll sideways on a phone instead of being cut off; names stay on one line
+  const wrapped = String(body).replace(/<table/g, '<div class="tw"><table').replace(/<\/table>/g, '</table></div>')
+  const doc = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
-  <style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;margin:16px}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:18px 0 8px}
-  .muted{color:#64748b;font-size:12px}table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:center}
-  th{background:#f1f5f9}td.name{text-align:right}.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.kpi{border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px}
-  .kpi b{display:block;font-size:18px}</style></head><body>${body}</body></html>`
+  <style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;margin:12px}h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:16px 0 6px}
+  .muted{color:#64748b;font-size:12px}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:6px}table{border-collapse:collapse;width:100%;font-size:11.5px;margin-top:0}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:center}
+  th{background:#f1f5f9;white-space:nowrap}td.name{text-align:right;white-space:nowrap}.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.kpi{border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px}
+  .kpi b{display:block;font-size:17px}.hint{display:none;background:#e1eef5;color:#0b4260;border-radius:8px;padding:6px 10px;font-size:12px;margin:8px 0}
+  @media screen and (max-width:700px){.hint{display:block}}@media print{.hint{display:none!important}.tw{overflow:visible}}</style></head><body><div class="hint">اسحب الجدول جانبيًا لعرض كل الأعمدة</div>${wrapped}</body></html>`
   const wrap = document.createElement('div')
   wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;direction:rtl'
   const bar = document.createElement('div')
-  bar.style.cssText = 'display:flex;gap:8px;align-items:center;padding:10px 12px;background:#0f6f86;color:#fff;font:600 15px Tahoma,sans-serif'
-  const mk = (t, f, bg) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `padding:8px 14px;border-radius:10px;border:0;font:inherit;background:${bg};color:#fff`; b.onclick = f; return b }
+  bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 10px;background:#0a3550;border-bottom:2px solid #f0cf72;color:#fff;font:700 16px Tahoma,sans-serif'
+  const svgX = '<svg width="20" height="20" viewBox="0 0 20 20" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>'
+  const svgP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>'
+  const mk = (html, f, label) => { const b = document.createElement('button'); b.innerHTML = html; b.setAttribute('aria-label', label); b.style.cssText = 'min-width:46px;height:46px;padding:0 14px;border-radius:14px;border:1.5px solid #f0cf72;font:inherit;background:#0d5673;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation'; b.onclick = f; return b }
   const close = () => wrap.remove()
   const ttl = document.createElement('span'); ttl.textContent = title; ttl.style.cssText = 'flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'
-  const fr = document.createElement('iframe'); fr.style.cssText = 'flex:1;border:0;width:100%'; fr.srcdoc = doc
-  bar.append(mk('✕ إغلاق', close, '#dc2626'), ttl, mk('🖨 طباعة / PDF', () => { try { fr.contentWindow.focus(); fr.contentWindow.print() } catch { alert('تعذّرت الطباعة') } }, '#0b4767'))
+  const fr = document.createElement('iframe'); fr.style.cssText = 'flex:1;border:0;width:100%;background:#fff'; fr.srcdoc = doc
+  bar.append(mk(svgX + '<span>إغلاق</span>', close, 'إغلاق'), ttl, mk(svgP + '<span>طباعة / PDF</span>', () => { try { fr.contentWindow.focus(); fr.contentWindow.print() } catch { alert('تعذّرت الطباعة') } }, 'طباعة'))
   wrap.append(bar, fr); document.body.appendChild(wrap)
   const k = (e) => { if (e.key === 'Escape') { close(); window.removeEventListener('keydown', k) } }
   window.addEventListener('keydown', k)
