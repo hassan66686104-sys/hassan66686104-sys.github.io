@@ -4,6 +4,7 @@ import { voiceCount, voiceTest } from '../lib/voice'
 import { isMuted, speakName, setMuted, getVol, setVol, sfx } from '../lib/sound'
 import { usePrefs } from '../lib/prefs'
 import RoulettesView from './RoulettesView'
+import QRCode from 'qrcode'
 
 const Row = ({ icon, title, children }) => (
   <div className="px-4 py-3.5">
@@ -54,6 +55,46 @@ const Card = ({ icon, color, title, children, open: o0 = true }) => {
   )
 }
 
+const SHARE_URL = 'https://smartclassroom.online/'
+function ShareCard() {
+  const [qr, setQr] = useState('')
+  const [done, setDone] = useState('')
+  const text = 'الفصل الذكي: تطبيق للمعلم لإدارة الفصل والطلاب والدرجات'
+  useEffect(() => { QRCode.toDataURL(SHARE_URL, { width: 520, margin: 1, color: { dark: '#0a3550', light: '#ffffff' } }).then(setQr).catch(() => {}) }, [])
+  const flash = (m) => { setDone(m); setTimeout(() => setDone(''), 2200) }
+  const share = async () => {
+    try { if (navigator.share) { await navigator.share({ title: 'الفصل الذكي', text, url: SHARE_URL }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + SHARE_URL), '_blank')
+  }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(SHARE_URL); flash('تم نسخ الرابط') }
+    catch (e) { const t = document.createElement('textarea'); t.value = SHARE_URL; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); flash('تم نسخ الرابط') } catch (e2) {} t.remove() }
+  }
+  const btn = 'flex-1 min-h-[44px] rounded-xl px-3 py-2 font-extrabold text-white text-sm flex items-center justify-center gap-2 active:scale-95'
+  return (
+    <div className="px-3 py-3 space-y-3 text-center" style={{ color: '#fff' }}>
+      <div className="text-sm opacity-90">امسح الرمز بكاميرا الجوال لفتح التطبيق، أو أرسل الرابط لأي شخص.</div>
+      {qr && <img src={qr} alt="QR" className="mx-auto rounded-2xl bg-white p-2" style={{ width: 200, height: 200 }} />}
+      <div dir="ltr" className="text-xs font-bold select-all break-all opacity-90">{SHARE_URL}</div>
+      <div className="flex gap-2">
+        <button onClick={share} className={btn} style={{ background: '#16a34a' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>
+          مشاركة (واتساب، رسائل، وغيرها)
+        </button>
+        <button onClick={copy} className={btn} style={{ background: '#0f6f86', maxWidth: '38%' }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          نسخ الرابط
+        </button>
+      </div>
+      <div className="flex gap-2">
+        <a href={'sms:?&body=' + encodeURIComponent(text + ' ' + SHARE_URL)} className={btn} style={{ background: '#3b82f6' }}>رسالة نصية SMS</a>
+        <a href={'https://wa.me/?text=' + encodeURIComponent(text + '\n' + SHARE_URL)} target="_blank" rel="noreferrer" className={btn} style={{ background: '#16a34a' }}>واتساب</a>
+      </div>
+      {done && <div className="text-sm font-extrabold" style={{ color: '#fde68a' }}>{done}</div>}
+    </div>
+  )
+}
+
 function SoundCard() {
   const [on, setOn] = useState(!isMuted()), [vol, setV] = useState(getVol())
   return (
@@ -73,6 +114,7 @@ export default function SettingsView({ setTab, cls, idx }) {
     <div className="pg-white min-h-full" style={{ background: '#fff' }}>
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">
         <div className="text-center font-extrabold text-lg" style={{ color: "#0b4260" }}>⚙️ {T('الإعدادات', 'Settings')}</div>
+        <Card icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>} color="#16a34a" title={T('مشاركة التطبيق', 'Share the app')} open={false}><ShareCard /></Card>
         <Card icon="🎚️" color="#0f6f86" title={T('الأصوات والمستوى', 'Sounds & volume')}><SoundCard /></Card>
         <Card icon="🔊" color="#0f6f86" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
         <Card icon="🏷️" color="#8b5cf6" title={T('عرض أسماء الطلاب', 'Student names')}>

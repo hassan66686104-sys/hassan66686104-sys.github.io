@@ -42,6 +42,7 @@ const GROUPS = [
     { key: 'reports', label: 'التقارير', icon: '📊' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
+const MICON = { classes: 'm_home', teams: 'm_teams', class: 'm_seat', contacts: 'm_stu', grades: 'm_grades', reports: 'm_reports', settings: 'm_set', data: 'm_data' }
 const TABS = [...GROUPS.flatMap((g) => g.items), { key: 'groups', label: 'إنشاء فرق', icon: '👥' }] // groups page: reached only from the Teams page
 
 function ClassManager({ classrooms, meta }) {
@@ -274,12 +275,12 @@ function AppInner() {
       </main>
 
       {(
-        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
-          <div className="absolute inset-0 bg-slate-900/45 lg:hidden" />
-          <aside style={{ background: '#fff' }} className="absolute top-0 bottom-0 right-0 w-full lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
-            <div className="px-4 pt-3 pb-2 text-white relative" style={{ background: '#0d5673' }}>
+        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} style={{ bottom: -120 }} onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.dataset.scrim) setMenu(false) }} onClick={() => setMenu(false)}>
+          <div data-scrim="1" className="absolute inset-0 bg-slate-900/55 lg:hidden" />
+          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+            <div className="px-4 pb-3 text-white relative" style={{ background: '#0d5673', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
-              <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
+              <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">{prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
               {cls && <div className="text-xs font-bold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>
               <div className="text-[11px] text-white/85 mt-0.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
             </div>
@@ -289,12 +290,12 @@ function AppInner() {
                 {g.items.map((t) => (
                   <button key={t.key} onClick={() => { setTab(t.key); setMenu(false) }}
                     className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-brand-50 text-brand-900 font-extrabold border-e-4 border-brand-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
-                    <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#d3e6f0' : '#eef3f4' }}>{t.icon}</span>{L(t.label)}</button>
+                    <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#0d5673' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
                 ))}
               </div>
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
-              <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}>🚪</span>{L('خروج')}</button>
+              <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}><Ico n="m_out" size="1.5rem" /></span>{L('خروج')}</button>
             </div>
           </aside>
         </div>

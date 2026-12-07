@@ -272,8 +272,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
+    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-2.5 px-2 py-1 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 42 : 32 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 34 : 28} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
@@ -295,12 +295,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   )
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
-    <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: `2px solid ${g?.color || '#94a3b8'}`, background: 'linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', boxShadow: '0 6px 18px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)' }}>
-      <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: `linear-gradient(160deg,${g?.color || '#94a3b8'}dd,${g?.color || '#94a3b8'}88)`, borderBottom: `1px solid ${g?.color || '#94a3b8'}88`, textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
-        <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
+    <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: `2px solid ${g?.color || '#94a3b8'}`, background: g?.color || '#94a3b8', boxShadow: 'none' }}>
+      <div className="flex items-center gap-2 px-2.5 py-1 text-white" style={{ background: g?.color || '#94a3b8', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+        <div className="flex-1 min-w-0"><div className="text-lg font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex gap-1 rounded-lg bg-black/20 p-1" dir="ltr">
-          {digits(g.points).map((d, i) => <span key={i} className="w-7 h-9 grid place-items-center text-xl font-bold rounded-md bg-white/25">{d}</span>)}</button>}
-        {g && <button onClick={() => setTeam(g)} className="w-9 h-9 rounded-full grid place-items-center text-2xl leading-none font-black bg-white/30 border border-white/60 active:scale-95">⋮</button>}
+          {digits(g.points).map((d, i) => <span key={i} className="w-6 h-8 grid place-items-center text-lg font-bold rounded-md bg-white/30">{d}</span>)}</button>}
+        {g && <button onClick={() => setTeam(g)} className="w-8 h-8 rounded-full grid place-items-center text-xl leading-none font-black bg-white/30 border border-white/60 active:scale-95">⋮</button>}
       </div>
       <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-white/70 p-3">لا يوجد طلاب</div>}</div>
     </div>
@@ -316,19 +316,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const Toggle = ({ on }) => <span className={`w-11 h-6 rounded-full p-0.5 transition ${on ? 'bg-sky-600' : 'bg-slate-300'}`}><span className={`block w-5 h-5 rounded-full bg-white transition ${on ? '-translate-x-5' : ''}`} /></span>
 
   return (
-    <div className="min-h-[calc(100dvh-4.2rem)] overflow-x-hidden" style={{ background: '#fff' }}>
-      <div className="text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: '#0d5673', borderBottom: '1px solid rgba(255,255,255,.35)' }}>
-        <div className="relative flex items-center gap-3">
-          <button onClick={() => setTab('classes')} aria-label="الرئيسية" className="pressable glossy rounded-xl w-11 min-h-[40px] inline-flex items-center justify-center text-white" style={{ background: 'rgba(255,255,255,.2)', border: '1px solid rgba(255,255,255,.5)', backdropFilter: 'blur(10px)' }}><Icon n="home" size="1.3rem" /></button>
-          <div className="flex-1 text-center text-3xl font-extrabold leading-normal" style={{ color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,.55)' }}>{cls.name}</div>
-          <div className="w-11" />
-        </div>
-      </div>
-      <div className="p-3 sm:p-5">
+    <div className="min-h-[calc(100dvh-var(--hdr-h,4.2rem))] overflow-x-hidden" style={{ background: '#0d5673' }}>
+      <div className="p-2.5 sm:p-5 pb-6">
         {idx.students.length === 0 ? <div className="text-center py-14"><div className="text-slate-700 font-bold mb-1">هذا الفصل لا يضم طلابًا بعد</div><div className="text-sm text-slate-500 mb-4">ارفع ملف Excel أو أضف الطلاب يدويًا</div><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="glossy pressable rounded-2xl px-6 py-3.5 text-white text-lg font-extrabold shadow-lg" style={{ background: jewel('#0f6f86'), minHeight: 52 }}>＋ إضافة طلاب</button></div>
           : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-slate-600 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
           : mode === 'name' ? <div className="max-w-2xl mx-auto rounded-lg border border-slate-200 overflow-hidden">{sorted.map((s) => row(s))}</div>
-          : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
+          : <div className={`grid gap-2 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
       </div>
 
       {top && (
