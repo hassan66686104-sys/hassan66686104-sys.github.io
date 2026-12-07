@@ -258,8 +258,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const att = useMemo(() => { const day = todayISO(), m = new Map(); for (const a of data.sc_attendance.values()) if (a.day === day) m.set(a.student_id, a.status); return m }, [data.sc_attendance])
   const pts = useMemo(() => { const m = new Map(); for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
   const todayPts = useMemo(() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const m = new Map(); for (const n of data.sc_notes.values()) if (n.points && new Date(n.created_at) >= t0) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
-  const [pbar, setPbar] = useState(() => localStorage.getItem('sc-pbar') || 'grades') // grades | total | today | off
-  const cyclePbar = () => { const n = { grades: 'total', total: 'today', today: 'off', off: 'grades' }[pbar]; setPbar(n); localStorage.setItem('sc-pbar', n) }
+  const [pbar, setPbar] = useState(() => { const v = localStorage.getItem('sc-pbar'); return v === 'today' ? 'total' : (v || 'grades') }) // grades | total | off (cumulative only, no daily reset)
+  const cyclePbar = () => { const n = { grades: 'total', total: 'off', today: 'total', off: 'grades' }[pbar]; setPbar(n); localStorage.setItem('sc-pbar', n) }
   const exKey = 'sc-pcols-' + cls.id
   const [exCols, setExCols] = useState(() => { try { return JSON.parse(localStorage.getItem(exKey) || '[]') } catch { return [] } })
   const toggleCol = (id) => { const n = exCols.includes(id) ? exCols.filter((x) => x !== id) : [...exCols, id]; setExCols(n); localStorage.setItem(exKey, JSON.stringify(n)) }
@@ -267,8 +267,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const barCols = idx.columns.filter((c) => !exCols.includes(c.id))
   const barColMax = barCols.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
   const barSum = (sid) => { const g = idx.grades.get(sid); let s = 0; if (g) for (const c of barCols) { const v = g.get(c.id)?.score; if (v != null && v !== '') s += Number(v) || 0 } return s }
-  const PBAR = { grades: 'مجموع الدرجات', total: 'مجموع النقاط', today: 'نقاط اليوم', off: 'مخفي' }
-  const barMap = pbar === 'today' ? todayPts : pts
+  const PBAR = { grades: 'مجموع الدرجات', total: 'مجموع النقاط (تراكمي)', today: 'مجموع النقاط (تراكمي)', off: 'مخفي' }
+  const barMap = pts
   const barMax = useMemo(() => { let m = 10; for (const s of idx.students) m = Math.max(m, barMap.get(s.id) || 0); return m }, [barMap, idx.students])
   const [top, setTop] = useState(null)
   // students with the most points today (ties are all shown)
