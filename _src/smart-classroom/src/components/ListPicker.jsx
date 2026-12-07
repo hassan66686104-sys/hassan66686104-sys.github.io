@@ -51,7 +51,7 @@ export default function ListPicker({ students, onClose }) {
       {done && cur >= 0 && (
         <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center p-5 fade-in text-white" style={{ background: '#0d5673' }}>
           <Fireworks />
-          <button onClick={onClose} aria-label="رجوع" className="absolute top-4 start-4 z-10 h-12 px-4 rounded-full font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72', paddingTop: 'env(safe-area-inset-top)' }}><Ico n="w_back" size="1.2rem" />رجوع</button>
+          <button onClick={onClose} aria-label="رجوع" className="absolute top-4 start-4 safe-top z-10 h-12 px-4 rounded-full font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72', paddingTop: 'env(safe-area-inset-top)' }}><Ico n="w_back" size="1.2rem" />رجوع</button>
           <div className="text-sm font-bold opacity-80">الطالب المختار</div>
           <div className="mt-4 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 5px #f0cf72, 0 10px 30px rgba(0,0,0,.4)' }}><Avatar student={students[cur]} size={220} /></div>
           <div className="font-black mt-6 leading-snug text-center" style={{ fontSize: '2.2rem', textShadow: '0 2px 6px rgba(0,0,0,.4)' }}>{dn(students[cur].full_name)}</div>

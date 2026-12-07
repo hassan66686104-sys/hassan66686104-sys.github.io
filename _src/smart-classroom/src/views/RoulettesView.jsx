@@ -109,7 +109,7 @@ export function RouletteStage({ roulette, count, onClose, lang }) {
         </div>
         <button onClick={() => refs.slice(0, count).forEach((r) => r.current?.spin())} className="mt-4 rounded-full bg-amber-400 text-amber-950 font-bold px-8 py-2.5 shadow-lg">🎲 {T('لفّ', 'Spin')}</button>
       </div>
-      <div className="absolute top-3 left-3 z-10 flex flex-col gap-3">
+      <div className="absolute top-3 left-3 z-10 flex flex-col gap-3 safe-top">
         <button className={btn} onClick={onClose} title={T('إغلاق', 'Close')}>✕</button>
         <button className={btn} onClick={() => setSheet('opts')} title={T('خيارات', 'Options')}>⋮</button>
         <button className={btn} onClick={() => setSnd(!snd)}>{snd ? '🔊' : '🔇'}</button>

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { FLOORS, CURTAINS, usePrefs } from '../lib/prefs'
 
 export default function Stage({ children }) {
-  const [p] = usePrefs()
+  const [p0] = usePrefs(); const p = { ...p0, curtains: 'navy', floor: 'navy' }
   const [open, setOpen] = useState(p.noOpen)
   useEffect(() => { if (!p.noOpen) { const t = setTimeout(() => setOpen(true), 80); return () => clearTimeout(t) } else setOpen(true) }, [])
   const c = CURTAINS[p.curtains] || CURTAINS.navy

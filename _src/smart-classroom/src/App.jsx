@@ -112,7 +112,7 @@ function AppInner() {
   const [pendingAdd, setPendingAdd] = useState(null)
   const [gear, setGear] = useState(false)
   const [lpick, setLpick] = useState(false)
-  const randomPick = () => { if (cls) setLpick(true) }
+  const randomPick = () => { if (!cls) return; if (tab === 'teams') window.dispatchEvent(new Event('sc-inline-pick')); else setLpick(true) }
   const openWheel = () => { if (!cls) return; sessionStorage.setItem('sc-open-wheel', '1'); if (tab === 'teams') window.dispatchEvent(new Event('sc-open-wheel')); else setTab('teams') }
   const actRef = useRef({})
   useEffect(() => { const f = (e) => actRef.current[e.detail]?.(); window.addEventListener('sc-act', f); return () => window.removeEventListener('sc-act', f) }, [])

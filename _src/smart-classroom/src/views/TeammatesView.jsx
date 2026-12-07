@@ -122,7 +122,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             </div>
           )
         })}
-        {!wide && arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
+        {!wide && arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 safe-top glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
         <div className="hidden">
           <button onClick={() => setArr(!arr)} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: arr ? '#16a34a' : '#0b4260' }}>{arr ? '✅ تم' : '✋ ترتيب البطاقات'}</button>
           {Object.keys(pos).length > 0 && <button onClick={() => { setPos({}); lsSet('sc-clspos', {}) }} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: '#b45309' }}>↺ إعادة الترتيب</button>}
@@ -214,6 +214,37 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const [multi, setMulti] = useState(false)
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
+  const [hl, setHl] = useState(null), [pickWin, setPickWin] = useState(null), [pickBusy, setPickBusy] = useState(false)
+  const pickTm = useRef(0), pickAlive = useRef(true)
+  useEffect(() => { pickAlive.current = true; return () => { pickAlive.current = false; clearTimeout(pickTm.current) } }, [])
+  const inlinePick = () => {
+    if (pickBusy) return
+    const els = [...document.querySelectorAll('[data-sid]')]
+    const ids = []; for (const e of els) { const id = e.getAttribute('data-sid'); const s = idx.students.find((x) => x.id === id); if (s && !(att.get(s.id) === 'absent') && !ids.includes(id)) ids.push(id) }
+    if (!ids.length) return
+    setPickBusy(true); setPickWin(null)
+    const n = ids.length, target = Math.floor(Math.random() * n), total = n * 2 + target + 1
+    let step = 0, i = -1
+    const tick = () => {
+      if (!pickAlive.current) return
+      i = (i + 1) % n; step++
+      setHl(ids[i])
+      document.querySelector('[data-sid="' + ids[i] + '"]')?.scrollIntoView({ block: 'center', behavior: 'auto' })
+      if (!isMuted()) { try { sfx.tick(step) } catch {} }
+      if (step >= total) {
+        setPickBusy(false)
+        const w = idx.students.find((x) => x.id === ids[i])
+        setTimeout(() => { if (!pickAlive.current) return; setPickWin(w); if (!isMuted()) { try { speakName(w.full_name) } catch {} } }, 450)
+        return
+      }
+      const left = total - step
+      pickTm.current = setTimeout(tick, left > 12 ? 55 : 55 + (12 - left) * 38)
+    }
+    tick()
+  }
+  const inlineRef = useRef(null); inlineRef.current = inlinePick
+  useEffect(() => { const f = () => inlineRef.current(); window.addEventListener('sc-inline-pick', f); return () => window.removeEventListener('sc-inline-pick', f) }, [])
+  const closePick = () => { setPickWin(null); setHl(null) }
   useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
   const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
   const [hist, setHist] = useState(() => lsGet('sc-rhist-' + cls.id, { s: [], t: [] }))
@@ -279,7 +310,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`} style={hl === s.id ? { background: '#14b8a6', color: '#fff', boxShadow: 'inset 0 0 0 3px #f0cf72' } : undefined}>
       <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
@@ -332,6 +363,15 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
       </div>
 
+      {pickWin && (
+        <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center p-5 fade-in text-white" style={{ background: 'rgba(8,52,72,.94)' }}>
+          <Fireworks />
+          <button onClick={closePick} aria-label="إغلاق" className="absolute start-4 z-10 safe-top w-12 h-12 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72' }}>✕</button>
+          <div className="text-sm font-bold opacity-80">الطالب المختار</div>
+          <div className="mt-4 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 5px #f0cf72, 0 10px 30px rgba(0,0,0,.4)' }}><Photo s={pickWin} size={220} show /></div>
+          <div className="font-black mt-6 leading-snug text-center" style={{ fontSize: '2.2rem', textShadow: '0 2px 6px rgba(0,0,0,.4)' }}>{dn(pickWin.full_name)}</div>
+          <button onClick={() => { setPickWin(null); setTimeout(inlinePick, 150) }} className="pressable mt-8 h-14 px-8 rounded-2xl font-extrabold text-lg inline-flex items-center gap-2" style={{ background: '#0b4a68', border: '1.5px solid #f0cf72' }}><Ico n="dice" size="1.4rem" />اختيار مرة أخرى</button>
+        </div>)}
       {top && (
         <div className="fixed inset-0 z-[70] bg-black/85 grid place-items-center p-4 fade-in" style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', cursor: 'pointer', touchAction: 'manipulation' }} onPointerDown={() => setTop(null)} onClick={() => setTop(null)}>
           <Fireworks />
@@ -574,7 +614,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         </div>
         <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={{ background: '#0b4a68', border: '1.5px solid #f0cf72' }}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار فريق' : 'لفّ لاختيار طالب'}</button>
       </div>
-      <div className="absolute top-3 left-3 z-10 flex flex-col gap-3">
+      <div className="absolute top-3 left-3 z-10 flex flex-col gap-3 safe-top">
         <button onClick={onClose} title="رجوع" aria-label="رجوع" className="h-12 px-4 rounded-full text-white font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72', fontSize: 16 }}><Ico n="w_back" size="1.2rem" />رجوع</button>
         <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب"><Ico n={kind === 'team' ? 'w_team' : 'w_stu'} size="1.4rem" /></button>
         <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء"><Ico n={names ? 'w_eye' : 'w_eyeoff'} size="1.4rem" /></button>
