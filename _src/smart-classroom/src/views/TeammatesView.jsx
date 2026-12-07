@@ -703,25 +703,17 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
   const seg = (m, l) => <button onClick={() => chMode(m)} className={`px-3 py-2 rounded-lg text-sm font-extrabold ${mode === m ? 'text-[#0a3550]' : 'text-white'}`} style={mode === m ? { background: '#f0cf72' } : undefined}>{l}</button>
   return (
     <div className="fixed inset-0 z-[60] flex flex-col" dir="rtl" style={{ background: '#0d5673' }}>
-      <div className="px-4 pb-3" style={{ background: '#0a3550', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 14px)', borderBottom: '2px solid #f0cf72' }}>
-        <div className="flex items-center gap-3">
-          <button onClick={onClose} aria-label="إغلاق" className="w-11 h-11 rounded-full text-xl font-black text-white active:scale-95" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }}>✕</button>
-          <div className="font-extrabold text-white text-xl flex-1">تحدي السرعة</div>
-        </div>
-        <div className="mt-3 grid" style={{ gridTemplateColumns: '1fr' }}>
-          <div className="flex rounded-xl p-0.5 w-full [&>button]:flex-1" style={{ background: '#0d5673', border: '1px solid #f0cf72' }}>{seg('team', 'من كل فريق')}{seg('class', 'من الفصل كله')}</div>
-        
-        </div>
-        <div className="mt-3 flex items-center gap-3">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-white shrink-0">العدد
-          <button className="w-10 h-10 rounded-full text-xl font-black text-white active:scale-95" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }} onClick={() => setNN(n - 1)}>−</button>
-          <span className="w-6 text-center tabular-nums text-base">{n}</span>
-          <button className="w-10 h-10 rounded-full text-xl font-black text-white active:scale-95" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }} onClick={() => setNN(n + 1)}>+</button>
-        </div>
-
-          <span className="flex-1" />
-        <button disabled={spin} className="h-11 px-6 shrink-0 rounded-xl text-[#0a3550] font-extrabold active:scale-95 disabled:opacity-60 inline-flex items-center gap-1.5" style={{ background: '#f0cf72' }} onClick={draw}><Ico n="dice" size="1.2rem" />{picks ? 'سحب جديد' : 'اسحب'}</button>
-
+      <div className="px-2 pb-2" style={{ background: '#0a3550', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', borderBottom: '2px solid #f0cf72' }}>
+        <div className="flex items-center gap-1.5 flex-nowrap">
+          <button onClick={onClose} aria-label="إغلاق" className="w-10 h-10 shrink-0 rounded-full text-lg font-black text-white active:scale-95" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }}>✕</button>
+          <div className="font-extrabold text-white text-[13px] leading-tight shrink-0" style={{ width: 46 }}>تحدي السرعة</div>
+          <div className="flex rounded-xl p-0.5 flex-1 min-w-0" style={{ background: '#0d5673', border: '1px solid #f0cf72' }}>
+            {[['team', 'فريق'], ['class', 'الفصل']].map(([m, l]) => <button key={m} onClick={() => chMode(m)} className={`flex-1 py-2 rounded-lg text-[13px] font-extrabold ${mode === m ? 'text-[#0a3550]' : 'text-white'}`} style={mode === m ? { background: '#f0cf72' } : undefined}>{l}</button>)}
+          </div>
+          <button aria-label="أقل" className="w-9 h-9 shrink-0 rounded-full text-lg font-black text-white active:scale-95" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }} onClick={() => setNN(n - 1)}>−</button>
+          <span className="w-4 text-center tabular-nums text-base font-extrabold text-white shrink-0">{n}</span>
+          <button aria-label="أكثر" className="w-9 h-9 shrink-0 rounded-full text-lg font-black text-white active:scale-95" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }} onClick={() => setNN(n + 1)}>+</button>
+          <button disabled={spin} className="h-10 px-2.5 shrink-0 rounded-xl text-[#0a3550] font-extrabold text-sm active:scale-95 disabled:opacity-60 inline-flex items-center gap-1" style={{ background: '#f0cf72' }} onClick={draw}><Ico n="dice" size="1.1rem" />{picks ? 'سحب' : 'اسحب'}</button>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-3">
