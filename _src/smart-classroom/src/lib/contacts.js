@@ -194,3 +194,7 @@ export function setParentPhone(s, num) {
   saveContacts(m)
   return true
 }
+
+// Demo class helpers: dummy parent numbers live in the same device-only store; removed with the demo class.
+export function putDemoContacts(map) { const m = getContacts(); Object.assign(m, map); saveContacts(m) }
+export function dropDemoContacts() { const m = getContacts(); for (const k of Object.keys(m)) if (k.startsWith('DEMO-')) delete m[k]; saveContacts(m) }

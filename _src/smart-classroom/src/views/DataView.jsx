@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { TABLES, rows, getState, reload, toast, bulkInsert, update } from '../lib/store'
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
-import { createSampleClass } from '../lib/sample'
+import { createSampleClass, deleteDemoClasses, isDemo } from '../lib/sample'
 import { downloadBlob, todayISO, fmtDateTime, jewel } from '../lib/utils'
 import { addStudents } from '../components/AddStudentsModal'
 import { Btn, inputCls, Modal } from '../components/ui'
@@ -98,7 +98,14 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
   const sample = () => {
     const c = createSampleClass()
     setClassId(c.id)
-    toast('تم إنشاء فصل تجريبي يمكنك حذفه لاحقًا من إعدادات الفصل', 'success')
+    toast('تم إنشاء الصف التجريبي. يمكنك إعادة ضبطه أو حذفه من هنا', 'success')
+  }
+  const delDemo = () => {
+    if (!confirm('حذف الصف التجريبي وكل بياناته؟ فصولك الحقيقية لا تتأثر.')) return
+    const n = deleteDemoClasses()
+    const rest = rows('sc_classrooms').find((c) => !isDemo(c))
+    if (rest) setClassId(rest.id)
+    toast(n ? 'تم حذف الصف التجريبي' : 'لا يوجد صف تجريبي', 'success')
   }
   const changePw = async () => {
     const pw = prompt('كلمة المرور الجديدة (6 أحرف على الأقل)')
@@ -154,7 +161,9 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
         </Section>
 
         <Section icon="🧪" color="#5b6fd6" k="sample" openKey={openKey} setOpenKey={setOpenKey} title="بيانات تجريبية" desc="فصل تجريبي منفصل لتجربة الميزات، لا يمس فصولك">
-          <button className={gb} style={{ background: jewel('#5b6fd6') }} onClick={sample}>🧪 إنشاء فصل تجريبي</button>
+          <button className={gb} style={{ background: jewel('#5b6fd6') }} onClick={sample}>🧪 {classrooms.some(isDemo) ? 'إعادة ضبط الصف التجريبي' : 'إنشاء صف تجريبي'}</button>
+          {classrooms.some(isDemo) && <button className={gb + ' mr-2'} style={{ background: jewel('#ef5f5a') }} onClick={delDemo}>🗑️ حذف الصف التجريبي</button>}
+          <div className="text-xs text-slate-500 mt-2 leading-6">يحتوي: طلاب، فرق، درجات (تدريبات، واجبات، اختبار، مشروع، سلوك)، حضور، ملاحظات، مهام، أولياء أمور بأرقام وهمية (لا ترسل لأحد)، وطلاب VIP للشهادات.</div>
         </Section>
 
         <Section icon="📜" color="#0ea5e9" k="audit" openKey={openKey} setOpenKey={setOpenKey} title="سجل التعديلات" desc="سجل تلقائي لكل إضافة وتعديل وحذف">
