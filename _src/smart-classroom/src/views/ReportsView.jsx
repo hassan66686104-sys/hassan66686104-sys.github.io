@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend } from 'recharts'
 import { classIndex, level, fmt, fmtDate, todayISO, DONE, STATUS, ATTENDANCE, NOTE_KINDS, esc, printHTML, byName } from '../lib/utils'
 import { avgPct } from '../lib/exporters'
+import { toast } from '../lib/store'
 import { Stat, Card, Avatar, Btn, inputCls, Progress } from '../components/ui'
 
 const LEVELS = [['ممتاز', '#16a34a'], ['جيد جدًا', '#2563eb'], ['جيد', '#0891b2'], ['مقبول', '#ca8a04'], ['يحتاج دعمًا', '#dc2626']]
@@ -50,13 +51,14 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
   }), [classrooms, data, idx, cls.id])
   const topPart = [...idx.students].sort((a, b) => (idx.stats.get(b.id)?.participation || 0) - (idx.stats.get(a.id)?.participation || 0)).slice(0, 5).filter((s) => idx.stats.get(s.id)?.participation)
 
-  const printClass = () => {
+  const classHTML = () => {
     const html = `<h1>تقرير الفصل: ${esc(cls.name)}</h1><div class="muted">${new Date().toLocaleDateString('ar')}</div>
     <div class="kpis"><div class="kpi">عدد الطلاب<b>${idx.students.length}</b></div><div class="kpi">متوسط الفصل<b>${classAvg == null ? '—' : fmt(classAvg) + '%'}</b></div><div class="kpi">إنجاز المهام<b>${taskRate == null ? '—' : fmt(taskRate) + '%'}</b></div><div class="kpi">المشاركات<b>${participation}</b></div><div class="kpi">نسبة الحضور<b>${attRate == null ? '—' : fmt(attRate) + '%'}</b></div></div>
     <h2>ترتيب الطلاب</h2><table><tr><th>#</th><th>الطالب</th><th>النسبة</th><th>المستوى</th><th>المهام</th><th>المشاركات</th></tr>${rankedAll.map((s, i) => { const st = idx.stats.get(s.id); return `<tr><td>${i + 1}</td><td class="name">${esc(s.full_name)}</td><td>${st.pct == null ? '—' : fmt(st.pct) + '%'}</td><td>${level(st.pct).label}</td><td>${st.tasksDone}/${st.tasksTotal}</td><td>${st.participation}</td></tr>` }).join('')}</table>
     <h2>طلاب يحتاجون إلى متابعة</h2><table><tr><th>الطالب</th><th>الأسباب</th></tr>${attention.map((x) => `<tr><td class="name">${esc(x.s.full_name)}</td><td>${esc(x.reasons.join('، '))}</td></tr>`).join('') || '<tr><td colspan=2>لا يوجد</td></tr>'}</table>`
-    printHTML('تقرير الفصل', html)
+    return html
   }
+  const printClass = () => printHTML('تقرير الفصل', classHTML())
 
   const printWeekly = () => {
     const since = Date.now() - 7 * 864e5
@@ -90,6 +92,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
         <div className="flex-1" />
         <Btn size="sm" onClick={printWeekly}>🗓 التقرير الأسبوعي</Btn>
         <Btn size="sm" onClick={printClass}>📕 تقرير الفصل PDF</Btn>
+        <ImgBtns name={'تقرير-' + cls.name} getHtml={classHTML} />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Stat icon="👨‍🎓" label="عدد الطلاب" value={idx.students.length} sub={`${idx.groups.length} مجموعات`} />
@@ -146,6 +149,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
           </select>
           <Btn disabled={!studentId} onClick={() => openStudent(studentId)}>👁 عرض الملف</Btn>
           <Btn variant="primary" disabled={!studentId} onClick={() => printStudent(data.sc_students.get(studentId), cls, idx, data)}>📕 تقرير PDF</Btn>
+          <ImgBtns disabled={!studentId} name={'تقرير-' + (data.sc_students.get(studentId)?.full_name || '').trim().split(/\s+/).slice(0, 3).join('-')} getHtml={() => studentHTML(data.sc_students.get(studentId), cls, idx, data)} />
           <Btn onClick={() => { const list = [...idx.students].sort(byName); if (list.length && confirm(`طباعة تقارير ${list.length} طالب في ملف واحد؟`)) printStudents(list, cls, idx, data) }}>📚 تقارير كل الطلاب</Btn>
         </div>
         {studentId && <StudentSummary s={data.sc_students.get(studentId)} idx={idx} />}
@@ -195,3 +199,33 @@ export function studentHTML(s, cls, idx, data) {
 }
 function printStudent(s, cls, idx, data) { if (s) printHTML('تقرير ' + s.full_name, studentHTML(s, cls, idx, data)) }
 function printStudents(list, cls, idx, data) { printHTML('تقارير الطلاب', list.map((s) => studentHTML(s, cls, idx, data)).join('')) }
+
+const IcoDown = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16" /></svg>
+const IcoCopy = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+// report as an image: download PNG / copy to clipboard (built on the device, nothing is uploaded)
+function ImgBtns({ getHtml, name, disabled }) {
+  const [busy, setBusy] = useState('')
+  const mk = async () => { const { reportImageBlob } = await import('../lib/pdf'); return reportImageBlob(getHtml(), { school: 'مدرسة قطر للعلوم والتكنولوجيا', teacher: 'معلم التربية الإسلامية: الحسن علي' }) }
+  const down = async () => {
+    setBusy('d')
+    try { const b = await mk(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('تم تنزيل صورة التقرير', 'success') } catch { toast('تعذّر إنشاء الصورة') }
+    setBusy('')
+  }
+  const copy = async () => {
+    setBusy('c')
+    try {
+      if (!navigator.clipboard?.write || !window.ClipboardItem) throw new Error('nocopy')
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': mk() })])
+      toast('تم نسخ صورة التقرير، الصقها أينما تريد', 'success')
+    } catch { toast('النسخ غير مدعوم هنا، استخدم زر التنزيل') }
+    setBusy('')
+  }
+  const st = { background: '#0d5673', color: '#fff', border: '1.5px solid #f0cf72', touchAction: 'manipulation' }
+  const cls = 'inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold disabled:opacity-40 active:scale-95'
+  return (
+    <>
+      <button disabled={disabled || !!busy} onClick={down} className={cls} style={st}><IcoDown />{busy === 'd' ? '...' : 'صورة PNG'}</button>
+      <button disabled={disabled || !!busy} onClick={copy} className={cls} style={st}><IcoCopy />{busy === 'c' ? '...' : 'نسخ الصورة'}</button>
+    </>
+  )
+}
