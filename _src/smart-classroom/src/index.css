@@ -314,15 +314,3 @@ header button.bg-slate-100 { box-shadow: 0 1px 2px rgba(0,0,0,.25) !important; }
 @keyframes pickIn{from{transform:translateY(-40px);opacity:.15}to{transform:none;opacity:1}}
 @keyframes pickWin{0%{transform:scale(.85)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
 .pick-slot{animation:pickIn .09s ease-out}.pick-win{animation:pickWin .45s ease-out}
-
-/* TRIAL: group cards with no fill, outlined only (remove this block to roll back) */
-.team-card.tc-line{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:2.5px solid var(--gc)!important}
-.team-card.tc-line .tc-head{background:none!important;text-shadow:none!important;border-bottom:1.5px solid var(--gc)!important;color:color-mix(in srgb,var(--gc) 55%,#fff)!important}
-.team-card.tc-line .tc-head>div:first-child,.team-card.tc-line .tc-head>div:first-child *{color:color-mix(in srgb,var(--gc) 55%,#fff)!important}
-.team-card.tc-line .tc-head button[dir=ltr]{background:none!important;border:1.5px solid var(--gc)}
-.team-card.tc-line .tc-head button[dir=ltr] span{background:none!important;border:1px solid var(--gc);color:color-mix(in srgb,var(--gc) 55%,#fff)}
-.team-card.tc-line .tc-head button:not([dir=ltr]){background:none!important;border:1.5px solid var(--gc)!important;color:color-mix(in srgb,var(--gc) 55%,#fff)}
-.team-card.tc-line .team-row{background:none!important;border-bottom:1px solid rgba(255,255,255,.16)!important;color:#fff}
-.team-card.tc-line .team-row:not(.vip-box) *:not(.text-red-600){color:#fff!important}
-.team-card.tc-line .team-row [class*=bg-slate-200],.team-card.tc-line .team-row [class*=bg-black]{background:rgba(255,255,255,.2)}
-.team-card.tc-line .team-row.absent-row{background:none!important}
