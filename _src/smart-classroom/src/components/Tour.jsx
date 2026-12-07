@@ -131,9 +131,8 @@ export default function Tour() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}>
           <button onClick={next} style={{ ...btn, background: GOLD, color: '#06303f', border: 0, borderRadius: 12, height: 42, padding: '0 22px', fontWeight: 800, fontSize: 15 }}>{last ? 'ابدأ' : 'التالي'}</button>
           {!last && <button onClick={finish} style={{ ...btn, background: 'transparent', color: '#cfe3ec', border: '1.5px solid rgba(255,255,255,.35)', borderRadius: 12, height: 42, padding: '0 16px', fontWeight: 700, fontSize: 14 }}>تخطي</button>}
-          <span style={{ flex: 1 }} />
-          <span style={{ display: 'flex', gap: 4 }}>{STEPS.map((_, k) => <i key={k} style={{ width: k === i ? 14 : 6, height: 6, borderRadius: 3, background: k === i ? GOLD : 'rgba(255,255,255,.3)', transition: 'all .2s' }} />)}</span>
         </div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 5, marginTop: 11 }}>{STEPS.map((_, k) => <i key={k} style={{ width: k === i ? 16 : 6, height: 6, borderRadius: 3, background: k === i ? GOLD : 'rgba(255,255,255,.3)', transition: 'all .2s' }} />)}</div>
       </div>
     </div>, document.body)
 }
