@@ -119,7 +119,11 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             </div>
           )
         })}
-        <div className="absolute inset-x-0 bottom-5 flex justify-center z-10 pointer-events-none"><button onClick={onNew} className="glossy pressable pointer-events-auto rounded-2xl px-6 text-white text-lg font-extrabold shadow-xl" style={{ background: jewel('#0b8f93'), minHeight: 54, border: '1px solid #f0cf72' }}>＋ إنشاء فصل جديد</button></div>
+        {(() => {
+          const bottom = classrooms.reduce((m, c, k) => Math.max(m, (drag?.id === c.id ? drag : place(c, k)).y + CH), 0)
+          const y = Math.max(8, Math.min(bottom + 18, box.h - 60))
+          return <div className="absolute inset-x-0 flex justify-center z-10 pointer-events-none" style={{ top: y }}><button onClick={onNew} aria-label="إنشاء فصل جديد" className="glossy pressable pointer-events-auto rounded-full grid place-items-center text-white shadow-xl" style={{ background: jewel('#0b8f93'), width: 52, height: 52, border: '1.5px solid #f0cf72', cursor: 'pointer' }}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg></button></div>
+        })()}
         {!wide && arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
         <div className="hidden">
           <button onClick={() => setArr(!arr)} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: arr ? '#16a34a' : '#0b4d66' }}>{arr ? '✅ تم' : '✋ ترتيب البطاقات'}</button>
