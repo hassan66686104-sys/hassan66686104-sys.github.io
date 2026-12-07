@@ -705,7 +705,7 @@ function FinaleOverlay({ cls, idx, data, onClose }) {
     left: Math.random() * 100, delay: Math.random() * 2.5, dur: 3 + Math.random() * 3, size: 18 + Math.random() * 22, ch: CONFETTI[i % CONFETTI.length],
   })), [])
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden text-white text-center fade-in" style={{ background: 'linear-gradient(160deg,#134e4a,#286c67 55%,#134e4a)' }}>
+    <div className="fixed inset-0 z-[60] overflow-hidden text-white text-center fade-in" style={{ background: 'linear-gradient(160deg,#0a3a5c,#286c67 55%,#0a3a5c)' }}>
       {pieces.map((p, i) => <span key={i} className="confetti" style={{ left: p.left + '%', animationDelay: p.delay + 's', animationDuration: p.dur + 's', fontSize: p.size }}>{p.ch}</span>)}
       <div className="relative h-full flex flex-col items-center justify-center gap-4 px-6">
         <div className="text-amber-300 font-bold tracking-wide">🏁 ختام حصة {cls.name}</div>
@@ -714,7 +714,7 @@ function FinaleOverlay({ cls, idx, data, onClose }) {
             <div className="text-7xl">🏆</div>
             <div className="text-5xl font-extrabold mt-2" style={{ color: '#fde68a' }}>{winner.name}</div>
             <div className="text-xl mt-1 text-amber-100">المجموعة الفائزة • {winner.points} نقطة</div>
-            <div className="text-sm mt-2 text-teal-100">{idx.students.filter((s) => s.group_id === winner.id).map((s) => s.full_name.split(' ')[0]).join(' • ')}</div>
+            <div className="text-sm mt-2 text-brand-100">{idx.students.filter((s) => s.group_id === winner.id).map((s) => s.full_name.split(' ')[0]).join(' • ')}</div>
           </div>
         ) : <div className="text-3xl font-bold">لا توجد نقاط مجموعات اليوم</div>}
         <div className="grid sm:grid-cols-2 gap-4 w-full max-w-3xl mt-4">
@@ -727,7 +727,7 @@ function FinaleOverlay({ cls, idx, data, onClose }) {
                 <span className="font-extrabold tabular-nums text-amber-300">{g.points || 0}</span>
               </div>
             ))}
-            {!board.length && <div className="text-teal-100 text-sm">لا توجد مجموعات</div>}
+            {!board.length && <div className="text-brand-100 text-sm">لا توجد مجموعات</div>}
           </div>
           <div className="rounded-2xl bg-white/10 backdrop-blur p-4">
             <div className="font-bold mb-2 text-amber-200">🌟 نجوم الحصة</div>
@@ -738,7 +738,7 @@ function FinaleOverlay({ cls, idx, data, onClose }) {
                 <span className="font-extrabold tabular-nums text-amber-300">{x.t}</span>
               </div>
             ))}
-            {!top.length && <div className="text-teal-100 text-sm">لا توجد نقاط طلاب بعد</div>}
+            {!top.length && <div className="text-brand-100 text-sm">لا توجد نقاط طلاب بعد</div>}
           </div>
         </div>
         <button onClick={onClose} className="mt-4 px-8 py-2.5 rounded-full bg-white/20 hover:bg-white/30 font-bold">✕ إغلاق</button>

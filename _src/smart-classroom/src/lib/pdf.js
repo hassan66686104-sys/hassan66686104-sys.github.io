@@ -8,8 +8,8 @@ import { esc } from './utils'
 const CSS = `body{font-family:'IBM Plex Sans Arabic','Cairo',Tahoma,sans-serif;color:#0f172a}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:18px 0 8px}
 .muted{color:#64748b;font-size:12px}table{border-collapse:collapse;width:100%;font-size:12px;margin-top:8px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:center}
 th{background:#f1f5f9}td.name{text-align:right}.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.kpi{border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;min-width:90px}
-.kpi b{display:block;font-size:18px}.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f766e;padding-bottom:8px;margin-bottom:14px}
-.hdr .school{font-size:16px;font-weight:700;color:#0f766e}.hdr .teacher{font-size:12px;color:#475569}`
+.kpi b{display:block;font-size:18px}.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f6f86;padding-bottom:8px;margin-bottom:14px}
+.hdr .school{font-size:16px;font-weight:700;color:#0f6f86}.hdr .teacher{font-size:12px;color:#475569}`
 
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap'
 

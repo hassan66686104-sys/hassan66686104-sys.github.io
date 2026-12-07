@@ -6,7 +6,7 @@ import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
 import { byName, dn, showLevels } from '../lib/utils'
 import ParentMessage from '../components/ParentMessage'
 
-const BG = 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)'
+const BG = 'radial-gradient(circle at 20% 0%,#0f6f86,#0f6f86 55%,#0b4260)'
 
 export default function StudentsView({ cls, idx, openStudent }) {
   const [q, setQ] = useState('')
@@ -17,13 +17,13 @@ export default function StudentsView({ cls, idx, openStudent }) {
   return (
     <div className="min-h-[calc(100dvh-4.2rem)] p-3 sm:p-5" style={{ background: '#fff' }}>
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-center gap-3 mb-3 flex-wrap" style={{ color: '#0f2e38' }}>
+        <div className="flex items-center gap-3 mb-3 flex-wrap" style={{ color: '#0c2a44' }}>
           <div className="font-extrabold text-xl">👨‍🎓 الطلاب · {cls.name}</div>
           <span className="text-sm text-slate-500">{idx.students.length} طالب</span>
           
-          <input className={inputCls + ' max-w-xs ms-auto'} style={{ background: '#f4fafa', border: '1px solid #b9d3d7', color: '#0f2e38' }} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className={inputCls + ' max-w-xs ms-auto'} style={{ background: '#f3f8fb', border: '1px solid #b9cbd9', color: '#0c2a44' }} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-teal-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
+        {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((s) => {
             const lm = levelMeta(levelOf(s, idx)); const ph = phonesOf(s); const SL = showLevels()
@@ -89,25 +89,25 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
                 <a href={waLink(p.num)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-lg py-1.5 px-2.5 text-white text-sm font-bold flex items-center gap-2" style={{ background: '#16a34a' }}>💬 <span>{p.label}</span><span dir="ltr" className="opacity-90 text-xs ms-auto">{showNum(p.num)}</span></a>
                 <a href={`tel:+${normPhone(p.num)}`} className="rounded-lg px-3 grid place-items-center bg-white border border-emerald-200 text-base">📞</a>
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
-            <button onClick={() => setPmOpen(true)} className="mt-2 w-full rounded-lg py-2.5 text-sm font-extrabold text-white" style={{ background: '#0f7381', touchAction: 'manipulation' }}>رسالة لولي الأمر</button>
+            <button onClick={() => setPmOpen(true)} className="mt-2 w-full rounded-lg py-2.5 text-sm font-extrabold text-white" style={{ background: '#0f6f86', touchAction: 'manipulation' }}>رسالة لولي الأمر</button>
             {pmOpen && <ParentMessage student={s} onClose={() => setPmOpen(false)} />}
             {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-sm text-slate-600 space-y-1">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
           </Sec>
-          {embed ? <Sec embed title={<>📊 المستوى <span className="text-xs font-normal text-slate-400">({LEVELS.find((l) => l.v === lv)?.label || 'تلقائي'}{!s.info?.lvl ? '، تلقائي من الدرجات' : ''})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2"><div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
+          {embed ? <Sec embed title={<>📊 المستوى <span className="text-xs font-normal text-slate-400">({LEVELS.find((l) => l.v === lv)?.label || 'تلقائي'}{!s.info?.lvl ? '، تلقائي من الدرجات' : ''})</span></>}><details><summary className="text-sm font-bold text-brand-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2"><div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
               <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div></div></details></Sec>
           : showLevels() && <Sec title={<>📊 المستوى {!s.info?.lvl && <span className="text-xs font-normal text-slate-400">(تلقائي من الدرجات حتى تختار)</span>}</>}>
             <div className="grid grid-cols-4 gap-1.5">{LEVELS.map((l) => (
               <button key={l.v} onClick={() => patchInfo(s.id, { lvl: s.info?.lvl === l.v ? null : l.v })} className={'rounded-xl py-2 text-xs font-bold border-2 active:scale-95 ' + (lv === l.v ? 'text-white' : 'bg-white text-slate-600 border-slate-200')} style={lv === l.v ? { background: l.color, borderColor: l.color } : undefined}><div className="text-xl">{l.icon}</div>{l.label}</button>))}</div>
           </Sec>}
-          {embed ? <Sec embed title={<>💚 ينسجم مع <span className="text-xs font-normal text-slate-400">({goodOf(s).length})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2">{chips('good', '#16a34a')}</div></details></Sec>
+          {embed ? <Sec embed title={<>💚 ينسجم مع <span className="text-xs font-normal text-slate-400">({goodOf(s).length})</span></>}><details><summary className="text-sm font-bold text-brand-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2">{chips('good', '#16a34a')}</div></details></Sec>
           : <details className="rounded-2xl p-3 glass-sec">
             <summary className="font-bold text-emerald-200 cursor-pointer">💚 ينسجم مع <span className="text-xs font-normal opacity-80">({goodOf(s).length})</span></summary><div className="mt-2">{chips('good', '#16a34a')}</div>
           </details>}
-          {embed ? <Sec embed title={<>⛔ لا ينسجم مع <span className="text-xs font-normal text-slate-400">({badOf(s).length})</span></>}><details><summary className="text-sm font-bold text-teal-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2">{chips('bad', '#dc2626')}</div></details></Sec>
+          {embed ? <Sec embed title={<>⛔ لا ينسجم مع <span className="text-xs font-normal text-slate-400">({badOf(s).length})</span></>}><details><summary className="text-sm font-bold text-brand-700 cursor-pointer">عرض / تعديل</summary><div className="mt-2">{chips('bad', '#dc2626')}</div></details></Sec>
           : <details className="rounded-2xl p-3 glass-sec">
             <summary className="font-bold text-rose-200 cursor-pointer">⛔ لا ينسجم مع <span className="text-xs font-normal opacity-80">({badOf(s).length})</span></summary><div className="mt-2">{chips('bad', '#dc2626')}</div>
           </details>}
-          {openStudent && <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f7381' }}>📂 فتح الملف الكامل</button>}
+          {openStudent && <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f6f86' }}>📂 فتح الملف الكامل</button>}
         </div>
   )
   if (embed) return body

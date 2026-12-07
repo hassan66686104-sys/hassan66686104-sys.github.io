@@ -3,10 +3,10 @@
 import { usePrefs, FLOORS, CURTAINS, PALETTES } from '../lib/prefs'
 
 const Chip = ({ on, onClick, children }) => (
-  <button onClick={onClick} className={`pressable px-3 py-1.5 rounded-xl text-sm border-2 transition ${on ? 'border-teal-700 bg-teal-50 text-teal-900 font-bold' : 'border-slate-200 bg-white text-slate-600'}`}>{children}</button>
+  <button onClick={onClick} className={`pressable px-3 py-1.5 rounded-xl text-sm border-2 transition ${on ? 'border-brand-700 bg-brand-50 text-brand-900 font-bold' : 'border-slate-200 bg-white text-slate-600'}`}>{children}</button>
 )
 const Switch = ({ on, onChange }) => (
-  <button onClick={() => onChange(!on)} className={`w-12 h-7 rounded-full p-0.5 transition ${on ? 'bg-teal-700' : 'bg-slate-300'}`} role="switch" aria-checked={on}><span className={`block w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? '-translate-x-5' : ''}`} /></button>
+  <button onClick={() => onChange(!on)} className={`w-12 h-7 rounded-full p-0.5 transition ${on ? 'bg-brand-700' : 'bg-slate-300'}`} role="switch" aria-checked={on}><span className={`block w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? '-translate-x-5' : ''}`} /></button>
 )
 const Sec = ({ icon, title, children }) => (
   <div>

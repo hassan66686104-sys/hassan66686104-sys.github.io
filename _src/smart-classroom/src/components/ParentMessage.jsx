@@ -57,7 +57,7 @@ export default function ParentMessage({ student, onClose }) {
       </div>
       <div className="w-full max-w-xl px-3 mt-3 space-y-2" style={{ direction: 'rtl' }}>
         <div className="grid grid-cols-2 gap-2">
-          {[['acad', 'أكاديمية'], ['beh', 'سلوكية']].map(([k, l]) => <button key={k} onClick={() => goTab(k)} className={'rounded-xl py-2.5 text-base font-extrabold ' + (tab === k ? 'bg-white text-teal-900' : 'bg-white/10 text-white')} style={{ touchAction: 'manipulation' }}>{l}</button>)}
+          {[['acad', 'أكاديمية'], ['beh', 'سلوكية']].map(([k, l]) => <button key={k} onClick={() => goTab(k)} className={'rounded-xl py-2.5 text-base font-extrabold ' + (tab === k ? 'bg-white text-brand-900' : 'bg-white/10 text-white')} style={{ touchAction: 'manipulation' }}>{l}</button>)}
         </div>
         {tab === 'acad' && (
           <>

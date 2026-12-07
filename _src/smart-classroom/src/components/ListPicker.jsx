@@ -32,14 +32,14 @@ export default function ListPicker({ students, onClose }) {
     <div className="fixed inset-0 z-[90] bg-black/55 grid place-items-center p-4" onClick={() => !busy && onClose()}>
       <div className="bg-white rounded-3xl w-full max-w-sm flex flex-col relative overflow-hidden" style={{ maxHeight: '74vh', boxShadow: '0 20px 60px rgba(0,0,0,.45)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: '#d5e6e8' }}>
-          <button onClick={onClose} aria-label="إغلاق" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-bold" style={{ background: '#e0f2f1', color: '#0b4d66' }}>✕</button>
-          <div className="flex-1 text-center font-extrabold" style={{ color: '#0b4d66' }}>🎲 اختيار عشوائي</div>
+          <button onClick={onClose} aria-label="إغلاق" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-bold" style={{ background: '#e1eef5', color: '#0b4260' }}>✕</button>
+          <div className="flex-1 text-center font-extrabold" style={{ color: '#0b4260' }}>🎲 اختيار عشوائي</div>
           <span className="w-9" />
         </div>
         <div className="overflow-y-auto px-2 py-2" style={{ minHeight: '40vh' }} style={{ overscrollBehavior: 'contain' }}>
           {students.map((s, i) => (
             <div key={s.id} ref={(el) => (rows.current[i] = el)} className="flex items-center gap-3 px-3 py-2 rounded-xl my-0.5 transition-colors"
-              style={cur === i ? (done ? { background: '#fde68a', color: '#78350f' } : { background: '#14b8a6', color: '#fff' }) : { color: '#0f2e38' }}>
+              style={cur === i ? (done ? { background: '#fde68a', color: '#78350f' } : { background: '#14b8a6', color: '#fff' }) : { color: '#0c2a44' }}>
               <Avatar student={s} size={34} />
               <span className="flex-1 font-extrabold" style={{ fontSize: '1rem' }}>{dn(s.full_name)}</span>
               

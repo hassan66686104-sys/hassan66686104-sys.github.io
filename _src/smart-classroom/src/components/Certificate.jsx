@@ -125,7 +125,7 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
         <div style={{ position: 'absolute', top: 326, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 30 }}>
           {student.photo ? <div style={{ padding: 4, borderRadius: '50%', background: 'linear-gradient(135deg,#f2dc9a,#a8780f,#f2dc9a)' }}><img src={photoSrc(student.photo)} alt="" crossOrigin="anonymous" style={{ width: 96, height: 96, borderRadius: '50%', objectFit: 'cover', display: 'block', border: '3px solid #fffdf3' }} /></div> : null}
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: SANS, fontSize: 50, fontWeight: 800, color: '#0b4d66', lineHeight: '72px' }}>{name}</div>
+            <div style={{ fontFamily: SANS, fontSize: 50, fontWeight: 800, color: '#0b4260', lineHeight: '72px' }}>{name}</div>
             {cls ? <div style={{ fontSize: 19, fontWeight: 700, color: '#b8860b', marginTop: 0 }}>{cls}</div> : null}
           </div>
         </div>
@@ -266,7 +266,7 @@ export default function CertificateModal({ student, cls, onClose }) {
         )}
         <button onClick={copyImg} className={btn + ' w-full'} style={{ background: '#7a3fa0' }}>نسخ الصورة</button>
         <div className="flex gap-2 flex-wrap">
-          <button disabled={busy} onClick={() => run('png')} className={btn} style={{ background: '#0f7381' }}>مشاركة صورة + نص</button>
+          <button disabled={busy} onClick={() => run('png')} className={btn} style={{ background: '#0f6f86' }}>مشاركة صورة + نص</button>
           <button disabled={busy} onClick={() => run('pdf')} className={btn} style={{ background: '#6b5410' }}>مشاركة PDF</button>
         </div>
       </div>

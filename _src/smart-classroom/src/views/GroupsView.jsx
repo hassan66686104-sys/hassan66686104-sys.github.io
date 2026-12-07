@@ -66,7 +66,7 @@ export default function GroupsView({ cls, idx, openStudent }) {
           <div className="font-bold text-slate-700 text-sm mb-2">مقارنة أداء المجموعات</div>
           <div className="h-72" dir="ltr">
             <ResponsiveContainer><BarChart data={chart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" tick={{ fontSize: 11 }} width={36} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="النقاط" fill="#f59e0b" radius={[6, 6, 0, 0]} /><Bar dataKey="متوسط الدرجات %" fill="#348780" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#6366f1" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer>
+              <Bar dataKey="النقاط" fill="#f59e0b" radius={[6, 6, 0, 0]} /><Bar dataKey="متوسط الدرجات %" fill="#0f6f86" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#6366f1" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer>
           </div>
         </div>
       )}

@@ -87,12 +87,12 @@ export default function AddStudentsModal({ open, onClose, cls }) {
       <div className="mb-4"><Segmented value={mode} onChange={setMode} options={[{ value: 'xlsx', label: 'ملف Excel' }, { value: 'one', label: 'إضافة يدوية' }, { value: 'bulk', label: 'لصق أسماء' }]} /></div>
       {mode === 'xlsx' && (!sheet ? (
         <div className="text-center py-2">
-          <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-teal-400 bg-teal-50 py-8 px-4 active:scale-[.99]">
-            <div className="text-lg font-extrabold text-teal-800 mb-1">{busy ? 'جارٍ قراءة الملف…' : 'اختر ملف Excel أو CSV'}</div>
+          <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-brand-400 bg-brand-50 py-8 px-4 active:scale-[.99]">
+            <div className="text-lg font-extrabold text-brand-800 mb-1">{busy ? 'جارٍ قراءة الملف…' : 'اختر ملف Excel أو CSV'}</div>
             <div className="text-sm text-slate-600 leading-6">سنتعرّف تلقائيًا على عمود الاسم وجوال الطالب وجوال ولي الأمر</div>
             <input type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={busy} onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
           </label>
-          <button type="button" onClick={() => downloadTemplate(downloadBlob)} className="mt-4 text-sm font-bold text-teal-700 underline underline-offset-4">تنزيل قالب Excel جاهز للتعبئة</button>
+          <button type="button" onClick={() => downloadTemplate(downloadBlob)} className="mt-4 text-sm font-bold text-brand-700 underline underline-offset-4">تنزيل قالب Excel جاهز للتعبئة</button>
           <p className="text-xs text-slate-400 mt-3 leading-6">أرقام الجوال تبقى في حسابك الخاص فقط ولا تُنشر في أي مكان.</p>
         </div>
       ) : (

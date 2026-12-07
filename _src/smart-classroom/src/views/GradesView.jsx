@@ -119,7 +119,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const FIXED = { 'سلوك': '#2563eb', 'تدريبات': '#16a34a', 'الواجبات': '#9333ea', 'الاختبارات القصيرة': '#ea580c', 'الاختبارات': '#dc2626' }
   const [cmap, setCmap] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gccol-' + cls.id) || '{}') } catch { return {} } })
   const catColor = (n) => {
-    if (!n || n === 'عام') return '#0f7381'
+    if (!n || n === 'عام') return '#0f6f86'
     if (cmap[n]) return cmap[n]
     const used = new Set([...Object.values(cmap), ...Object.values(FIXED)])
     const c = FIXED[n] || PAL.find((x) => !used.has(x)) || PAL[Object.keys(cmap).length % PAL.length]
@@ -167,18 +167,18 @@ export default function GradesView({ cls, idx, openStudent }) {
   return (
     <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden w-full max-w-full min-w-0" style={{ height: 'calc(100dvh - 4.2rem)', overscrollBehavior: 'none', background: '#fff' }}>
       {!idx.columns.length && (
-        <div className="glass-pane rounded-2xl p-4" style={{ background: 'radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)' }}>
+        <div className="glass-pane rounded-2xl p-4" style={{ background: 'radial-gradient(circle at 20% 0%,#0f6f86,#0f6f86 55%,#0b4260)' }}>
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
           <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((n, i) => <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full glass-chip border text-xs font-bold px-2.5 py-1">＋ {n}</button>)}</div>
         </div>
       )}
 
       {idx.students.length ? (<>
-        <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#0b4d66' }}>
+        <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#0b4260' }}>
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {[['', '📚 الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
-              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#0f7381', color: '#fff', border: '2px solid #0f7381' } : { background: '#fff', color: '#0b4d66', border: '2px solid #b9d3d7' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{label}</button>))}
-            <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e0f2f1', color: '#0b4d66', border: '2px dashed #0f7381' }}>＋ قائمة</button>
+              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#0f6f86', color: '#fff', border: '2px solid #0f6f86' } : { background: '#fff', color: '#0b4260', border: '2px solid #b9cbd9' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{label}</button>))}
+            <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#0b4260', border: '2px dashed #0f6f86' }}>＋ قائمة</button>
           </div>
         </div>
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
@@ -224,14 +224,14 @@ export default function GradesView({ cls, idx, openStudent }) {
                 return (
                   <tr key={r.s.id} style={rh ? { height: rh } : undefined}>
                                         <td className="px-2 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[120px]" style={{ width: nameFit.budget, minWidth: nameFit.budget, maxWidth: nameFit.budget, paddingInlineEnd: 10, paddingInlineStart: 10, boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #cfe3e6', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
-                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-teal-700 text-start w-full min-w-0 overflow-hidden" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight whitespace-nowrap" style={{ fontSize: Math.min(nameFit.f, rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) }}>{dn(r.s.full_name)}</span></button>
+                      <button title={r.s.full_name} className="flex items-center gap-1 hover:text-brand-700 text-start w-full min-w-0 overflow-hidden" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight whitespace-nowrap" style={{ fontSize: Math.min(nameFit.f, rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) }}>{dn(r.s.full_name)}</span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
                         <div className="relative inline-block">{c.max_score === 1 ? (
                           <button onClick={() => { const v = r.scores[ci]; saveGrade(c, r.s.id, v == null ? '1' : Number(v) === 1 ? '0' : '', v) }} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${r.scores[ci] == null ? 'border-slate-200 bg-slate-50 text-slate-300' : Number(r.scores[ci]) === 1 ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{r.scores[ci] == null ? '·' : Number(r.scores[ci]) === 1 ? '✔' : '✘'}</button>
                         ) : (<input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
-                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-teal-300 ${r.scores[ci] != null && r.scores[ci] / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
+                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${r.scores[ci] != null && r.scores[ci] / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={r.scores[ci] ?? ''} key={c.id + ':' + r.scores[ci]}
                           onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, r.scores[ci])} />)}
                         {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute top-0 -left-1 leading-none rounded-full text-[8px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
@@ -250,19 +250,19 @@ export default function GradesView({ cls, idx, openStudent }) {
                 <td className="px-1 py-1.5 text-xs font-bold text-white sticky right-0 z-[15] border-t border-white/30">متوسط الفصل</td>
                 {groups.map((g) => (
                   <Fragment key={g.name}>
-                    {!g.shut && g.cols.map(({ c, ci }) => { const a = colAvg(ci); return <td key={c.id} className="text-center font-bold border-t border-teal-100" ><span className="pct-pill" style={a == null ? undefined : { background: level(a).color }}>{a == null ? '—' : fmt(a, 0) + '%'}</span></td> })}
-                    {g.sigma && <td className="border-t border-teal-100" />}
+                    {!g.shut && g.cols.map(({ c, ci }) => { const a = colAvg(ci); return <td key={c.id} className="text-center font-bold border-t border-brand-100" ><span className="pct-pill" style={a == null ? undefined : { background: level(a).color }}>{a == null ? '—' : fmt(a, 0) + '%'}</span></td> })}
+                    {g.sigma && <td className="border-t border-brand-100" />}
                   </Fragment>
                 ))}
-                <td className="border-t border-teal-100" /><td className="border-t border-teal-100" /><td className="text-center font-bold border-t border-teal-100 text-xs" ><span className="pct-pill" style={classAvg == null ? undefined : { background: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg, 0) + '%'}</span></td>
+                <td className="border-t border-brand-100" /><td className="border-t border-brand-100" /><td className="text-center font-bold border-t border-brand-100 text-xs" ><span className="pct-pill" style={classAvg == null ? undefined : { background: level(classAvg).color }}>{classAvg == null ? '—' : fmt(classAvg, 0) + '%'}</span></td>
               </tr>
             </tfoot>
           </table>
         </div>
-      </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-teal-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
+      </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
-        <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-teal-200 bg-teal-50 text-teal-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
+        <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
         {view && <div className="py-2 border-t border-slate-100"><div className="text-xs font-bold text-slate-500 mb-1.5">🎨 لون «{view}»</div><div className="flex flex-wrap gap-2">{PAL.map((c) => <button key={c} onClick={() => { const nx = { ...cmap, [view]: c }; setCmap(nx); localStorage.setItem('sc-gccol-' + cls.id, JSON.stringify(nx)) }} className="w-9 h-9 rounded-full pressable" style={{ background: c, border: catColor(view) === c ? '4px solid #0f172a' : '3px solid #fff', boxShadow: '0 0 0 1px #cbd5e1' }} />)}</div></div>}
         <button className="w-full flex items-center gap-3 py-3 text-start border-t border-slate-100" onClick={() => { setSugOpen(false); setAddCat(view); setColModal('new') }}><span className="text-2xl w-9 text-center">✏️</span><span className="flex-1 font-bold">عمود مخصص</span></button>
       </Modal>
@@ -306,7 +306,7 @@ export default function GradesView({ cls, idx, openStudent }) {
           </Modal>
         )
       })()}
-      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#0f7381' }}>↩️ تراجع · {undoChip}</button></div>}
+      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#0f6f86' }}>↩️ تراجع · {undoChip}</button></div>}
 
       <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>

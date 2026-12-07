@@ -54,11 +54,11 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
 
   return (
     <div>
-      <div className="px-4 pt-3 pb-3 text-white" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)" }}>
+      <div className="px-4 pt-3 pb-3 text-white" style={{ background: "radial-gradient(circle at 20% 0%,#0f6f86,#0f6f86 55%,#0b4260)" }}>
         <div className="flex gap-4 items-start">
           <div className="relative group">
             <button onClick={() => setPm(true)} className="block rounded-full active:scale-95" title="الصورة"><Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} /></button>
-            {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "radial-gradient(circle at 20% 0%,#1fa59a,#0f7381 55%,#0b4d66)", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}>📷 الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer">🖼️ اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}>🗑️ حذف الصورة</button>}</div></div>}
+            {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "radial-gradient(circle at 20% 0%,#0f6f86,#0f6f86 55%,#0b4260)", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}>📷 الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer">🖼️ اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}>🗑️ حذف الصورة</button>}</div></div>}
           </div>
           <div className="flex-1 min-w-0">
             <input className="text-xl font-extrabold text-white w-full bg-transparent focus:bg-white/10 rounded px-1 -mx-1 truncate" defaultValue={dn(s.full_name)} key={'n' + s.full_name} onFocus={(e) => { e.target.value = s.full_name }}
@@ -71,7 +71,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
           </div>
         </div>
         <div className="mt-3 flex gap-1 overflow-x-auto scroll-thin pb-1 -mx-1 px-1">
-          {[['overview','📊','نظرة عامة','#0ea5a4'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
+          {[['overview','📊','نظرة عامة','#1a86a6'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
             <button key={v} onClick={() => setTab(v)} className={'flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-1 ring-white/70' : 'opacity-85')} style={{ background: tab === v ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.3)', borderBottom: '3px solid ' + col }}>
               <span className="text-lg leading-none">{ic}</span>{lb}
             </button>))}
@@ -99,7 +99,7 @@ function Overview({ s, idx, stat, data }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <Mini label="المعدل العام" value={stat.pct == null ? '—' : fmt(stat.pct) + '%'} color={showLevels() ? level(stat.pct).color : '#0b4d66'} />
+        <Mini label="المعدل العام" value={stat.pct == null ? '—' : fmt(stat.pct) + '%'} color={showLevels() ? level(stat.pct).color : '#0b4260'} />
         <Mini label="المشاركات" value={stat.participation} color="#2563eb" />
         <Mini label="الحضور" value={att.length ? `${present}/${att.length}` : '—'} color="#16a34a" />
       </div>
@@ -107,12 +107,12 @@ function Overview({ s, idx, stat, data }) {
         const g = idx.grades.get(s.id); const m = new Map()
         idx.columns.forEach((c) => { const sc = g?.get(c.id)?.score; if (sc == null) return; const cat = c.name.includes('‖') ? c.name.split('‖')[0] : 'عام'; const o = m.get(cat) || { sum: 0, max: 0 }; o.sum += Number(sc); o.max += Number(c.max_score); m.set(cat, o) })
         if (!m.size) return null
-        return <Card title="ملخص الدرجات"><div className="grid grid-cols-2 gap-2">{[...m.entries()].map(([k, o]) => <div key={k} className="rounded-xl border border-slate-200 p-2 text-center"><div className="text-xs text-slate-500 font-bold truncate">{k}</div><div className="font-extrabold">{fmt(o.sum)}<span className="text-slate-400 text-xs font-normal"> / {fmt(o.max)}</span></div><div className="text-xs font-bold text-teal-700">{o.max ? fmt((o.sum / o.max) * 100) + '%' : '—'}</div></div>)}</div></Card>
+        return <Card title="ملخص الدرجات"><div className="grid grid-cols-2 gap-2">{[...m.entries()].map(([k, o]) => <div key={k} className="rounded-xl border border-slate-200 p-2 text-center"><div className="text-xs text-slate-500 font-bold truncate">{k}</div><div className="font-extrabold">{fmt(o.sum)}<span className="text-slate-400 text-xs font-normal"> / {fmt(o.max)}</span></div><div className="text-xs font-bold text-brand-700">{o.max ? fmt((o.sum / o.max) * 100) + '%' : '—'}</div></div>)}</div></Card>
       })()}
       <Card title="تطور الأداء">
         {chart.length > 1 ? (
           <div className="h-44" dir="ltr">
-            <ResponsiveContainer><LineChart data={chart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 10 }} reversed /><YAxis domain={[0, 100]} tick={{ fontSize: 10 }} orientation="right" width={30} /><Tooltip formatter={(v) => fmt(v) + '%'} /><Line dataKey="pct" stroke="#348780" strokeWidth={2.5} dot={{ r: 3 }} name="النسبة" /><Line dataKey="cumulative" stroke="#94a3b8" strokeDasharray="4 3" dot={false} name="التراكمي" /></LineChart></ResponsiveContainer>
+            <ResponsiveContainer><LineChart data={chart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 10 }} reversed /><YAxis domain={[0, 100]} tick={{ fontSize: 10 }} orientation="right" width={30} /><Tooltip formatter={(v) => fmt(v) + '%'} /><Line dataKey="pct" stroke="#0f6f86" strokeWidth={2.5} dot={{ r: 3 }} name="النسبة" /><Line dataKey="cumulative" stroke="#94a3b8" strokeDasharray="4 3" dot={false} name="التراكمي" /></LineChart></ResponsiveContainer>
           </div>
         ) : <div className="text-sm text-slate-400">ستظهر الرسوم بعد إدخال درجتين على الأقل.</div>}
       </Card>
@@ -142,7 +142,7 @@ function Mini({ label, value, color, bar }) {
   )
 }
 
-const GCOL = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#be123c', '#0ea5a4']
+const GCOL = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#be123c', '#1a86a6']
 function Grades({ s, idx, stat }) {
   const g = idx.grades.get(s.id)
   const [att, setAtt] = useState(null)
@@ -151,10 +151,10 @@ function Grades({ s, idx, stat }) {
   const pct = stat.max ? Math.round((stat.sum / stat.max) * 100) : 0
   return (
     <div className="space-y-2 rounded-2xl p-2" style={{ background: '#fff' }}>
-      <div className="sf-card rounded-2xl p-3 flex items-center gap-3" style={{ border: '2px solid #0f7381' }}>
+      <div className="sf-card rounded-2xl p-3 flex items-center gap-3" style={{ border: '2px solid #0f6f86' }}>
         <div className="text-3xl">🏆</div>
         <div className="flex-1"><div className="text-sm opacity-80">المجموع</div><div className="text-2xl font-extrabold leading-tight">{fmt(stat.sum)} <span className="text-lg opacity-80">/ {fmt(stat.max)}</span></div></div>
-        <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e0f2f1', color: '#0b4d66' }}>{pct}%</div>
+        <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e1eef5', color: '#0b4260' }}>{pct}%</div>
       </div>
       {idx.columns.map((c, i) => {
         const v = g?.get(c.id)?.score
@@ -236,7 +236,7 @@ function Attendance({ s, data }) {
         <div className="grid grid-cols-4 gap-1.5">
           {Object.entries(ATTENDANCE).map(([k, v]) => (
             <button key={k} onClick={() => setAttendance([s.id], k, day)} className="rounded-xl py-2.5 text-sm font-extrabold border-2 transition active:scale-95"
-              style={cur?.status === k ? { background: v.color, color: '#fff', borderColor: '#0f2e38', boxShadow: '0 0 0 2px #fff,0 0 0 4px ' + v.color } : { background: v.color + 'cc', color: '#fff', borderColor: 'transparent' }}>{cur?.status === k ? '✔ ' : ''}{v.label}</button>
+              style={cur?.status === k ? { background: v.color, color: '#fff', borderColor: '#0c2a44', boxShadow: '0 0 0 2px #fff,0 0 0 4px ' + v.color } : { background: v.color + 'cc', color: '#fff', borderColor: 'transparent' }}>{cur?.status === k ? '✔ ' : ''}{v.label}</button>
           ))}
         </div>
         {cur && <button className="text-xs text-slate-400 mt-2" onClick={() => remove('sc_attendance', cur.id)}>مسح تسجيل هذا اليوم</button>}

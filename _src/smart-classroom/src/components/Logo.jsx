@@ -5,7 +5,7 @@ export default function Logo({ size = 56, className = '' }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" className={className} role="img" aria-label="الفصل الذكي">
       <defs>
-        <linearGradient id={`lg-bg${u}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#14a3a3" /><stop offset=".55" stopColor="#0f6f86" /><stop offset="1" stopColor="#123a63" /></linearGradient>
+        <linearGradient id={`lg-bg${u}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1a86a6" /><stop offset=".55" stopColor="#0f6f86" /><stop offset="1" stopColor="#123a63" /></linearGradient>
         <linearGradient id={`lg-gold${u}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset="1" stopColor="#e0a528" /></linearGradient>
         <linearGradient id={`lg-pg${u}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#d8eef0" /></linearGradient>
       </defs>

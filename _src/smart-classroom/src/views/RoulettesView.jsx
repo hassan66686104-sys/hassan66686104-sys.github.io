@@ -124,7 +124,7 @@ export function RouletteStage({ roulette, count, onClose, lang }) {
             ['⚙️', T('إعدادات العجلة', 'Wheel settings'), () => { setSheet(null); setShowSet(true) }]].map(([i, t, f]) => (
             <button key={t} onClick={f} className="w-full flex items-center gap-3 py-3.5 text-start text-base"><span className="text-2xl w-8 text-center">{i}</span>{t}</button>))}
           <label className="flex items-center gap-3 py-3.5 text-base cursor-pointer"><span className="text-2xl w-8 text-center">✂️</span><span className="flex-1">{T('إخفاء الشرائح تلقائيًا', 'Hide slices automatically')}</span>
-            <input type="checkbox" className="w-6 h-6 accent-teal-700" checked={auto} onChange={(e) => setAuto(e.target.checked)} /></label>
+            <input type="checkbox" className="w-6 h-6 accent-brand-700" checked={auto} onChange={(e) => setAuto(e.target.checked)} /></label>
         </div>
       </Modal>
       <Modal open={sheet === 'hist'} onClose={() => setSheet('opts')} title={T('السجل', 'History')} footer={<button className="px-4 py-2 rounded-lg bg-slate-100" onClick={() => setHist([])}>{T('مسح السجل', 'Clear history')}</button>}>
@@ -144,7 +144,7 @@ function EditModal({ value, onClose, onSave, lang }) {
   return (
     <Modal open={!!value} onClose={onClose} title={value?.id ? T('تعديل الروليت', 'Edit roulette') : T('روليت جديد', 'New roulette')}
       footer={<><button className="px-4 py-2 rounded-lg bg-slate-100" onClick={onClose}>{T('إلغاء', 'Cancel')}</button>
-        <button disabled={!name.trim() || lines.length < 2} className="px-4 py-2 rounded-lg bg-teal-700 text-white disabled:opacity-40" onClick={() => onSave({ ...value, name: name.trim(), slices: lines })}>{T('حفظ', 'Save')}</button></>}>
+        <button disabled={!name.trim() || lines.length < 2} className="px-4 py-2 rounded-lg bg-brand-700 text-white disabled:opacity-40" onClick={() => onSave({ ...value, name: name.trim(), slices: lines })}>{T('حفظ', 'Save')}</button></>}>
       <label className="block text-sm font-semibold mb-1">{T('اسم الروليت', 'Name')}</label>
       <input className="w-full border border-slate-200 rounded-lg px-3 py-2 mb-3" value={name} onChange={(e) => setName(e.target.value)} />
       <label className="block text-sm font-semibold mb-1">{T('الشرائح (كل سطر شريحة)', 'Slices (one per line)')}</label>
@@ -175,7 +175,7 @@ export default function RoulettesView({ cls, idx, embedded }) {
   return (
     <div className={embedded ? '' : 'pg-white min-h-[calc(100dvh-4.2rem)]'} style={{ background: '#fff' }}><div className={embedded ? '' : 'max-w-3xl mx-auto p-3 sm:p-5'}>
       <div className="glass-pane rounded-2xl overflow-hidden">
-        {!embedded && <div className="px-4 py-3 text-center font-bold text-teal-900 bg-gradient-to-b from-sky-50 to-white border-b">{T('الروليت', 'Roulettes')}</div>}
+        {!embedded && <div className="px-4 py-3 text-center font-bold text-brand-900 bg-gradient-to-b from-sky-50 to-white border-b">{T('الروليت', 'Roulettes')}</div>}
         <button onClick={() => setEdit({ name: '', slices: [] })} className="w-full flex items-center gap-4 px-4 py-4 border-b text-lg hover:bg-slate-50">
           <span className="w-11 h-11 rounded-xl bg-brand-600 text-white grid place-items-center"><Icon n="plus" size="1.4rem" /></span>{T('إنشاء روليت جديد', 'Create new roulette')}</button>
         {rows.map((r) => (

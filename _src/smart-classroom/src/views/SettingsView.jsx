@@ -12,10 +12,10 @@ const Row = ({ icon, title, children }) => (
   </div>
 )
 const Chip = ({ on, onClick, children, style }) => (
-  <button onClick={onClick} style={style} className={`px-3.5 py-2 rounded-xl text-sm border-2 transition ${on ? 'border-teal-700 bg-teal-50 text-teal-900 font-bold' : 'border-slate-200 bg-white text-slate-600'}`}>{children}</button>
+  <button onClick={onClick} style={style} className={`px-3.5 py-2 rounded-xl text-sm border-2 transition ${on ? 'border-brand-700 bg-brand-50 text-brand-900 font-bold' : 'border-slate-200 bg-white text-slate-600'}`}>{children}</button>
 )
 const Switch = ({ on, onChange }) => (
-  <button onClick={() => onChange(!on)} className={`w-14 h-8 rounded-full p-1 transition ${on ? 'bg-teal-700' : 'bg-slate-300'}`} role="switch" aria-checked={on}><span className={`block w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? '-translate-x-6' : ''}`} /></button>
+  <button onClick={() => onChange(!on)} className={`w-14 h-8 rounded-full p-1 transition ${on ? 'bg-brand-700' : 'bg-slate-300'}`} role="switch" aria-checked={on}><span className={`block w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? '-translate-x-6' : ''}`} /></button>
 )
 
 function VoiceCard() {
@@ -32,7 +32,7 @@ function VoiceCard() {
     <div>
       <div className="ps-0 space-y-2">
         <div className="text-sm text-slate-600">{n === null ? '…' : n ? `الأسماء المحمّلة على هذا الجهاز: ${n}` : 'لا توجد أسماء محمّلة: افتح رابط الاستيراد (الصور والأسماء) مرة أخرى'}</div>
-        <button onClick={test} className="px-4 py-2 rounded-xl bg-teal-700 text-white font-bold text-sm">🔊 تجربة الصوت</button>
+        <button onClick={test} className="px-4 py-2 rounded-xl bg-brand-700 text-white font-bold text-sm">🔊 تجربة الصوت</button>
         {msg && <div className="text-sm">{msg}</div>}
         <div className="text-xs text-slate-400">على الآيفون: يجب أن يكون زر الرنين الجانبي غير صامت.</div>
       </div>
@@ -57,12 +57,12 @@ const Card = ({ icon, color, title, children, open: o0 = true }) => {
 function SoundCard() {
   const [on, setOn] = useState(!isMuted()), [vol, setV] = useState(getVol())
   return (
-    <div className="px-3 py-3 space-y-3" style={{ color: '#0f2e38' }}>
-      <button onClick={() => { const n = !on; setOn(n); setMuted(!n); if (n) sfx.chime() }} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-start" style={{ background: on ? '#e0f2f1' : '#f1f5f9' }}>
+    <div className="px-3 py-3 space-y-3" style={{ color: '#0c2a44' }}>
+      <button onClick={() => { const n = !on; setOn(n); setMuted(!n); if (n) sfx.chime() }} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-start" style={{ background: on ? '#e1eef5' : '#f1f5f9' }}>
         <span className="text-2xl">{on ? '🔊' : '🔇'}</span><span className="flex-1 font-extrabold">الأصوات</span>
-        <span className="relative inline-block w-12 h-7 rounded-full transition" style={{ background: on ? '#0f9d8f' : '#cbd5e1' }}><span className="absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all" style={{ right: on ? 2 : 22 }} /></span>
+        <span className="relative inline-block w-12 h-7 rounded-full transition" style={{ background: on ? '#0f6f86' : '#cbd5e1' }}><span className="absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all" style={{ right: on ? 2 : 22 }} /></span>
       </button>
-      {on && <div className="flex items-center gap-3"><span className="text-sm font-bold">🔈</span><input type="range" min="0" max="1" step="0.05" value={vol} onChange={(e) => { const v = +e.target.value; setV(v); setVol(v) }} onPointerUp={() => sfx.chime()} className="flex-1 accent-teal-600" /><span className="text-sm font-bold">🔊</span></div>}
+      {on && <div className="flex items-center gap-3"><span className="text-sm font-bold">🔈</span><input type="range" min="0" max="1" step="0.05" value={vol} onChange={(e) => { const v = +e.target.value; setV(v); setVol(v) }} onPointerUp={() => sfx.chime()} className="flex-1 accent-brand-600" /><span className="text-sm font-bold">🔊</span></div>}
     </div>
   )
 }
@@ -72,16 +72,16 @@ export default function SettingsView({ setTab, cls, idx }) {
   return (
     <div className="pg-white min-h-full" style={{ background: '#fff' }}>
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">
-        <div className="text-center font-extrabold text-lg" style={{ color: "#0b4d66" }}>⚙️ {T('الإعدادات', 'Settings')}</div>
-        <Card icon="🎚️" color="#0f9d8f" title={T('الأصوات والمستوى', 'Sounds & volume')}><SoundCard /></Card>
-        <Card icon="🔊" color="#0f9d8f" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
+        <div className="text-center font-extrabold text-lg" style={{ color: "#0b4260" }}>⚙️ {T('الإعدادات', 'Settings')}</div>
+        <Card icon="🎚️" color="#0f6f86" title={T('الأصوات والمستوى', 'Sounds & volume')}><SoundCard /></Card>
+        <Card icon="🔊" color="#0f6f86" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
         <Card icon="🏷️" color="#8b5cf6" title={T('عرض أسماء الطلاب', 'Student names')}>
           <Row icon="" title="">
             <Chip on={nameMode() === 'short'} onClick={() => { localStorage.setItem('sc-namemode', 'short'); location.reload() }}>{T('الاسم الأول + العائلة', 'First + last')}</Chip>
             <Chip on={nameMode() === 'full'} onClick={() => { localStorage.setItem('sc-namemode', 'full'); location.reload() }}>{T('الاسم الكامل', 'Full name')}</Chip>
           </Row>
         </Card>
-        <Card icon="📊" color="#0ea5a4" title={T('إظهار مستوى الطلاب وتصنيفهم', 'Show student levels')}>
+        <Card icon="📊" color="#1a86a6" title={T('إظهار مستوى الطلاب وتصنيفهم', 'Show student levels')}>
           <Row icon="" title="">
             <Chip on={!showLevels()} onClick={() => { localStorage.setItem('sc-showlevels', '0'); location.reload() }}>{T('مخفي (خاص)', 'Hidden')}</Chip>
             <Chip on={showLevels()} onClick={() => { localStorage.setItem('sc-showlevels', '1'); location.reload() }}>{T('ظاهر', 'Shown')}</Chip>
@@ -94,11 +94,11 @@ export default function SettingsView({ setTab, cls, idx }) {
             <div className="text-xs text-slate-500 mt-1">{T('الأدوار: قائد، متحدث، كاتب، + هذا الدور. الترتيب داخل المجموعة بنفس الترتيب.', 'Roles: leader, speaker, writer + this one.')}</div>
           </div>
         </Card>
-        <Card icon="🔍" color="#0f7381" title={T('تكبير جدول الدرجات', 'Grades zoom')}>
+        <Card icon="🔍" color="#0f6f86" title={T('تكبير جدول الدرجات', 'Grades zoom')}>
           <div className="px-4 py-3 flex items-center gap-3">
-            <input type="range" min="0.6" max={window.innerWidth < 640 ? 1.5 : 2} step="0.05" defaultValue={parseFloat(localStorage.getItem('sc-gzoom')) || 1} onChange={(e) => { localStorage.setItem('sc-gzoom', e.target.value); setZv(+e.target.value) }} className="flex-1 accent-teal-700" />
+            <input type="range" min="0.6" max={window.innerWidth < 640 ? 1.5 : 2} step="0.05" defaultValue={parseFloat(localStorage.getItem('sc-gzoom')) || 1} onChange={(e) => { localStorage.setItem('sc-gzoom', e.target.value); setZv(+e.target.value) }} className="flex-1 accent-brand-700" />
             <span className="font-bold w-12 text-center">{Math.round(zv * 100)}%</span>
-            <button className="rounded-lg px-3 py-1.5 text-sm font-bold" style={{ background: '#e0f2f1', color: '#0b4d66' }} onClick={() => { localStorage.setItem('sc-gzoom', '1'); location.reload() }}>100%</button>
+            <button className="rounded-lg px-3 py-1.5 text-sm font-bold" style={{ background: '#e1eef5', color: '#0b4260' }} onClick={() => { localStorage.setItem('sc-gzoom', '1'); location.reload() }}>100%</button>
           </div>
           <div className="px-4 pb-3 text-xs text-slate-500">{T('يمكنك أيضًا التكبير بإصبعين على الجدول.', 'You can also pinch the table.')}</div>
         </Card>
@@ -112,7 +112,7 @@ export default function SettingsView({ setTab, cls, idx }) {
           <div className="px-3 pt-2 text-xs text-slate-500">{T('أنشئ روليت أو عدّله، وشغّله بعجلة 1 أو عجلة 2. زر النرد في الأعلى للاختيار العشوائي السريع.', 'Create, edit and run roulettes. The header dice is the quick random pick.')}</div>
           {cls ? <RoulettesView cls={cls} idx={idx} embedded /> : <div className="p-4 text-sm text-slate-400 text-center">{T('اختر فصلًا لتظهر قوائم الطلاب والفرق', 'Pick a class')}</div>}
         </Card>
-        <div className="rounded-2xl bg-teal-50 text-teal-900 text-sm px-3 py-2 text-center">🎡 {T('إعدادات العجلة (الأرضية، الستائر، الشارة، الألوان) أصبحت داخل العجلة نفسها: زر ⚙️', 'Wheel options (floor, curtains, badge, colors) now live inside the wheel: ⚙️ button')}</div>
+        <div className="rounded-2xl bg-brand-50 text-brand-900 text-sm px-3 py-2 text-center">🎡 {T('إعدادات العجلة (الأرضية، الستائر، الشارة، الألوان) أصبحت داخل العجلة نفسها: زر ⚙️', 'Wheel options (floor, curtains, badge, colors) now live inside the wheel: ⚙️ button')}</div>
         <button onClick={() => setTab('data')} className="w-full rounded-2xl glass-pane flex items-center gap-3 px-3 py-3 text-start">
           <span className="w-10 h-10 rounded-xl grid place-items-center text-2xl text-white" style={{ background: 'linear-gradient(160deg,#f59e0b,#f59e0bbb)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.45), 0 3px 6px rgba(0,0,0,.2)' }}>💾</span>
           <span className="flex-1 font-extrabold text-white">{T('البيانات والنسخ الاحتياطي', 'Data & backup')}</span><span className="text-xl text-slate-400">‹</span>

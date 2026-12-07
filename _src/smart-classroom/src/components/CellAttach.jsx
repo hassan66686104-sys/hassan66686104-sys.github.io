@@ -43,7 +43,7 @@ export default function CellAttach({ cell, onClose }) {
     if (rec) { const b = await rec.stop(); setRec(null); await addAttachment({ colId: col.id, stuId: stu.id, kind: 'audio', blob: b }) }
     else setRec(await startRecording())
   })
-  const btn = 'pressable rounded-xl border-2 border-teal-200 bg-teal-50 text-teal-900 font-bold text-sm py-2.5 flex flex-col items-center gap-0.5'
+  const btn = 'pressable rounded-xl border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm py-2.5 flex flex-col items-center gap-0.5'
   return (
     <Modal open onClose={() => { rec?.stop(); onClose() }} title={`📎 ${stu.full_name} · ${col.name}`}>
       {st.ready === false ? <div className="text-sm text-amber-800 bg-amber-50 rounded-xl p-3">{SETUP}<div className="text-[11px] text-slate-400 mt-1" dir="ltr">{st.err}</div></div> : (
@@ -61,7 +61,7 @@ export default function CellAttach({ cell, onClose }) {
           {showNote && (
             <div className="space-y-2">
               <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className="w-full rounded-xl border-2 border-slate-200 p-2 text-sm" placeholder="اكتب ملاحظة…" />
-              <button disabled={!note.trim() || busy} onClick={async () => { await add('note', null, note.trim()); setNote(''); setShowNote(false) }} className="pressable px-4 py-2 rounded-xl bg-teal-700 text-white font-bold text-sm">حفظ الملاحظة</button>
+              <button disabled={!note.trim() || busy} onClick={async () => { await add('note', null, note.trim()); setNote(''); setShowNote(false) }} className="pressable px-4 py-2 rounded-xl bg-brand-700 text-white font-bold text-sm">حفظ الملاحظة</button>
             </div>
           )}
           {busy && <div className="text-xs text-slate-500">⏳ جارٍ الحفظ…</div>}

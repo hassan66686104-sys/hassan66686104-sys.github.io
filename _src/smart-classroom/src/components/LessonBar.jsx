@@ -209,7 +209,7 @@ function LessonSettings({ onClose }) {
 
         <div>
           <div className="font-extrabold mb-2">أيام الدراسة</div>
-          <div className="flex gap-1.5 flex-wrap">{DAYS.map(([d, l]) => { const on = c.days.includes(Number(d)); return <button key={d} onClick={() => up({ days: on ? c.days.filter((x) => x !== Number(d)) : [...c.days, Number(d)] })} className={`px-3 py-1.5 rounded-full text-xs border ${on ? 'bg-teal-600 text-white border-teal-600' : 'border-slate-300 text-slate-600'}`}>{l}</button> })}</div>
+          <div className="flex gap-1.5 flex-wrap">{DAYS.map(([d, l]) => { const on = c.days.includes(Number(d)); return <button key={d} onClick={() => up({ days: on ? c.days.filter((x) => x !== Number(d)) : [...c.days, Number(d)] })} className={`px-3 py-1.5 rounded-full text-xs border ${on ? 'bg-brand-600 text-white border-brand-600' : 'border-slate-300 text-slate-600'}`}>{l}</button> })}</div>
         </div>
 
         <div className="space-y-2">
@@ -235,7 +235,7 @@ function PushBox({ c, up }) {
   const test = async () => { setMsg('جارٍ الإرسال…'); setMsg((await testPush(p.topic)) ? 'أُرسل. يجب أن يصلك إشعار خلال ثوانٍ' : 'تعذّر الإرسال، تحقق من الإنترنت') }
   const stat = pushStatus()
   return (
-    <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3 space-y-2">
+    <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-3 space-y-2">
       <label className="flex items-center gap-3 font-extrabold"><input type="checkbox" checked={!!p.on} onChange={(e) => toggle(e.target.checked)} className="w-5 h-5" /> تنبيه مضمون خارج التطبيق (ntfy)</label>
       <div className="text-xs text-slate-600">يصلك إشعار على الآيباد/الجوال عند نهاية كل قسم حتى لو كان البوربوينت أو أي تطبيق آخر أمامك، وحتى لو أُغلق الموقع. مجاني بدون حساب.</div>
       {p.on && (
@@ -249,10 +249,10 @@ function PushBox({ c, up }) {
           <div className="flex items-center gap-2 flex-wrap">
             <code className="px-2 py-1 rounded bg-white border border-slate-300 text-xs select-all" style={{ direction: 'ltr' }}>{p.topic}</code>
             <Btn size="sm" onClick={copy}>نسخ</Btn>
-            <a href={`ntfy://ntfy.sh/${p.topic}`} className="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold">فتح في ntfy</a>
+            <a href={`ntfy://ntfy.sh/${p.topic}`} className="px-3 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-bold">فتح في ntfy</a>
             <Btn size="sm" onClick={test}>إرسال تجربة</Btn>
           </div>
-          <div className="text-[11px] text-slate-500">اسم القناة سرّي: لا تشاركه. {msg && <b className="text-teal-700">{msg}</b>}</div>
+          <div className="text-[11px] text-slate-500">اسم القناة سرّي: لا تشاركه. {msg && <b className="text-brand-700">{msg}</b>}</div>
           <div className="text-[11px] text-slate-600">{stat ? (stat.off ? 'متوقف' : stat.fail && !stat.n ? 'تعذّر الجدولة (سيعيد المحاولة عند فتح الموقع)' : `مجدول الآن: ${stat.n} تنبيه${stat.last ? ' حتى ' + new Date(stat.last * 1000).toLocaleString('ar', { weekday: 'long', hour: 'numeric', minute: '2-digit' }) : ''}${stat.fail ? ' (الباقي عند فتح الموقع لاحقًا)' : ''}`) : 'سيُجدول التنبيه بعد الحفظ'}</div>
         </div>
       )}

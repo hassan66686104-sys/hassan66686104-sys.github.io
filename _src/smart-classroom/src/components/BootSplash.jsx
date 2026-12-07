@@ -39,11 +39,11 @@ function DrawLogo({ size }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" role="img" aria-label="الفصل الذكي" style={{ overflow: 'visible' }}>
       <defs>
-        <linearGradient id={'b' + u} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#14a3a3" /><stop offset=".55" stopColor="#0f6f86" /><stop offset="1" stopColor="#123a63" /></linearGradient>
+        <linearGradient id={'b' + u} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1a86a6" /><stop offset=".55" stopColor="#0f6f86" /><stop offset="1" stopColor="#123a63" /></linearGradient>
         <linearGradient id={'g' + u} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe08a" /><stop offset="1" stopColor="#e0a528" /></linearGradient>
         <linearGradient id={'p' + u} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#d8eef0" /></linearGradient>
       </defs>
-      <rect className="bs-tile" style={st(0)} width="512" height="512" rx="112" fill={`url(#b${u})`} />
+      <rect className="bs-tile" style={st(0)} x="1" y="1" width="510" height="510" rx="128" shapeRendering="geometricPrecision" fill={`url(#b${u})`} />
       <circle className="bs-draw" style={st(0.35)} pathLength="1" cx="256" cy="256" r="196" fill="none" stroke={`url(#g${u})`} strokeWidth="10" strokeLinecap="round" transform="rotate(-90 256 256)" />
       <path className="bs-fade" style={st(1.0)} d="M256 214C222 190 160 188 118 204L118 330C160 314 222 316 256 340Z" fill={`url(#p${u})`} />
       <path className="bs-fade" style={st(1.15)} d="M256 214C290 190 352 188 394 204L394 330C352 314 290 316 256 340Z" fill={`url(#p${u})`} />
@@ -78,8 +78,8 @@ export default function BootSplash() {
   if (phase === 'gone') return null
   const size = Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.3)
   return (
-    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'radial-gradient(ellipse at 50% 40%,#0f6f86 0%,#0b4d66 60%,#0a3550 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: phase === 'leave' ? 0 : 1, transition: 'opacity .8s ease', pointerEvents: phase === 'leave' ? 'none' : 'auto' }}>
-      <div className={reduce ? '' : 'bs-root'} style={{ filter: 'drop-shadow(0 ' + size * 0.04 + 'px ' + size * 0.08 + 'px rgba(0,0,0,.35))', transform: phase === 'leave' ? 'scale(1.06)' : 'scale(1)', transition: 'transform .8s ease' }}><DrawLogo size={size} /></div>
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'radial-gradient(ellipse at 50% 40%,#0f6f86 0%,#0b4260 60%,#0a3550 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: phase === 'leave' ? 0 : 1, transition: 'opacity .8s ease', pointerEvents: phase === 'leave' ? 'none' : 'auto' }}>
+      <div className={reduce ? '' : 'bs-root'} style={{ transform: phase === 'leave' ? 'scale(1.06)' : 'scale(1)', transition: 'transform .8s ease' }}><DrawLogo size={size} /></div>
       {st.status === 'syncing' && <div style={{ position: 'absolute', bottom: '14%', color: 'rgba(255,255,255,.75)', fontSize: 14 }}>جارٍ تحميل بيانات فصولك...</div>}
     </div>
   )

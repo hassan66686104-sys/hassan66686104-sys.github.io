@@ -66,7 +66,7 @@ export default function Auth() {
 
   return (
     <div className="min-h-full grid lg:grid-cols-2">
-      <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-brand-700 via-brand-600 to-teal-500 text-white relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 text-white relative overflow-hidden">
         <div className="flex items-center gap-3 text-2xl font-bold"><Logo size={44} />الفصل الذكي</div>
         <div>
           <h1 className="text-4xl font-bold leading-snug mb-4">غرفة تحكّم تفاعلية لفصلك الدراسي</h1>

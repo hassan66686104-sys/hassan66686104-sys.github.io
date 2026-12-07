@@ -20,7 +20,7 @@ try {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches
   if (ios && !standalone && !localStorage.getItem('sc-install-hint')) setTimeout(() => {
     const d = document.createElement('div')
-    d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:#286c67;color:#fff;border-radius:16px;padding:12px 14px;font:600 14px Cairo,sans-serif;box-shadow:0 8px 24px #0006;display:flex;gap:10px;align-items:center'
+    d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99999;background:#0d5a73;color:#fff;border-radius:16px;padding:12px 14px;font:600 14px Cairo,sans-serif;box-shadow:0 8px 24px #0006;display:flex;gap:10px;align-items:center'
     d.innerHTML = '<div style="flex:1;line-height:1.6">📲 لتثبيت التطبيق: اضغط زر المشاركة <b>⬆︎</b> ثم «إضافة إلى الشاشة الرئيسية»</div><button style="background:#fff3;border:0;color:#fff;border-radius:10px;padding:6px 12px;font:inherit">حسناً</button>'
     d.querySelector('button').onclick = () => { localStorage.setItem('sc-install-hint', '1'); d.remove() }
     document.body.appendChild(d)
@@ -43,7 +43,7 @@ try {
         shown = true
         const d = document.createElement('button')
         d.textContent = '🔄 يوجد تحديث جديد، اضغط هنا للتحديث'
-        d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 28px);z-index:99999;background:#0f7381;color:#fff;border:2px solid #fff;border-radius:999px;padding:9px 18px;font:700 13px Cairo,system-ui;box-shadow:0 8px 24px rgba(0,0,0,.35)'
+        d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 28px);z-index:99999;background:#0f6f86;color:#fff;border:2px solid #fff;border-radius:999px;padding:9px 18px;font:700 13px Cairo,system-ui;box-shadow:0 8px 24px rgba(0,0,0,.35)'
         d.onclick = () => location.reload()
         document.body.appendChild(d)
       }

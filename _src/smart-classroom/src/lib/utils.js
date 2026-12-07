@@ -145,12 +145,12 @@ export function printHTML(title, body) {
   const wrap = document.createElement('div')
   wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;direction:rtl'
   const bar = document.createElement('div')
-  bar.style.cssText = 'display:flex;gap:8px;align-items:center;padding:10px 12px;background:#0f766e;color:#fff;font:600 15px Tahoma,sans-serif'
+  bar.style.cssText = 'display:flex;gap:8px;align-items:center;padding:10px 12px;background:#0f6f86;color:#fff;font:600 15px Tahoma,sans-serif'
   const mk = (t, f, bg) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `padding:8px 14px;border-radius:10px;border:0;font:inherit;background:${bg};color:#fff`; b.onclick = f; return b }
   const close = () => wrap.remove()
   const ttl = document.createElement('span'); ttl.textContent = title; ttl.style.cssText = 'flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'
   const fr = document.createElement('iframe'); fr.style.cssText = 'flex:1;border:0;width:100%'; fr.srcdoc = doc
-  bar.append(mk('✕ إغلاق', close, '#dc2626'), ttl, mk('🖨 طباعة / PDF', () => { try { fr.contentWindow.focus(); fr.contentWindow.print() } catch { alert('تعذّرت الطباعة') } }, '#115e59'))
+  bar.append(mk('✕ إغلاق', close, '#dc2626'), ttl, mk('🖨 طباعة / PDF', () => { try { fr.contentWindow.focus(); fr.contentWindow.print() } catch { alert('تعذّرت الطباعة') } }, '#0b4767'))
   wrap.append(bar, fr); document.body.appendChild(wrap)
   const k = (e) => { if (e.key === 'Escape') { close(); window.removeEventListener('keydown', k) } }
   window.addEventListener('keydown', k)
@@ -166,7 +166,7 @@ export function seatOf(classroom, students) {
 export { rows }
 
 // deeper jewel tones for the flat colors used across the app (display only)
-const JEWEL = { '#1f6fc5': '#1b5fb8', '#ef5f5a': '#d63a54', '#fdd835': '#f2b705', '#27ae60': '#14935f', '#8e44ad': '#6d3bb5', '#f39c12': '#e07a0c', '#16a085': '#0e8a82', '#e84393': '#c42a7f',
+const JEWEL = { '#1f6fc5': '#1b5fb8', '#ef5f5a': '#d63a54', '#fdd835': '#f2b705', '#27ae60': '#14935f', '#8e44ad': '#6d3bb5', '#f39c12': '#e07a0c', '#0f6f86': '#0e8a82', '#e84393': '#c42a7f',
   '#0ea5e9': '#0a7fd1', '#f97316': '#e8590c', '#22c55e': '#13a05a', '#a855f7': '#7e3fd8', '#ef4444': '#d12f4a', '#eab308': '#e0a406', '#14b8a6': '#0d9488', '#ec4899': '#c92a7e', '#6366f1': '#4a49d6', '#84cc16': '#5fa80f',
   '#e74c3c': '#d12f4a', '#3b8fd6': '#1f6fd0', '#9b59b6': '#7a3fc0', '#f1c40f': '#e8b004', '#1abc9c': '#0e9f93', '#e67e22': '#df6a10', '#d35db0': '#b8307f', '#5b6fd6': '#4350c8', '#2ecc71': '#14a860' }
 export const jewel = (c) => JEWEL[String(c).toLowerCase()] || c

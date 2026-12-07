@@ -135,7 +135,7 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
         <Section icon="📇" color="#8e44ad" k="roster" openKey={openKey} setOpenKey={setOpenKey} title="استيراد قائمة المدرسة" desc="فصول وأسماء وهواتف — الأرقام تُحفظ على هذا الجهاز فقط">
           <div className="flex flex-wrap gap-2">
             <label className="inline-flex"><span className={gb + ' cursor-pointer'} style={{ background: jewel('#8e44ad') }}>📂 اختيار ملف القائمة…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onRoster(e.target.files[0]); e.target.value = '' }} /></label>
-            <button className={gb} style={{ background: jewel('#16a085') }} onClick={() => exportContacts(classrooms, data)}>⬇️ نسخة من الأرقام</button>
+            <button className={gb} style={{ background: jewel('#0f6f86') }} onClick={() => exportContacts(classrooms, data)}>⬇️ نسخة من الأرقام</button>
           </div>
           <div className="mt-3 pt-3 border-t border-slate-100">
             <p className="text-xs text-slate-400 mb-2">أو الصق رابط الاستيراد الخاص هنا:</p>
@@ -151,13 +151,13 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
         <Section icon="📤" color="#27ae60" k="export" openKey={openKey} setOpenKey={setOpenKey} title="تصدير البيانات" desc="قوائم الطلاب والدرجات بصيغة Excel">
           <div className="flex flex-wrap gap-2">
             <button className={gb} style={{ background: jewel('#27ae60') }} onClick={() => exportStudentsExcel(classrooms, data)}>📗 قوائم الطلاب (كل الفصول)</button>
-            {cls && <button className={gb} style={{ background: jewel('#16a085') }} onClick={() => exportGradesExcel(cls, idx, idx.students)}>📗 درجات {cls.name}</button>}
+            {cls && <button className={gb} style={{ background: jewel('#0f6f86') }} onClick={() => exportGradesExcel(cls, idx, idx.students)}>📗 درجات {cls.name}</button>}
           </div>
         </Section>
 
-        <Section icon="💾" color="#16a085" k="backup" openKey={openKey} setOpenKey={setOpenKey} title="النسخ الاحتياطي والاستعادة" desc="حفظ تلقائي في السحابة، ونسخة كاملة عند الطلب">
+        <Section icon="💾" color="#0f6f86" k="backup" openKey={openKey} setOpenKey={setOpenKey} title="النسخ الاحتياطي والاستعادة" desc="حفظ تلقائي في السحابة، ونسخة كاملة عند الطلب">
           <div className="flex flex-wrap gap-2">
-            <button className={gb} style={{ background: jewel('#16a085') }} onClick={backup}>⬇️ تنزيل نسخة احتياطية</button>
+            <button className={gb} style={{ background: jewel('#0f6f86') }} onClick={backup}>⬇️ تنزيل نسخة احتياطية</button>
             <label className="inline-flex"><span className={gb + ' cursor-pointer ' + (busy ? 'opacity-50' : '')} style={{ background: jewel('#5b6fd6') }}>{busy ? 'جارٍ الاستعادة…' : '⬆️ استعادة من ملف'}</span><input type="file" accept=".json" className="hidden" disabled={busy} onChange={(e) => { restore(e.target.files[0]); e.target.value = '' }} /></label>
             <button className={gb} style={{ background: jewel('#64748b') }} onClick={() => reload().then((ok) => ok && toast('تمت المزامنة', 'success'))}>🔄 مزامنة الآن</button>
           </div>
@@ -175,9 +175,9 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
         </Section>
 
         {onOldLink && (
-          <Section icon="🌐" color="#0b8f93" k="move" openKey={openKey} setOpenKey={setOpenKey} title="الانتقال إلى الرابط الجديد" desc="smartclassroom.online، انقل أرقام أولياء الأمور بضغطة">
+          <Section icon="🌐" color="#0f6f86" k="move" openKey={openKey} setOpenKey={setOpenKey} title="الانتقال إلى الرابط الجديد" desc="smartclassroom.online، انقل أرقام أولياء الأمور بضغطة">
             <p className="text-xs text-slate-500 mb-2 leading-6">أرقام أولياء الأمور محفوظة على جهازك فقط، فلا تنتقل وحدها مع الرابط الجديد. اضغط الزر لنقلها، ثم سجّل دخولك هناك بنفس الحساب وستجد فصولك وطلابك كما هي.</p>
-            <button className={gb} style={{ background: jewel('#0b8f93') }} onClick={moveContacts}>📲 نقل الأرقام وفتح الرابط الجديد</button>
+            <button className={gb} style={{ background: jewel('#0f6f86') }} onClick={moveContacts}>📲 نقل الأرقام وفتح الرابط الجديد</button>
           </Section>
         )}
 

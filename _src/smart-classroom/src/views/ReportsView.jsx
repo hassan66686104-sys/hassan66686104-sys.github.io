@@ -101,7 +101,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
       <div className="grid lg:grid-cols-3 gap-3">
         <Card title="تطور أداء الفصل عبر الزمن" className="lg:col-span-2">
           {timeline.length > 1 ? (
-            <div className="h-64" dir="ltr"><ResponsiveContainer><LineChart data={timeline}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis domain={[0, 100]} orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Line type="monotone" dataKey="متوسط الفصل %" stroke="#348780" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
+            <div className="h-64" dir="ltr"><ResponsiveContainer><LineChart data={timeline}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis domain={[0, 100]} orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Line type="monotone" dataKey="متوسط الفصل %" stroke="#0f6f86" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
           ) : <NoData />}
         </Card>
         <Card title="توزيع المستويات">
@@ -134,7 +134,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
 
       <div className="grid lg:grid-cols-2 gap-3">
         <Card title="مقارنة أداء الفصول">
-          {compare.length > 0 ? <div className="h-64" dir="ltr"><ResponsiveContainer><BarChart data={compare}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} /><Bar dataKey="متوسط الدرجات %" fill="#348780" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#f59e0b" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div> : <NoData />}
+          {compare.length > 0 ? <div className="h-64" dir="ltr"><ResponsiveContainer><BarChart data={compare}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} /><Bar dataKey="متوسط الدرجات %" fill="#0f6f86" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#f59e0b" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div> : <NoData />}
         </Card>
       </div>
 

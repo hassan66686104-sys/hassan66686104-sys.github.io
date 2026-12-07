@@ -14,7 +14,7 @@ export function ImportBox() {
   return (
     <div className="max-w-md mx-auto mt-3 space-y-2 text-start">
       {saved && <button disabled={busy} onClick={fetchNow} className="w-full px-4 py-4 rounded-2xl bg-emerald-600 text-white text-lg font-bold shadow-lg disabled:opacity-60">{busy ? '… جارٍ الجلب' : '📥 جلب الأرقام'}</button>}
-      <label className="block w-full text-center px-4 py-3 rounded-xl bg-teal-700 text-white font-bold cursor-pointer">📄 استيراد ملف Excel من الجهاز
+      <label className="block w-full text-center px-4 py-3 rounded-xl bg-brand-700 text-white font-bold cursor-pointer">📄 استيراد ملف Excel من الجهاز
         <input type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(() => importFromFile(f)) }} />
       </label>
       <textarea dir="ltr" rows={2} value={code} onChange={(e) => setCode(e.target.value)} className={inputCls} placeholder="الصق رابط الاستيراد هنا" />
