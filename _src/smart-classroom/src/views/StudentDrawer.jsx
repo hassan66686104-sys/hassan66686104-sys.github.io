@@ -6,6 +6,8 @@ import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
 import { showLevels, dn, classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
 import { Drawer, Avatar, Btn, inputCls, Progress, Segmented, Card } from '../components/ui'
 import CameraModal from '../components/CameraModal'
+import { gradesHTML, ImgBtns } from './ReportsView'
+import { printHTML } from '../lib/utils'
 import { ContactButtons, WaPdfButton } from './ContactsView'
 import { infoOf } from '../lib/contacts'
 import CellAttach, { useAttachTick } from '../components/CellAttach'
@@ -84,6 +86,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
       <div className="drawer-body dw-white p-3 space-y-3 -mt-px" style={{ background: "#fff", minHeight: "60vh" }}>
         {tab === 'overview' && <div><WaPdfButton s={s} data={data} idx={idx} /></div>}
         {tab === 'overview' && <Overview s={s} idx={idx} stat={stat} data={data} />}
+        {tab === 'grades' && <OfficialBar s={s} cls={cls} idx={idx} />}
         {tab === 'grades' && <Grades s={s} idx={idx} stat={stat} />}
         {tab === 'notes' && <Notes s={s} idx={idx} />}
         {tab === 'attendance' && <Attendance s={s} data={data} />}
@@ -296,5 +299,18 @@ function Manage({ s, idx, classrooms, onClose }) {
       </Card>
       <Btn variant="danger" className="w-full" onClick={del}>🗑 حذف الطالب</Btn>
     </>
+  )
+}
+
+function OfficialBar({ s, cls, idx }) {
+  const nm = (s.full_name || '').trim().split(/\s+/).slice(0, 3).join('-')
+  return (
+    <div className="rounded-2xl p-3 mb-3" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }}>
+      <div className="text-white text-sm font-extrabold mb-2">تقرير الدرجات الرسمي (درجات فقط)</div>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => printHTML('كشف الدرجات: ' + s.full_name, gradesHTML(s, cls, idx))} className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold active:scale-95" style={{ background: '#0d5673', color: '#fff', border: '1.5px solid #f0cf72', touchAction: 'manipulation' }}>عرض / PDF</button>
+        <ImgBtns plain name={'درجات-' + nm} getHtml={() => gradesHTML(s, cls, idx)} />
+      </div>
+    </div>
   )
 }

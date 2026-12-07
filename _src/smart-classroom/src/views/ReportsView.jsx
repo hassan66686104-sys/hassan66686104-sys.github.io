@@ -203,9 +203,9 @@ function printStudents(list, cls, idx, data) { printHTML('تقارير الطل�
 const IcoDown = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M4 20h16" /></svg>
 const IcoCopy = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
 // report as an image: download PNG / copy to clipboard (built on the device, nothing is uploaded)
-function ImgBtns({ getHtml, name, disabled }) {
+export function ImgBtns({ getHtml, name, disabled, plain }) {
   const [busy, setBusy] = useState('')
-  const mk = async () => { const { reportImageBlob } = await import('../lib/pdf'); return reportImageBlob(getHtml(), { school: 'مدرسة قطر للعلوم والتكنولوجيا', teacher: 'معلم التربية الإسلامية: الحسن علي' }) }
+  const mk = async () => { const { reportImageBlob } = await import('../lib/pdf'); return reportImageBlob(getHtml(), plain ? {} : { school: 'مدرسة قطر للعلوم والتكنولوجيا', teacher: 'معلم التربية الإسلامية: الحسن علي' }) }
   const down = async () => {
     setBusy('d')
     try { const b = await mk(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('تم تنزيل صورة التقرير', 'success') } catch { toast('تعذّر إنشاء الصورة') }
@@ -228,4 +228,36 @@ function ImgBtns({ getHtml, name, disabled }) {
       <button disabled={disabled || !!busy} onClick={copy} className={cls} style={st}><IcoCopy />{busy === 'c' ? '...' : 'نسخ الصورة'}</button>
     </>
   )
+}
+
+// Official grades-only report (no behaviour / participation / notes). Built on the device only.
+export function gradesHTML(s, cls, idx) {
+  const g = idx.grades.get(s.id)
+  const st = idx.stats.get(s.id) || {}
+  const rows = idx.columns.map((c, i) => {
+    const sc = g?.get(c.id)?.score
+    const has = sc != null && sc !== ''
+    const pc = has && c.max_score ? (Number(sc) / Number(c.max_score)) * 100 : null
+    const k = String(c.name || '').indexOf('‖'), cat = k < 0 ? '' : c.name.slice(0, k).trim(), nm = k < 0 ? c.name : c.name.slice(k + 1).trim()
+    const d = c.taken_on ? new Date(c.taken_on) : null
+    const ds = d && !isNaN(d) ? `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}` : '—'
+    return `<tr><td>${i + 1}</td><td class="n">${cat ? `<small style="color:#0d5673;font-weight:700">${esc(cat)}</small><br>` : ''}${esc(nm)}</td><td style="white-space:nowrap;direction:ltr">${ds}</td><td><b>${has ? fmt(sc) : '—'}</b></td><td>${fmt(c.max_score)}</td><td>${pc == null ? '—' : fmt(pc, 0) + '%'}</td></tr>`
+  }).join('') || '<tr><td colspan=6>لا توجد درجات مسجّلة</td></tr>'
+  const lv = level(st.pct)
+  const today = new Date().toLocaleDateString('ar-QA', { day: 'numeric', month: 'long', year: 'numeric' })
+  return `<style>.og{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;border:3px double #0d5673;padding:22px 24px;background:#fff}
+.og .top{text-align:center;border-bottom:3px solid #f0cf72;padding-bottom:12px}.og .top .m{font-size:13px;color:#475569;font-weight:600}.og .top .sc{font-size:20px;font-weight:700;color:#0d5673;margin:4px 0}
+.og .ttl{background:#0d5673;color:#fff;text-align:center;font-size:18px;font-weight:700;border-radius:8px;padding:9px;margin:14px 0;border-bottom:3px solid #f0cf72}
+.og .info{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-bottom:14px;font-size:14px}.og .info div{border-bottom:1px dotted #94a3b8;padding:4px 2px}.og .info span{color:#64748b;margin-left:6px}.og .info b{color:#0d5673}
+.og table{border-collapse:collapse;width:100%;font-size:13px}.og th{background:#0d5673;color:#fff;border:1px solid #0d5673;padding:7px 6px}.og td{border:1px solid #cbd5e1;padding:6px;text-align:center}.og td.n{text-align:right}
+.og tbody tr:nth-child(even) td{background:#f4f8fb}.og tfoot td{background:#fff6d6;font-weight:700;border-top:2px solid #0d5673;font-size:14px}
+.og .sum{display:flex;gap:10px;margin:14px 0}.og .sum div{flex:1;text-align:center;border:1.5px solid #0d5673;border-radius:8px;padding:8px}.og .sum b{display:block;font-size:20px;color:#0d5673}.og .sum small{color:#64748b;font-size:12px}
+.og .sig{display:flex;justify-content:space-between;gap:20px;margin-top:38px;text-align:center;font-size:13px}.og .sig div{flex:1;border-top:1.5px solid #0f172a;padding-top:6px}.og .ft{margin-top:18px;text-align:center;font-size:11px;color:#64748b}</style>
+<div class="og"><div class="top"><div class="m">دولة قطر · وزارة التربية والتعليم والتعليم العالي</div><div class="sc">مدرسة قطر للعلوم والتكنولوجيا</div></div>
+<div class="ttl">كشف الدرجات الرسمي</div>
+<div class="info"><div><span>اسم الطالب:</span><b>${esc(s.full_name)}</b></div><div><span>المادة:</span><b>${esc(cls.subject || 'التربية الإسلامية')}</b></div><div><span>الفصل / الشعبة:</span><b>${esc(cls.name)}</b></div><div><span>رقم الطالب:</span><b>${esc(s.student_code || '—')}</b></div><div><span>المعلم:</span><b>الحسن علي</b></div><div><span>تاريخ الإصدار:</span><b>${today}</b></div></div>
+<table><thead><tr><th>#</th><th>التقييم</th><th>التاريخ</th><th>الدرجة</th><th>من</th><th>النسبة</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan=3>المجموع</td><td>${fmt(st.sum)}</td><td>${fmt(st.max)}</td><td>${st.pct == null ? '—' : fmt(st.pct) + '%'}</td></tr></tfoot></table>
+<div class="sum"><div><b>${st.pct == null ? '—' : fmt(st.pct) + '%'}</b><small>النسبة الإجمالية</small></div><div><b>${lv.label}</b><small>التقدير</small></div></div>
+<div class="sig"><div>توقيع المعلم</div><div>مدير المدرسة</div><div>الختم</div></div>
+<div class="ft">صادر من منصة الفصل الذكي · للدرجات المسجّلة فقط</div></div>`
 }
