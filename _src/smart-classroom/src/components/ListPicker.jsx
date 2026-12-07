@@ -40,7 +40,7 @@ export default function ListPicker({ students, onClose }) {
         <div className="overflow-y-auto px-2 py-2" style={{ minHeight: '40vh' }} style={{ overscrollBehavior: 'contain' }}>
           {students.map((s, i) => (
             <div key={s.id} ref={(el) => (rows.current[i] = el)} className="flex items-center gap-3 px-3 py-2 rounded-xl my-0.5 transition-colors"
-              style={cur === i ? (done ? { background: '#fde68a', color: '#78350f' } : { background: '#14b8a6', color: '#fff' }) : { color: '#0c2a44' }}>
+              style={cur === i ? (done ? { background: 'linear-gradient(135deg,#0b4a68,#0a3550)', color: '#fff', boxShadow: '0 0 0 3px #f0cf72, 0 0 18px rgba(240,207,114,.7)' } : { background: 'linear-gradient(135deg,#0b4a68,#0a3550)', color: '#fff', boxShadow: '0 0 0 2px #f0cf72, 0 0 12px rgba(240,207,114,.5)' }) : { color: '#0c2a44' }}>
               <Avatar student={s} size={34} />
               <span className="flex-1 font-extrabold" style={{ fontSize: '1rem' }}>{dn(s.full_name)}</span>
               
