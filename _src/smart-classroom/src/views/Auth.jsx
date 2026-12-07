@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { startDemo } from '../lib/store'
+import { createSampleClass } from '../lib/sample'
 import { supabase } from '../lib/supabase'
 import { Btn, inputCls } from '../components/ui'
 import Logo from '../components/Logo'
@@ -11,11 +13,30 @@ export default function Auth() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
 
+  // coming back from Google: show the real error if there is one, and never leave the buttons disabled
+  // (Safari restores this page from its back-forward cache with busy=true, which made the second tap do nothing)
+  useEffect(() => {
+    const q = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\?/, ''))
+    const err = q.get('error_description') || q.get('error')
+    if (err) {
+      setMsg({ ok: false, text: 'تعذّر الدخول عبر Google: ' + decodeURIComponent(err.replace(/\+/g, ' ')) })
+      try { history.replaceState(null, '', location.pathname) } catch { /* ignore */ }
+    }
+    const show = () => setBusy(false)
+    window.addEventListener('pageshow', show)
+    return () => window.removeEventListener('pageshow', show)
+  }, [])
+
   async function oauth(provider) {
     setBusy(true); setMsg(null)
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: location.href.split('#')[0] } })
+    // clean return address: no query string, no hash, so it always matches the allowed list
+    const redirectTo = location.origin + location.pathname
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } })
     if (error) { setMsg({ ok: false, text: error.message }); setBusy(false) }
+    else setTimeout(() => setBusy(false), 8000)
   }
+
+  function tryDemo() { startDemo(); createSampleClass() }
 
   async function submit(e) {
     e.preventDefault()
@@ -81,6 +102,8 @@ export default function Auth() {
           <Btn variant="primary" size="lg" className="w-full" disabled={busy} type="submit" onClick={undefined}>
             {busy ? '...' : mode === 'login' ? 'دخول' : mode === 'signup' ? 'إنشاء الحساب' : 'إرسال الرابط'}
           </Btn>
+          <button type="button" onClick={tryDemo} className="w-full mt-4 rounded-xl border-2 border-dashed border-brand-600 text-brand-700 bg-brand-50 py-3 font-bold pressable" style={{ cursor: 'pointer' }}>جرّب فصلاً تجريبياً بدون حساب</button>
+          <p className="text-xs text-slate-400 text-center mt-1.5">بيانات وهمية فقط، ولا يُحفظ أي شيء.</p>
           <div className="flex justify-between text-sm mt-4 text-brand-700">
             {mode !== 'login' ? <button type="button" onClick={() => setMode('login')}>لدي حساب</button> : <button type="button" onClick={() => setMode('signup')}>إنشاء حساب جديد</button>}
             {mode === 'login' && <button type="button" onClick={() => setMode('reset')}>نسيت كلمة المرور؟</button>}

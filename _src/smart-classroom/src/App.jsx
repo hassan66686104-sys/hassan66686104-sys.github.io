@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
-import { useStore, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
+import { useStore, isDemoMode, exitDemo, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
@@ -181,7 +181,7 @@ function AppInner() {
   useEffect(() => {
     if (st.status !== 'ready') return
     try {
-      if (localStorage.getItem('sc-demo-seeded')) return
+      if (localStorage.getItem('sc-demo-seeded') || isDemoMode()) return
       localStorage.setItem('sc-demo-seeded', '1')
       if (![...st.data.sc_classrooms.values()].some(isDemo)) { createSampleClass(); toast('أضفنا لك «صف تجريبي» جاهز للتجربة، تجده في الرئيسية وفي قائمة الفصول', 'success') }
     } catch (e) { console.warn(e) }
@@ -218,6 +218,12 @@ function AppInner() {
   actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
   return (
     <div className={'min-h-full flex flex-col ' + (sbOpen ? 'lg:pr-72' : '')}>
+      {st.demo && (
+        <div className="no-print fixed bottom-0 inset-x-0 z-[60] flex items-center justify-between gap-2 px-3 py-2.5 text-white shadow-2xl" style={{ background: 'linear-gradient(135deg,#b45309,#d97706)', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+          <div className="text-xs sm:text-sm font-bold leading-snug">وضع تجريبي: بيانات وهمية ولا يُحفظ شيء.</div>
+          <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-amber-800 font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
+        </div>
+      )}
       <header className="sticky top-0 z-30 no-print text-white shadow-lg" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.2) 100%),linear-gradient(135deg,#0b8f93 0%,#0f6f86 45%,#123a63 100%)" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>

@@ -29,6 +29,8 @@ const UNIQUE = {
 
 const emptyData = () => Object.fromEntries(TABLES.map((t) => [t, new Map()]))
 
+let demoMode = false
+export const isDemoMode = () => demoMode
 let state = {
   status: 'loading', // loading | signed-out | syncing | ready
   user: null,
@@ -98,6 +100,7 @@ async function idbSet(k, v) { try { const db = await idbOpen(); await new Promis
 const snapKey = () => `snap-${state.user?.id}`
 let snapTimer = null
 function scheduleSnap() {
+  if (demoMode) return
   if (!state.user || state.status !== 'ready') return
   clearTimeout(snapTimer)
   snapTimer = setTimeout(() => {
@@ -126,6 +129,8 @@ function loadOutbox() {
   try { outbox = JSON.parse(localStorage.getItem(outboxKey()) || '[]') } catch { outbox = [] }
 }
 function enqueue(item) {
+  if (demoMode) return // demo: nothing is ever saved or sent
+
   // coalesce with items that have not started sending
   const start = flushing ? 1 : 0
   if (item.op === 'update') {
@@ -190,6 +195,7 @@ async function exec(raw) {
 const strip = (row) => { const { id, created_at, ...rest } = row; return rest }
 
 async function flush() {
+  if (demoMode) return
   if (flushing || !state.user) return
   flushing = true
   while (outbox.length) {
@@ -353,6 +359,7 @@ async function fetchAll(t) {
 
 let channel = null
 async function loadAll() {
+  if (demoMode) return true
   setState({ status: state.status === 'ready' ? 'ready' : 'syncing' })
   try {
     const results = await Promise.all(TABLES.map(fetchAll))
@@ -379,6 +386,7 @@ async function loadAll() {
 }
 
 function subscribeRealtime() {
+  if (demoMode) return
   if (channel) supabase.removeChannel(channel)
   const uid = state.user.id
   channel = supabase.channel('sc-' + uid)
@@ -410,6 +418,7 @@ const DEFAULT_INDICATORS = [
 ]
 
 async function startSession(user) {
+  demoMode = false
   state.user = user
   state.data = emptyData()
   loadOutbox()
@@ -454,7 +463,22 @@ export function initAuth() {
   })
 }
 
+export function startDemo() {
+  demoMode = true
+  outbox = []
+  state.data = emptyData()
+  state.user = { id: 'demo-user', email: '' }
+  setState({ status: 'ready', user: state.user, demo: true, pending: 0 })
+  DEFAULT_INDICATORS.forEach(([name, emoji, color], i) => insert('sc_indicators', { name, emoji, color, sort: i }))
+}
+export function exitDemo() {
+  demoMode = false
+  state.data = emptyData()
+  state.user = null
+  setState({ status: 'signed-out', user: null, demo: false, pending: 0 })
+}
 export async function signOut() {
+  if (demoMode) { exitDemo(); return }
   if (outbox.length && !confirm('توجد تعديلات لم تُحفظ على الخادم بعد. هل تريد تسجيل الخروج؟')) return
   await supabase.auth.signOut()
 }

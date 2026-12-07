@@ -2,6 +2,7 @@
 // and is NOT sent to the cloud: phones and personal details stay in this
 // device's browser storage (keyed by the student's school ID). Student names
 // live in the teacher's signed-in account like any other student.
+import { isDemoMode } from './store'
 const KEY = 'sc-contacts-v1'
 export const getContacts = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 const saveContacts = (m) => { localStorage.setItem(KEY, JSON.stringify(m)); window.dispatchEvent(new Event('sc-contacts')) }
@@ -201,5 +202,5 @@ export function setParentPhone(s, num) {
 }
 
 // Demo class helpers: dummy parent numbers live in the same device-only store; removed with the demo class.
-export function putDemoContacts(map) { const m = getContacts(); Object.assign(m, map); saveContacts(m) }
-export function dropDemoContacts() { const m = getContacts(); for (const k of Object.keys(m)) if (k.startsWith('DEMO-')) delete m[k]; saveContacts(m) }
+export function putDemoContacts(map) { if (isDemoMode()) return; const m = getContacts(); Object.assign(m, map); saveContacts(m) }
+export function dropDemoContacts() { if (isDemoMode()) return; const m = getContacts(); for (const k of Object.keys(m)) if (k.startsWith('DEMO-')) delete m[k]; saveContacts(m) }
