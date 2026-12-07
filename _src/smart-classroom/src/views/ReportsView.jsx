@@ -233,8 +233,12 @@ export function ImgBtns({ getHtml, name, disabled, plain }) {
 // Official grades-only report (no behaviour / participation / notes). Built on the device only.
 export function gradesHTML(s, cls, idx) {
   const g = idx.grades.get(s.id)
-  const st = idx.stats.get(s.id) || {}
-  const rows = idx.columns.map((c, i) => {
+  // Grades only: behaviour columns (category «سلوك») are excluded from rows AND from totals/percentage/level.
+  const cols = idx.columns.filter((c) => { const k = String(c.name || '').indexOf('‖'); return k < 0 || !/سلوك/.test(String(c.name).slice(0, k)) })
+  let tSum = 0, tMax = 0
+  for (const c of cols) { const v = g?.get(c.id)?.score; if (v != null && v !== '') { tSum += Number(v); tMax += Number(c.max_score) } }
+  const st = { sum: tSum, max: tMax, pct: tMax ? (tSum / tMax) * 100 : null }
+  const rows = cols.map((c, i) => {
     const sc = g?.get(c.id)?.score
     const has = sc != null && sc !== ''
     const pc = has && c.max_score ? (Number(sc) / Number(c.max_score)) * 100 : null
