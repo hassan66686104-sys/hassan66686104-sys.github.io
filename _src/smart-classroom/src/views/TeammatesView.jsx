@@ -119,6 +119,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             </div>
           )
         })}
+        <div className="absolute inset-x-0 bottom-5 flex justify-center z-10 pointer-events-none"><button onClick={onNew} className="glossy pressable pointer-events-auto rounded-2xl px-6 text-white text-lg font-extrabold shadow-xl" style={{ background: jewel('#0b8f93'), minHeight: 54, border: '1px solid #f0cf72' }}>＋ إنشاء فصل جديد</button></div>
         {!wide && arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
         <div className="hidden">
           <button onClick={() => setArr(!arr)} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: arr ? '#16a34a' : '#0b4d66' }}>{arr ? '✅ تم' : '✋ ترتيب البطاقات'}</button>
@@ -324,7 +325,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         </div>
       </div>
       <div className="p-3 sm:p-5">
-        {idx.students.length === 0 ? <div className="text-center text-slate-600 py-16">لا يوجد طلاب في هذا الفصل. أضفهم من تبويب الفصل أو الإعدادات.</div>
+        {idx.students.length === 0 ? <div className="text-center py-14"><div className="text-slate-700 font-bold mb-1">هذا الفصل لا يضم طلابًا بعد</div><div className="text-sm text-slate-500 mb-4">ارفع ملف Excel أو أضف الطلاب يدويًا</div><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="glossy pressable rounded-2xl px-6 py-3.5 text-white text-lg font-extrabold shadow-lg" style={{ background: jewel('#0b8f93'), minHeight: 52 }}>＋ إضافة طلاب</button></div>
           : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-slate-600 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
           : mode === 'name' ? <div className="max-w-2xl mx-auto rounded-lg border border-slate-200 overflow-hidden">{sorted.map((s) => row(s))}</div>
           : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}

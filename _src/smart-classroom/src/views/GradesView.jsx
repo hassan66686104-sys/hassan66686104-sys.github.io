@@ -259,7 +259,7 @@ export default function GradesView({ cls, idx, openStudent }) {
             </tfoot>
           </table>
         </div>
-      </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل" />}
+      </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-teal-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-teal-200 bg-teal-50 text-teal-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>

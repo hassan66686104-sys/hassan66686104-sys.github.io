@@ -23,7 +23,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
           
           <input className={inputCls + ' max-w-xs ms-auto'} style={{ background: '#f4fafa', border: '1px solid #b9d3d7', color: '#0f2e38' }} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل" />}
+        {!idx.students.length && <Empty icon="👨‍🎓" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-teal-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((s) => {
             const lm = levelMeta(levelOf(s, idx)); const ph = phonesOf(s); const SL = showLevels()

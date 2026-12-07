@@ -17,6 +17,7 @@ import ListPicker from './components/ListPicker'
 import { usePrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
 import Logo from './components/Logo'
+import AddStudentsModal from './components/AddStudentsModal'
 import { takePendingRoster, takeBadRoster, takePendingPack, takeContactsMerged } from './lib/linkImport'
 import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
 import { applyRoster, renameClassesCanonical } from './lib/contacts'
@@ -98,6 +99,8 @@ export default function App() {
   const [tab, setTab] = useState('classes')
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
   const [studentId, setStudentId] = useState(null)
+  const [addOpen, setAddOpen] = useState(false)
+  useEffect(() => { const f = () => setAddOpen(true); window.addEventListener('sc-add-students', f); return () => window.removeEventListener('sc-add-students', f) }, [])
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
@@ -284,7 +287,8 @@ export default function App() {
         </div>
       )}
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
-      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class') }} classrooms={classrooms} />
+      <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
+      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setTimeout(() => window.dispatchEvent(new Event('sc-add-students')), 350) }} classrooms={classrooms} />
       {gear && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
           <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>

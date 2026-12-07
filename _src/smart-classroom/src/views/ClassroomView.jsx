@@ -401,7 +401,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
               ['📝', 'وضع الاختبار', () => { setTools(false); setShowExam(true) }],
               ['🔀', 'ترتيب المقاعد', () => { setTools(false); setShowArrange(true) }],
               ['➕', 'صف جديد', () => { addRow(); setTools(false) }],
-              ['👤', 'إضافة طالب', () => { setTools(false); setShowAdd(true) }],
+              ['👤', 'إضافة طالب', () => { setTools(false); window.dispatchEvent(new Event('sc-add-students')) }],
               ['✏️', 'تعديل الفصل', () => { setTools(false); act('edit') }],
               ['☰', 'القائمة (كل الصفحات)', () => { setTools(false); act('menu') }],
             ].map(([ic, tx, f]) => (
@@ -629,7 +629,6 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       </DndContext>
 
       <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
-      <AddStudentsModal open={showAdd} onClose={() => setShowAdd(false)} cls={cls} />
       <ArrangeModal open={showArrange} onClose={() => setShowArrange(false)} cls={cls} idx={idx} />
       <ExamModal open={showExam} onClose={() => setShowExam(false)} cls={cls} idx={idx} printSeating={printSeating} />
     </div>

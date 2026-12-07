@@ -5,6 +5,11 @@
 const KEY = 'sc-contacts-v1'
 export const getContacts = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 const saveContacts = (m) => { localStorage.setItem(KEY, JSON.stringify(m)); window.dispatchEvent(new Event('sc-contacts')) }
+export function rememberContacts(list) {
+  const m = getContacts()
+  for (const s of list) { if (s.student_code) m[s.student_code] = s.info; m[nameKey(s.full_name)] = s.info }
+  saveContacts(m)
+}
 export const nameKey = (n) => 'n:' + String(n || '').replace(/[ًٌٍَُِّْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim()
 export const infoOf = (s) => { if (!s) return null; const m = getContacts(); return (s.student_code && m[s.student_code]) || m[nameKey(s.full_name)] || s.info?.contact || null }
 import { rows, insert, update, bulkInsert, toast } from './store'
