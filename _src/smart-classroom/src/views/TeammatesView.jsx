@@ -273,8 +273,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-1.5 px-1.5 py-1 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 36 : 30 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 30 : 26} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
-      <span className="flex-1 min-w-0 text-xs">
+      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 40 : 32 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 34 : 28} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
+      <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
         {pbar !== 'off' && (() => {
@@ -305,7 +305,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-white/70 p-3">لا يوجد طلاب</div>}</div>
     </div>
   )
-  const cols = mode === 'small' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5' : mode === 'badges' ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1 max-w-2xl mx-auto'
+  const cols = mode === 'small' || mode === 'badges' ? 'grid-cols-1 max-w-[19.5rem] mx-auto' : 'grid-cols-1 max-w-2xl mx-auto'
   const groupsToShow = idx.groups
 
   const Item = ({ icon, text, onClick, right }) => (

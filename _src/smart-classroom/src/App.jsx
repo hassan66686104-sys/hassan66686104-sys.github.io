@@ -275,7 +275,7 @@ function AppInner() {
       </main>
 
       {(
-        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} style={{ bottom: -120 }} onPointerDown={(e) => { if (e.target === e.currentTarget || e.target.dataset.scrim) setMenu(false) }} onClick={() => setMenu(false)}>
+        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false) }}>
           <div data-scrim="1" className="absolute inset-0 bg-slate-900/55 lg:hidden" />
           <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 pb-3 text-white relative" style={{ background: '#0d5673', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
