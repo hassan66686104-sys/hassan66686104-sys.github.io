@@ -54,6 +54,8 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     f(); window.addEventListener('resize', f); const t = setTimeout(f, 300)
     return () => { window.removeEventListener('resize', f); clearTimeout(t) }
   }, [])
+  const [ready, setReady] = useState(() => !!window.__scSplashLeaving)
+  useEffect(() => { if (ready) return; const f = () => setReady(true); window.addEventListener('sc-splash-leave', f); const t = setTimeout(f, 6000); return () => { window.removeEventListener('sc-splash-leave', f); clearTimeout(t) } }, [ready])
   const CH = 64, GAP = 14
   const wide = true
   const TS = box.w >= 1000 ? 168 : box.w >= 700 ? 160 : Math.max(120, Math.min(160, Math.floor((box.w - 32 - 14) / 2)))
@@ -89,11 +91,11 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     <div className="relative" style={{ background: '#0d5673' }}>
       <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
         {wide && (
-          <div className="absolute inset-0 flex flex-wrap content-start justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingTop: 18, paddingBottom: 80 }}>
+          <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
             {classrooms.map((c, i) => {
               const m = meta.get(c, i), dark = m.color === '#fdd835'
               return (
-                <div key={c.id} className={'relative ' + (i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: TS, height: TS, animationDelay: (i * 70) + 'ms' }}>
+                <div key={c.id} className={'relative ' + (!ready ? 'sc-hold' : i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: TS, height: TS, animationDelay: (i * 70) + 'ms' }}>
                   <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center gap-1 rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#f0cf72', color: dark ? '#3b3b3b' : '#fff' }}>
                     <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: TS * 0.42, height: TS * 0.42, fontSize: TS * 0.24 }}>{m.icon}</div>
                     <div className="font-bold leading-tight mt-2" style={{ fontSize: Math.round(TS * 0.14) }}>{c.name}</div>

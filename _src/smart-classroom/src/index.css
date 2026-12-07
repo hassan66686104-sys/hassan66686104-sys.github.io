@@ -301,4 +301,5 @@ html,body{overscroll-behavior:none}
 .sc-in-r, .sc-in-l { animation-duration: 460ms; animation-timing-function: cubic-bezier(.22,.8,.3,1); animation-fill-mode: both; }
 .sc-in-r { animation-name: sc-in-r; }
 .sc-in-l { animation-name: sc-in-l; }
-@media (prefers-reduced-motion: reduce) { .sc-in-r, .sc-in-l { animation: none; } }
+@media all { .sc-in-r, .sc-in-l { animation-duration: 460ms !important; } }
+.sc-hold { opacity: 0; }

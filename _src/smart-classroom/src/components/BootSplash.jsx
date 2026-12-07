@@ -67,7 +67,7 @@ export default function BootSplash() {
   useEffect(() => {
     if (busy || phase !== 'show') return
     const wait = Math.max(0, (reduce ? 400 : 2600) - (Date.now() - t0.current))
-    const a = setTimeout(() => setPhase('leave'), wait)
+    const a = setTimeout(() => { window.__scSplashLeaving = true; window.dispatchEvent(new Event('sc-splash-leave')); setPhase('leave') }, wait)
     return () => clearTimeout(a)
   }, [busy, phase])
   useEffect(() => {
