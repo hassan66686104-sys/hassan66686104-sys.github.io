@@ -3,6 +3,7 @@ import { useStore, signOut, insert, update, remove, rows, toast, undo, undoCount
 import { supabase } from './lib/supabase'
 import { classIndex } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
+import { createSampleClass, isDemo } from './lib/sample'
 import Timer from './components/Timer'
 import { Ico } from './components/Icon'
 import LessonBar, { useLesson } from './components/LessonBar'
@@ -169,6 +170,15 @@ export default function App() {
     toast(`تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
     setTab('contacts')
   }, [st.status])
+  // the demo class is created once, automatically, the first time the teacher opens the app (never touches real classes)
+  useEffect(() => {
+    if (st.status !== 'ready') return
+    try {
+      if (localStorage.getItem('sc-demo-seeded')) return
+      localStorage.setItem('sc-demo-seeded', '1')
+      if (![...st.data.sc_classrooms.values()].some(isDemo)) { createSampleClass(); toast('أضفنا لك «صف تجريبي» جاهز للتجربة، تجده في الرئيسية وفي قائمة الفصول', 'success') }
+    } catch (e) { console.warn(e) }
+  }, [st.status])
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
   useEffect(() => { if (classId) localStorage.setItem('sc-class', classId) }, [classId])
   useEffect(() => {
@@ -204,9 +214,10 @@ export default function App() {
       <header className="sticky top-0 z-30 no-print text-white shadow-lg" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.2) 100%),linear-gradient(135deg,#0b8f93 0%,#0f6f86 45%,#123a63 100%)" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
-          {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate">🏠 الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => setClassId(e.target.value)}>
+          {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate">🏠 الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
             {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
             {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
+            {!classrooms.some(isDemo) && <option value="__demo" style={{ color: '#0f172a' }}>🧪 صف تجريبي (إنشاء وفتح)</option>}
           </select>}
           <HeaderSync pending={st.pending} online={st.online} />
           <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>

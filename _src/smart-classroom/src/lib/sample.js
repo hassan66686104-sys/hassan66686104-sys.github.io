@@ -7,7 +7,7 @@ const FIRST = ['محمد', 'أحمد', 'عبدالله', 'يوسف', 'خالد',
 const LAST = ['الكعبي', 'المري', 'الهاجري', 'العلي', 'السليطي', 'النعيمي', 'الدوسري', 'الكواري', 'المهندي', 'العطية', 'الأنصاري', 'الخليفي', 'الشمري', 'البوعينين', 'المناعي', 'السويدي']
 
 // Creates an optional demo classroom so the teacher can try every feature.
-export const DEMO_NAME = 'DEMO 🧪 تجريبي'
+export const DEMO_NAME = 'صف تجريبي DEMO'
 export const isDemo = (c) => !!c && /DEMO/.test(c.name || '')
 // removes every demo class (cascade deletes its students, grades, groups, notes, attendance) and the dummy parent numbers
 export function deleteDemoClasses() {
