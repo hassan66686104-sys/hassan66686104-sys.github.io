@@ -5,6 +5,7 @@ import { classIndex } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
 import { createSampleClass, isDemo } from './lib/sample'
 import Timer from './components/Timer'
+import Tour from './components/Tour'
 import { Ico } from './components/Icon'
 import LessonBar, { useLesson } from './components/LessonBar'
 import { patchLesson } from './lib/lesson'
@@ -297,6 +298,7 @@ function AppInner() {
               </div>
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
+              <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('sc-tour')) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#0d5673' }}><span className="w-11 h-11 rounded-full grid place-items-center" style={{ background: '#e1eef5' }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0d5673" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>دليل الاستخدام</button>
               <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}><Ico n="m_out" size="1.5rem" /></span>{L('خروج')}</button>
             </div>
           </aside>
@@ -337,6 +339,7 @@ function AppInner() {
       )}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
       <RecoveryModal open={recovery} onClose={() => setRecovery(false)} />
+      <Tour />
       <Toasts toasts={st.toasts} />
     </div>
   )
