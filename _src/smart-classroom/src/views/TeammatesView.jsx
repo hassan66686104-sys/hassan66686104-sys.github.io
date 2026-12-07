@@ -219,32 +219,29 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   useEffect(() => { pickAlive.current = true; return () => { pickAlive.current = false; clearTimeout(pickTm.current) } }, [])
   const inlinePick = () => {
     if (pickBusy) return
-    const els = [...document.querySelectorAll('[data-sid]')]
-    const ids = []; for (const e of els) { const id = e.getAttribute('data-sid'); const s = idx.students.find((x) => x.id === id); if (s && !(att.get(s.id) === 'absent') && !ids.includes(id)) ids.push(id) }
-    if (!ids.length) return
-    setPickBusy(true); setPickWin(null)
-    const n = ids.length, target = Math.floor(Math.random() * n), total = n * 2 + target + 1
+    const list = idx.students.filter((s) => !(att.get(s.id) === 'absent'))
+    if (!list.length) return
+    setPickBusy(true); setPickWin(null); setHl(list[0])
+    const n = list.length, target = Math.floor(Math.random() * n), total = Math.max(n, 14) + target + 1
     let step = 0, i = -1
     const tick = () => {
       if (!pickAlive.current) return
       i = (i + 1) % n; step++
-      setHl(ids[i])
-      document.querySelector('[data-sid="' + ids[i] + '"]')?.scrollIntoView({ block: 'center', behavior: 'auto' })
+      setHl(list[i])
       if (!isMuted()) { try { sfx.tick(step) } catch {} }
       if (step >= total) {
-        setPickBusy(false)
-        const w = idx.students.find((x) => x.id === ids[i])
-        setTimeout(() => { if (!pickAlive.current) return; setPickWin(w); if (!isMuted()) { try { speakName(w.full_name) } catch {} } }, 450)
+        setPickBusy(false); setPickWin(list[i])
+        if (!isMuted()) { try { playPoints && sfx.chime(); setTimeout(() => speakName(list[i].full_name), 600) } catch {} }
         return
       }
       const left = total - step
-      pickTm.current = setTimeout(tick, left > 12 ? 55 : 55 + (12 - left) * 38)
+      pickTm.current = setTimeout(tick, left > 10 ? 70 : 70 + (10 - left) * 45)
     }
     tick()
   }
   const inlineRef = useRef(null); inlineRef.current = inlinePick
   useEffect(() => { const f = () => inlineRef.current(); window.addEventListener('sc-inline-pick', f); return () => window.removeEventListener('sc-inline-pick', f) }, [])
-  const closePick = () => { setPickWin(null); setHl(null) }
+  const closePick = () => { clearTimeout(pickTm.current); setPickBusy(false); setPickWin(null); setHl(null) }
   useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
   const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
   const [hist, setHist] = useState(() => lsGet('sc-rhist-' + cls.id, { s: [], t: [] }))
@@ -310,7 +307,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`} style={hl === s.id ? { background: 'linear-gradient(135deg,#0b4a68,#0a3550)', color: '#fff', boxShadow: '0 0 0 3px #f0cf72, 0 0 18px 4px rgba(240,207,114,.55), 0 8px 18px rgba(0,0,0,.35)', transform: 'scale(1.03)', position: 'relative', zIndex: 5, transition: 'transform .12s' } : undefined}>
+    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
@@ -363,14 +360,18 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
       </div>
 
-      {pickWin && (
-        <div className="fixed inset-0 z-[80] flex flex-col items-center justify-center p-5 fade-in text-white" style={{ background: 'rgba(8,52,72,.94)' }}>
-          <Fireworks />
-          <button onClick={closePick} aria-label="إغلاق" className="absolute start-4 z-10 safe-top w-12 h-12 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72' }}>✕</button>
-          <div className="text-sm font-bold opacity-80">الطالب المختار</div>
-          <div className="mt-4 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 5px #f0cf72, 0 10px 30px rgba(0,0,0,.4)' }}><Photo s={pickWin} size={220} show /></div>
-          <div className="font-black mt-6 leading-snug text-center" style={{ fontSize: '2.2rem', textShadow: '0 2px 6px rgba(0,0,0,.4)' }}>{dn(pickWin.full_name)}</div>
-          <button onClick={() => { setPickWin(null); setTimeout(inlinePick, 150) }} className="pressable mt-8 h-14 px-8 rounded-2xl font-extrabold text-lg inline-flex items-center gap-2" style={{ background: '#0b4a68', border: '1.5px solid #f0cf72' }}><Ico n="dice" size="1.4rem" />اختيار مرة أخرى</button>
+      {hl && (
+        <div className="fixed inset-0 z-[80] grid place-items-center p-5 fade-in" style={{ background: 'rgba(6,36,52,.88)' }}>
+          {pickWin && <Fireworks />}
+          <div className="relative w-full max-w-xs rounded-3xl text-center text-white pt-12 pb-6 px-5" style={{ background: 'linear-gradient(160deg,#0d5673,#0a3550)', border: '3px solid #f0cf72', boxShadow: pickWin ? '0 0 34px 6px rgba(240,207,114,.6), 0 20px 50px rgba(0,0,0,.5)' : '0 20px 50px rgba(0,0,0,.5)' }}>
+            <button onClick={closePick} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#0a3550', border: '1.5px solid #f0cf72' }}>✕</button>
+            <div className="text-xs font-bold opacity-80 absolute top-5 inset-x-0">{pickWin ? 'الطالب المختار' : '...'}</div>
+            <div key={hl.id + (pickWin ? 'w' : '')} className={pickWin ? 'pick-win' : 'pick-slot'}>
+              <div className="inline-block rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 4px #f0cf72, 0 8px 22px rgba(0,0,0,.4)' }}><Photo s={hl} size={170} show /></div>
+              <div className="font-black mt-4 leading-snug" style={{ fontSize: '1.9rem', minHeight: '3.2rem' }}>{dn(hl.full_name)}</div>
+            </div>
+            {pickWin && <button onClick={() => setTimeout(inlinePick, 100)} className="pressable mt-5 h-12 px-6 rounded-2xl font-extrabold inline-flex items-center gap-2" style={{ background: '#0b4a68', border: '1.5px solid #f0cf72' }}><Ico n="dice" size="1.3rem" />اختيار مرة أخرى</button>}
+          </div>
         </div>)}
       {top && (
         <div className="fixed inset-0 z-[70] bg-black/85 grid place-items-center p-4 fade-in" style={{ backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', cursor: 'pointer', touchAction: 'manipulation' }} onPointerDown={() => setTop(null)} onClick={() => setTop(null)}>
