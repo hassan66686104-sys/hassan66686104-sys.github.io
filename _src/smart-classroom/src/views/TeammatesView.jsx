@@ -308,7 +308,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
     <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span className={'relative ' + (s.info?.vip ? 'vip-av' : '')}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
+      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span role="button" aria-label="+1" onClick={(e) => { e.stopPropagation(); addPoints(s, 1) }} className={'relative active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av' : '')} style={{ touchAction: 'manipulation', cursor: 'pointer' }}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
         <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
         </span>
