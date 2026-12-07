@@ -127,7 +127,7 @@ function Running({ st, onGear }) {
   return (
     <div role="button" tabIndex={0} onClick={onGear} className="rounded-xl bg-black/25 px-2.5 py-1.5 cursor-pointer" style={{ touchAction: 'manipulation' }} aria-label="إعدادات الحصص">
       <div className="flex items-center gap-2 text-[13px] font-bold leading-tight">
-        <span className="truncate min-w-0" title={st.period.n}>{st.period.n ? st.period.n + ' • ' : ''}{cur.n}</span>
+        <span className="truncate min-w-0" title={st.period.n}>{st.period.n ? st.period.n + ' • ' : ''}{st.period.cls ? st.period.cls + ' • ' : ''}{cur.n}</span>
         <span className="flex-1" />
         <span className={`tabular-nums text-sm shrink-0 ${warn ? 'text-amber-300' : ''}`} title="المتبقي في هذا القسم">{fmtClock(curLeft)}</span>
         <span className="tabular-nums text-xs opacity-80 shrink-0" title="المتبقي حتى نهاية الحصة">/ {fmtClock(st.left)}</span>

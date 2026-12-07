@@ -241,6 +241,7 @@ function AppInner() {
           </select>}
           <HeaderSync pending={st.pending} online={st.online} />
           {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" style={{ cursor: 'pointer' }} aria-label="جدول الحصص"><TimetableIcon /></button>}
+          {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
           {tab !== 'classes' && <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
           {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>}
           {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white/20')} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
