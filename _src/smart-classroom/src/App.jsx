@@ -229,7 +229,7 @@ function AppInner() {
           <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-amber-800 font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
-      <header className="sticky top-0 z-30 no-print text-white shadow-lg" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 50%,rgba(0,0,0,.2) 100%),linear-gradient(135deg,#0f6f86 0%,#0b4a68 50%,#123a63 100%)" }}>
+      <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#0d5673" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate">🏠 الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
@@ -277,7 +277,7 @@ function AppInner() {
         <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} onClick={() => setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/45 lg:hidden" />
           <aside style={{ background: '#fff' }} className="absolute top-0 bottom-0 right-0 w-full lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
-            <div className="px-4 pt-3 pb-2 text-white relative" style={{ background: 'radial-gradient(circle at 20% 0%,#0f6f86,#0b4a68 55%,#0a3550)' }}>
+            <div className="px-4 pt-3 pb-2 text-white relative" style={{ background: '#0d5673' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
               <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">🏫 {prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
               {cls && <div className="text-xs font-bold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>

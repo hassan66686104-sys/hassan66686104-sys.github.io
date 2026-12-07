@@ -11,8 +11,8 @@ input[type=number]::-webkit-inner-spin-button { opacity: .4; }
 @keyframes fade { from { opacity: 0 } }
 @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(6px) } }
 @keyframes slide { from { transform: translateX(-100%) } }
-.scroll-thin::-webkit-scrollbar { height: 8px; width: 8px; }
-.scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+
+
 .seat { transition: transform .15s, box-shadow .15s; }
 .seat:hover { transform: translateY(-2px); }
 .pulse-ring { animation: ring 1.6s infinite; }
@@ -38,7 +38,7 @@ button.bg-brand-600, button.bg-slate-800, button.bg-emerald-600 { box-shadow: in
 
 /* installed-app feel */
 html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
-body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+body { padding-top: env(safe-area-inset-top); padding-bottom: 0; }
 
 /* strong sheen for colored group headers */
 .gloss-strong { position: relative; overflow: hidden; box-shadow: inset 0 2px 0 rgba(255,255,255,.65), inset 0 -3px 6px rgba(0,0,0,.18), 0 4px 10px rgba(15,23,42,.2); }
@@ -140,7 +140,7 @@ span.shine{display:inline-block}
 .glass-pane .avg-row td.name-cell,.glass-pane .avg-row td:first-child{background:#073a4c!important}
 .pct-pill{color:#fff!important}
 
-html,body{background-color:#0b4260}
+
 
 .box-compact{padding:4px!important}.box-compact .chipx{max-width:3.3rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;padding:1px 6px}
 
@@ -268,9 +268,10 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 header.sticky { margin-left: calc(-1 * env(safe-area-inset-left)); margin-right: calc(-1 * env(safe-area-inset-right)); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .fixed.inset-0.p-4 { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); padding-top: max(1rem, env(safe-area-inset-top)); }
 .sticky-under-header { top: var(--hdr-h, 0px) !important; }
-html { background: #124a6b; }
+
 /* page background fills edge to edge (under the status bar, the home indicator and the side insets) */
-html, body { background-color: #0b4260 !important; min-height: 100vh; min-height: 100dvh; }
+html { background-color: #0d5673 !important;  min-height: 100vh; min-height: 100dvh; }
+body { background: transparent !important; min-height: 100vh; min-height: 100dvh; }
 body { padding-bottom: 0 !important; }
 
 /* launch screen: logo draws itself */
@@ -283,3 +284,8 @@ body { padding-bottom: 0 !important; }
 @keyframes bs-fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes bs-pop{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.bs-tile,.bs-draw,.bs-fade,.bs-pop{animation:none;opacity:1;stroke-dashoffset:0}}
+
+/* no visible scrollbars anywhere (scrolling still works); steady page, no rubber-band bounce */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+html,body{overscroll-behavior:none}

@@ -56,7 +56,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
   }, [])
   const CH = 64, GAP = 14
   const wide = true
-  const TS = box.w >= 1000 ? 168 : box.w >= 700 ? 160 : Math.max(120, Math.min(160, Math.floor((box.w - 32 - 14) / 2)))
+  const TS = box.w >= 1000 ? 136 : box.w >= 700 ? 130 : Math.max(104, Math.min(124, Math.floor((box.w - 32 - 14) / 2)))
   const CW = box.w < 520 ? box.w - 32 : Math.min(400, box.w - 64)
   const n = classrooms.length
   const blockH = n * CH + Math.max(0, n - 1) * GAP
@@ -86,8 +86,8 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     setPos(n2); lsSet('sc-clspos', n2); setDrag(null)
   }
   return (
-    <div className="relative" style={{ background: 'radial-gradient(circle at 20% 0%,#0f6f86,#0b4a68 55%,#0a3550)' }}>
-      <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
+    <div className="relative">
+      <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - var(--hdr-h, 4.2rem))', minHeight: Math.max(420, blockH + 60) }}>
         {wide && (
           <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
             {classrooms.map((c, i) => {
@@ -317,7 +317,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
 
   return (
     <div className="min-h-[calc(100dvh-4.2rem)] overflow-x-hidden" style={{ background: '#fff' }}>
-      <div className="text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: 'radial-gradient(circle at 20% 0%,#0f6f86,#0b4a68 55%,#0a3550)', borderBottom: '1px solid rgba(255,255,255,.35)' }}>
+      <div className="text-white px-4 pt-3.5 pb-3.5 relative overflow-hidden" style={{ background: '#0d5673', borderBottom: '1px solid rgba(255,255,255,.35)' }}>
         <div className="relative flex items-center gap-3">
           <button onClick={() => setTab('classes')} aria-label="الرئيسية" className="pressable glossy rounded-xl w-11 min-h-[40px] inline-flex items-center justify-center text-white" style={{ background: 'rgba(255,255,255,.2)', border: '1px solid rgba(255,255,255,.5)', backdropFilter: 'blur(10px)' }}><Icon n="home" size="1.3rem" /></button>
           <div className="flex-1 text-center text-3xl font-extrabold leading-normal" style={{ color: '#fff', textShadow: '0 2px 6px rgba(0,0,0,.55)' }}>{cls.name}</div>

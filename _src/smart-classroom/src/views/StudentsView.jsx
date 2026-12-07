@@ -6,7 +6,7 @@ import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
 import { byName, dn, showLevels } from '../lib/utils'
 import ParentMessage from '../components/ParentMessage'
 
-const BG = 'radial-gradient(circle at 20% 0%,#0f6f86,#0f6f86 55%,#0b4260)'
+const BG = '#0d5673'
 
 export default function StudentsView({ cls, idx, openStudent }) {
   const [q, setQ] = useState('')
