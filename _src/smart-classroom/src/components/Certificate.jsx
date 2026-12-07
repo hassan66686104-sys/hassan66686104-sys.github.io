@@ -133,7 +133,6 @@ export function CertificateArt({ student, cls, scale = 1, innerRef }) {
 
         <div style={{ position: 'absolute', top: 470, left: 120, right: 120, textAlign: 'center', fontFamily: SANS, fontSize: 20, fontWeight: 500, lineHeight: '34px', color: INK }}>
           <div style={{ fontWeight: 700, color: INK, fontSize: 23.5 }}>إلى الفاضل ولي أمر الطالب {name}، حفظه الله ورعاه</div>
-          <div>السلام عليكم ورحمة الله وبركاته، وبعد،</div>
           <div>يسرّنا أن نتقدّم إليكم بخالص الشكر والتقدير على ما غرستموه في ابنكم من حسن الخلق وطيب التربية، وما ظهر عليه من أدبٍ جمٍّ واحترامٍ لمعلميه وزملائه، وعلى تفوّقه ومشاركته الفاعلة في حصص التربية الإسلامية. فهذا التميّز ثمرة رعايتكم واهتمامكم، فجزاكم الله خيرًا، وبارك لكم في ابنكم، وجعله قرّة عينٍ لكم ونفعَ به أهله ووطنه.</div>
         </div>
 
@@ -207,7 +206,7 @@ export default function CertificateModal({ student, cls, onClose }) {
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove()
     setMsg('تم حفظ الملف في جهازك. أرسله من واتساب كمرفق')
   }
-  const text = `السلام عليكم ورحمة الله وبركاته\nالفاضل ولي أمر الطالب ${dn(student.full_name)}، حفظه الله\nيسرّني أن أرسل لكم شهادة شكر وتقدير على حسن تربيتكم وتميّز ابنكم.\nمعلم التربية الإسلامية: ${TEACHER}\nمدرسة ${SCHOOL}`
+  const text = `الفاضل ولي أمر الطالب ${dn(student.full_name)}، حفظه الله\nيسرّني أن أرسل لكم شهادة شكر وتقدير على حسن تربيتكم وتميّز ابنكم.\nمعلم التربية الإسلامية: ${TEACHER}\nمدرسة ${SCHOOL}`
   const run = async (kind) => {
     setBusy(true); setMsg('جارٍ تجهيز الملف…')
     try {

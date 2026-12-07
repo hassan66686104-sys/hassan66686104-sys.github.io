@@ -302,7 +302,7 @@ function AppInner() {
       <Timetable open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
-      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} classrooms={classrooms} />
+      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} onAddStudents={(id) => { setClassId(id); setPendingAdd(id) }} classrooms={classrooms} />
       {gear && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
           <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
@@ -363,7 +363,7 @@ function Splash({ text = 'جارٍ التحميل...', small }) {
   )
 }
 
-function ClassroomModal({ value, onClose, onCreated, classrooms }) {
+function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms }) {
   const isNew = value === 'new'
   const [f, setF] = useState({})
   useEffect(() => {
@@ -392,7 +392,7 @@ function ClassroomModal({ value, onClose, onCreated, classrooms }) {
   }
   return (
     <Modal open onClose={onClose} title={isNew ? 'فصل جديد' : 'إعدادات الفصل'}
-      footer={<>{!isNew && <Btn variant="danger" onClick={del} className="ml-auto">حذف الفصل</Btn>}<Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={save}>{isNew ? 'التالي: إضافة الطلاب' : 'حفظ'}</Btn></>}>
+      footer={<>{!isNew && <Btn variant="danger" onClick={del}>حذف الفصل</Btn>}{!isNew && <Btn onClick={() => { const id = value.id; onClose(); onAddStudents && onAddStudents(id) }} className="ml-auto">إضافة طلاب</Btn>}<Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={save}>{isNew ? 'التالي: إضافة الطلاب' : 'حفظ'}</Btn></>}>
       {isNew && <div className="flex items-center gap-2 mb-4 text-xs font-bold"><span className="px-3 py-1 rounded-full text-white" style={{ background: '#0f6f86' }}>١ الفصل</span><span className="text-slate-400">←</span><span className="px-3 py-1 rounded-full bg-slate-100 text-slate-500">٢ الطلاب والصور والأرقام</span></div>}
       <Field label="اسم الفصل"><input autoFocus className={inputCls} value={f.name || ''} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="مثال: السابع - 3" /></Field>
       <Field label="المادة (اختياري)"><input className={inputCls} value={f.subject || ''} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>

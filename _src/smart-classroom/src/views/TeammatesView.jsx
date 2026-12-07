@@ -99,7 +99,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
                     <div className="font-bold leading-tight mt-2" style={{ fontSize: Math.round(TS * 0.14) }}>{c.name}</div>
                     <div className="text-xs opacity-90">{counts[c.id] || 0} طالب</div>
                   </button>
-                  <button onClick={(e) => { e.stopPropagation(); setMenu(c) }} className="absolute top-2 left-2 text-2xl px-2 leading-none" style={{ color: dark ? '#555' : '#fff' }}>⋮</button>
+                  <button onClick={(e) => { e.stopPropagation(); onEdit(c) }} aria-label="إعدادات الفصل" className="absolute top-1 left-1 text-2xl px-3 py-1 leading-none" style={{ cursor: 'pointer', minWidth: 40, minHeight: 40, color: dark ? '#555' : '#fff' }}>⋮</button>
                 </div>
               )
             })}
