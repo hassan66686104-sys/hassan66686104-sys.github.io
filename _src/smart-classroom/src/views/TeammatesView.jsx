@@ -719,20 +719,20 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
   const award = (g, s) => { if (spin || won[g.id]) return; setWon((w) => ({ ...w, [g.id]: s.id })); onPoint(s) }
   const el = Date.now() - t0.current
   const nm = (s) => dn(s.full_name).split(/\s+/).slice(0, 2).join(' ')
-  const seg = (m, l) => <button onClick={() => chMode(m)} className={`px-3 py-2 rounded-lg text-sm font-extrabold ${mode === m ? 'text-[#123c73]' : 'text-white'}`} style={mode === m ? { background: '#1f6fc5' } : undefined}>{l}</button>
+  const seg = (m, l) => <button onClick={() => chMode(m)} className={`px-3 py-2 rounded-lg text-sm font-extrabold ${mode === m ? 'text-[#1f6fc5]' : 'text-white'}`} style={mode === m ? { background: '#fff' } : undefined}>{l}</button>
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col" dir="rtl" style={{ background: '#1f6fc5' }}>
+    <div data-ondark className="fixed inset-0 z-[60] flex flex-col" dir="rtl" style={{ background: '#1f6fc5' }}>
       <div className="px-2 pb-2" style={{ background: '#123c73', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', borderBottom: '2px solid #1f6fc5' }}>
         <div className="flex items-center gap-1.5 flex-nowrap">
           <button onClick={onClose} aria-label="إغلاق" className="w-10 h-10 shrink-0 rounded-full text-lg font-black text-white active:scale-95" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0' }}>✕</button>
           <div className="font-extrabold text-white text-[13px] leading-tight shrink-0" style={{ width: 46 }}>تحدي السرعة</div>
           <div className="flex rounded-xl p-0.5 flex-1 min-w-0" style={{ background: '#1f6fc5', border: '1px solid #8db8f0' }}>
-            {[['team', 'فريق'], ['class', 'الفصل']].map(([m, l]) => <button key={m} onClick={() => chMode(m)} className={`flex-1 py-2 rounded-lg text-[13px] font-extrabold ${mode === m ? 'text-[#123c73]' : 'text-white'}`} style={mode === m ? { background: '#1f6fc5' } : undefined}>{l}</button>)}
+            {[['team', 'فريق'], ['class', 'الفصل']].map(([m, l]) => <button key={m} onClick={() => chMode(m)} className={`flex-1 py-2 rounded-lg text-[13px] font-extrabold ${mode === m ? 'text-[#1f6fc5]' : 'text-white'}`} style={mode === m ? { background: '#fff' } : undefined}>{l}</button>)}
           </div>
           <button aria-label="أقل" className="w-9 h-9 shrink-0 rounded-full text-lg font-black text-white active:scale-95" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0' }} onClick={() => setNN(n - 1)}>−</button>
           <span className="w-4 text-center tabular-nums text-base font-extrabold text-white shrink-0">{n}</span>
           <button aria-label="أكثر" className="w-9 h-9 shrink-0 rounded-full text-lg font-black text-white active:scale-95" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0' }} onClick={() => setNN(n + 1)}>+</button>
-          <button disabled={spin} className="h-10 px-2.5 shrink-0 rounded-xl text-[#123c73] font-extrabold text-sm active:scale-95 disabled:opacity-60 inline-flex items-center gap-1" style={{ background: '#1f6fc5' }} onClick={draw}><Ico n="dice" size="1.1rem" />{picks ? 'سحب' : 'اسحب'}</button>
+          <button disabled={spin} className="h-10 px-2.5 shrink-0 rounded-xl text-white font-extrabold text-sm active:scale-95 disabled:opacity-60 inline-flex items-center gap-1" style={{ background: '#1f6fc5' }} onClick={draw}><Ico n="dice" size="1.1rem" />{picks ? 'سحب' : 'اسحب'}</button>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-3">

@@ -36,6 +36,19 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [onlyEmpty, setOnlyEmpty] = useState(true)
   const [undoChip, setUndoChip] = useState(null)
   const [addCat, setAddCat] = useState('')
+  const [colType, setColType] = useState(null) // column whose input-type chooser is open (double-tap its header)
+  const [gtypes, setGtypes] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gtypes') || '{}') } catch { return {} } })
+  const colTypeOf = (c) => gtypes[c.id] || (c.max_score === 1 ? 'yn' : 'score')
+  const setColTypeOf = (id, t) => setGtypes((m) => { const nx = { ...m, [id]: t }; try { localStorage.setItem('sc-gtypes', JSON.stringify(nx)) } catch {} return nx })
+  const headTap = useRef({})
+  const onHeadTap = (c) => {
+    const now = Date.now(), k = c.id
+    if (now - (headTap.current[k] || 0) < 350) { clearTimeout(headTap.current[k + 't']); headTap.current[k] = 0; setColType(c); return }
+    headTap.current[k] = now
+    headTap.current[k + 't'] = setTimeout(() => setSort((s2) => ({ key: c.id, dir: s2.key === c.id ? -s2.dir : -1 })), 300)
+  }
+  const pctOf = (c, v) => (v == null ? '' : fmt(Math.round((Number(v) / Math.max(1e-9, Number(c.max_score))) * 1000) / 10))
+  const savePct = (c, sid, raw, prev) => { if (raw === '') return saveGrade(c, sid, '', prev); const pp = Number(raw); if (isNaN(pp)) return; const score = Math.round(Math.max(0, Math.min(100, pp)) * Number(c.max_score) / 50) / 2; saveGrade(c, sid, String(score), prev) }
   const [sugOpen, setSugOpen] = useState(false)
   const SUG = { 'سلوك': ['الأدوات', 'الانضباط', 'التأخر', 'الحضور', 'المشاركة', 'النظافة', 'الاحترام', 'التعاون'], 'تدريبات': ['تدريب الدرس', 'تدريب الكتاب', 'تدريب صفي', 'تدريب منزلي'], 'الواجبات': ['واجب اليوم', 'واجب الكتاب', 'واجب إضافي', 'واجب التسميع'], 'الاختبارات القصيرة': ['اختبار قصير ١', 'اختبار قصير ٢', 'اختبار الوحدة', 'اختبار شفهي'], 'الاختبارات': ['اختبار قصير', 'اختبار الوحدة', 'اختبار منتصف الفصل', 'اختبار نهاية الفصل'], 'الدرجات': ['واجب', 'مشاركة', 'اختبار قصير', 'مشروع', 'نشاط'] }
   const sugFor = (v) => SUG[v] || ['المشاركة', 'الواجب', 'النشاط', 'الاختبار', 'التقييم']
@@ -213,10 +226,10 @@ export default function GradesView({ cls, idx, openStudent }) {
                   <Fragment key={g.name}>
                     {!g.shut && g.cols.map(({ c, ci }) => (
                       <th key={c.id} style={catHead(g.name)} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
-                        <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => setSort({ key: c.id, dir: sort.key === c.id ? -sort.dir : -1 })}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
+                        <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => onHeadTap(c)}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-blue-200 px-0.5">›</button>
-                          <button onClick={() => setColModal(c)} className="hover:text-blue-200">من {fmt(c.max_score)} <PencilIc /></button>
+                          <button onClick={() => setColModal(c)} className="hover:text-blue-200">{colTypeOf(c) === 'pct' ? '٪' : `من ${fmt(c.max_score)}`} <PencilIc /></button>
                           <button onClick={() => { setFillCol({ c, ci }); setFillVal(''); setOnlyEmpty(true) }} title="تعبئة العمود كله" className="hover:text-blue-200 px-0.5"><BoltIc /></button>
                           <button onClick={() => moveCol(ci, -1)} className="hover:text-blue-200 px-0.5">‹</button>
                         </div>
@@ -238,12 +251,16 @@ export default function GradesView({ cls, idx, openStudent }) {
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
-                        <div className="relative inline-block">{c.max_score === 1 ? (
-                          <button onClick={() => { const v = r.scores[ci]; saveGrade(c, r.s.id, v == null ? '1' : Number(v) === 1 ? '0' : '', v) }} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${r.scores[ci] == null ? 'border-slate-200 bg-slate-50 text-slate-300' : Number(r.scores[ci]) === 1 ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{r.scores[ci] == null ? '·' : Number(r.scores[ci]) === 1 ? '✔' : '✘'}</button>
+                        <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], full = v0 != null && Number(v0) >= Number(c.max_score) - 1e-9; return it === 'yn' ? (
+                          <button onClick={() => saveGrade(c, r.s.id, v0 == null ? String(c.max_score) : full ? '0' : '', v0)} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{v0 == null ? '·' : full ? '✔' : '✘'}</button>
+                        ) : it === 'pct' ? (<input type="number" min="0" max="100" step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
+                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
+                          defaultValue={pctOf(c, v0)} key={c.id + ':' + v0} placeholder="٪"
+                          onFocus={(e) => e.target.select()} onBlur={(e) => savePct(c, r.s.id, e.target.value, v0)} />
                         ) : (<input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
-                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${r.scores[ci] != null && r.scores[ci] / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
-                          defaultValue={r.scores[ci] ?? ''} key={c.id + ':' + r.scores[ci]}
-                          onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, r.scores[ci])} />)}
+                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
+                          defaultValue={v0 ?? ''} key={c.id + ':' + v0}
+                          onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, v0)} />) })()}
                         {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute top-0 -left-1 leading-none rounded-full text-[8px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
                       </td>
                     ))}
@@ -271,6 +288,24 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
+      {colType && (() => { const cur = colTypeOf(colType); const opts = [
+        ['score', `الدرجة من ${fmt(colType.max_score)}`, 'كتابة الدرجة رقمًا، مثل 8 من ' + fmt(colType.max_score)],
+        ['yn', 'صح وخطأ', 'ضغطة على الخلية تتنقل بين: ✔ صح (الدرجة كاملة ' + fmt(colType.max_score) + ') و ✘ خطأ (صفر)'],
+        ['pct', 'نسبة مئوية', 'كتابة رقم من 0 إلى 100، ويُحفظ تلقائيًا كنسبة من ' + fmt(colType.max_score) + ' حتى يبقى المجموع صحيحًا'],
+      ]; return (
+        <div className="fixed inset-0 z-[70] bg-black/50 grid place-items-center p-4 fade-in" onClick={() => setColType(null)}>
+          <div className="bg-white rounded-2xl p-4 w-full max-w-xs space-y-2 pop-in" onClick={(e) => e.stopPropagation()}>
+            <div className="font-extrabold text-center">{splitCat(colType.name)[1]}</div>
+            <div className="text-xs text-slate-500 text-center mb-1">طريقة إدخال درجات هذا العمود</div>
+            {opts.map(([v, t, d]) => (
+              <button key={v} onClick={() => { setColTypeOf(colType.id, v); setColType(null); toast('تم تغيير طريقة الإدخال', 'success') }} className="w-full rounded-xl border-2 px-3 py-2 text-right pressable" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc' } : { borderColor: '#e2e8f0', background: '#fff' }}>
+                <div className="font-extrabold text-sm" style={{ color: cur === v ? '#1f6fc5' : '#0c2a44' }}>{t}</div>
+                <div className="text-[11px] text-slate-500">{d}</div>
+              </button>))}
+            <button onClick={() => setColType(null)} className="w-full rounded-xl border border-slate-200 py-2 text-sm text-slate-500">إلغاء</button>
+            <div className="text-[10px] text-slate-400 text-center">تُفتح هذه النافذة بضغطتين متتاليتين على عنوان العمود</div>
+          </div>
+        </div> ) })()}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
         {view && <div className="py-2 border-t border-slate-100"><div className="text-xs font-bold text-slate-500 mb-1.5">🎨 لون «{view}»</div><div className="flex flex-wrap gap-2">{PAL.map((c) => <button key={c} onClick={() => { const nx = { ...cmap, [view]: c }; setCmap(nx); localStorage.setItem('sc-gccol2-' + cls.id, JSON.stringify(nx)) }} className="w-9 h-9 rounded-full pressable" style={{ background: c, border: catColor(view) === c ? '4px solid #0f172a' : '3px solid #fff', boxShadow: '0 0 0 1px #cbd5e1' }} />)}</div></div>}

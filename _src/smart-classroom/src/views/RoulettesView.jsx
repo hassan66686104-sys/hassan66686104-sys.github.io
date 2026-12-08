@@ -114,7 +114,7 @@ export function RouletteStage({ roulette, count, onClose, lang }) {
         <button className={btn} onClick={() => setSheet('opts')} title={T('خيارات', 'Options')}>⋮</button>
         <button className={btn} onClick={() => setSnd(!snd)}>{snd ? '🔊' : '🔇'}</button>
       </div>
-      <div className="absolute top-3 right-3 z-10 text-white/90 text-sm bg-black/30 rounded-lg px-3 py-1.5 font-semibold">{roulette.name}</div>
+      <div data-ondark className="absolute top-3 right-3 z-10 text-white/90 text-sm bg-black/30 rounded-lg px-3 py-1.5 font-semibold">{roulette.name}</div>
       <Modal open={sheet === 'opts'} onClose={() => setSheet(null)} title={T('خيارات الروليت', 'Roulette options')}>
         <div className="divide-y divide-slate-100 -my-2">
           {[['📸', T('لقطة شاشة (حفظ صورة)', 'Screenshot'), () => { shot(); setSheet(null) }],

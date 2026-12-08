@@ -219,7 +219,7 @@ span.shine{display:inline-block}
 .pg-white .glass-pane td,.pg-white .glass-pane td *{color:#0c2a44}
 
 /* Seating on white (user request) */
-.seat-white [class*="text-white"]:not(.glossy):not(.shine):not(button):not([style*="background"]){color:#0c2a44!important;text-shadow:none!important}
+.seat-white [class*="text-white"]:not(.glossy):not(.shine):not(button):not([style*="background"]):not([data-ondark]):not([data-ondark] *){color:#0c2a44!important;text-shadow:none!important}
 .seat-white [class*="text-white"][style*="textShadow"]{text-shadow:none!important}
 .seat-white .seat-c.ring-white{--tw-ring-color:#1f6fc5;background:rgba(31,111,197,.12)}
 .seat-white .seat-c [class*="ring-white"]{--tw-ring-color:#fff}
@@ -321,5 +321,5 @@ body.light-edu{--edupat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2
 body.light-edu .pg-navy,body.light-edu .pg-white,body.light-edu .seat-white{background:transparent!important}
 body.light-edu .bs-light{background:linear-gradient(180deg,#1f6fc5 0%,#123c73 100%)!important}
 body.light-edu .bs-note{color:rgba(255,255,255,.85)!important}
-body.light-edu main [class*="text-white/"]:not(button):not([role=button]){color:#2e4d74!important}
+body.light-edu main [class*="text-white/"]:not(button):not([role=button]):not(th):not(th *):not([data-ondark]):not([data-ondark] *){color:#2e4d74!important}
 body.light-edu main .team-card{background:rgba(255,255,255,.9)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}

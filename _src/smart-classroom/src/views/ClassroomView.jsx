@@ -522,7 +522,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 <div className="text-[10px] text-slate-500 mt-0.5">🚪 الباب</div>
               </div>
               <div className="w-full max-w-[13rem]">
-                <div className="rounded-xl px-2 py-1.5 text-center" style={{ background: 'linear-gradient(160deg,rgba(31,111,197,.28),rgba(31,111,197,.1))', border: '1.5px solid rgba(31,111,197,.5)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', boxShadow: '0 6px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5)' }}>
+                <div data-ondark className="rounded-xl px-2 py-1.5 text-center" style={{ background: 'linear-gradient(160deg,rgba(31,111,197,.28),rgba(31,111,197,.1))', border: '1.5px solid rgba(31,111,197,.5)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', boxShadow: '0 6px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5)' }}>
                   <div className="text-white font-bold text-sm">{cls.name}</div>
                   <div className="text-[11px] text-white/80">{activeTask ? <>المهمة الحالية: <b className="text-amber-200">{activeTask.title}</b></> : 'السبورة'}</div>
                 </div>

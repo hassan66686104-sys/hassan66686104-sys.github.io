@@ -32,7 +32,7 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
           <span className="flex-1" />
           {onNavigate && <>
           <button disabled={!nav.prev} onClick={() => onNavigate(nav.prev.id)} className="px-3 py-1.5 rounded-full bg-white/20 text-sm font-bold disabled:opacity-30 active:scale-95">← السابق</button>
-          <span className="text-sm text-white/80 whitespace-nowrap font-bold">{nav.pos}/{nav.total}</span>
+          <span data-ondark className="text-sm text-white/80 whitespace-nowrap font-bold">{nav.pos}/{nav.total}</span>
           <button disabled={!nav.next} onClick={() => onNavigate(nav.next.id)} className="px-3 py-1.5 rounded-full bg-white/20 text-sm font-bold disabled:opacity-30 active:scale-95">التالي →</button></>}
         </div>
       )}
