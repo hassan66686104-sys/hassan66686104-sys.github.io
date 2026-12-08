@@ -220,7 +220,7 @@ export function ImgBtns({ getHtml, name, disabled, plain }) {
     } catch { toast('النسخ غير مدعوم هنا، استخدم زر التنزيل') }
     setBusy('')
   }
-  const st = { background: '#0d5673', color: '#fff', border: '1.5px solid #f0cf72', touchAction: 'manipulation' }
+  const st = { background: '#0d5673', color: '#fff', border: '1.5px solid #0b4a68', touchAction: 'manipulation' }
   const cls = 'inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold disabled:opacity-40 active:scale-95'
   return (
     <>
@@ -250,8 +250,8 @@ export function gradesHTML(s, cls, idx) {
   const lv = level(st.pct)
   const today = new Date().toLocaleDateString('ar-QA', { day: 'numeric', month: 'long', year: 'numeric' })
   return `<style>.og{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;border:3px double #0d5673;padding:22px 24px;background:#fff}
-.og .top{text-align:center;border-bottom:3px solid #f0cf72;padding-bottom:12px}.og .top .m{font-size:13px;color:#475569;font-weight:600}.og .top .sc{font-size:20px;font-weight:700;color:#0d5673;margin:4px 0}
-.og .ttl{background:#0d5673;color:#fff;text-align:center;font-size:18px;font-weight:700;border-radius:8px;padding:9px;margin:14px 0;border-bottom:3px solid #f0cf72}
+.og .top{text-align:center;border-bottom:3px solid #0d5673;padding-bottom:12px}.og .top .m{font-size:13px;color:#475569;font-weight:600}.og .top .sc{font-size:20px;font-weight:700;color:#0d5673;margin:4px 0}
+.og .ttl{background:#0d5673;color:#fff;text-align:center;font-size:18px;font-weight:700;border-radius:8px;padding:9px;margin:14px 0;border-bottom:3px solid #0d5673}
 .og .info{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-bottom:14px;font-size:14px}.og .info div{border-bottom:1px dotted #94a3b8;padding:4px 2px}.og .info span{color:#64748b;margin-left:6px}.og .info b{color:#0d5673}
 .og table{border-collapse:collapse;width:100%;font-size:13px}.og th{background:#0d5673;color:#fff;border:1px solid #0d5673;padding:7px 6px}.og td{border:1px solid #cbd5e1;padding:6px;text-align:center}.og td.n{text-align:right}
 .og tbody tr:nth-child(even) td{background:#f4f8fb}.og tfoot td{background:#fff6d6;font-weight:700;border-top:2px solid #0d5673;font-size:14px}

@@ -81,7 +81,7 @@ export default function ParentMessage({ student, onClose }) {
           <div className="space-y-3">
             <div className="text-white/80 text-xs leading-5">اختر عدة عبارات من أكثر من مجال، وتُدمج في رسالة واحدة. الأخضر إيجابي، والأصفر يحتاج متابعة.</div>
             {MULTI.map(([cat, [P, N]], ci) => (
-              <div key={ci} className="rounded-2xl p-2" style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(240,207,114,.5)' }}>
+              <div key={ci} className="rounded-2xl p-2" style={{ background: 'rgba(255,255,255,.08)', border: '1px solid rgba(165,214,242,.5)' }}>
                 <div className="text-white font-extrabold text-sm mb-1.5 px-1">{cat}</div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1.5">{P.map((t, i) => { const k = `${ci}p${i}`, on = picked.has(k); return <button key={k} onClick={() => togglePick(k)} className="w-full rounded-xl py-2 px-2 text-[13px] font-bold leading-5 text-start" style={{ background: on ? '#22c55e' : 'rgba(34,197,94,.18)', color: on ? '#052e16' : '#fff', border: '1.5px solid ' + (on ? '#bbf7d0' : 'rgba(34,197,94,.55)'), touchAction: 'manipulation' }}>{on ? '✓ ' : ''}{t}</button> })}</div>

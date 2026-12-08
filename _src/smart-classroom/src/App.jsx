@@ -88,9 +88,9 @@ function ReportsHub({ children, send }) {
   const [sub, setSub] = useState('reports')
   return (
     <div>
-      <div className="flex gap-1.5 p-2 sticky top-0 z-20 sticky-under-header" style={{ background: '#fff', borderBottom: '1px solid #dfe9f1' }}>
+      <div className="flex gap-1.5 p-2 sticky top-0 z-20 sticky-under-header" style={{ background: '#0d5673', borderBottom: '1px solid #0a3550' }}>
         {[['reports', '📊 التقارير'], ['send', '📲 إرسال التقارير']].map(([k, l]) => (
-          <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#0f6f86', color: '#fff' } : { background: '#e1eef5', color: '#0b4260' }}>{l}</button>
+          <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#0a3550', color: '#fff' } : { background: 'rgba(255,255,255,.16)', color: '#fff' }}>{l}</button>
         ))}
       </div>
       {sub === 'reports' ? children : <div className="pg-white" style={{ background: '#fff', minHeight: '70vh' }}><Suspense fallback={<Splash small />}>{send}</Suspense></div>}
@@ -233,9 +233,9 @@ function AppInner() {
   return (
     <div className={'min-h-full flex flex-col ' + (sbOpen ? 'lg:pr-72' : '')}>
       {st.demo && (
-        <div className="no-print fixed bottom-0 inset-x-0 z-[60] flex items-center justify-between gap-2 px-3 py-2.5 text-white shadow-2xl" style={{ background: 'linear-gradient(135deg,#b45309,#d97706)', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+        <div className="no-print fixed bottom-0 inset-x-0 z-[60] flex items-center justify-between gap-2 px-3 py-2.5 text-white shadow-2xl" style={{ background: 'linear-gradient(135deg,#0d5673,#0a3550)', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
           <div className="text-xs sm:text-sm font-bold leading-snug">وضع تجريبي: بيانات وهمية ولا يُحفظ شيء.</div>
-          <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-amber-800 font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
+          <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#0d5673] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
       <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#0d5673" }}>

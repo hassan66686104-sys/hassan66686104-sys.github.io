@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 const KEY = 'sc-tour-v4'
-const NAVY = '#0d5673', GOLD = '#f0cf72'
+const NAVY = '#0d5673', GOLD = '#a5d6f2'
 const q = (s) => { try { return document.querySelector(s) } catch { return null } }
 
 // icon = small inline SVG path set (stroke icons), no emoji
@@ -113,7 +113,7 @@ export default function Tour() {
 
   return createPortal(
     <div dir="rtl" style={{ position: 'fixed', inset: 0, zIndex: 300, fontFamily: 'inherit' }} onClick={(e) => e.stopPropagation()}>
-      <style>{`@keyframes tourBounceUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes tourBounceDn{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}@keyframes tourPulse{0%,100%{box-shadow:0 0 0 9999px rgba(6,36,52,.86),0 0 0 3px ${GOLD},0 0 0 0 rgba(240,207,114,.7)}50%{box-shadow:0 0 0 9999px rgba(6,36,52,.86),0 0 0 3px ${GOLD},0 0 0 12px rgba(240,207,114,0)}}@keyframes tourIn{from{opacity:0;transform:translateY(8px)}}`}</style>
+      <style>{`@keyframes tourBounceUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes tourBounceDn{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}@keyframes tourPulse{0%,100%{box-shadow:0 0 0 9999px rgba(6,36,52,.86),0 0 0 3px ${GOLD},0 0 0 0 rgba(165,214,242,.7)}50%{box-shadow:0 0 0 9999px rgba(6,36,52,.86),0 0 0 3px ${GOLD},0 0 0 12px rgba(165,214,242,0)}}@keyframes tourIn{from{opacity:0;transform:translateY(8px)}}`}</style>
       {hasT
         ? <div style={{ position: 'absolute', left: r.x - pad, top: r.y - pad, width: r.w + pad * 2, height: r.h + pad * 2, borderRadius: 16, animation: 'tourPulse 1.5s infinite', transition: 'all .25s', pointerEvents: 'none' }} />
         : <div style={{ position: 'absolute', inset: 0, background: 'rgba(6,36,52,.88)' }} />}
@@ -124,7 +124,7 @@ export default function Tour() {
       )}
       <div key={i} style={{ position: 'absolute', ...cardStyle, background: NAVY, border: `2px solid ${GOLD}`, borderRadius: 20, padding: '14px 16px 12px', color: '#fff', boxShadow: '0 12px 40px rgba(0,0,0,.45)', animation: 'tourIn .25s ease' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-          <span style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(240,207,114,.14)', border: `1.5px solid ${GOLD}`, display: 'grid', placeItems: 'center', flex: 'none' }}><Ic n={step.icon} /></span>
+          <span style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(165,214,242,.16)', border: `1.5px solid ${GOLD}`, display: 'grid', placeItems: 'center', flex: 'none' }}><Ic n={step.icon} /></span>
           <b style={{ fontSize: 17, lineHeight: 1.3 }}>{step.title}</b>
         </div>
         <div style={{ fontSize: 14.5, lineHeight: 1.6, color: '#e6f1f6', minHeight: 44 }}>{step.text}</div>

@@ -15,7 +15,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
   const list = useMemo(() => idx.students.filter((s) => !q || s.full_name.includes(q)).sort(byName), [idx.students, q])
   const cur = sel ? idx.students.find((s) => s.id === sel) : null
   return (
-    <div className="min-h-[calc(100dvh-4.2rem)] p-3 sm:p-5" style={{ background: '#fff' }}>
+    <div className="pg-white min-h-[calc(100dvh-4.2rem)] p-3 sm:p-5" style={{ background: '#fff' }}>
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center gap-3 mb-3 flex-wrap" style={{ color: '#0c2a44' }}>
           <div className="font-extrabold text-xl">👨‍🎓 الطلاب · {cls.name}</div>

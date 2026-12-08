@@ -148,10 +148,10 @@ export function printHTML(title, body) {
   const wrap = document.createElement('div')
   wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;direction:rtl'
   const bar = document.createElement('div')
-  bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 10px;background:#0a3550;border-bottom:2px solid #f0cf72;color:#fff;font:700 16px Tahoma,sans-serif'
+  bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 10px;background:#0a3550;border-bottom:2px solid #7fc4e8;color:#fff;font:700 16px Tahoma,sans-serif'
   const svgX = '<svg width="20" height="20" viewBox="0 0 20 20" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>'
   const svgP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>'
-  const mk = (html, f, label) => { const b = document.createElement('button'); b.innerHTML = html; b.setAttribute('aria-label', label); b.style.cssText = 'min-width:46px;height:46px;padding:0 14px;border-radius:14px;border:1.5px solid #f0cf72;font:inherit;background:#0d5673;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation'; b.onclick = f; return b }
+  const mk = (html, f, label) => { const b = document.createElement('button'); b.innerHTML = html; b.setAttribute('aria-label', label); b.style.cssText = 'min-width:46px;height:46px;padding:0 14px;border-radius:14px;border:1.5px solid #7fc4e8;font:inherit;background:#0d5673;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation'; b.onclick = f; return b }
   const close = () => wrap.remove()
   const ttl = document.createElement('span'); ttl.textContent = title; ttl.style.cssText = 'flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'
   const fr = document.createElement('iframe'); fr.style.cssText = 'flex:1;border:0;width:100%;background:#fff'; fr.srcdoc = doc

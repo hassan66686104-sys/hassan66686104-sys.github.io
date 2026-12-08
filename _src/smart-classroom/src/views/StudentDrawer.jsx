@@ -305,10 +305,10 @@ function Manage({ s, idx, classrooms, onClose }) {
 function OfficialBar({ s, cls, idx }) {
   const nm = (s.full_name || '').trim().split(/\s+/).slice(0, 3).join('-')
   return (
-    <div className="rounded-2xl p-3 mb-3" style={{ background: '#0d5673', border: '1.5px solid #f0cf72' }}>
+    <div className="rounded-2xl p-3 mb-3" style={{ background: '#0d5673', border: '1.5px solid #7fc4e8' }}>
       <div className="text-white text-sm font-extrabold mb-2">تقرير الدرجات الرسمي (درجات فقط)</div>
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => printHTML('كشف الدرجات: ' + s.full_name, gradesHTML(s, cls, idx))} className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold active:scale-95" style={{ background: '#0d5673', color: '#fff', border: '1.5px solid #f0cf72', touchAction: 'manipulation' }}>عرض / PDF</button>
+        <button onClick={() => printHTML('كشف الدرجات: ' + s.full_name, gradesHTML(s, cls, idx))} className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold active:scale-95" style={{ background: '#0d5673', color: '#fff', border: '1.5px solid #7fc4e8', touchAction: 'manipulation' }}>عرض / PDF</button>
         <ImgBtns plain name={'درجات-' + nm} getHtml={() => gradesHTML(s, cls, idx)} />
       </div>
     </div>
