@@ -40,13 +40,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [gtypes, setGtypes] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gtypes') || '{}') } catch { return {} } })
   const colTypeOf = (c) => gtypes[c.id] || (c.max_score === 1 ? 'yn' : 'score')
   const setColTypeOf = (id, t) => setGtypes((m) => { const nx = { ...m, [id]: t }; try { localStorage.setItem('sc-gtypes', JSON.stringify(nx)) } catch {} return nx })
-  const headTap = useRef({})
-  const onHeadTap = (c) => {
-    const now = Date.now(), k = c.id
-    if (now - (headTap.current[k] || 0) < 350) { clearTimeout(headTap.current[k + 't']); headTap.current[k] = 0; setColType(c); return }
-    headTap.current[k] = now
-    headTap.current[k + 't'] = setTimeout(() => setSort((s2) => ({ key: c.id, dir: s2.key === c.id ? -s2.dir : -1 })), 300)
-  }
+  const onHeadTap = (c) => setColType(c) // single tap on a column title opens the input-type chooser (sorting lives inside it)
   const pctOf = (c, v) => (v == null ? '' : fmt(Math.round((Number(v) / Math.max(1e-9, Number(c.max_score))) * 1000) / 10))
   const savePct = (c, sid, raw, prev) => { if (raw === '') return saveGrade(c, sid, '', prev); const pp = Math.round(Number(raw)); if (isNaN(pp)) return; const score = Math.round(Math.max(0, Math.min(100, pp)) * Number(c.max_score)) / 100; saveGrade(c, sid, String(score), prev) }
   const [sugOpen, setSugOpen] = useState(false)
@@ -251,8 +245,18 @@ export default function GradesView({ cls, idx, openStudent }) {
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
-                        <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], full = v0 != null && Number(v0) >= Number(c.max_score) - 1e-9, zero = v0 != null && !full && Number(v0) === 0; return it === 'yn' ? (
+                        <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], mx = Number(c.max_score), full = v0 != null && Number(v0) >= mx - 1e-9, zero = v0 != null && !full && Number(v0) === 0, ch = rh ? Math.max(16, Math.min(34, rh - 6)) : 32, cf = rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13; const half = (x) => Math.round(x * 2) / 2;
+                          const pw = it === 'done' ? ['منجز', 'غير منجز'] : ['حاضر', 'غائب'], LV = [['ممتاز', 1], ['جيد', .75], ['مقبول', .5], ['ضعيف', .25]], LC = ['border-emerald-300 bg-emerald-50 text-emerald-600', 'border-sky-300 bg-sky-50 text-sky-600', 'border-amber-300 bg-amber-50 text-amber-700', 'border-red-300 bg-red-50 text-red-600'];
+                          const curL = v0 == null ? -1 : LV.findIndex((x) => Math.abs(x[1] * mx - Number(v0)) <= 0.25), nxL = v0 == null || curL < 0 ? 0 : curL + 1;
+                          const sv = v0 == null ? 0 : Math.round((Number(v0) / mx) * 5), ok5 = v0 != null && sv >= 1 && sv <= 5 && Math.abs((sv / 5) * mx - Number(v0)) <= 0.26, nv5 = v0 == null || !ok5 ? 1 : sv >= 5 ? 0 : sv + 1;
+                          return it === 'yn' ? (
                           <button key={c.id + ':yn:' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(c.max_score) : full ? '0' : zero ? '' : String(c.max_score), v0)} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: v0 != null && !full && !zero ? Math.max(9, (rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) - 2) : rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : zero ? 'border-red-300 bg-red-50 text-red-600' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? '✔' : zero ? '✘' : fmt(Number(v0))}</button>
+                        ) : it === 'done' || it === 'att' ? (
+                          <button key={c.id + ':' + it + ':' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(mx) : full ? '0' : zero ? '' : String(mx), v0)} style={{ height: ch, fontSize: 9 }} className={`pressable w-14 sm:w-16 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : zero ? 'border-red-300 bg-red-50 text-red-600' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? pw[0] : zero ? pw[1] : fmt(Number(v0))}</button>
+                        ) : it === 'lvl' ? (
+                          <button key={c.id + ':lvl:' + v0} onClick={() => saveGrade(c, r.s.id, nxL > 3 ? '' : String(half(LV[nxL][1] * mx)), v0)} style={{ height: ch, fontSize: 9 }} className={`pressable w-11 sm:w-14 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : curL < 0 ? 'border-amber-300 bg-amber-50 text-amber-700' : LC[curL]}`}>{v0 == null ? '·' : curL < 0 ? fmt(Number(v0)) : LV[curL][0]}</button>
+                        ) : it === 's5' ? (
+                          <button key={c.id + ':s5:' + v0} onClick={() => saveGrade(c, r.s.id, nv5 === 0 ? '' : String(half((nv5 / 5) * mx)), v0)} style={{ height: ch, fontSize: cf }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : !ok5 ? 'border-amber-300 bg-amber-50 text-amber-700' : sv <= 2 ? 'border-red-300 bg-red-50 text-red-600' : sv === 3 ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-emerald-300 bg-emerald-50 text-emerald-600'}`}>{v0 == null ? '·' : ok5 ? String(sv) : fmt(Number(v0))}</button>
                         ) : it === 'pct' ? (<input type="number" min="0" max="100" step="1" data-r={ri} data-c={ci} onKeyDown={onKey}
                           style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={pctOf(c, v0)} key={c.id + ':pct:' + v0} placeholder="٪"
@@ -288,10 +292,14 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
-      {colType && (() => { const cur = colTypeOf(colType); const opts = [
-        ['score', `الدرجة من ${fmt(colType.max_score)}`, 'كتابة الدرجة رقمًا، مثل 8 من ' + fmt(colType.max_score)],
-        ['yn', 'صح وخطأ', 'ضغطة على الخلية تتنقل بين: ✔ صح (الدرجة كاملة ' + fmt(colType.max_score) + ') و ✘ خطأ (صفر)، والدرجة الجزئية تظهر رقمًا كما هو'],
-        ['pct', 'نسبة مئوية', 'كتابة رقم صحيح من 0 إلى 100، ويُحفظ تلقائيًا كنسبة من ' + fmt(colType.max_score) + ' حتى يبقى المجموع صحيحًا'],
+      {colType && (() => { const cur = colTypeOf(colType), M = fmt(colType.max_score); const opts = [
+        ['score', `الدرجة من ${M}`, 'كتابة الدرجة رقمًا، مثل 8 من ' + M],
+        ['yn', 'صح وخطأ', 'ضغطة تتنقل: ✔ صح (الدرجة كاملة) / ✘ خطأ (صفر)، والجزئية تظهر رقمًا'],
+        ['pct', 'نسبة مئوية', 'كتابة رقم صحيح من 0 إلى 100، تُحفظ كنسبة من ' + M],
+        ['done', 'منجز / غير منجز', 'ضغطة تتنقل: منجز (الدرجة كاملة) / غير منجز (صفر)'],
+        ['att', 'حاضر / غائب', 'ضغطة تتنقل: حاضر (الدرجة كاملة) / غائب (صفر)'],
+        ['lvl', 'تقدير بالمستويات', 'ضغطة تتنقل: ممتاز (كاملة) / جيد (75٪) / مقبول (50٪) / ضعيف (25٪)'],
+        ['s5', 'مقياس من 1 إلى 5', 'ضغطة تتنقل 1…5، وتُحفظ محوَّلة إلى سلّم ' + M],
       ]; return (
         <div className="fixed inset-0 z-[70] bg-black/50 grid place-items-center p-4 fade-in" onClick={() => setColType(null)}>
           <div className="bg-white rounded-2xl p-4 w-full max-w-xs space-y-2 pop-in" onClick={(e) => e.stopPropagation()}>
@@ -302,8 +310,12 @@ export default function GradesView({ cls, idx, openStudent }) {
                 <div className="font-extrabold text-sm" style={{ color: cur === v ? '#1f6fc5' : '#0c2a44' }}>{t}</div>
                 <div className="text-[11px] text-slate-500">{d}</div>
               </button>))}
+            <div className="flex gap-2 pt-1 border-t border-slate-100">
+              <button onClick={() => { setSort({ key: colType.id, dir: -1 }); setColType(null) }} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600">▼ الأعلى أولاً</button>
+              <button onClick={() => { setSort({ key: colType.id, dir: 1 }); setColType(null) }} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600">▲ الأقل أولاً</button>
+            </div>
             <button onClick={() => setColType(null)} className="w-full rounded-xl border border-slate-200 py-2 text-sm text-slate-500">إلغاء</button>
-            <div className="text-[10px] text-slate-400 text-center">تُفتح هذه النافذة بضغطتين متتاليتين على عنوان العمود</div>
+            <div className="text-[10px] text-slate-400 text-center">تُفتح هذه النافذة بضغطة واحدة على عنوان العمود</div>
           </div>
         </div> ) })()}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
