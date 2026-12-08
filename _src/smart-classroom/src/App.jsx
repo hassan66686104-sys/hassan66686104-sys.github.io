@@ -397,8 +397,7 @@ function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms, 
     onClose()
   }
   const del = () => {
-    if (!confirm(`حذف الفصل «${value.name}» وكل طلابه ومهامه ودرجاته نهائيًا؟`)) return
-    if (prompt('للتأكيد اكتب اسم الفصل') !== value.name) return
+    if (!confirm(`حذف الفصل «${value.name}» نهائيًا؟ سيُحذف معه كل الطلاب والمهام والدرجات، ولا يمكن التراجع عن الحذف.`)) return
     remove('sc_classrooms', value.id)
     onClose()
   }
@@ -412,7 +411,7 @@ function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms, 
         <Field label="عدد الصفوف"><input type="number" min="1" className={inputCls} value={f.rows_count ?? ''} onChange={(e) => setF({ ...f, rows_count: e.target.value })} /></Field>
         <Field label="المقاعد في كل صف" hint="الافتراضي 16"><input type="number" min="1" className={inputCls} value={f.seats_per_row ?? ''} onChange={(e) => setF({ ...f, seats_per_row: e.target.value })} /></Field>
       </div>
-      {!isNew && meta && <Field label="حجم أيقونة الفصل في الرئيسية"><div className="flex gap-2">{[['s', 'صغير'], ['m', 'وسط'], ['l', 'كبير']].map(([v, l]) => { const cur = (meta.get(value, 0).size || 's'); return <button key={v} type="button" onClick={() => meta.set(value.id, { size: v })} className="flex-1 rounded-lg py-2 text-sm border-2" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc', fontWeight: 800, color: '#1f6fc5' } : { borderColor: '#e2e8f0', color: '#475569' }}>{l}</button> })}</div></Field>}
+      {!isNew && meta && <Field label="حجم بطاقة الفصل في الرئيسية"><div className="flex gap-2">{[['s', 'صغير'], ['m', 'وسط'], ['l', 'كبير']].map(([v, l]) => { const cur = (meta.get(value, 0).size || 's'); return <button key={v} type="button" onClick={() => meta.set(value.id, { size: v })} className="flex-1 rounded-lg py-2 text-sm border-2" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc', fontWeight: 800, color: '#1f6fc5' } : { borderColor: '#e2e8f0', color: '#475569' }}>{l}</button> })}</div></Field>}
     </Modal>
   )
 }

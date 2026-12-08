@@ -93,12 +93,12 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
         {wide && (
           <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
             {classrooms.map((c, i) => {
-              const m = meta.get(c, i), dark = m.color === '#fdd835', isz = { s: 0.34, m: 0.42, l: 0.5 }[m.size] || 0.34
+              const m = meta.get(c, i), dark = m.color === '#fdd835', csz = { s: 0.66, m: 0.8, l: 1 }[m.size] || 0.66, CW2 = Math.round(TS * csz)
               return (
-                <div key={c.id} className={'relative ' + (!ready ? 'sc-hold' : i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: TS, height: TS, animationDelay: (i * 70) + 'ms' }}>
+                <div key={c.id} className={'relative ' + (!ready ? 'sc-hold' : i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: CW2, height: CW2, animationDelay: (i * 70) + 'ms' }}>
                   <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center gap-1 rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#1f6fc5', color: dark ? '#3b3b3b' : '#fff', transform: 'translateY(-3px)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 8px rgba(0,0,0,.18), 0 3px 0 rgba(0,0,0,.22), 0 8px 12px rgba(0,0,0,.28), 0 16px 26px rgba(0,0,0,.28), 0 28px 40px rgba(0,0,0,.2)' }}>
-                    <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: TS * isz, height: TS * isz, color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size={TS * isz * 0.5714 + 'px'} /></div>
-                    <div className="font-bold leading-tight mt-2" style={{ fontSize: Math.round(TS * 0.14) }}>{c.name}</div>
+                    <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: CW2 * 0.42, height: CW2 * 0.42, color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size={CW2 * 0.24 + 'px'} /></div>
+                    <div className="font-bold leading-tight mt-2" style={{ fontSize: Math.round(CW2 * 0.14) }}>{c.name}</div>
                     <div className="text-xs opacity-90">{counts[c.id] || 0} طالب</div>
                   </button>
                   <button onClick={(e) => { e.stopPropagation(); onEdit(c) }} aria-label="إعدادات الفصل" className="absolute top-1 left-1 text-2xl px-3 py-1 leading-none" style={{ cursor: 'pointer', minWidth: 40, minHeight: 40, color: dark ? '#555' : '#fff' }}>⋮</button>
@@ -138,7 +138,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
               <div className="flex flex-wrap gap-1.5">{CLS_ICONS.map((ic) => <button key={ic} onClick={() => meta.set(menu.id, { icon: ic })} className={`w-10 h-10 rounded-lg border grid place-items-center ${m.icon === ic ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`} style={{ color: '#1f6fc5' }}><Ico n={clsSvg(ic)} size="1.4rem" /></button>)}</div>
               <div className="text-xs text-slate-500">اللون</div>
               <div className="flex flex-wrap gap-1.5">{CLS_COLORS.map((co) => <button key={co} onClick={() => meta.set(menu.id, { color: co })} className={`w-9 h-9 rounded-full border-4 ${m.color === co ? 'border-slate-800' : 'border-white shadow'}`} style={{ background: co }} />)}</div>
-              <div className="text-xs text-slate-500">حجم الأيقونة</div>
+              <div className="text-xs text-slate-500">حجم البطاقة</div>
               <div className="flex gap-1.5">{[['s', 'صغير'], ['m', 'وسط'], ['l', 'كبير']].map(([v, l]) => <button key={v} onClick={() => meta.set(menu.id, { size: v })} className="flex-1 rounded-lg py-1.5 text-sm border-2" style={(m.size || 's') === v ? { borderColor: '#1f6fc5', background: '#e8f0fc', fontWeight: 800, color: '#1f6fc5' } : { borderColor: '#e2e8f0', color: '#475569' }}>{l}</button>)}</div>
               <div className="flex gap-2 pt-1">
                 <button className="flex-1 rounded-lg border border-slate-200 py-2 text-sm" onClick={() => { onEdit(menu); setMenu(null) }}>✏️ تعديل الفصل</button>
