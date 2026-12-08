@@ -31,9 +31,6 @@ const TICONS = { quiz: <PencilIc s={18} />, hw: <BookIc s={18} />, part: <UserIc
 export default function GradesView({ cls, idx, openStudent }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
-  const [fillCol, setFillCol] = useState(null) // { c, ci }
-  const [fillVal, setFillVal] = useState('')
-  const [onlyEmpty, setOnlyEmpty] = useState(true)
   const [undoChip, setUndoChip] = useState(null)
   const [addCat, setAddCat] = useState('')
   const [colType, setColType] = useState(null) // column whose input-type chooser is open (double-tap its header)
@@ -223,8 +220,8 @@ export default function GradesView({ cls, idx, openStudent }) {
                         <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => onHeadTap(c)}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-blue-200 px-0.5">›</button>
-                          <button onClick={() => setColModal(c)} className="hover:text-blue-200">{colTypeOf(c) === 'pct' ? '٪' : `من ${fmt(c.max_score)}`} <PencilIc /></button>
-                          <button onClick={() => { setFillCol({ c, ci }); setFillVal(''); setOnlyEmpty(true) }} title="تعبئة العمود كله" className="hover:text-blue-200 px-0.5"><BoltIc /></button>
+                          <button onClick={() => setColType(c)} className="hover:text-blue-200">{colTypeOf(c) === 'pct' ? '٪' : `من ${fmt(c.max_score)}`} <PencilIc /></button>
+                          <button onClick={() => setColType(c)} title="تعبئة العمود كله" className="hover:text-blue-200 px-0.5"><BoltIc /></button>
                           <button onClick={() => moveCol(ci, -1)} className="hover:text-blue-200 px-0.5">‹</button>
                         </div>
                       </th>
@@ -248,6 +245,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                         <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], mx = Number(c.max_score), full = v0 != null && Number(v0) >= mx - 1e-9, zero = v0 != null && !full && Number(v0) === 0, ch = rh ? Math.max(16, Math.min(34, rh - 6)) : 32, cf = rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13; const half = (x) => Math.round(x * 2) / 2;
                           const pw = it === 'done' ? ['منجز', 'غير منجز'] : ['حاضر', 'غائب'], LV = [['ممتاز', 1], ['جيد', .75], ['مقبول', .5], ['ضعيف', .25]], LC = ['border-emerald-300 bg-emerald-50 text-emerald-600', 'border-sky-300 bg-sky-50 text-sky-600', 'border-amber-300 bg-amber-50 text-amber-700', 'border-red-300 bg-red-50 text-red-600'];
                           const curL = v0 == null ? -1 : LV.findIndex((x) => Math.abs(x[1] * mx - Number(v0)) <= 0.25), nxL = v0 == null || curL < 0 ? 0 : curL + 1;
+                          const EMO = ['😀', '🙂', '😐', '🙁'], EF = [1, .75, .5, .25], curE = v0 == null ? -1 : EF.findIndex((f2) => Math.abs(f2 * mx - Number(v0)) <= 0.25), nxE = v0 == null || curE < 0 ? 0 : curE + 1;
                           const sv = v0 == null ? 0 : Math.round((Number(v0) / mx) * 5), ok5 = v0 != null && sv >= 1 && sv <= 5 && Math.abs((sv / 5) * mx - Number(v0)) <= 0.26, nv5 = v0 == null || !ok5 ? 1 : sv >= 5 ? 0 : sv + 1;
                           return it === 'yn' ? (
                           <button key={c.id + ':yn:' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(c.max_score) : full ? '0' : zero ? '' : String(c.max_score), v0)} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: v0 != null && !full && !zero ? Math.max(9, (rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) - 2) : rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : zero ? 'border-red-300 bg-red-50 text-red-600' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? '✔' : zero ? '✘' : fmt(Number(v0))}</button>
@@ -257,6 +255,10 @@ export default function GradesView({ cls, idx, openStudent }) {
                           <button key={c.id + ':lvl:' + v0} onClick={() => saveGrade(c, r.s.id, nxL > 3 ? '' : String(half(LV[nxL][1] * mx)), v0)} style={{ height: ch, fontSize: 9 }} className={`pressable w-11 sm:w-14 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : curL < 0 ? 'border-amber-300 bg-amber-50 text-amber-700' : LC[curL]}`}>{v0 == null ? '·' : curL < 0 ? fmt(Number(v0)) : LV[curL][0]}</button>
                         ) : it === 's5' ? (
                           <button key={c.id + ':s5:' + v0} onClick={() => saveGrade(c, r.s.id, nv5 === 0 ? '' : String(half((nv5 / 5) * mx)), v0)} style={{ height: ch, fontSize: cf }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : !ok5 ? 'border-amber-300 bg-amber-50 text-amber-700' : sv <= 2 ? 'border-red-300 bg-red-50 text-red-600' : sv === 3 ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-emerald-300 bg-emerald-50 text-emerald-600'}`}>{v0 == null ? '·' : ok5 ? String(sv) : fmt(Number(v0))}</button>
+                        ) : it === 'gn' ? (
+                          <button key={c.id + ':gn:' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(mx) : full ? '0' : zero ? '' : String(mx), v0)} style={{ height: ch, fontSize: cf }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-500 bg-emerald-500 text-white' : zero ? 'border-red-500 bg-red-500 text-white' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? '✔' : zero ? '✘' : fmt(Number(v0))}</button>
+                        ) : it === 'emo' ? (
+                          <button key={c.id + ':emo:' + v0} onClick={() => saveGrade(c, r.s.id, nxE > 3 ? '' : String(half(EF[nxE] * mx)), v0)} style={{ height: ch, fontSize: 15 }} className={`pressable w-9 sm:w-12 rounded-lg border ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : curE < 0 ? 'border-amber-300 bg-amber-50 text-amber-700 font-black text-[11px]' : 'border-slate-200 bg-white'}`}>{v0 == null ? '·' : curE < 0 ? fmt(Number(v0)) : EMO[curE]}</button>
                         ) : it === 'pct' ? (<input type="number" min="0" max="100" step="1" data-r={ri} data-c={ci} onKeyDown={onKey}
                           style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={pctOf(c, v0)} key={c.id + ':pct:' + v0} placeholder="٪"
@@ -292,32 +294,7 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
-      {colType && (() => { const cur = colTypeOf(colType), M = fmt(colType.max_score); const opts = [
-        ['score', `الدرجة من ${M}`, 'كتابة الدرجة رقمًا، مثل 8 من ' + M],
-        ['yn', 'صح وخطأ', 'ضغطة تتنقل: ✔ صح (الدرجة كاملة) / ✘ خطأ (صفر)، والجزئية تظهر رقمًا'],
-        ['pct', 'نسبة مئوية', 'كتابة رقم صحيح من 0 إلى 100، تُحفظ كنسبة من ' + M],
-        ['done', 'منجز / غير منجز', 'ضغطة تتنقل: منجز (الدرجة كاملة) / غير منجز (صفر)'],
-        ['att', 'حاضر / غائب', 'ضغطة تتنقل: حاضر (الدرجة كاملة) / غائب (صفر)'],
-        ['lvl', 'تقدير بالمستويات', 'ضغطة تتنقل: ممتاز (كاملة) / جيد (75٪) / مقبول (50٪) / ضعيف (25٪)'],
-        ['s5', 'مقياس من 1 إلى 5', 'ضغطة تتنقل 1…5، وتُحفظ محوَّلة إلى سلّم ' + M],
-      ]; return (
-        <div className="fixed inset-0 z-[70] bg-black/50 grid place-items-center p-4 fade-in" onClick={() => setColType(null)}>
-          <div className="bg-white rounded-2xl p-4 w-full max-w-xs space-y-2 pop-in" onClick={(e) => e.stopPropagation()}>
-            <div className="font-extrabold text-center">{splitCat(colType.name)[1]}</div>
-            <div className="text-xs text-slate-500 text-center mb-1">طريقة إدخال درجات هذا العمود</div>
-            {opts.map(([v, t, d]) => (
-              <button key={v} onClick={() => { setColTypeOf(colType.id, v); setColType(null); toast('تم تغيير طريقة الإدخال', 'success') }} className="w-full rounded-xl border-2 px-3 py-2 text-right pressable" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc' } : { borderColor: '#e2e8f0', background: '#fff' }}>
-                <div className="font-extrabold text-sm" style={{ color: cur === v ? '#1f6fc5' : '#0c2a44' }}>{t}</div>
-                <div className="text-[11px] text-slate-500">{d}</div>
-              </button>))}
-            <div className="flex gap-2 pt-1 border-t border-slate-100">
-              <button onClick={() => { setSort({ key: colType.id, dir: -1 }); setColType(null) }} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600">▼ الأعلى أولاً</button>
-              <button onClick={() => { setSort({ key: colType.id, dir: 1 }); setColType(null) }} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600">▲ الأقل أولاً</button>
-            </div>
-            <button onClick={() => setColType(null)} className="w-full rounded-xl border border-slate-200 py-2 text-sm text-slate-500">إلغاء</button>
-            <div className="text-[10px] text-slate-400 text-center">تُفتح هذه النافذة بضغطة واحدة على عنوان العمود</div>
-          </div>
-        </div> ) })()}
+      {colType && <ColumnSheet c={colType} ci={idx.columns.findIndex((x) => x.id === colType.id)} rowsData={rowsData} cur={colTypeOf(colType)} onType={(v) => setColTypeOf(colType.id, v)} onSort={(dir) => { setSort({ key: colType.id, dir }); setColType(null) }} onClose={() => setColType(null)} setUndoChip={setUndoChip} cls={cls} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
         {view && <div className="py-2 border-t border-slate-100"><div className="text-xs font-bold text-slate-500 mb-1.5">🎨 لون «{view}»</div><div className="flex flex-wrap gap-2">{PAL.map((c) => <button key={c} onClick={() => { const nx = { ...cmap, [view]: c }; setCmap(nx); localStorage.setItem('sc-gccol2-' + cls.id, JSON.stringify(nx)) }} className="w-9 h-9 rounded-full pressable" style={{ background: c, border: catColor(view) === c ? '4px solid #0f172a' : '3px solid #fff', boxShadow: '0 0 0 1px #cbd5e1' }} />)}</div></div>}
@@ -335,34 +312,6 @@ export default function GradesView({ cls, idx, openStudent }) {
       </Modal>
       {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
 
-      {fillCol && (() => {
-        const { c, ci } = fillCol
-        const list = rowsData
-        const filled = list.filter((r) => r.scores[ci] != null).length
-        const targets = (v) => list.filter((r) => (v === '' ? r.scores[ci] != null : (!onlyEmpty || r.scores[ci] == null)))
-        const run = (raw, label) => {
-          const t = targets(raw)
-          if (!t.length) { toast('لا توجد خانات تنطبق عليها التعبئة', 'info'); return }
-          t.forEach((r) => saveGrade(c, r.s.id, raw === '' ? '' : String(raw), r.scores[ci]))
-          setFillCol(null); setUndoChip(`${label}: ${t.length} طالب`); setTimeout(() => setUndoChip(null), 9000)
-        }
-        const num = Number(fillVal), bad = fillVal === '' || isNaN(num) || num < 0 || num > Number(c.max_score)
-        return (
-          <Modal open onClose={() => setFillCol(null)} title={`تعبئة عمود «${splitCat(c.name)[1]}»`} footer={<Btn onClick={() => setFillCol(null)}>إغلاق</Btn>}>
-            <div className="space-y-3">
-              <div className="text-sm text-slate-500">الدرجة من {fmt(c.max_score)}. المعبأ حاليًا: {filled} من {list.length}.</div>
-              <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} /> تعبئة الخانات الفارغة فقط (لا أغيّر الدرجات الموجودة)</label>
-              <div className="flex gap-2">
-                <input type="number" inputMode="decimal" min="0" max={c.max_score} className={inputCls} placeholder="اكتب درجة" value={fillVal} onChange={(e) => setFillVal(e.target.value)} />
-                <Btn variant="primary" disabled={bad} onClick={() => { const n = targets(num).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب في هذا العمود. متابعة؟`)) return; run(num, `تمت تعبئة ${fmt(num)}`) }}>تعبئة</Btn>
-              </div>
-              <Btn className="w-full" onClick={() => { const n = targets(c.max_score).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب بالدرجة الكاملة. متابعة؟`)) return; run(Number(c.max_score), 'الدرجة الكاملة') }}>🌟 الدرجة الكاملة ({fmt(c.max_score)}) للجميع</Btn>
-              <Btn className="w-full" disabled={!filled} onClick={() => { if (confirm(`مسح درجات ${filled} طالب من هذا العمود؟`)) run('', 'تم مسح العمود') }}>🧹 مسح العمود</Btn>
-              <div className="text-xs text-slate-400">بعد التنفيذ يظهر زر «تراجع» لمدة قصيرة، وزر ↩️ في الإعدادات يتراجع أيضًا.</div>
-            </div>
-          </Modal>
-        )
-      })()}
       {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#1f6fc5' }}>↩️ تراجع · {undoChip}</button></div>}
 
       <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
@@ -390,6 +339,90 @@ function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '' })
       <div className="grid grid-cols-2 gap-3">
         <Field label="الدرجة القصوى"><input type="number" min="0.5" step="0.5" className={inputCls} value={cur.max_score} onChange={(e) => setF({ ...cur, max_score: e.target.value })} /></Field>
         <Field label="التاريخ" hint="يُستخدم في رسم تطور الأداء"><input type="date" className={inputCls} value={cur.taken_on} onChange={(e) => setF({ ...cur, taken_on: e.target.value })} /></Field>
+      </div>
+    </Modal>
+  )
+}
+
+function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChip, cls, cats = [] }) {
+  const [f, setF] = useState(null)
+  const [fillVal, setFillVal] = useState('')
+  const [onlyEmpty, setOnlyEmpty] = useState(true)
+  const list = rowsData
+  const filled = list.filter((r) => r.scores[ci] != null).length
+  const targets = (v) => list.filter((r) => (v === '' ? r.scores[ci] != null : (!onlyEmpty || r.scores[ci] == null)))
+  const run = (raw, label) => {
+    const t = targets(raw)
+    if (!t.length) { toast('لا توجد خانات تنطبق عليها التعبئة', 'info'); return }
+    t.forEach((r) => saveGrade(c, r.s.id, raw === '' ? '' : String(raw), r.scores[ci]))
+    setUndoChip(`${label}: ${t.length} طالب`); setTimeout(() => setUndoChip(null), 9000); onClose()
+  }
+  const num = Number(fillVal), bad = fillVal === '' || isNaN(num) || num < 0 || num > Number(c.max_score)
+  const M = fmt(c.max_score)
+  const opts = [
+    ['score', `الدرجة من ${M}`, 'كتابة الدرجة رقمًا'],
+    ['yn', 'صح وخطأ', '✔ كاملة / ✘ صفر'],
+    ['pct', 'نسبة مئوية', 'رقم صحيح 0–100'],
+    ['done', 'منجز / غير منجز', 'كاملة / صفر'],
+    ['att', 'حاضر / غائب', 'كاملة / صفر'],
+    ['lvl', 'تقدير بالمستويات', 'ممتاز…ضعيف (100–25٪)'],
+    ['s5', 'مقياس من 1 إلى 5', 'محوَّل إلى السلّم'],
+    ['gn', 'أخضر / أحمر', 'خضراء كاملة / حمراء صفر'],
+    ['emo', 'إيموجي', '😀 كاملة … 🙁 ربع'],
+  ]
+  const ef = f || { cat: splitCat(c.name)[0], name: splitCat(c.name)[1], max_score: c.max_score, taken_on: c.taken_on }
+  const saveEdit = () => {
+    if (!ef.name.trim() || !(+ef.max_score > 0)) return
+    update('sc_grade_columns', c.id, { name: (ef.cat?.trim() ? ef.cat.trim().replace(/‖/g, '') + '‖' : '') + ef.name.trim().replace(/‖/g, ''), max_score: +ef.max_score, taken_on: ef.taken_on || todayISO() })
+    setF(null); toast('تم حفظ تعديلات العمود', 'success')
+  }
+  const sec = (t) => <div className="text-xs font-extrabold mb-1.5" style={{ color: '#1f6fc5' }}>{t}</div>
+  return (
+    <Modal open onClose={onClose} title={`عمود «${splitCat(c.name)[1]}»`} footer={<Btn onClick={onClose}>إغلاق</Btn>}>
+      <div className="space-y-4">
+        <div className="text-xs text-slate-500 -mt-1">الدرجة من {M} · المعبأ حاليًا: {filled} من {list.length}</div>
+        <div>{sec('طريقة إدخال الدرجات')}
+          <div className="grid grid-cols-2 gap-1.5">
+            {opts.map(([v, t, d]) => (
+              <button key={v} onClick={() => { onType(v); toast('تم تغيير طريقة الإدخال', 'success') }} className="rounded-xl border-2 px-2 py-1.5 text-right pressable" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc' } : { borderColor: '#e2e8f0', background: '#fff' }}>
+                <div className="font-extrabold text-[13px]" style={{ color: cur === v ? '#1f6fc5' : '#0c2a44' }}>{t}</div>
+                <div className="text-[9px] text-slate-500 leading-tight">{d}</div>
+              </button>))}
+          </div>
+        </div>
+        <div>{sec('فرز الطلاب حسب هذا العمود')}
+          <div className="flex gap-2">
+            <button onClick={() => onSort(-1)} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600 pressable">▼ الأعلى أولاً</button>
+            <button onClick={() => onSort(1)} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600 pressable">▲ الأقل أولاً</button>
+          </div>
+        </div>
+        <div>{sec('تعبئة سريعة')}
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} /> تعبئة الخانات الفارغة فقط (لا أغيّر الدرجات الموجودة)</label>
+            <div className="flex gap-2">
+              <input type="number" inputMode="decimal" min="0" max={c.max_score} className={inputCls} placeholder={'اكتب درجة من ' + M} value={fillVal} onChange={(e) => setFillVal(e.target.value)} />
+              <Btn variant="primary" disabled={bad} onClick={() => { const n = targets(num).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب في هذا العمود. متابعة؟`)) return; run(num, `تمت تعبئة ${fmt(num)}`) }}>تعبئة</Btn>
+            </div>
+            <div className="flex gap-2">
+              <Btn className="flex-1" onClick={() => { const n = targets(Number(c.max_score)).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب بالدرجة الكاملة. متابعة؟`)) return; run(Number(c.max_score), 'الدرجة الكاملة') }}>🌟 الكاملة ({M}) للجميع</Btn>
+              <Btn className="flex-1" disabled={!filled} onClick={() => { if (confirm(`مسح درجات ${filled} طالب من هذا العمود؟`)) run('', 'تم مسح العمود') }}>🧹 مسح العمود</Btn>
+            </div>
+          </div>
+        </div>
+        <div>{sec('تعديل العمود')}
+          <div className="space-y-2">
+            <Field label="الفئة (اختياري): سلوك، تحصيل، تدريبات…"><input list="sc-cat-sh" className={inputCls} placeholder="مثال: السلوك" value={ef.cat || ''} onChange={(e) => setF({ ...ef, cat: e.target.value })} /><datalist id="sc-cat-sh">{cats.map((x) => <option key={x} value={x} />)}</datalist></Field>
+            <Field label="اسم العمود"><input list="sc-col-sh" className={inputCls} value={ef.name} onChange={(e) => setF({ ...ef, name: e.target.value })} /><datalist id="sc-col-sh">{SUGGESTED.map((x) => <option key={x} value={x} />)}</datalist></Field>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="الدرجة القصوى"><input type="number" min="0.5" step="0.5" className={inputCls} value={ef.max_score} onChange={(e) => setF({ ...ef, max_score: e.target.value })} /></Field>
+              <Field label="التاريخ" hint="يُستخدم في رسم تطور الأداء"><input type="date" className={inputCls} value={ef.taken_on} onChange={(e) => setF({ ...ef, taken_on: e.target.value })} /></Field>
+            </div>
+            <div className="flex gap-2">
+              <Btn variant="primary" className="flex-1" onClick={saveEdit}>حفظ التعديلات</Btn>
+              <Btn variant="danger" onClick={() => { if (confirm(`حذف العمود «${c.name}» وكل درجاته؟`)) { remove('sc_grade_columns', c.id); onClose() } }}>حذف العمود</Btn>
+            </div>
+          </div>
+        </div>
       </div>
     </Modal>
   )
