@@ -96,12 +96,12 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
               const m = meta.get(c, i), dark = m.color === '#fdd835', csz = { s: 0.66, m: 0.8, l: 1 }[m.size] || 0.66, CW2 = Math.round(TS * csz)
               return (
                 <div key={c.id} className={'relative ' + (!ready ? 'sc-hold' : i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: CW2, height: CW2, animationDelay: (i * 70) + 'ms' }}>
-                  <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center gap-1 rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#1f6fc5', color: dark ? '#3b3b3b' : '#fff', transform: 'translateY(-3px)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 8px rgba(0,0,0,.18), 0 3px 0 rgba(0,0,0,.22), 0 8px 12px rgba(0,0,0,.28), 0 16px 26px rgba(0,0,0,.28), 0 28px 40px rgba(0,0,0,.2)' }}>
-                    <div className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: CW2 * 0.42, height: CW2 * 0.42, color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size={CW2 * 0.24 + 'px'} /></div>
-                    <div className="font-bold leading-tight mt-2" style={{ fontSize: Math.round(CW2 * 0.14) }}>{c.name}</div>
-                    <div className="text-xs opacity-90">{counts[c.id] || 0} طالب</div>
+                  <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#1f6fc5', color: dark ? '#3b3b3b' : '#fff', gap: Math.max(2, Math.round(CW2 * 0.03)), padding: Math.round(CW2 * 0.05), transform: 'translateY(-3px)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 8px rgba(0,0,0,.18), 0 3px 0 rgba(0,0,0,.22), 0 8px 12px rgba(0,0,0,.28), 0 16px 26px rgba(0,0,0,.28), 0 28px 40px rgba(0,0,0,.2)' }}>
+                    <div className="grid place-items-center rounded-full bg-white/95 shadow shrink-0" style={{ width: Math.round(CW2 * 0.34), height: Math.round(CW2 * 0.34), color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size={Math.round(CW2 * 0.19) + 'px'} /></div>
+                    <div className="font-bold w-full" style={{ fontSize: Math.max(12, Math.round(CW2 * 0.125)), lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{c.name}</div>
+                    <div className="opacity-90" style={{ fontSize: Math.max(10, Math.round(CW2 * 0.08)), lineHeight: 1.2 }}>{counts[c.id] || 0} طالب</div>
                   </button>
-                  <button onClick={(e) => { e.stopPropagation(); onEdit(c) }} aria-label="إعدادات الفصل" className="absolute top-1 left-1 text-2xl px-3 py-1 leading-none" style={{ cursor: 'pointer', minWidth: 40, minHeight: 40, color: dark ? '#555' : '#fff' }}>⋮</button>
+                  <button onClick={(e) => { e.stopPropagation(); onEdit(c) }} aria-label="إعدادات الفصل" className="absolute grid place-items-center leading-none" style={{ cursor: 'pointer', top: 2, left: 2, minWidth: 36, minHeight: 36, padding: 0, fontSize: Math.max(16, Math.round(CW2 * 0.14)), color: dark ? '#555' : '#fff' }}>⋮</button>
                 </div>
               )
             })}
