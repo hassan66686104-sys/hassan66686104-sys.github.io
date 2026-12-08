@@ -5,6 +5,7 @@ import App from './App'
 import { initAuth } from './lib/store'
 import { installAudioUnlock } from './lib/voice'
 import { captureRosterLink, ensureLatestBuild } from './lib/linkImport'
+document.body.classList.add('light-edu') // TRIAL: white background theme (remove to roll back)
 
 ensureLatestBuild().then(captureRosterLink).finally(() => {
   initAuth()

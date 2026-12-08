@@ -88,7 +88,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     setPos(n2); lsSet('sc-clspos', n2); setDrag(null)
   }
   return (
-    <div className="relative" style={{ background: '#0d5673' }}>
+    <div className="pg-navy relative" style={{ background: '#0d5673' }}>
       <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
         {wide && (
           <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
@@ -358,7 +358,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const Toggle = ({ on }) => <span className={`w-11 h-6 rounded-full p-0.5 transition ${on ? 'bg-sky-600' : 'bg-slate-300'}`}><span className={`block w-5 h-5 rounded-full bg-white transition ${on ? '-translate-x-5' : ''}`} /></span>
 
   return (
-    <div className="min-h-[calc(100dvh-var(--hdr-h,4.2rem))] overflow-x-hidden" style={{ background: '#0d5673' }}>
+    <div className="pg-navy min-h-[calc(100dvh-var(--hdr-h,4.2rem))] overflow-x-hidden" style={{ background: '#0d5673' }}>
       <div className="p-3 sm:p-5 pb-8">
         {idx.students.length === 0 ? <div className="text-center py-14"><div className="text-slate-700 font-bold mb-1">هذا الفصل لا يضم طلابًا بعد</div><div className="text-sm text-slate-500 mb-4">ارفع ملف Excel أو أضف الطلاب يدويًا</div><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="glossy pressable rounded-2xl px-6 py-3.5 text-white text-lg font-extrabold shadow-lg" style={{ background: jewel('#0f6f86'), minHeight: 52 }}>＋ إضافة طلاب</button></div>
           : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-slate-600 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
