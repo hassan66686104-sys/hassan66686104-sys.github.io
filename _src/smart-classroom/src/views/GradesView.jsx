@@ -48,7 +48,7 @@ export default function GradesView({ cls, idx, openStudent }) {
     headTap.current[k + 't'] = setTimeout(() => setSort((s2) => ({ key: c.id, dir: s2.key === c.id ? -s2.dir : -1 })), 300)
   }
   const pctOf = (c, v) => (v == null ? '' : fmt(Math.round((Number(v) / Math.max(1e-9, Number(c.max_score))) * 1000) / 10))
-  const savePct = (c, sid, raw, prev) => { if (raw === '') return saveGrade(c, sid, '', prev); const pp = Number(raw); if (isNaN(pp)) return; const score = Math.round(Math.max(0, Math.min(100, pp)) * Number(c.max_score) / 50) / 2; saveGrade(c, sid, String(score), prev) }
+  const savePct = (c, sid, raw, prev) => { if (raw === '') return saveGrade(c, sid, '', prev); const pp = Math.round(Number(raw)); if (isNaN(pp)) return; const score = Math.round(Math.max(0, Math.min(100, pp)) * Number(c.max_score)) / 100; saveGrade(c, sid, String(score), prev) }
   const [sugOpen, setSugOpen] = useState(false)
   const SUG = { 'سلوك': ['الأدوات', 'الانضباط', 'التأخر', 'الحضور', 'المشاركة', 'النظافة', 'الاحترام', 'التعاون'], 'تدريبات': ['تدريب الدرس', 'تدريب الكتاب', 'تدريب صفي', 'تدريب منزلي'], 'الواجبات': ['واجب اليوم', 'واجب الكتاب', 'واجب إضافي', 'واجب التسميع'], 'الاختبارات القصيرة': ['اختبار قصير ١', 'اختبار قصير ٢', 'اختبار الوحدة', 'اختبار شفهي'], 'الاختبارات': ['اختبار قصير', 'اختبار الوحدة', 'اختبار منتصف الفصل', 'اختبار نهاية الفصل'], 'الدرجات': ['واجب', 'مشاركة', 'اختبار قصير', 'مشروع', 'نشاط'] }
   const sugFor = (v) => SUG[v] || ['المشاركة', 'الواجب', 'النشاط', 'الاختبار', 'التقييم']
@@ -251,15 +251,15 @@ export default function GradesView({ cls, idx, openStudent }) {
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
-                        <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], full = v0 != null && Number(v0) >= Number(c.max_score) - 1e-9; return it === 'yn' ? (
-                          <button onClick={() => saveGrade(c, r.s.id, v0 == null ? String(c.max_score) : full ? '0' : '', v0)} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : 'border-red-300 bg-red-50 text-red-600'}`}>{v0 == null ? '·' : full ? '✔' : '✘'}</button>
-                        ) : it === 'pct' ? (<input type="number" min="0" max="100" step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
+                        <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], full = v0 != null && Number(v0) >= Number(c.max_score) - 1e-9, zero = v0 != null && !full && Number(v0) === 0; return it === 'yn' ? (
+                          <button key={c.id + ':yn:' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(c.max_score) : full ? '0' : zero ? '' : String(c.max_score), v0)} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: v0 != null && !full && !zero ? Math.max(9, (rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) - 2) : rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : zero ? 'border-red-300 bg-red-50 text-red-600' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? '✔' : zero ? '✘' : fmt(Number(v0))}</button>
+                        ) : it === 'pct' ? (<input type="number" min="0" max="100" step="1" data-r={ri} data-c={ci} onKeyDown={onKey}
                           style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
-                          defaultValue={pctOf(c, v0)} key={c.id + ':' + v0} placeholder="٪"
+                          defaultValue={pctOf(c, v0)} key={c.id + ':pct:' + v0} placeholder="٪"
                           onFocus={(e) => e.target.select()} onBlur={(e) => savePct(c, r.s.id, e.target.value, v0)} />
                         ) : (<input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
                           style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
-                          defaultValue={v0 ?? ''} key={c.id + ':' + v0}
+                          defaultValue={v0 ?? ''} key={c.id + ':score:' + v0}
                           onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, v0)} />) })()}
                         {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute top-0 -left-1 leading-none rounded-full text-[8px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
                       </td>
@@ -290,8 +290,8 @@ export default function GradesView({ cls, idx, openStudent }) {
 
       {colType && (() => { const cur = colTypeOf(colType); const opts = [
         ['score', `الدرجة من ${fmt(colType.max_score)}`, 'كتابة الدرجة رقمًا، مثل 8 من ' + fmt(colType.max_score)],
-        ['yn', 'صح وخطأ', 'ضغطة على الخلية تتنقل بين: ✔ صح (الدرجة كاملة ' + fmt(colType.max_score) + ') و ✘ خطأ (صفر)'],
-        ['pct', 'نسبة مئوية', 'كتابة رقم من 0 إلى 100، ويُحفظ تلقائيًا كنسبة من ' + fmt(colType.max_score) + ' حتى يبقى المجموع صحيحًا'],
+        ['yn', 'صح وخطأ', 'ضغطة على الخلية تتنقل بين: ✔ صح (الدرجة كاملة ' + fmt(colType.max_score) + ') و ✘ خطأ (صفر)، والدرجة الجزئية تظهر رقمًا كما هو'],
+        ['pct', 'نسبة مئوية', 'كتابة رقم صحيح من 0 إلى 100، ويُحفظ تلقائيًا كنسبة من ' + fmt(colType.max_score) + ' حتى يبقى المجموع صحيحًا'],
       ]; return (
         <div className="fixed inset-0 z-[70] bg-black/50 grid place-items-center p-4 fade-in" onClick={() => setColType(null)}>
           <div className="bg-white rounded-2xl p-4 w-full max-w-xs space-y-2 pop-in" onClick={(e) => e.stopPropagation()}>
