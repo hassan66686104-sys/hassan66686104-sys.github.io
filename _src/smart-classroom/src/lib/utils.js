@@ -143,15 +143,15 @@ export function printHTML(title, body) {
   <style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;margin:12px}h1{font-size:19px;margin:0 0 4px}h2{font-size:15px;margin:16px 0 6px}
   .muted{color:#64748b;font-size:12px}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:6px}table{border-collapse:collapse;width:100%;font-size:11.5px;margin-top:0}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:center}
   th{background:#f1f5f9;white-space:nowrap}td.name{text-align:right;white-space:nowrap}.kpis{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.kpi{border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px}
-  .kpi b{display:block;font-size:17px}.hint{display:none;background:#e1eef5;color:#0b4260;border-radius:8px;padding:6px 10px;font-size:12px;margin:8px 0}
+  .kpi b{display:block;font-size:17px}.hint{display:none;background:#e1eef5;color:#1a5499;border-radius:8px;padding:6px 10px;font-size:12px;margin:8px 0}
   @media screen and (max-width:700px){.hint{display:block}}@media print{.hint{display:none!important}.tw{overflow:visible}}</style></head><body><div class="hint">اسحب الجدول جانبيًا لعرض كل الأعمدة</div>${wrapped}</body></html>`
   const wrap = document.createElement('div')
   wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;display:flex;flex-direction:column;direction:rtl'
   const bar = document.createElement('div')
-  bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 10px;background:#0a3550;border-bottom:2px solid #7fc4e8;color:#fff;font:700 16px Tahoma,sans-serif'
+  bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 10px;background:#123c73;border-bottom:2px solid #8db8f0;color:#fff;font:700 16px Tahoma,sans-serif'
   const svgX = '<svg width="20" height="20" viewBox="0 0 20 20" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>'
   const svgP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>'
-  const mk = (html, f, label) => { const b = document.createElement('button'); b.innerHTML = html; b.setAttribute('aria-label', label); b.style.cssText = 'min-width:46px;height:46px;padding:0 14px;border-radius:14px;border:1.5px solid #7fc4e8;font:inherit;background:#0d5673;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation'; b.onclick = f; return b }
+  const mk = (html, f, label) => { const b = document.createElement('button'); b.innerHTML = html; b.setAttribute('aria-label', label); b.style.cssText = 'min-width:46px;height:46px;padding:0 14px;border-radius:14px;border:1.5px solid #8db8f0;font:inherit;background:#1f6fc5;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation'; b.onclick = f; return b }
   const close = () => wrap.remove()
   const ttl = document.createElement('span'); ttl.textContent = title; ttl.style.cssText = 'flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis'
   const fr = document.createElement('iframe'); fr.style.cssText = 'flex:1;border:0;width:100%;background:#fff'; fr.srcdoc = doc
@@ -171,7 +171,7 @@ export function seatOf(classroom, students) {
 export { rows }
 
 // deeper jewel tones for the flat colors used across the app (display only)
-const JEWEL = { '#1f6fc5': '#1b5fb8', '#ef5f5a': '#d63a54', '#fdd835': '#f2b705', '#27ae60': '#14935f', '#8e44ad': '#6d3bb5', '#f39c12': '#e07a0c', '#0f6f86': '#0e8a82', '#e84393': '#c42a7f',
+const JEWEL = { '#1f6fc5': '#1b5fb8', '#2a7bd2': '#2268b8', '#1a62b4': '#15539a', '#2f84dd': '#2872c4', '#16579f': '#124a88', '#3b8ce0': '#2f7bcd', '#124e8c': '#0f427a', '#ef5f5a': '#d63a54', '#fdd835': '#f2b705', '#27ae60': '#14935f', '#8e44ad': '#6d3bb5', '#f39c12': '#e07a0c', '#e84393': '#c42a7f',
   '#0ea5e9': '#0a7fd1', '#f97316': '#e8590c', '#22c55e': '#13a05a', '#a855f7': '#7e3fd8', '#ef4444': '#d12f4a', '#eab308': '#e0a406', '#14b8a6': '#0d9488', '#ec4899': '#c92a7e', '#6366f1': '#4a49d6', '#84cc16': '#5fa80f',
   '#e74c3c': '#d12f4a', '#3b8fd6': '#1f6fd0', '#9b59b6': '#7a3fc0', '#f1c40f': '#e8b004', '#1abc9c': '#0e9f93', '#e67e22': '#df6a10', '#d35db0': '#b8307f', '#5b6fd6': '#4350c8', '#2ecc71': '#14a860' }
 export const jewel = (c) => JEWEL[String(c).toLowerCase()] || c

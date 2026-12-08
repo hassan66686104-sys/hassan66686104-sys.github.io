@@ -6,7 +6,7 @@ import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
 import { byName, dn, showLevels } from '../lib/utils'
 import ParentMessage from '../components/ParentMessage'
 
-const BG = '#0d5673'
+const BG = '#1f6fc5'
 
 export default function StudentsView({ cls, idx, openStudent }) {
   const [q, setQ] = useState('')
@@ -89,7 +89,7 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
                 <a href={waLink(p.num)} target="_blank" rel="noopener noreferrer" className="flex-1 rounded-lg py-1.5 px-2.5 text-white text-sm font-bold flex items-center gap-2" style={{ background: '#16a34a' }}>💬 <span>{p.label}</span><span dir="ltr" className="opacity-90 text-xs ms-auto">{showNum(p.num)}</span></a>
                 <a href={`tel:+${normPhone(p.num)}`} className="rounded-lg px-3 grid place-items-center bg-white border border-emerald-200 text-base">📞</a>
               </div>))}</div> : <div className="text-sm text-slate-400">لا توجد أرقام. استوردها من ملف المدرسة (الإعدادات ← البيانات).</div>}
-            <button onClick={() => setPmOpen(true)} className="mt-2 w-full rounded-lg py-2.5 text-sm font-extrabold text-white" style={{ background: '#0f6f86', touchAction: 'manipulation' }}>رسالة لولي الأمر</button>
+            <button onClick={() => setPmOpen(true)} className="mt-2 w-full rounded-lg py-2.5 text-sm font-extrabold text-white" style={{ background: '#1f6fc5', touchAction: 'manipulation' }}>رسالة لولي الأمر</button>
             {pmOpen && <ParentMessage student={s} onClose={() => setPmOpen(false)} />}
             {(info.email || info.bdate || info.parentQid) && <div className="mt-2 text-sm text-slate-600 space-y-1">{info.bdate && <div>🎂 {info.bdate}</div>}{info.email && <div dir="ltr" className="text-start">✉️ {info.email}</div>}{info.parentQid && <div>🪪 هوية الولي: <span dir="ltr">{info.parentQid}</span></div>}</div>}
           </Sec>
@@ -107,7 +107,7 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
           : <details className="rounded-2xl p-3 glass-sec">
             <summary className="font-bold text-rose-200 cursor-pointer">⛔ لا ينسجم مع <span className="text-xs font-normal opacity-80">({badOf(s).length})</span></summary><div className="mt-2">{chips('bad', '#dc2626')}</div>
           </details>}
-          {openStudent && <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#0f6f86' }}>📂 فتح الملف الكامل</button>}
+          {openStudent && <button onClick={() => { onClose(); openStudent(s.id) }} className="glossy pressable w-full py-3 rounded-2xl text-white font-bold" style={{ background: '#1f6fc5' }}>📂 فتح الملف الكامل</button>}
         </div>
   )
   if (embed) return body

@@ -119,7 +119,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const FIXED = { 'سلوك': '#2563eb', 'تدريبات': '#16a34a', 'الواجبات': '#9333ea', 'الاختبارات القصيرة': '#ea580c', 'الاختبارات': '#dc2626' }
   const [cmap, setCmap] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gccol-' + cls.id) || '{}') } catch { return {} } })
   const catColor = (n) => {
-    if (!n || n === 'عام') return '#0f6f86'
+    if (!n || n === 'عام') return '#1f6fc5'
     if (cmap[n]) return cmap[n]
     const used = new Set([...Object.values(cmap), ...Object.values(FIXED)])
     const c = FIXED[n] || PAL.find((x) => !used.has(x)) || PAL[Object.keys(cmap).length % PAL.length]
@@ -129,7 +129,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const darken = (h, f = 0.62) => { const n = parseInt(h.slice(1), 16); const r = Math.round((n >> 16) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f); return `rgb(${r},${g},${b})` }
   const mixW = (h, a) => { const n = parseInt(h.slice(1), 16); const f = (v) => Math.round(255 - (255 - v) * a); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})` }
   const catHead = (n) => { const c = catColor(n); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
-  const headStyle = { background: '#0d5673', borderBottom: '3px solid #2dd4bf' }
+  const headStyle = { background: '#1f6fc5', borderBottom: '3px solid #2dd4bf' }
   const th = (key, label, extra = '') => (
     <th style={headStyle} className={`px-2 py-2 font-bold text-white cursor-pointer select-none whitespace-nowrap ${extra}`} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : key === 'name' ? 1 : -1 })}>
       {label}{sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
@@ -167,18 +167,18 @@ export default function GradesView({ cls, idx, openStudent }) {
   return (
     <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden w-full max-w-full min-w-0" style={{ height: 'calc(100dvh - var(--hdr-h, 4.2rem))', overscrollBehavior: 'none', background: '#fff' }}>
       {!idx.columns.length && (
-        <div className="glass-pane rounded-2xl p-4" style={{ background: '#0d5673' }}>
+        <div className="glass-pane rounded-2xl p-4" style={{ background: '#1f6fc5' }}>
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
           <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((n, i) => <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full glass-chip border text-xs font-bold px-2.5 py-1">＋ {n}</button>)}</div>
         </div>
       )}
 
       {idx.students.length ? (<>
-        <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#0b4260' }}>
+        <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#1a5499' }}>
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {[['', '📚 الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
-              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#0f6f86', color: '#fff', border: '2px solid #0f6f86' } : { background: '#fff', color: '#0b4260', border: '2px solid #b9cbd9' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{label}</button>))}
-            <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#0b4260', border: '2px dashed #0f6f86' }}>＋ قائمة</button>
+              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#1f6fc5', color: '#fff', border: '2px solid #1f6fc5' } : { background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{label}</button>))}
+            <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}>＋ قائمة</button>
           </div>
         </div>
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
@@ -306,7 +306,7 @@ export default function GradesView({ cls, idx, openStudent }) {
           </Modal>
         )
       })()}
-      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#0f6f86' }}>↩️ تراجع · {undoChip}</button></div>}
+      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#1f6fc5' }}>↩️ تراجع · {undoChip}</button></div>}
 
       <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>

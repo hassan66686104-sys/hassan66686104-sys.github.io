@@ -48,11 +48,11 @@ export default function Timetable({ open, onClose, classNames = [] }) {
       <datalist id="tt-classes">{classNames.map((n) => <option key={n} value={n} />)}</datalist>
       <div className="overflow-x-auto -mx-1">
         <table className="text-center border-separate" style={{ borderSpacing: 3, minWidth: 8 * 78 + 70 }}>
-          <thead><tr><th className="w-16" />{Array.from({ length: PERIODS }, (_, p) => { const pr = loadLesson().periods?.[p]; return <th key={p} className="text-xs font-extrabold py-1 rounded-lg text-white" style={{ background: '#0f6f86', minWidth: 74 }}>الحصة {p + 1}{pr?.s ? <div className="font-semibold opacity-80" style={{ fontSize: 10 }} dir="ltr">{pr.s}-{pr.e}</div> : null}</th> })}</tr></thead>
+          <thead><tr><th className="w-16" />{Array.from({ length: PERIODS }, (_, p) => { const pr = loadLesson().periods?.[p]; return <th key={p} className="text-xs font-extrabold py-1 rounded-lg text-white" style={{ background: '#1f6fc5', minWidth: 74 }}>الحصة {p + 1}{pr?.s ? <div className="font-semibold opacity-80" style={{ fontSize: 10 }} dir="ltr">{pr.s}-{pr.e}</div> : null}</th> })}</tr></thead>
           <tbody>
             {DAYS.map((dn, d) => (
               <tr key={d}>
-                <td className="text-xs font-extrabold rounded-lg px-1 py-2 sticky right-0" style={{ background: '#e1eef5', color: '#0b4a68' }}>{dn}</td>
+                <td className="text-xs font-extrabold rounded-lg px-1 py-2 sticky right-0" style={{ background: '#e1eef5', color: '#1a5499' }}>{dn}</td>
                 {Array.from({ length: PERIODS }, (_, p) => (
                   <td key={p}><input list="tt-classes" value={t[d][p] || ''} onChange={(e) => set(d, p, e.target.value)} className="w-full rounded-lg border border-slate-200 px-1 py-2.5 text-xs text-center font-bold outline-none focus:border-brand-500" style={{ background: t[d][p] ? '#e1eef5' : '#fff', minWidth: 0 }} /></td>
                 ))}

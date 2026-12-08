@@ -283,7 +283,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
     return (
     <div key={gk} data-gbox className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ minWidth: 112, border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e', position: 'relative', transform: o && (o.x || o.y) ? `translate(${o.x}px,${o.y}px)` : undefined, width: o?.w, height: o?.h, maxWidth: o?.w ? 'none' : undefined, overflow: o?.w || o?.h ? 'auto' : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
       <div onPointerDown={startGDrag(gk)} title="اسحب لتحريك المجموعة" className="mb-1.5 px-1 flex items-center justify-between gap-2" style={{ touchAction: 'none', cursor: 'grab' }}>{chip(c)}<span className="text-white/90 text-base leading-none select-none">✥</span></div>{children}
-      <div onPointerDown={startGResize(gk)} title="اسحب لتكبير أو تصغير المربع" className="absolute left-0 bottom-0 w-9 h-9 grid place-items-center text-lg select-none" style={{ touchAction: 'none', cursor: 'nesw-resize', color: '#0b4260', background: 'rgba(255,255,255,.75)', borderTopRightRadius: 14, borderBottomLeftRadius: 12 }}>⤡</div>
+      <div onPointerDown={startGResize(gk)} title="اسحب لتكبير أو تصغير المربع" className="absolute left-0 bottom-0 w-9 h-9 grid place-items-center text-lg select-none" style={{ touchAction: 'none', cursor: 'nesw-resize', color: '#1a5499', background: 'rgba(255,255,255,.75)', borderTopRightRadius: 14, borderBottomLeftRadius: 12 }}>⤡</div>
     </div>
     )
   }
@@ -500,12 +500,12 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       )}
 
       <div className="flex gap-1.5 overflow-x-auto scroll-thin pb-1">
-        <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: '#0f6f86', border: '1px solid #0b4260' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
+        <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: '#1f6fc5', border: '1px solid #1a5499' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
         {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي'], ['rows', '📚', 'صفوف'], ['horseshoe', '🧲', 'حدوة فردي']].map(([k, ic, lb]) => (
-          <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#0f6f86' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
+          <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#1f6fc5' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
         ))}
         {layout !== 'groups' && <span className="self-center text-xs text-white/80 whitespace-nowrap ps-2">{['rows', 'horseshoe'].includes(layout) ? 'ترتيب تلقائي لكل الطلاب' : 'اسحب ✥ لتحريك المجموعة'}</span>}
-        {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} className="glossy pressable shrink-0 rounded-full px-3 py-2 text-sm font-bold text-white" style={{ background: '#0f6f86' }}>↺ إعادة الترتيب</button>}
+        {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} className="glossy pressable shrink-0 rounded-full px-3 py-2 text-sm font-bold text-white" style={{ background: '#1f6fc5' }}>↺ إعادة الترتيب</button>}
       </div>
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
@@ -704,7 +704,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
           </label>
         )}
       </div>
-{s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: '#0f6f86' }}>{r[3]}</div> : null })()}
+{s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: '#1f6fc5' }}>{r[3]}</div> : null })()}
       <div className="mt-1 w-full min-w-0 text-center font-bold text-white leading-[1.15] break-words" style={{ fontSize: Math.max(9, Math.min(fs, Math.round(w * 0.2))), overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
       
       {showLevels() && zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}

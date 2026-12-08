@@ -179,8 +179,8 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
 
       <div className="rounded-xl px-3 py-2 text-xs" style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#78350f' }}>واتساب لا يرسل تلقائيًا: نجهّز لك الرسالة وملف PDF، وتضغط «إرسال» لكل ولي أمر.</div>
       <div className="rounded-xl p-2.5" style={{ background: '#f0fafa', border: '1px solid #b9cbd9' }}>
-        <div className="text-xs font-bold mb-1.5" style={{ color: '#0b4260' }}>ما يدخل في الرسالة (يُحفظ لهذا الفصل)</div>
-        <div className="flex flex-wrap gap-1.5">{INC_ITEMS.map(([k, t]) => <button key={k} onClick={() => setInc(k)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={inc[k] ? { background: '#0f6f86', color: '#fff', border: '1.5px solid #0f6f86' } : { background: '#fff', color: '#64748b', border: '1.5px solid #cbd5e1' }}>{inc[k] ? '✓ ' : ''}{t}</button>)}
+        <div className="text-xs font-bold mb-1.5" style={{ color: '#1a5499' }}>ما يدخل في الرسالة (يُحفظ لهذا الفصل)</div>
+        <div className="flex flex-wrap gap-1.5">{INC_ITEMS.map(([k, t]) => <button key={k} onClick={() => setInc(k)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={inc[k] ? { background: '#1f6fc5', color: '#fff', border: '1.5px solid #1f6fc5' } : { background: '#fff', color: '#64748b', border: '1.5px solid #cbd5e1' }}>{inc[k] ? '✓ ' : ''}{t}</button>)}
           <button onClick={() => setEditMsg(!editMsg)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={{ background: '#fef3c7', border: '1.5px solid #f59e0b', color: '#78350f' }}>✏️ تعديل النص</button></div>
         {editMsg && <div className="mt-2"><textarea rows={9} className={inputCls + ' font-[inherit] leading-relaxed'} value={tpl} onChange={(e) => saveTpl(e.target.value)} />
           <div className="text-[11px] text-slate-500 mt-1">الكلمات بين {'{ }'} تُستبدل لكل طالب. تغيير الخيارات أعلاه يعيد بناء النص.</div></div>}
@@ -199,7 +199,7 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
               <b className="text-sm">التقدم</b>
               {doneCount > 0 && <button className="text-xs text-red-600 hover:underline" onClick={() => { if (confirm('مسح علامات الإرسال لهذا الفصل والبدء من جديد؟')) { const all = { ...sent }; delete all[cls.id]; setSent(all); store(SKEY, all) } }}>إعادة البدء</button>}
             </div>
-            <div className="text-center text-sm font-extrabold mb-1" style={{ color: '#0b4260' }}>{doneCount} / {withPhones.length}</div>
+            <div className="text-center text-sm font-extrabold mb-1" style={{ color: '#1a5499' }}>{doneCount} / {withPhones.length}</div>
             <Progress value={withPhones.length ? (doneCount / withPhones.length) * 100 : 0} color="#16a34a" />
             {next ? (
               <div className="mt-4">

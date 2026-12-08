@@ -1,7 +1,7 @@
 // Level and compatibility live on the student row (info.lvl / info.good / info.bad), behind the teacher's login.
 export const LEVELS = [
   { v: 4, label: 'ممتاز', icon: '🌟', color: '#16a34a' },
-  { v: 3, label: 'جيد', icon: '👍', color: '#1a86a6' },
+  { v: 3, label: 'جيد', icon: '👍', color: '#3b82d6' },
   { v: 2, label: 'متوسط', icon: '🙂', color: '#d97706' },
   { v: 1, label: 'يحتاج دعم', icon: '🤝', color: '#dc2626' },
 ]

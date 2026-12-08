@@ -705,7 +705,7 @@ function FinaleOverlay({ cls, idx, data, onClose }) {
     left: Math.random() * 100, delay: Math.random() * 2.5, dur: 3 + Math.random() * 3, size: 18 + Math.random() * 22, ch: CONFETTI[i % CONFETTI.length],
   })), [])
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden text-white text-center fade-in" style={{ background: 'linear-gradient(160deg,#0a3a5c,#286c67 55%,#0a3a5c)' }}>
+    <div className="fixed inset-0 z-[60] overflow-hidden text-white text-center fade-in" style={{ background: 'linear-gradient(160deg,#124e8c,#286c67 55%,#124e8c)' }}>
       {pieces.map((p, i) => <span key={i} className="confetti" style={{ left: p.left + '%', animationDelay: p.delay + 's', animationDuration: p.dur + 's', fontSize: p.size }}>{p.ch}</span>)}
       <div className="relative h-full flex flex-col items-center justify-center gap-4 px-6">
         <div className="text-amber-300 font-bold tracking-wide">🏁 ختام حصة {cls.name}</div>

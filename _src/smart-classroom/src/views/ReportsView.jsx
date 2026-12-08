@@ -104,7 +104,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
       <div className="grid lg:grid-cols-3 gap-3">
         <Card title="تطور أداء الفصل عبر الزمن" className="lg:col-span-2">
           {timeline.length > 1 ? (
-            <div className="h-64" dir="ltr"><ResponsiveContainer><LineChart data={timeline}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis domain={[0, 100]} orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Line type="monotone" dataKey="متوسط الفصل %" stroke="#0f6f86" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
+            <div className="h-64" dir="ltr"><ResponsiveContainer><LineChart data={timeline}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis domain={[0, 100]} orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Line type="monotone" dataKey="متوسط الفصل %" stroke="#1f6fc5" strokeWidth={3} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></div>
           ) : <NoData />}
         </Card>
         <Card title="توزيع المستويات">
@@ -137,7 +137,7 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
 
       <div className="grid lg:grid-cols-2 gap-3">
         <Card title="مقارنة أداء الفصول">
-          {compare.length > 0 ? <div className="h-64" dir="ltr"><ResponsiveContainer><BarChart data={compare}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} /><Bar dataKey="متوسط الدرجات %" fill="#0f6f86" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#f59e0b" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div> : <NoData />}
+          {compare.length > 0 ? <div className="h-64" dir="ltr"><ResponsiveContainer><BarChart data={compare}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 11 }} reversed /><YAxis orientation="right" width={32} tick={{ fontSize: 11 }} /><Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} /><Bar dataKey="متوسط الدرجات %" fill="#1f6fc5" radius={[6, 6, 0, 0]} /><Bar dataKey="إنجاز المهام %" fill="#f59e0b" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div> : <NoData />}
         </Card>
       </div>
 
@@ -220,7 +220,7 @@ export function ImgBtns({ getHtml, name, disabled, plain }) {
     } catch { toast('النسخ غير مدعوم هنا، استخدم زر التنزيل') }
     setBusy('')
   }
-  const st = { background: '#0d5673', color: '#fff', border: '1.5px solid #0b4a68', touchAction: 'manipulation' }
+  const st = { background: '#1f6fc5', color: '#fff', border: '1.5px solid #1a5499', touchAction: 'manipulation' }
   const cls = 'inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold disabled:opacity-40 active:scale-95'
   return (
     <>
@@ -245,17 +245,17 @@ export function gradesHTML(s, cls, idx) {
     const k = String(c.name || '').indexOf('‖'), cat = k < 0 ? '' : c.name.slice(0, k).trim(), nm = k < 0 ? c.name : c.name.slice(k + 1).trim()
     const d = c.taken_on ? new Date(c.taken_on) : null
     const ds = d && !isNaN(d) ? `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}` : '—'
-    return `<tr><td>${i + 1}</td><td class="n">${cat ? `<small style="color:#0d5673;font-weight:700">${esc(cat)}</small><br>` : ''}${esc(nm)}</td><td style="white-space:nowrap;direction:ltr">${ds}</td><td><b>${has ? fmt(sc) : '—'}</b></td><td>${fmt(c.max_score)}</td><td>${pc == null ? '—' : fmt(pc, 0) + '%'}</td></tr>`
+    return `<tr><td>${i + 1}</td><td class="n">${cat ? `<small style="color:#1f6fc5;font-weight:700">${esc(cat)}</small><br>` : ''}${esc(nm)}</td><td style="white-space:nowrap;direction:ltr">${ds}</td><td><b>${has ? fmt(sc) : '—'}</b></td><td>${fmt(c.max_score)}</td><td>${pc == null ? '—' : fmt(pc, 0) + '%'}</td></tr>`
   }).join('') || '<tr><td colspan=6>لا توجد درجات مسجّلة</td></tr>'
   const lv = level(st.pct)
   const today = new Date().toLocaleDateString('ar-QA', { day: 'numeric', month: 'long', year: 'numeric' })
-  return `<style>.og{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;border:3px double #0d5673;padding:22px 24px;background:#fff}
-.og .top{text-align:center;border-bottom:3px solid #0d5673;padding-bottom:12px}.og .top .m{font-size:13px;color:#475569;font-weight:600}.og .top .sc{font-size:20px;font-weight:700;color:#0d5673;margin:4px 0}
-.og .ttl{background:#0d5673;color:#fff;text-align:center;font-size:18px;font-weight:700;border-radius:8px;padding:9px;margin:14px 0;border-bottom:3px solid #0d5673}
-.og .info{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-bottom:14px;font-size:14px}.og .info div{border-bottom:1px dotted #94a3b8;padding:4px 2px}.og .info span{color:#64748b;margin-left:6px}.og .info b{color:#0d5673}
-.og table{border-collapse:collapse;width:100%;font-size:13px}.og th{background:#0d5673;color:#fff;border:1px solid #0d5673;padding:7px 6px}.og td{border:1px solid #cbd5e1;padding:6px;text-align:center}.og td.n{text-align:right}
-.og tbody tr:nth-child(even) td{background:#f4f8fb}.og tfoot td{background:#fff6d6;font-weight:700;border-top:2px solid #0d5673;font-size:14px}
-.og .sum{display:flex;gap:10px;margin:14px 0}.og .sum div{flex:1;text-align:center;border:1.5px solid #0d5673;border-radius:8px;padding:8px}.og .sum b{display:block;font-size:20px;color:#0d5673}.og .sum small{color:#64748b;font-size:12px}
+  return `<style>.og{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#0f172a;border:3px double #1f6fc5;padding:22px 24px;background:#fff}
+.og .top{text-align:center;border-bottom:3px solid #1f6fc5;padding-bottom:12px}.og .top .m{font-size:13px;color:#475569;font-weight:600}.og .top .sc{font-size:20px;font-weight:700;color:#1f6fc5;margin:4px 0}
+.og .ttl{background:#1f6fc5;color:#fff;text-align:center;font-size:18px;font-weight:700;border-radius:8px;padding:9px;margin:14px 0;border-bottom:3px solid #1f6fc5}
+.og .info{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-bottom:14px;font-size:14px}.og .info div{border-bottom:1px dotted #94a3b8;padding:4px 2px}.og .info span{color:#64748b;margin-left:6px}.og .info b{color:#1f6fc5}
+.og table{border-collapse:collapse;width:100%;font-size:13px}.og th{background:#1f6fc5;color:#fff;border:1px solid #1f6fc5;padding:7px 6px}.og td{border:1px solid #cbd5e1;padding:6px;text-align:center}.og td.n{text-align:right}
+.og tbody tr:nth-child(even) td{background:#f4f8fb}.og tfoot td{background:#fff6d6;font-weight:700;border-top:2px solid #1f6fc5;font-size:14px}
+.og .sum{display:flex;gap:10px;margin:14px 0}.og .sum div{flex:1;text-align:center;border:1.5px solid #1f6fc5;border-radius:8px;padding:8px}.og .sum b{display:block;font-size:20px;color:#1f6fc5}.og .sum small{color:#64748b;font-size:12px}
 .og .sig{display:flex;justify-content:space-between;gap:20px;margin-top:38px;text-align:center;font-size:13px}.og .sig div{flex:1;border-top:1.5px solid #0f172a;padding-top:6px}.og .ft{margin-top:18px;text-align:center;font-size:11px;color:#64748b}</style>
 <div class="og"><div class="top"><div class="m">دولة قطر · وزارة التربية والتعليم والتعليم العالي</div><div class="sc">مدرسة قطر للعلوم والتكنولوجيا</div></div>
 <div class="ttl">كشف الدرجات الرسمي</div>

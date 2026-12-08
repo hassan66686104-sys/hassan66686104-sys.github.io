@@ -88,9 +88,9 @@ function ReportsHub({ children, send }) {
   const [sub, setSub] = useState('reports')
   return (
     <div>
-      <div className="flex gap-1.5 p-2 sticky top-0 z-20 sticky-under-header" style={{ background: '#0d5673', borderBottom: '1px solid #0a3550' }}>
+      <div className="flex gap-1.5 p-2 sticky top-0 z-20 sticky-under-header" style={{ background: '#1f6fc5', borderBottom: '1px solid #123c73' }}>
         {[['reports', '📊 التقارير'], ['send', '📲 إرسال التقارير']].map(([k, l]) => (
-          <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#0a3550', color: '#fff' } : { background: 'rgba(255,255,255,.16)', color: '#fff' }}>{l}</button>
+          <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#123c73', color: '#fff' } : { background: 'rgba(255,255,255,.16)', color: '#fff' }}>{l}</button>
         ))}
       </div>
       {sub === 'reports' ? children : <div className="pg-white" style={{ background: '#fff', minHeight: '70vh' }}><Suspense fallback={<Splash small />}>{send}</Suspense></div>}
@@ -233,12 +233,12 @@ function AppInner() {
   return (
     <div className={'min-h-full flex flex-col ' + (sbOpen ? 'lg:pr-72' : '')}>
       {st.demo && (
-        <div className="no-print fixed bottom-0 inset-x-0 z-[60] flex items-center justify-between gap-2 px-3 py-2.5 text-white shadow-2xl" style={{ background: 'linear-gradient(135deg,#0d5673,#0a3550)', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+        <div className="no-print fixed bottom-0 inset-x-0 z-[60] flex items-center justify-between gap-2 px-3 py-2.5 text-white shadow-2xl" style={{ background: 'linear-gradient(135deg,#1f6fc5,#123c73)', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
           <div className="text-xs sm:text-sm font-bold leading-snug">وضع تجريبي: بيانات وهمية ولا يُحفظ شيء.</div>
-          <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#0d5673] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
+          <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#1f6fc5] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
-      <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#0d5673" }}>
+      <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#1f6fc5" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
@@ -287,7 +287,7 @@ function AppInner() {
         <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false) }}>
           <div data-scrim="1" className="absolute inset-0 bg-slate-900/55 lg:hidden" />
           <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
-            <div className="px-4 pb-3 text-white relative" style={{ background: '#0d5673', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
+            <div className="px-4 pb-3 text-white relative" style={{ background: '#1f6fc5', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
               <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">{prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
               {cls && <div className="text-xs font-bold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>
@@ -299,12 +299,12 @@ function AppInner() {
                 {g.items.map((t) => (
                   <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else setTab(t.key); setMenu(false) }}
                     className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-brand-50 text-brand-900 font-extrabold border-e-4 border-brand-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
-                    <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#0d5673' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
+                    <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#1f6fc5' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
                 ))}
               </div>
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
-              <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('sc-tour')) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#0d5673' }}><span className="w-11 h-11 rounded-full grid place-items-center" style={{ background: '#e1eef5' }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0d5673" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>دليل الاستخدام</button>
+              <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('sc-tour')) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span className="w-11 h-11 rounded-full grid place-items-center" style={{ background: '#e1eef5' }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f6fc5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>دليل الاستخدام</button>
               <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}><Ico n="m_out" size="1.5rem" /></span>{L('خروج')}</button>
             </div>
           </aside>
@@ -313,7 +313,7 @@ function AppInner() {
       <Timetable open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
-      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} onAddStudents={(id) => { setClassId(id); setPendingAdd(id) }} classrooms={classrooms} />
+      <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} onAddStudents={(id) => { setClassId(id); setPendingAdd(id) }} classrooms={classrooms} meta={meta} />
       {gear && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setGear(false)}>
           <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" style={{ paddingBottom: "env(safe-area-inset-bottom)" }} onClick={(e) => e.stopPropagation()}>
@@ -375,7 +375,7 @@ function Splash({ text = 'جارٍ التحميل...', small }) {
   )
 }
 
-function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms }) {
+function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms, meta }) {
   const isNew = value === 'new'
   const [f, setF] = useState({})
   useEffect(() => {
@@ -405,13 +405,14 @@ function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms }
   return (
     <Modal open onClose={onClose} title={isNew ? 'فصل جديد' : 'إعدادات الفصل'}
       footer={<>{!isNew && <Btn variant="danger" onClick={del}>حذف الفصل</Btn>}{!isNew && <Btn onClick={() => { const id = value.id; onClose(); onAddStudents && onAddStudents(id) }} className="ml-auto">إضافة طلاب</Btn>}<Btn onClick={onClose}>إلغاء</Btn><Btn variant="primary" onClick={save}>{isNew ? 'التالي: إضافة الطلاب' : 'حفظ'}</Btn></>}>
-      {isNew && <div className="flex items-center gap-2 mb-4 text-xs font-bold"><span className="px-3 py-1 rounded-full text-white" style={{ background: '#0f6f86' }}>١ الفصل</span><span className="text-slate-400">←</span><span className="px-3 py-1 rounded-full bg-slate-100 text-slate-500">٢ الطلاب والصور والأرقام</span></div>}
+      {isNew && <div className="flex items-center gap-2 mb-4 text-xs font-bold"><span className="px-3 py-1 rounded-full text-white" style={{ background: '#1f6fc5' }}>١ الفصل</span><span className="text-slate-400">←</span><span className="px-3 py-1 rounded-full bg-slate-100 text-slate-500">٢ الطلاب والصور والأرقام</span></div>}
       <Field label="اسم الفصل"><input autoFocus className={inputCls} value={f.name || ''} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="مثال: السابع - 3" /></Field>
       <Field label="المادة (اختياري)"><input className={inputCls} value={f.subject || ''} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="عدد الصفوف"><input type="number" min="1" className={inputCls} value={f.rows_count ?? ''} onChange={(e) => setF({ ...f, rows_count: e.target.value })} /></Field>
         <Field label="المقاعد في كل صف" hint="الافتراضي 16"><input type="number" min="1" className={inputCls} value={f.seats_per_row ?? ''} onChange={(e) => setF({ ...f, seats_per_row: e.target.value })} /></Field>
       </div>
+      {!isNew && meta && <Field label="حجم أيقونة الفصل في الرئيسية"><div className="flex gap-2">{[['s', 'صغير'], ['m', 'وسط'], ['l', 'كبير']].map(([v, l]) => { const cur = (meta.get(value, 0).size || 's'); return <button key={v} type="button" onClick={() => meta.set(value.id, { size: v })} className="flex-1 rounded-lg py-2 text-sm border-2" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc', fontWeight: 800, color: '#1f6fc5' } : { borderColor: '#e2e8f0', color: '#475569' }}>{l}</button> })}</div></Field>}
     </Modal>
   )
 }

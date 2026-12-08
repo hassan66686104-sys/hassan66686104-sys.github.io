@@ -26,7 +26,7 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
   return (
     <Drawer open={!!s} onClose={onClose} title="ملف الطالب" teal>
       {s && (
-        <div className="flex items-center gap-2 px-3 py-2 sticky top-0 z-20 text-white" style={{ background: "#0b4a68", borderBottom: "1px solid rgba(255,255,255,.3)" }}>
+        <div className="flex items-center gap-2 px-3 py-2 sticky top-0 z-20 text-white" style={{ background: "#1a5499", borderBottom: "1px solid rgba(255,255,255,.3)" }}>
           <button onClick={onClose} className="flex items-center gap-1 px-3 h-10 rounded-full bg-white/20 text-sm font-extrabold active:scale-95" style={{ cursor: 'pointer' }} aria-label="رجوع"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>رجوع</button>
           <button onClick={() => { onClose(); window.dispatchEvent(new Event('sc-go-home')) }} className="grid place-items-center w-10 h-10 rounded-full bg-white/20 active:scale-95" style={{ cursor: 'pointer' }} aria-label="الرئيسية"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" /></svg></button>
           <span className="flex-1" />
@@ -60,11 +60,11 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
 
   return (
     <div>
-      <div className="px-4 pt-3 pb-3 text-white" style={{ background: "#0d5673" }}>
+      <div className="px-4 pt-3 pb-3 text-white" style={{ background: "#1f6fc5" }}>
         <div className="flex gap-4 items-start">
           <div className="relative group">
             <button onClick={() => setPm(true)} className="block rounded-full active:scale-95" title="الصورة"><Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} /></button>
-            {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "#0d5673", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}>📷 الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer">🖼️ اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}>🗑️ حذف الصورة</button>}</div></div>}
+            {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "#1f6fc5", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}>📷 الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer">🖼️ اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}>🗑️ حذف الصورة</button>}</div></div>}
           </div>
           <div className="flex-1 min-w-0">
             <input className="text-xl font-extrabold text-white w-full bg-transparent focus:bg-white/10 rounded px-1 -mx-1 truncate" defaultValue={dn(s.full_name)} key={'n' + s.full_name} onFocus={(e) => { e.target.value = s.full_name }}
@@ -77,7 +77,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
           </div>
         </div>
         <div className="mt-3 flex gap-1 overflow-x-auto scroll-thin pb-1 -mx-1 px-1">
-          {[['overview','📊','نظرة عامة','#1a86a6'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
+          {[['overview','📊','نظرة عامة','#3b82d6'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
             <button key={v} onClick={() => setTab(v)} className={'flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-1 ring-white/70' : 'opacity-85')} style={{ background: tab === v ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.3)', borderBottom: '3px solid ' + col }}>
               <span className="text-lg leading-none">{ic}</span>{lb}
             </button>))}
@@ -106,7 +106,7 @@ function Overview({ s, idx, stat, data }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <Mini label="المعدل العام" value={stat.pct == null ? '—' : fmt(stat.pct) + '%'} color={showLevels() ? level(stat.pct).color : '#0b4260'} />
+        <Mini label="المعدل العام" value={stat.pct == null ? '—' : fmt(stat.pct) + '%'} color={showLevels() ? level(stat.pct).color : '#1a5499'} />
         <Mini label="المشاركات" value={stat.participation} color="#2563eb" />
         <Mini label="الحضور" value={att.length ? `${present}/${att.length}` : '—'} color="#16a34a" />
       </div>
@@ -119,7 +119,7 @@ function Overview({ s, idx, stat, data }) {
       <Card title="تطور الأداء">
         {chart.length > 1 ? (
           <div className="h-44" dir="ltr">
-            <ResponsiveContainer><LineChart data={chart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 10 }} reversed /><YAxis domain={[0, 100]} tick={{ fontSize: 10 }} orientation="right" width={30} /><Tooltip formatter={(v) => fmt(v) + '%'} /><Line dataKey="pct" stroke="#0f6f86" strokeWidth={2.5} dot={{ r: 3 }} name="النسبة" /><Line dataKey="cumulative" stroke="#94a3b8" strokeDasharray="4 3" dot={false} name="التراكمي" /></LineChart></ResponsiveContainer>
+            <ResponsiveContainer><LineChart data={chart}><CartesianGrid stroke="#f1f5f9" /><XAxis dataKey="name" tick={{ fontSize: 10 }} reversed /><YAxis domain={[0, 100]} tick={{ fontSize: 10 }} orientation="right" width={30} /><Tooltip formatter={(v) => fmt(v) + '%'} /><Line dataKey="pct" stroke="#1f6fc5" strokeWidth={2.5} dot={{ r: 3 }} name="النسبة" /><Line dataKey="cumulative" stroke="#94a3b8" strokeDasharray="4 3" dot={false} name="التراكمي" /></LineChart></ResponsiveContainer>
           </div>
         ) : <div className="text-sm text-slate-400">ستظهر الرسوم بعد إدخال درجتين على الأقل.</div>}
       </Card>
@@ -149,7 +149,7 @@ function Mini({ label, value, color, bar }) {
   )
 }
 
-const GCOL = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#be123c', '#1a86a6']
+const GCOL = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#be123c', '#3b82d6']
 function Grades({ s, idx, stat }) {
   const g = idx.grades.get(s.id)
   const [att, setAtt] = useState(null)
@@ -158,10 +158,10 @@ function Grades({ s, idx, stat }) {
   const pct = stat.max ? Math.round((stat.sum / stat.max) * 100) : 0
   return (
     <div className="space-y-2 rounded-2xl p-2" style={{ background: '#fff' }}>
-      <div className="sf-card rounded-2xl p-3 flex items-center gap-3" style={{ border: '2px solid #0f6f86' }}>
+      <div className="sf-card rounded-2xl p-3 flex items-center gap-3" style={{ border: '2px solid #1f6fc5' }}>
         <div className="text-3xl">🏆</div>
         <div className="flex-1"><div className="text-sm opacity-80">المجموع</div><div className="text-2xl font-extrabold leading-tight">{fmt(stat.sum)} <span className="text-lg opacity-80">/ {fmt(stat.max)}</span></div></div>
-        <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e1eef5', color: '#0b4260' }}>{pct}%</div>
+        <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e1eef5', color: '#1a5499' }}>{pct}%</div>
       </div>
       {idx.columns.map((c, i) => {
         const v = g?.get(c.id)?.score
@@ -305,10 +305,10 @@ function Manage({ s, idx, classrooms, onClose }) {
 function OfficialBar({ s, cls, idx }) {
   const nm = (s.full_name || '').trim().split(/\s+/).slice(0, 3).join('-')
   return (
-    <div className="rounded-2xl p-3 mb-3" style={{ background: '#0d5673', border: '1.5px solid #7fc4e8' }}>
+    <div className="rounded-2xl p-3 mb-3" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0' }}>
       <div className="text-white text-sm font-extrabold mb-2">تقرير الدرجات الرسمي (درجات فقط)</div>
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => printHTML('كشف الدرجات: ' + s.full_name, gradesHTML(s, cls, idx))} className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold active:scale-95" style={{ background: '#0d5673', color: '#fff', border: '1.5px solid #7fc4e8', touchAction: 'manipulation' }}>عرض / PDF</button>
+        <button onClick={() => printHTML('كشف الدرجات: ' + s.full_name, gradesHTML(s, cls, idx))} className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[13px] font-bold active:scale-95" style={{ background: '#1f6fc5', color: '#fff', border: '1.5px solid #8db8f0', touchAction: 'manipulation' }}>عرض / PDF</button>
         <ImgBtns plain name={'درجات-' + nm} getHtml={() => gradesHTML(s, cls, idx)} />
       </div>
     </div>
