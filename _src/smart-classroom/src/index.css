@@ -137,8 +137,8 @@ span.shine{display:inline-block}
 .glass-pane table td [class*="text-slate-4"],.glass-pane table td[class*="text-slate"]{color:rgba(255,255,255,.85)!important}
 .glass-pane table input,.glass-pane table td button.pressable{background:rgba(255,255,255,.12)!important;border:1.5px solid rgba(255,255,255,.4)!important;color:#fff!important;font-weight:800}
 .glass-pane table input[class*="bg-red-50"],.glass-pane table [class*="bg-red-50"]{background:rgba(239,68,68,.45)!important;border-color:#fca5a5!important;color:#fff!important}
-.glass-pane .avg-row td{background:#073a4c!important;color:#fff!important;border-top:2px solid #2dd4bf!important}
-.glass-pane .avg-row td.name-cell,.glass-pane .avg-row td:first-child{background:#073a4c!important}
+.glass-pane .avg-row td{background:#123c73!important;color:#fff!important;border-top:2px solid #8db8f0!important}
+.glass-pane .avg-row td.name-cell,.glass-pane .avg-row td:first-child{background:#123c73!important}
 .pct-pill{color:#fff!important}
 
 
@@ -178,11 +178,11 @@ span.shine{display:inline-block}
 .gr-white table td [class*="text-slate-"]{color:#64748b}
 .gr-white table tbody tr:nth-child(even) td{background:#f3f8fb}
 .gr-white table tbody tr:nth-child(even) td.name-cell{background:#f3f8fb!important}
-.gr-white .avg-row td,.gr-white .avg-row td.name-cell{background:#d9eef0!important;color:#1a5499!important;border-top:2px solid #2dd4bf}
+.gr-white .avg-row td,.gr-white .avg-row td.name-cell{background:#dce9f8!important;color:#1a5499!important;border-top:2px solid #8db8f0}
 .gr-white table td.font-semibold{font-weight:800}
-.gr-white input.no-spin:focus{outline:2px solid #2dd4bf}
+.gr-white input.no-spin:focus{outline:2px solid #8db8f0}
 .gr-white .pct-pill{color:#fff}
-.gr-white table .avg-row td.sticky{background:#d9eef0!important;color:#1a5499!important}
+.gr-white table .avg-row td.sticky{background:#dce9f8!important;color:#1a5499!important}
 
 /* Student File grades: white card bodies (user request) */
 .drawer-body .sf-card{background:#fff!important;color:#0c2a44;border-radius:16px;backdrop-filter:none;box-shadow:0 1px 6px rgba(0,0,0,.12)}
@@ -198,7 +198,7 @@ span.shine{display:inline-block}
 .drawer-body.dw-white [class*="border-slate-"]{border-color:#dfe9f1!important}
 .drawer-body.dw-white [class*="bg-slate-100"]{background:#eef5f6!important}
 .drawer-body.dw-white [class*="bg-slate-50"],.drawer-body.dw-white [class*="bg-gray-50"]{background:#f6fafb!important}
-.drawer-body.dw-white section.bg-white,.drawer-body.dw-white .bg-white:not(button):not(.sf-card),.drawer-body.dw-white .glass-acc{background:linear-gradient(160deg,rgba(15,111,134,.18),rgba(15,111,134,.06))!important;color:#0c2a44;border:1px solid rgba(15,111,134,.35)!important;box-shadow:0 2px 8px rgba(15,111,134,.12),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(8px)}
+.drawer-body.dw-white section.bg-white,.drawer-body.dw-white .bg-white:not(button):not(.sf-card),.drawer-body.dw-white .glass-acc{background:linear-gradient(160deg,rgba(31,111,197,.18),rgba(31,111,197,.06))!important;color:#0c2a44;border:1px solid rgba(31,111,197,.35)!important;box-shadow:0 2px 8px rgba(31,111,197,.12),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(8px)}
 .drawer-body.dw-white textarea,.drawer-body.dw-white select,.drawer-body.dw-white input:not([type=checkbox]):not(.sf-input){background:#f6f9fc!important;color:#0c2a44!important;border:1px solid #b9cbd9!important}
 .drawer-body.dw-white input::placeholder,.drawer-body.dw-white textarea::placeholder{color:#94a3b8}
 .drawer-body.dw-white input[type=date]{width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:40px}
@@ -208,7 +208,7 @@ span.shine{display:inline-block}
 
 /* White pages (user request): glass cards keep a light teal tint, text turns dark */
 .pg-white{color:#0c2a44}
-.pg-white .glass-pane{background:linear-gradient(160deg,rgba(15,111,134,.16),rgba(15,111,134,.05))!important;border:1px solid rgba(15,111,134,.35)!important;box-shadow:0 2px 8px rgba(15,111,134,.12),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(8px);color:#0c2a44}
+.pg-white .glass-pane{background:linear-gradient(160deg,rgba(31,111,197,.16),rgba(31,111,197,.05))!important;border:1px solid rgba(31,111,197,.35)!important;box-shadow:0 2px 8px rgba(31,111,197,.12),inset 0 1px 0 rgba(255,255,255,.8);backdrop-filter:blur(8px);color:#0c2a44}
 .pg-white .glass-pane :is(span,div,p,h2,h3,label,summary).text-white:not(.glossy):not([style*="background"]){color:#0c2a44!important}
 .pg-white .glass-pane [class*="text-slate-"],.pg-white .glass-pane [class*="text-gray-"]{color:#64748b!important}
 .pg-white .glass-pane [class*="text-teal-"],.pg-white .glass-pane [class*="text-emerald-"],.pg-white .glass-pane [class*="text-brand-"]{color:#1f6fc5!important}
@@ -221,13 +221,13 @@ span.shine{display:inline-block}
 /* Seating on white (user request) */
 .seat-white [class*="text-white"]:not(.glossy):not(.shine):not(button):not([style*="background"]){color:#0c2a44!important;text-shadow:none!important}
 .seat-white [class*="text-white"][style*="textShadow"]{text-shadow:none!important}
-.seat-white .seat-c.ring-white{--tw-ring-color:#1f6fc5;background:rgba(15,111,134,.12)}
+.seat-white .seat-c.ring-white{--tw-ring-color:#1f6fc5;background:rgba(31,111,197,.12)}
 .seat-white .seat-c [class*="ring-white"]{--tw-ring-color:#fff}
 .seat-white .text-slate-500{color:#475569}
 /* popups: white card, dark text, colored buttons keep their colors */
 .pop-white{background:#fff!important;color:#0c2a44!important;border:2px solid #1f6fc5!important;backdrop-filter:none!important}
 .pop-white [class*="text-white"]:not(button):not(.glossy):not([style*="background"]){color:#0c2a44!important;text-shadow:none!important}
-.pop-white button.bg-black\/30{background:#e1eef5!important;color:#1a5499!important;border-color:#9fcfd0!important}
+.pop-white button.bg-black\/30{background:#e1eef5!important;color:#1a5499!important;border-color:#9fbcf0!important}
 .pop-white button.glossy::before,.pop-white button.glossy::after{display:none!important}
 .drawer-body.dw-white [class*="text-white"]:not(button):not(.glossy):not([style*="background"]):not([class*="bg-"]):not(.vip-badge){color:#0c2a44!important;text-shadow:none!important}
 .drawer-body.dw-white [class*="text-emerald-"],.drawer-body.dw-white [class*="text-green-"]{color:#047857!important}
