@@ -5,7 +5,6 @@ import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
 import { saveGrade } from './StudentDrawer'
 import CellAttach, { useAttachTick } from '../components/CellAttach'
 import { cellAttachments } from '../lib/attach'
-import VoiceGrade from '../components/VoiceGrade'
 import { Btn, Modal, Field, inputCls, Avatar, Empty } from '../components/ui'
 
 const SUGGESTED = ['المشاركة الصفية', 'الواجبات', 'الأنشطة', 'الاختبارات القصيرة', 'التعاون', 'الانضباط', 'التفكير الناقد', 'الحفظ والتلاوة', 'المهام الفردية', 'العمل الجماعي']
@@ -241,7 +240,6 @@ export default function GradesView({ cls, idx, openStudent }) {
             <button onClick={() => setListEd({ old: null, name: '', color: CC_PAL[0] })} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}>＋ قائمة</button>
             {view && <button onClick={() => setListEd({ old: view, name: view, color: ccm['cat:' + view] || catColor(view) })} title="تعديل القائمة" aria-label="تعديل القائمة" className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }}>✎ تعديل «{view}»</button>}
           </div>
-          <VoiceGrade cols={idx.columns} students={idx.students} scoreOf={(sid, cid) => { const ci = idx.columns.findIndex((x) => x.id === cid); const r = rowsData.find((x) => x.s.id === sid); return r ? r.scores[ci] : null }} />
         </div>
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
           <table ref={tblRef} style={{ zoom: 1 }} className="min-w-full text-sm border-separate border-spacing-0">
