@@ -637,15 +637,15 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         </div>
         <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار مجموعة' : 'لفّ لاختيار طالب'}</button>
       </div>
-      <div className="absolute top-3 left-3 z-10 flex flex-col gap-3 safe-top">
+      <div className="absolute top-3 left-3 right-3 z-10 flex flex-row flex-wrap items-center gap-2 safe-top" dir="ltr">
         <button onClick={onClose} title="رجوع" aria-label="رجوع" className="h-12 px-4 rounded-full text-white font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5', fontSize: 16 }}><Ico n="w_back" size="1.2rem" />رجوع</button>
         <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب"><Ico n={kind === 'team' ? 'w_team' : 'w_stu'} size="1.4rem" /></button>
         <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء"><Ico n={names ? 'w_eye' : 'w_eyeoff'} size="1.4rem" /></button>
         <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت"><Ico n={snd ? 'w_vol' : 'w_mute'} size="1.4rem" /></button>
         <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة"><Ico n="w_gear" size="1.4rem" /></button>
+        <button className={btn} onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title={`تصفير سجل الاختيار (${hist[key].length})`}><Ico n="w_ref" size="1.4rem" /></button>
         {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
       </div>
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 text-white text-xs font-bold rounded-lg px-3 py-1.5 whitespace-nowrap" style={{ background: '#123c73', border: '1px solid rgba(255,255,255,.25)' }}>{pool.length} في العجلة · المختارون سابقًا {hist[key].length}<button className="ms-2 px-2 rounded bg-white/25 active:scale-95" onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title="تصفير السجل"><Ico n="w_ref" size="1rem" /> تصفير</button></div>
       {win && (
         <div className={`absolute inset-0 z-[30] bg-black/85 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
           <Fireworks />
