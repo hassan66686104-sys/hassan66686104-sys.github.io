@@ -400,3 +400,22 @@ body.th-vivid main [class*="text-white/"]:not(button):not([role=button]):not(th)
 /* v59: plain white page background (user request) */
 body.light-edu,body.light-edu.th-vivid{background:#ffffff!important;background-image:none!important}
 body.light-edu main [class*="text-white/"]:not(button):not([role=button]):not(th):not(th *):not([data-ondark]):not([data-ondark] *){color:#2e4d74!important}
+/* v59 vivid: colored top-bar icons */
+body.th-vivid header .hdr-row>button:not([aria-label="القائمة"]){color:#fff!important;background:#2563eb!important;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+body.th-vivid header .hdr-row>button:nth-of-type(3){background:linear-gradient(180deg,#34d070,#16a34a)!important}
+body.th-vivid header .hdr-row>button:nth-of-type(4){background:linear-gradient(180deg,#ffb25a,#ea7a1a)!important}
+body.th-vivid header .hdr-row>button:nth-of-type(5){background:linear-gradient(180deg,#b78cf5,#7c3aed)!important}
+body.th-vivid header .hdr-row>button:nth-of-type(6){background:linear-gradient(180deg,#f77a8a,#dc2638)!important}
+body.th-vivid header .hdr-row>button:nth-of-type(7){background:linear-gradient(180deg,#22d3ee,#0891b2)!important}
+body.th-vivid header .hdr-row>button:nth-of-type(2){background:linear-gradient(180deg,#5aa9f0,#1f6fc5)!important}
+body.th-vivid header .hdr-row>button:nth-of-type(8){background:linear-gradient(180deg,#e879f9,#c026d3)!important}
+/* v59 vivid: colored side menu */
+body.th-vivid aside>div:first-child{background:linear-gradient(160deg,#3b82d6,#1f6fc5)!important}
+body.th-vivid aside button>span:first-child{background:#2563eb!important;color:#fff!important;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+body.th-vivid aside button:nth-of-type(2)>span:first-child{background:#16a34a!important}
+body.th-vivid aside button:nth-of-type(3)>span:first-child{background:#ea7a1a!important}
+body.th-vivid aside button:nth-of-type(4)>span:first-child{background:#7c3aed!important}
+body.th-vivid aside button:nth-of-type(5)>span:first-child{background:#dc2638!important}
+body.th-vivid aside button:nth-of-type(6)>span:first-child{background:#0891b2!important}
+body.th-vivid aside button svg{stroke:#fff}
+body.th-vivid aside>div:first-child button{background:rgba(255,255,255,.2)!important}

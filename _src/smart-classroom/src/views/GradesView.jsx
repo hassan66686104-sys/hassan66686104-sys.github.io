@@ -153,7 +153,9 @@ export default function GradesView({ cls, idx, openStudent }) {
   }
   const darken = (h, f = 0.62) => { const n = parseInt(h.slice(1), 16); const r = Math.round((n >> 16) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f); return `rgb(${r},${g},${b})` }
   const mixW = (h, a) => { const n = parseInt(h.slice(1), 16); const f = (v) => Math.round(255 - (255 - v) * a); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})` }
-  const catHead = (n) => { const c = catColor(n); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
+  const VIV = ['#2563eb', '#16a34a', '#ea7a1a', '#7c3aed', '#dc2638', '#0891b2', '#c026d3']
+  const vivid = typeof document !== 'undefined' && document.body.classList.contains('th-vivid')
+  const catHead = (n) => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const c = vivid ? VIV[h % VIV.length] : catColor(n); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
   const headStyle = { background: '#1f6fc5', borderBottom: '3px solid #8db8f0' }
   const th = (key, label, extra = '') => (
     <th style={headStyle} className={`px-2 py-2 font-bold text-white cursor-pointer select-none whitespace-nowrap ${extra}`} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : key === 'name' ? 1 : -1 })}>

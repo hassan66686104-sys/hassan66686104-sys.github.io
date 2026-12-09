@@ -109,7 +109,7 @@ function SoundCard() {
 }
 export default function SettingsView({ setTab, cls, idx }) {
   const [zv, setZv] = useState(() => parseFloat(localStorage.getItem('sc-gzoom')) || 1)
-  const [p, set] = usePrefs(); const [themeV, setThemeV] = useState(localStorage.getItem('sc-theme') === 'vivid'); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
+  const [p, set] = usePrefs(); const [themeV, setThemeV] = useState(localStorage.getItem('sc-theme') !== 'classic'); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
   return (
     <div className="pg-white min-h-full" style={{ background: '#fff' }}>
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">

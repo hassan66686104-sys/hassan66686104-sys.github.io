@@ -8,7 +8,7 @@ import { installAudioUnlock } from './lib/voice'
 import { initLang } from './lib/i18n'
 import { captureRosterLink, ensureLatestBuild } from './lib/linkImport'
 document.body.classList.add('light-edu')
-if (localStorage.getItem('sc-theme') === 'vivid') document.body.classList.add('th-vivid')
+if (localStorage.getItem('sc-theme') !== 'classic') document.body.classList.add('th-vivid')
 
 initLang()
 ensureLatestBuild().then(captureRosterLink).finally(() => {
