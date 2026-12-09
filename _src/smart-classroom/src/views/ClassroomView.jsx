@@ -277,11 +277,11 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         selected={selected.has(s.id) || pickCur === s.id} picked={pickCur === s.id} att={mode === 'attend' ? (attMap.get(s.id) || 'none') : null} dim={matches && !matches.has(s.id)} onClick={onSeatClick} />
     </SeatSlot>
   )
-  const chip = (c) => <span className="shine glossy chipx text-[11px] whitespace-nowrap font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g?.color || '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
+  const chip = (c) => <span className="shine glossy chipx text-[11px] whitespace-nowrap font-bold px-2 py-0.5 rounded-full text-white" style={{ background: c.g ? '#0ea5e9' : '#64748b' }}>{c.g?.name || 'بدون مجموعة'}</span>
   const box = (c, children, cls2 = '') => {
     const gk = c.g?.id || 'none'; const o = goff[gk]
     return (
-    <div key={gk} data-gbox className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ minWidth: 112, border: `3px solid ${c.g?.color || '#94a3b8'}`, background: (c.g?.color || '#94a3b8') + '2e', position: 'relative', transform: o && (o.x || o.y) ? `translate(${o.x}px,${o.y}px)` : undefined, width: o?.w, height: o?.h, maxWidth: o?.w ? 'none' : undefined, overflow: o?.w || o?.h ? 'auto' : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
+    <div key={gk} data-gbox className={'rounded-2xl p-2 shrink-0 max-w-full ' + cls2} style={{ minWidth: 112, border: `3px solid ${c.g ? '#0ea5e9' : '#94a3b8'}`, background: (c.g ? '#0ea5e9' : '#94a3b8') + '2e', position: 'relative', transform: o && (o.x || o.y) ? `translate(${o.x}px,${o.y}px)` : undefined, width: o?.w, height: o?.h, maxWidth: o?.w ? 'none' : undefined, overflow: o?.w || o?.h ? 'auto' : undefined, zIndex: gdrag === gk ? 30 : undefined, boxShadow: gdrag === gk ? '0 14px 30px rgba(0,0,0,.4)' : undefined }}>
       <div onPointerDown={startGDrag(gk)} title="اسحب لتحريك المجموعة" className="mb-1.5 px-1 flex items-center justify-between gap-2" style={{ touchAction: 'none', cursor: 'grab' }}>{chip(c)}<span className="text-white/90 text-base leading-none select-none">✥</span></div>{children}
       <div onPointerDown={startGResize(gk)} title="اسحب لتكبير أو تصغير المربع" className="absolute left-0 bottom-0 w-9 h-9 grid place-items-center text-lg select-none" style={{ touchAction: 'none', cursor: 'nesw-resize', color: '#1a5499', background: 'rgba(255,255,255,.75)', borderTopRightRadius: 14, borderBottomLeftRadius: 12 }}>⤡</div>
     </div>
@@ -542,7 +542,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 {Array.from({ length: Math.ceil(cls.rows_count / 2) * 2 }, (_, b) => {
                   const g = idx.groups[b]
                   const rp = Math.floor(b / 2) * 2, cp = (b % 2) * 2
-                  const color = g?.color || BCOL[b % BCOL.length]
+                  const color = '#0ea5e9'
                   return (
                     <div key={b} className={`rounded-2xl p-2 shrink-0 transition-transform duration-150 ${pickG && pickG === g?.id ? 'scale-[1.12] shadow-xl ring-4 ring-white/90 relative z-10' : ''}`} style={{ border: `3px solid ${color}`, background: color + '2e' }}>
                       <div className="flex items-center justify-between mb-1.5 px-1">

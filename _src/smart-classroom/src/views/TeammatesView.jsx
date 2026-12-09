@@ -700,7 +700,7 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
       }
     } else if (students.length) {
       const r = fair(students, n, h); h = r.h
-      out.push({ g: { id: 'all', name: 'الفصل', color: '#1f6fc5' }, list: r.take, pool: students })
+      for (const s of r.take) out.push({ g: { id: 'all', name: groups.find((g) => g.id === s.group_id)?.name || 'الفصل', color: '#1f6fc5' }, list: [s], pool: students })
     }
     saveHist({ ...hist, s: h }); setPicks(out); setWon({}); setSpin(true)
     t0.current = Date.now(); locked.current = 0
@@ -721,8 +721,8 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
   const nm = (s) => dn(s.full_name).split(/\s+/).slice(0, 2).join(' ')
   const seg = (m, l) => <button onClick={() => chMode(m)} className={`px-3 py-2 rounded-lg text-sm font-extrabold ${mode === m ? 'text-[#1f6fc5]' : 'text-white'}`} style={mode === m ? { background: '#fff' } : undefined}>{l}</button>
   return (
-    <div data-ondark className="fixed inset-0 z-[60] flex flex-col" dir="rtl" style={{ background: '#1f6fc5' }}>
-      <div className="px-2 pb-2" style={{ background: '#123c73', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', borderBottom: '2px solid #1f6fc5' }}>
+    <div className="fixed inset-0 z-[60] flex flex-col" dir="rtl" style={{ background: '#fff' }}>
+      <div data-ondark className="px-2 pb-2" style={{ background: '#123c73', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)', borderBottom: '2px solid #1f6fc5' }}>
         <div className="flex items-center gap-1.5 flex-nowrap">
           <button onClick={onClose} aria-label="إغلاق" className="w-10 h-10 shrink-0 rounded-full text-lg font-black text-white active:scale-95" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0' }}>✕</button>
           <div className="font-extrabold text-white text-[13px] leading-tight shrink-0" style={{ width: 46 }}>تحدي السرعة</div>
@@ -735,12 +735,13 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
           <button disabled={spin} className="h-10 px-2.5 shrink-0 rounded-xl text-white font-extrabold text-sm active:scale-95 disabled:opacity-60 inline-flex items-center gap-1" style={{ background: '#1f6fc5' }} onClick={draw}><Ico n="dice" size="1.1rem" />{picks ? 'سحب' : 'اسحب'}</button>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto p-3">
-        {!picks && <div className="text-center text-white/90 mt-16 px-6">اختر الطريقة والعدد ثم اضغط «اسحب». لا يتكرر الطالب حتى يُختار الجميع. بعد السحب اضغط على أسرع طالب ليحصل على نقطة.</div>}
-        <div className="grid gap-3" style={{ gridTemplateColumns: mode === 'class' ? '1fr' : 'repeat(auto-fit, minmax(150px, 1fr))', maxWidth: mode === 'class' ? 460 : undefined, margin: mode === 'class' ? '0 auto' : undefined }}>
+      <div className="flex-1 overflow-y-auto p-3 flex flex-col">
+        <div className="m-auto w-full">
+        {!picks && <div className="text-center text-slate-500 px-6">اختر الطريقة والعدد ثم اضغط «اسحب». لا يتكرر الطالب حتى يُختار الجميع. بعد السحب اضغط على أسرع طالب ليحصل على نقطة.</div>}
+        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
           {picks && picks.map(({ g, list, pool }) => (
-            <div key={g.id} className="rounded-2xl bg-white overflow-hidden shadow" style={{ border: `2px solid ${g.color}` }}>
-              <div className="px-3 py-1.5 text-white font-extrabold text-center" style={{ background: g.color }}>{g.name}</div>
+            <div key={g.id} className="rounded-2xl bg-white overflow-hidden shadow" style={{ border: '2px solid #1f6fc5' }}>
+              <div className="px-3 py-1.5 text-white font-extrabold text-center" style={{ background: '#1f6fc5' }}>{g.name}</div>
               <div className="p-2 space-y-1.5">
                 {list.map((s, i) => {
                   const done = el >= LOCK0 + i * LOCKGAP || !spin
@@ -756,7 +757,8 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
             </div>
           ))}
         </div>
-        {picks && !spin && <div className="text-center text-sm text-white/90 mt-3">اضغط على الأسرع في الإجابة ليحصل على +1</div>}
+        {picks && !spin && <div className="text-center text-sm text-slate-500 mt-3">اضغط على الأسرع في الإجابة ليحصل على +1</div>}
+        </div>
       </div>
     </div>
   )

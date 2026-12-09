@@ -241,11 +241,19 @@ function AppInner() {
       <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#1f6fc5" }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
-          {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <select className="flex-1 min-w-0 sm:max-w-sm rounded-xl px-3 py-2.5 font-bold text-white bg-white/20 border border-white/40 focus:outline-none focus:ring-2 focus:ring-white/60 appearance-none" style={{ colorScheme: 'dark' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
-            {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
-            {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
-            {!classrooms.some(isDemo) && <option value="__demo" style={{ color: '#0f172a' }}>🧪 صف تجريبي (إنشاء وفتح)</option>}
-          </select>}
+          {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <>
+            <div className="relative w-10 h-10 shrink-0 rounded-xl bg-white/20 pressable" title={cls?.name || ''}>
+              <div className="absolute inset-0 grid place-items-center pointer-events-none"><Ico n="m_class" size="1.25rem" /></div>
+              <select aria-label="اختيار الفصل" className="absolute inset-0 w-full h-full opacity-0 appearance-none" style={{ colorScheme: 'dark', cursor: 'pointer' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
+                {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
+                {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
+                {!classrooms.some(isDemo) && <option value="__demo" style={{ color: '#0f172a' }}>🧪 صف تجريبي (إنشاء وفتح)</option>}
+              </select>
+            </div>
+            <button onClick={() => setTab('grades')} aria-label="الدرجات" title="الدرجات" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_grades" size="1.25rem" /></button>
+            <button onClick={() => setTab('class')} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_seat" size="1.25rem" /></button>
+            <div className="flex-1" />
+          </>}
           <HeaderSync pending={st.pending} online={st.online} />
           {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" style={{ cursor: 'pointer' }} aria-label="جدول الحصص"><TimetableIcon /></button>}
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
