@@ -7,6 +7,8 @@ import Logo from '../components/Logo'
 import GoogleButton from '../components/GoogleButton'
 
 export default function Auth() {
+  const [pwaEv, setPwaEv] = useState(() => (typeof window !== 'undefined' ? window.__pwaEv : null) || null)
+  useEffect(() => { const h = (e) => { e.preventDefault(); window.__pwaEv = e; setPwaEv(e) }; window.addEventListener('beforeinstallprompt', h); return () => window.removeEventListener('beforeinstallprompt', h) }, [])
   const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -65,7 +67,7 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-full grid lg:grid-cols-2">
+    <div className="auth-blue grid lg:grid-cols-2" style={{ minHeight: '100dvh' }}>
       <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 text-white relative overflow-hidden">
         <div className="flex items-center gap-3 text-2xl font-bold"><Logo size={44} />الفصل الذكي</div>
         <div>
@@ -118,7 +120,7 @@ export default function Auth() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 أندرويد
               </a>
-              <span className="text-slate-400">الكمبيوتر: من قائمة المتصفح ⋮ اختر «تثبيت التطبيق»</span>
+              {pwaEv ? <button type="button" onClick={async () => { try { pwaEv.prompt(); await pwaEv.userChoice } catch {} setPwaEv(null) }} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 text-white font-bold px-3 py-2 pressable" style={{ cursor: 'pointer' }}>تثبيت على الكمبيوتر</button> : <span className="text-slate-400">الكمبيوتر: من قائمة المتصفح ⋮ اختر «تثبيت التطبيق»</span>}
             </div>
           </div>
         </form>

@@ -350,3 +350,11 @@ html { background-color: #1f6fc5; }
 .hdr-row > button[data-lb]{position:relative}
 .hdr-row > button[data-lb]::after{content:attr(data-lb);position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:9px;line-height:1;font-weight:800;color:#fff;white-space:nowrap;direction:rtl;pointer-events:none}
 .hdr-row > button[data-lb] > *{pointer-events:none}
+
+/* login screen uses the app's blue identity (same as the top bar) */
+.auth-blue .bg-gradient-to-br{background-image:linear-gradient(to bottom right,#123c73,#1a5499 55%,#1f6fc5)!important}
+.auth-blue .bg-brand-600,.auth-blue .bg-brand-700{background-color:#1f6fc5!important}
+.auth-blue .text-brand-700,.auth-blue .text-brand-600{color:#1a5499!important}
+.auth-blue .border-brand-600{border-color:#1f6fc5!important}
+.auth-blue .bg-brand-50{background-color:#eaf2fc!important}
+.auth-blue .text-brand-50\/90,.auth-blue .text-brand-100\/70{color:rgba(255,255,255,.8)!important}
