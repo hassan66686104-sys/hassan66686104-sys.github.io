@@ -360,3 +360,4 @@ html { background-color: #1f6fc5; }
 .auth-blue .text-brand-50\/90,.auth-blue .text-brand-100\/70{color:rgba(255,255,255,.8)!important}
 @media (min-width:1024px){.hdr-center{position:relative}.hdr-center>button:first-child{position:absolute!important;right:20px;top:8px}}
 body{padding-bottom:var(--tb,0px)!important}
+@media (min-width:1024px){.hdr-center.sbo{padding-right:calc(288px + 1.25rem)}.hdr-center.sbo>button:first-child{right:calc(288px + 20px)}}

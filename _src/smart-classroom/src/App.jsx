@@ -247,7 +247,7 @@ function AppInner() {
         </div>
       )}
       <header className={'sticky top-0 z-30 no-print text-white' + (sbOpen ? ' lg:-mr-72 lg:pr-72' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
-        <div className="hdr-row hdr-center flex items-center lg:justify-center gap-2.5 sm:gap-3 px-2 sm:px-5 pt-2 pb-4">
+        <div className={'hdr-row hdr-center flex items-center lg:justify-center gap-2.5 sm:gap-3 px-2 sm:px-5 pt-2 pb-4' + (sbOpen ? ' sbo' : '')}>
           <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("الرئيسية","Home")} aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
           {tab === 'classes' ? <div className="flex-1 lg:hidden" /> : <>
