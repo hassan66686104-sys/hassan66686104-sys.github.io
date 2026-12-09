@@ -276,7 +276,7 @@ function AppInner() {
             </div>
             <div className="space-y-2">
               {classrooms.map((c) => { const cur = c.id === cls?.id; const n = [...st.data.sc_students.values()].filter((s) => s.classroom_id === c.id).length; return (
-                <button key={c.id} onClick={() => { setClassId(c.id); setClsMenu(false) }} className="pressable w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-start shadow-sm" style={{ background: cur ? '#dbe9f8' : '#eef5fd', border: '1.5px solid #1f6fc5' }}>
+                <button key={c.id} data-clsrow onClick={() => { setClassId(c.id); setClsMenu(false) }} className="pressable w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-start shadow-sm" style={{ background: cur ? '#dbe9f8' : '#eef5fd', border: '1.5px solid #1f6fc5' }}>
                   <span className="grid place-items-center rounded-full bg-white shadow shrink-0" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n="m_class" size="1.4rem" /></span>
                   <span className="flex-1 min-w-0"><span className="block font-extrabold text-brand-900 truncate">{c.name}</span><span className="block text-xs text-slate-500">{arN(n, AR_STUDENT)}</span></span>
                   {cur && <span className="font-black shrink-0" style={{ color: '#1f6fc5' }}>✓</span>}
@@ -319,9 +319,9 @@ function AppInner() {
       </main>
 
       {(
-        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false) }}>
+        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 lg:top-[72px] z-[55] lg:z-[35] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false) }}>
           <div data-scrim="1" className="absolute inset-0 bg-slate-900/55 lg:hidden" />
-          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-[58px] text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-0 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 pb-3 text-white relative" style={{ background: '#1f6fc5', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
               <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">{prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>

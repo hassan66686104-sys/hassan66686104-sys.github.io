@@ -100,7 +100,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             </div>
             <div className="max-h-[60dvh] overflow-y-auto rounded-2xl" style={{ background: 'rgba(221,235,251,.92)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1px solid rgba(31,111,197,.35)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.7)' }}>
               {classrooms.map((c, i) => { const m = meta.get(c, i); const cur = c.id === classId; return (
-                <button key={c.id} onClick={() => { setClassId(c.id); setPick(null); setTab(pick) }} className="pressable w-full flex items-center gap-2.5 px-3 py-2 text-start" style={{ borderBottom: '1px solid rgba(31,111,197,.18)', background: cur ? 'rgba(31,111,197,.14)' : 'transparent' }}>
+                <button key={c.id} data-clsrow onClick={() => { setClassId(c.id); setPick(null); setTab(pick) }} className="pressable w-full flex items-center gap-2.5 px-3 py-2 text-start" style={{ borderBottom: '1px solid rgba(31,111,197,.18)', background: cur ? 'rgba(31,111,197,.14)' : 'transparent' }}>
                   <span className="grid place-items-center rounded-full bg-white shadow-sm shrink-0" style={{ width: 32, height: 32, color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size="1.15rem" /></span>
                   <span className="flex-1 min-w-0 font-bold truncate" style={{ color: '#123c73' }}>{c.name} <span className="font-normal text-xs text-slate-500">{arN(counts[c.id], AR_STUDENT)}</span></span>
                   {cur && <span className="font-black shrink-0" style={{ color: '#1f6fc5' }}>✓</span>}

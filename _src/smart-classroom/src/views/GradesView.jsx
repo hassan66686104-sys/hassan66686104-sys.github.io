@@ -29,6 +29,22 @@ const BookIc = ({ s: sz = 13 }) => <svg width={sz} height={sz} viewBox="0 0 24 2
 
 const TICONS = { quiz: <PencilIc s={18} />, hw: <BookIc s={18} />, part: <UserIc />, tf: <CheckIc />, mid: <DocIc />, fin: <FlagIc />, sum: <span className="font-black text-base">Σ</span> }
 
+const CC_KEY = 'sc-colcol'
+const ccRead = () => { try { return JSON.parse(localStorage.getItem(CC_KEY) || '{}') } catch { return {} } }
+const ccSet = (id, c) => { const m = ccRead(); if (c) m[id] = c; else delete m[id]; localStorage.setItem(CC_KEY, JSON.stringify(m)); window.dispatchEvent(new Event('sc-colcol')) }
+const CC_PAL = ['#2563eb', '#16a34a', '#ea7a1a', '#7c3aed', '#dc2638', '#0891b2', '#c026d3', '#ca8a04', '#475569']
+function ColColor({ id }) {
+  const [m, setM] = useState(ccRead())
+  useEffect(() => { const f = () => setM(ccRead()); window.addEventListener('sc-colcol', f); return () => window.removeEventListener('sc-colcol', f) }, [])
+  return (
+    <Field label="لون العمود (ترويسة الدرجات)">
+      <div className="flex flex-wrap gap-2 items-center">
+        {CC_PAL.map((c) => (<button key={c} type="button" aria-label="لون" onClick={() => ccSet(id, c)} className="pressable rounded-full" style={{ width: 30, height: 30, background: c, border: m[id] === c ? '3px solid #0c2a44' : '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.35)' }} />))}
+        <button type="button" onClick={() => ccSet(id, null)} className="pressable rounded-xl px-2.5 py-1 text-xs font-bold" style={{ background: '#e1eef5', color: '#1a5499' }}>تلقائي</button>
+      </div>
+    </Field>
+  )
+}
 export default function GradesView({ cls, idx, openStudent }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
@@ -155,6 +171,9 @@ export default function GradesView({ cls, idx, openStudent }) {
   const mixW = (h, a) => { const n = parseInt(h.slice(1), 16); const f = (v) => Math.round(255 - (255 - v) * a); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})` }
   const VIV = ['#2563eb', '#16a34a', '#ea7a1a', '#7c3aed', '#dc2638', '#0891b2', '#c026d3']
   const vivid = typeof document !== 'undefined' && document.body.classList.contains('th-vivid')
+  const [ccm, setCcm] = useState(ccRead())
+  useEffect(() => { const f = () => setCcm(ccRead()); window.addEventListener('sc-colcol', f); return () => window.removeEventListener('sc-colcol', f) }, [])
+  const colHead = (cc, n) => { const k = ccm[cc.id]; return k ? { background: `linear-gradient(${k},${darken(k, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } : catHead(n) }
   const catHead = (n) => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const c = vivid ? VIV[h % VIV.length] : catColor(n); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
   const headStyle = { background: '#1f6fc5', borderBottom: '3px solid #8db8f0' }
   const th = (key, label, extra = '') => (
@@ -230,7 +249,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 {groups.map((g) => (
                   <Fragment key={g.name}>
                     {!g.shut && g.cols.map(({ c, ci }) => (
-                      <th key={c.id} data-col={c.id} style={catHead(g.name)} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
+                      <th key={c.id} data-col={c.id} style={colHead(c, g.name)} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
                         <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => onHeadTap(c)}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-blue-200 px-0.5">›</button>
@@ -431,6 +450,7 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
               <Field label="الدرجة القصوى"><input type="number" min="0.5" step="0.5" className={inputCls} value={ef.max_score} onChange={(e) => setF({ ...ef, max_score: e.target.value })} /></Field>
               <Field label="التاريخ" hint="يُستخدم في رسم تطور الأداء"><input type="date" className={inputCls} value={ef.taken_on} onChange={(e) => setF({ ...ef, taken_on: e.target.value })} /></Field>
             </div>
+            <ColColor id={c.id} />
             <div className="flex gap-2">
               <Btn variant="primary" className="flex-1" onClick={saveEdit}>حفظ التعديلات</Btn>
               <Btn variant="danger" onClick={() => { if (confirm(`حذف العمود «${c.name}» وكل درجاته؟`)) { remove('sc_grade_columns', c.id); onClose() } }}>حذف العمود</Btn>
