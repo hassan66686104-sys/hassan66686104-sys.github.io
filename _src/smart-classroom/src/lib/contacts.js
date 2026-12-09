@@ -56,8 +56,8 @@ export async function readRosterFile(file) {
 }
 
 const ORD = { 'السابع': 7, 'سابع': 7, 'الثامن': 8, 'ثامن': 8, 'التاسع': 9, 'تاسع': 9, 'العاشر': 10, 'عاشر': 10, 'الحاديعشر': 11, 'حاديعشر': 11, 'الثانيعشر': 12, 'ثانيعشر': 12 }
-const ORDN = { 7: 'سابع', 8: 'ثامن', 9: 'تاسع', 10: 'عاشر', 11: '11', 12: '12' }
-// Canonical class label: «سابع A», «11 A». Understands 7/A, A/7, B/7, السابع - B, سابع B ... Returns null when it does not look like a grade+section.
+const ORDN = { 7: 'سابع', 8: 'ثامن', 9: 'تاسع', 10: 'عاشر', 11: 'حادي عشر', 12: 'ثاني عشر' }
+// Canonical class label: «سابع A», «حادي عشر A». Understands 7/A, A/7, B/7, السابع - B, سابع B ... Returns null when it does not look like a grade+section.
 export function canonClass(label) {
   const s = String(label || '').split(/[–—]/)[0].replace(/(الحادي|الثاني)\s+عشر/g, '$1عشر').replace(/[\/\-_.]+/g, ' ').replace(/\s+/g, ' ').trim()
   const parts = s.split(' ').filter(Boolean)
