@@ -369,7 +369,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
     <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: '2px solid #1f6fc5', background: 'linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', boxShadow: '0 6px 18px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)' }}>
-      <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)', borderBottom: '1px solid rgba(255,255,255,.25)', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
+      <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: 'linear-gradient(160deg,rgba(59,130,214,.62),rgba(31,111,197,.62))', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255,255,255,.35)', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
         <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex gap-1 rounded-lg bg-black/20 p-1" dir="ltr">
           {digits(g.points).map((d, i) => <span key={i} className="w-7 h-9 grid place-items-center text-xl font-bold rounded-md bg-white/25">{d}</span>)}</button>}
@@ -770,7 +770,7 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
           {picks && picks.map(({ g, list, pool }) => (
             <div key={g.id} className="rounded-2xl bg-white overflow-hidden shadow" style={{ border: '2px solid #1f6fc5' }}>
-              <div className="px-3 py-1.5 text-white font-extrabold text-center" style={{ background: '#1f6fc5' }}>{g.name}</div>
+              <div className="px-3 py-1.5 text-white font-extrabold text-center" style={{ background: 'rgba(31,111,197,.62)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>{g.name}</div>
               <div className="p-2 space-y-1.5">
                 {list.map((s, i) => {
                   const done = el >= LOCK0 + i * LOCKGAP || !spin
