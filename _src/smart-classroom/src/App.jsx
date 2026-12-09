@@ -238,7 +238,7 @@ function AppInner() {
           <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#1f6fc5] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
-      <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#1f6fc5" }}>
+      <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
         <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <>
@@ -252,6 +252,7 @@ function AppInner() {
             </div>
             <button onClick={() => setTab('grades')} aria-label="الدرجات" title="الدرجات" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_grades" size="1.25rem" /></button>
             <button onClick={() => setTab('class')} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_seat" size="1.25rem" /></button>
+            <button onClick={() => setTab('teams')} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_teams" size="1.25rem" /></button>
             <div className="flex-1" />
           </>}
           <HeaderSync pending={st.pending} online={st.online} />

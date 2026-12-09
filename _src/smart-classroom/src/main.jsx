@@ -60,3 +60,14 @@ const lockX = () => { if (window.scrollX) window.scrollTo(0, window.scrollY); if
 window.addEventListener('scroll', lockX, { passive: true })
 window.visualViewport?.addEventListener('scroll', lockX)
 window.visualViewport?.addEventListener('resize', lockX)
+
+// iOS PWA cold start: env(safe-area-inset-*) can initialize stale/zero; nudge viewport-fit to force recalculation (WebKit #191872)
+if (window.navigator.standalone) {
+  setTimeout(() => {
+    const meta = document.querySelector('meta[name="viewport"]')
+    if (!meta) return
+    const orig = meta.getAttribute('content')
+    meta.setAttribute('content', orig.replace('viewport-fit=cover', 'viewport-fit=auto'))
+    setTimeout(() => meta.setAttribute('content', orig), 60)
+  }, 400)
+}

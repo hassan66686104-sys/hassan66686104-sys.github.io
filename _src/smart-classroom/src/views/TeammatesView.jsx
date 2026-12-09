@@ -373,7 +373,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <div className="relative w-full max-w-xs rounded-3xl text-center text-white pt-6 pb-5 px-5" style={{ background: 'linear-gradient(160deg,#1f6fc5,#123c73)', border: '3px solid #8db8f0', boxShadow: '0 20px 50px rgba(0,0,0,.5)' }} onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setPickChoose(false)} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5' }}>✕</button>
             <div className="font-black text-xl mt-10 mb-5">ماذا تريد أن تختار؟</div>
-            <button onClick={() => inlinePick('student')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3 mb-3" style={{ background: '#1f6fc5', color: '#fff' }}><Ico n="w_stu" size="1.8rem" />اختيار طالب</button>
+            <button onClick={() => inlinePick('student')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3 mb-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_stu" size="1.8rem" />اختيار طالب</button>
             <button onClick={() => inlinePick('team')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_team" size="1.8rem" />اختيار فريق</button>
           </div>
         </div>)}
