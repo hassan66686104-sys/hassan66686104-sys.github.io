@@ -358,7 +358,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <button onClick={() => setPickChoose(false)} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5' }}>✕</button>
             <div className="font-black text-xl mt-10 mb-5">ماذا تريد أن تختار؟</div>
             <button onClick={() => inlinePick('student')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3 mb-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_stu" size="1.8rem" />اختيار طالب</button>
-            <button onClick={() => inlinePick('team')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_team" size="1.8rem" />اختيار فريق</button>
+            <button onClick={() => inlinePick('team')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_team" size="1.8rem" />اختيار مجموعة</button>
           </div>
         </div>)}
       {hl && (
@@ -366,7 +366,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {pickWin && <Fireworks />}
           <div className="relative w-full max-w-xs rounded-3xl text-center text-white pt-12 pb-6 px-5" style={{ background: 'linear-gradient(160deg,#1f6fc5,#123c73)', border: '3px solid #8db8f0', boxShadow: pickWin ? '0 0 34px 6px rgba(192,216,248,.6), 0 20px 50px rgba(0,0,0,.5)' : '0 20px 50px rgba(0,0,0,.5)' }}>
             <button onClick={closePick} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5' }}>✕</button>
-            <div className="text-xs font-bold opacity-80 absolute top-5 inset-x-0">{pickWin ? (hl.team ? 'الفريق المختار' : 'الطالب المختار') : '...'}</div>
+            <div className="text-xs font-bold opacity-80 absolute top-5 inset-x-0">{pickWin ? (hl.team ? 'المجموعة المختارة' : 'الطالب المختار') : '...'}</div>
             <div key={hl.id + (pickWin ? 'w' : '')} className={pickWin ? 'pick-win' : 'pick-slot'}>
               {hl.team
                 ? <div className="inline-grid place-items-center rounded-full" style={{ width: 170, height: 170, background: hl.color, boxShadow: '0 0 0 4px #8db8f0, 0 8px 22px rgba(0,0,0,.4)' }}><Ico n="w_team" size="5rem" /></div>
@@ -439,7 +439,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <Item icon="➕" text="فصل جديد" onClick={() => { setSheet(null); act('new') }} />
               <Item icon="☰" text="القائمة (كل الصفحات)" onClick={() => { setSheet(null); act('menu') }} />
               <div className="h-3 bg-slate-100" />
-              <Item icon="🎲" text="اختيار فريق عشوائي" onClick={() => { setSheet(null); setWheel('team') }} />
+              <Item icon="🎲" text="اختيار مجموعة عشوائية" onClick={() => { setSheet(null); setWheel('team') }} />
               <Item icon="⚡" text="تحدي السرعة: اختيار عدة طلاب من كل فريق" onClick={() => { setSheet(null); setMulti(true) }} />
               <Item icon="🎲" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
               <Item icon="🧹" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
@@ -617,7 +617,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
           <canvas ref={cv} width={720} height={720} onClick={spin} className="w-full h-auto cursor-pointer" />
           <div className={`mx-auto -mt-6 text-center pt-3 pb-1 text-amber-900/80 ${prefs.badgePos === 'top' ? '!absolute left-1/2 -translate-x-1/2 -top-10 !mt-0' : ''} ${{ sm: 'w-1/4 text-xs', md: 'w-1/3 text-sm', lg: 'w-1/2 text-lg font-bold' }[prefs.badgeSize] || 'w-1/3 text-sm'}`} style={{ background: 'linear-gradient(#c8924f,#a8713a)', clipPath: 'polygon(12% 0,88% 0,100% 100%,0 100%)' }}>{cls.name}</div>
         </div>
-        <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار فريق' : 'لفّ لاختيار طالب'}</button>
+        <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار مجموعة' : 'لفّ لاختيار طالب'}</button>
       </div>
       <div className="absolute top-3 left-3 z-10 flex flex-col gap-3 safe-top">
         <button onClick={onClose} title="رجوع" aria-label="رجوع" className="h-12 px-4 rounded-full text-white font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5', fontSize: 16 }}><Ico n="w_back" size="1.2rem" />رجوع</button>
