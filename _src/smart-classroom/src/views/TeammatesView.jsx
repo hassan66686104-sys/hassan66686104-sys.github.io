@@ -120,10 +120,13 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
           <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
             <div className="w-full flex justify-center gap-2.5" style={{ maxWidth: 560 }}>
               {SECTIONS.map(([k, ic, lb]) => (
-                <button key={k} onClick={() => setPick(k)} className="glossy pressable flex-1 rounded-2xl flex flex-col items-center justify-center gap-1.5 py-3 text-white shadow-lg" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0', maxWidth: 128 }}>
-                  <span className="flex flex-col items-center gap-1.5"><span className="grid place-items-center rounded-full" style={{ width: 44, height: 44, color: '#1f6fc5', background: 'linear-gradient(180deg,#fff,#e3eefc)', boxShadow: '0 2px 0 #9ec2ee, 0 7px 12px rgba(5,25,70,.5), 0 14px 18px rgba(5,25,70,.28), inset 0 1px 0 #fff', transform: 'translateY(-2px)' }}><Ico n={ic} size="1.5rem" /></span><span style={{ width: 30, height: 3, borderRadius: 3, background: '#fff', boxShadow: '0 2px 4px rgba(5,25,70,.45)' }} /></span>
-                  <span className="text-xs font-extrabold leading-tight">{lb}</span>
-                </button>
+                <div key={k} className="flex-1 flex flex-col items-center gap-2" style={{ maxWidth: 128 }}>
+                  <button onPointerDown={() => sfx.tap()} onClick={() => setPick(k)} className="glossy pressable tile3d w-full rounded-2xl flex flex-col items-center justify-center gap-1.5 py-3 text-white" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0', transform: 'translateY(-3px)', boxShadow: '0 5px 0 #0f3f80, 0 12px 14px rgba(5,25,70,.5), 0 22px 28px rgba(5,25,70,.3), inset 0 1px 0 rgba(255,255,255,.45)' }}>
+                    <span className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={ic} size="1.4rem" /></span>
+                    <span className="text-xs font-extrabold leading-tight">{lb}</span>
+                  </button>
+                  <span style={{ width: '60%', height: 4, borderRadius: 4, background: '#1f6fc5', boxShadow: '0 2px 5px rgba(5,25,70,.45)', marginTop: 6 }} />
+                </div>
               ))}
             </div>
 

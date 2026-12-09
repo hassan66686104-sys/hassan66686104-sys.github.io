@@ -327,3 +327,5 @@ body.light-edu .bs-light{background:linear-gradient(180deg,#1f6fc5 0%,#123c73 10
 body.light-edu .bs-note{color:rgba(255,255,255,.85)!important}
 body.light-edu main [class*="text-white/"]:not(button):not([role=button]):not(th):not(th *):not([data-ondark]):not([data-ondark] *){color:#2e4d74!important}
 body.light-edu main .team-card{background:rgba(255,255,255,.9)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+.tile3d:not(:disabled):active { transform: translateY(3px) scale(.96) !important; box-shadow: 0 1px 0 #0f3f80, 0 3px 5px rgba(5,25,70,.5), inset 0 3px 8px rgba(0,0,0,.35) !important; filter: brightness(.92); transition-duration: .05s; }
