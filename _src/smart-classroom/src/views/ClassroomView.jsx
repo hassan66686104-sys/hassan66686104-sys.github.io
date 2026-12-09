@@ -499,13 +499,16 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         </div>
       )}
 
-      <div className="flex gap-1.5 overflow-x-auto scroll-thin pb-1">
-        <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: '#1f6fc5', border: '1px solid #1a5499' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
+      <div className="flex items-center gap-1.5 overflow-x-auto scroll-thin pb-1">
+        <button onClick={() => setZ(zoom - 0.1)} className="glossy pressable shrink-0 w-10 h-10 rounded-xl grid place-items-center text-white text-xl font-bold" style={{ background: '#1f6fc5' }} aria-label="تصغير" title="تصغير">－</button>
+        <span className="shrink-0 text-xs font-extrabold text-slate-500 tabular-nums w-9 text-center">{Math.round(zoom * 100)}%</span>
+        <button onClick={() => setZ(zoom + 0.1)} className="glossy pressable shrink-0 w-10 h-10 rounded-xl grid place-items-center text-white text-xl font-bold" style={{ background: '#1f6fc5' }} aria-label="تكبير" title="تكبير">＋</button>
+        <span className="w-1 shrink-0" />
         {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي'], ['rows', '📚', 'صفوف'], ['horseshoe', '🧲', 'حدوة فردي']].map(([k, ic, lb]) => (
-          <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#1f6fc5' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
+          <button key={k} onClick={() => setLayout(k)} title={lb} aria-label={lb} className={'glossy pressable shrink-0 w-10 h-10 rounded-xl grid place-items-center text-lg transition ' + (layout === k ? 'ring-2 ring-sky-400 scale-110' : 'opacity-70')} style={{ background: '#1f6fc5' }}>{ic}</button>
         ))}
-        {layout !== 'groups' && <span className="self-center text-xs text-white/80 whitespace-nowrap ps-2">{['rows', 'horseshoe'].includes(layout) ? 'ترتيب تلقائي لكل الطلاب' : 'اسحب ✥ لتحريك المجموعة'}</span>}
-        {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} className="glossy pressable shrink-0 rounded-full px-3 py-2 text-sm font-bold text-white" style={{ background: '#1f6fc5' }}>↺ إعادة الترتيب</button>}
+        {layout !== 'groups' && <span className="self-center text-xs text-slate-400 whitespace-nowrap ps-2">{['rows', 'horseshoe'].includes(layout) ? 'ترتيب تلقائي لكل الطلاب' : 'اسحب ✥ لتحريك المجموعة'}</span>}
+        {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} title="إعادة الترتيب" aria-label="إعادة الترتيب" className="glossy pressable shrink-0 w-10 h-10 rounded-xl grid place-items-center text-white text-lg" style={{ background: '#1f6fc5' }}>↺</button>}
       </div>
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
