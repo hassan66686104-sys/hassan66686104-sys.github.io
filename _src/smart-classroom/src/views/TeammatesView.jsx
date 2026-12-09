@@ -221,13 +221,15 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [hl, setHl] = useState(null), [pickWin, setPickWin] = useState(null), [pickBusy, setPickBusy] = useState(false)
   const [timed, setTimed] = useState(() => localStorage.getItem('sc-pick-timed') === '1'), [verdict, setVerdict] = useState(null), [left, setLeft] = useState(10)
   const setTimedP = (v) => { setTimed(v); try { localStorage.setItem('sc-pick-timed', v ? '1' : '0') } catch {} }
+  const [dur, setDur] = useState(() => { const n = parseInt(localStorage.getItem('sc-pick-dur') || '10', 10); return n >= 3 && n <= 300 ? n : 10 }), [durEd, setDurEd] = useState(false)
+  const setDurP = (n) => { n = Math.max(3, Math.min(300, Math.round(+n) || 10)); setDur(n); try { localStorage.setItem('sc-pick-dur', String(n)) } catch {} }
   const verdictRef = useRef(null); verdictRef.current = verdict
   const judge = (v, s) => { if (verdictRef.current) return; verdictRef.current = v; setVerdict(v); const d = v === 'ok' ? 1 : -1; if (s.team) { const g = gOf.get(s.id); if (g) addTeam(g, d) } else addPoints(s, d) }
   useEffect(() => {
-    setVerdict(null); verdictRef.current = null; setLeft(10)
+    setVerdict(null); verdictRef.current = null; setLeft(dur)
     if (!pickWin || !hl || !timed) return
     const st = hl, t0 = Date.now()
-    const iv = setInterval(() => { const l = Math.max(0, 10 - Math.floor((Date.now() - t0) / 1000)); setLeft(l); if (l <= 0) { clearInterval(iv); judge('time', st) } }, 250)
+    const iv = setInterval(() => { const l = Math.max(0, dur - Math.floor((Date.now() - t0) / 1000)); setLeft(l); if (l <= 0) { clearInterval(iv); judge('time', st) } }, 250)
     return () => clearInterval(iv)
   }, [pickWin, hl && hl.id])
   const pickTm = useRef(0), pickAlive = useRef(true)
@@ -389,8 +391,15 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <div className="font-black text-xl mt-10 mb-4">ماذا تريد أن تختار؟</div>
             <div className="flex rounded-2xl overflow-hidden mb-4 font-extrabold text-sm" style={{ border: '1.5px solid #1f6fc5', background: '#fff' }}>
               <button onClick={() => setTimedP(false)} className="flex-1 py-2.5" style={{ background: !timed ? '#1f6fc5' : 'transparent', color: !timed ? '#fff' : '#1f6fc5' }}>بدون وقت</button>
-              <button onClick={() => setTimedP(true)} className="flex-1 py-2.5" style={{ background: timed ? '#f59e0b' : 'transparent', color: timed ? '#fff' : '#b45309' }}>بوقت (10 ث)</button>
+              <button onClick={() => setTimedP(true)} className="flex-1 py-2.5" style={{ background: timed ? '#f59e0b' : 'transparent', color: timed ? '#fff' : '#b45309' }}>{`بوقت (${dur} ث)`}</button>
+              <button onClick={() => setDurEd(!durEd)} aria-label="إعدادات المؤقت" title="تعديل مدة المؤقت" className="px-3 grid place-items-center" style={{ background: durEd ? '#fde7c0' : '#fff7e6', color: '#b45309', borderInlineStart: '1.5px solid #1f6fc5' }}><Ico n="w_gear" size="1.3rem" /></button>
             </div>
+            {durEd && (
+              <div className="rounded-2xl p-3 mb-4" style={{ background: '#fff7e6', border: '1.5px solid #f6d58e' }}>
+                <div className="font-extrabold text-sm mb-2" style={{ color: '#b45309' }}>مدة المؤقت بالثواني</div>
+                <div className="flex flex-wrap justify-center gap-1.5 mb-2">{[5, 10, 15, 20, 30, 45, 60].map((n) => <button key={n} onClick={() => { setDurP(n); setTimedP(true) }} className="px-3 h-9 rounded-xl font-extrabold" style={{ background: dur === n ? '#f59e0b' : '#fff', color: dur === n ? '#fff' : '#b45309', border: '1.5px solid #f59e0b' }}>{n}</button>)}</div>
+                <div className="flex items-center justify-center gap-2"><button onClick={() => setDurP(dur - 5)} className="w-10 h-10 rounded-full font-black text-xl" style={{ background: '#fff', border: '1.5px solid #f59e0b', color: '#b45309' }}>−</button><input type="number" min="3" max="300" value={dur} onChange={(e) => setDur(Math.max(0, Math.min(300, +e.target.value || 0)))} onBlur={(e) => setDurP(e.target.value)} className="w-20 h-10 text-center font-black text-lg rounded-xl" style={{ border: '1.5px solid #f59e0b', background: '#fff', color: '#123c73' }} /><button onClick={() => setDurP(dur + 5)} className="w-10 h-10 rounded-full font-black text-xl" style={{ background: '#fff', border: '1.5px solid #f59e0b', color: '#b45309' }}>+</button></div>
+              </div>)}
             <button onClick={() => inlinePick('student')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3 mb-3" style={{ background: 'linear-gradient(180deg,#3b8ae6,#1f6fc5)', border: '1.5px solid #1a5499', color: '#fff', boxShadow: '0 4px 0 #154a86' }}><Ico n="w_stu" size="1.8rem" />اختيار طالب</button>
             <button onClick={() => inlinePick('team')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3" style={{ background: 'linear-gradient(180deg,#34c46a,#16a34a)', border: '1.5px solid #12823b', color: '#fff', boxShadow: '0 4px 0 #0f6e32' }}><Ico n="w_team" size="1.8rem" />اختيار مجموعة</button>
           </div>
