@@ -1,6 +1,6 @@
 // الفصل الذكي: offline cache. Pages (HTML) are network-first so a new version and
 // private import links (#roster=...) always load the latest code; other files are cache-first.
-const CACHE = 'smart-classroom-v38'
+const CACHE = 'smart-classroom-v39'
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon-192.png?v=5']).catch(() => {})).then(() => self.skipWaiting())))
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => clients.claim())
