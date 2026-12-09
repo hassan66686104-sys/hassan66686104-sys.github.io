@@ -254,6 +254,10 @@ function AppInner() {
           {tab !== 'classes' && <button onClick={randomPick} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
           {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" aria-label="المؤقت">⏱️</button>}
           {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white text-[#1f6fc5]')} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
+          <button data-no-i18n onClick={() => setPrefs({ lang: prefs.lang === 'en' ? 'ar' : 'en' })} aria-label="Language / اللغة" title="العربية / English" className="pressable shrink-0 rounded-xl overflow-hidden flex flex-col text-[10px] font-black leading-none bg-white" style={{ width: 32, height: 36, direction: 'ltr' }}>
+            <span className="flex-1 grid place-items-center" style={prefs.lang === 'ar' ? { background: '#123c73', color: '#fff' } : { color: '#1f6fc5' }}>AR</span>
+            <span className="flex-1 grid place-items-center" style={prefs.lang === 'en' ? { background: '#123c73', color: '#fff' } : { color: '#1f6fc5' }}>EN</span>
+          </button>
           {(
             <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" aria-label="الأدوات">⚙️</button>
           )}
