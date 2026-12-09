@@ -146,6 +146,23 @@ function Photo({ s, size, show }) {
 }
 
 
+// Shrinks its content (CSS zoom) so everything fits the visible height with no vertical scroll.
+function FitBox({ children, dep }) {
+  const ref = useRef(null), [z, setZ] = useState(1)
+  useEffect(() => {
+    const el = ref.current; if (!el) return
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - 56 - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--tb')) || 0)
+      el.style.zoom = 1
+      const h = el.scrollHeight
+      const nz = h > avail && avail > 120 ? Math.max(0.4, avail / h) : 1; el.style.zoom = nz; setZ(nz)
+    }
+    fit(); const ro = new ResizeObserver(fit); ro.observe(document.body); window.addEventListener('resize', fit)
+    const iv = setInterval(fit, 1500)
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); clearInterval(iv) }
+  }, [dep])
+  return <div ref={ref} style={{ zoom: z }}>{children}</div>
+}
 export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classrooms }) {
   const ci = Math.max(0, classrooms.findIndex((c) => c.id === cls.id))
   const color = meta.get(cls, ci).color
@@ -349,7 +366,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         {idx.students.length === 0 ? <div className="text-center py-14"><div className="text-slate-700 font-bold mb-1">هذا الفصل لا يضم طلابًا بعد</div><div className="text-sm text-slate-500 mb-4">ارفع ملف Excel أو أضف الطلاب يدويًا</div><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="glossy pressable rounded-2xl px-6 py-3.5 text-white text-lg font-extrabold shadow-lg" style={{ background: jewel('#1f6fc5'), minHeight: 52 }}>＋ إضافة طلاب</button></div>
           : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-slate-600 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
           : mode === 'name' ? <div className="max-w-2xl mx-auto rounded-lg border border-slate-200 overflow-hidden">{sorted.map((s) => row(s))}</div>
-          : <div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div>}
+          : <FitBox dep={groupsToShow.length + ':' + mode + ':' + idx.students.length}><div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div></FitBox>}
       </div>
 
       {pickChoose && (

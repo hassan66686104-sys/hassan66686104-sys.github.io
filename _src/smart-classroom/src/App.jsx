@@ -310,7 +310,7 @@ function AppInner() {
             {tab === 'class' && <ClassroomView {...props} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
             {tab === 'grades' && <GradesView {...props} />}
-            {tab === 'groups' && <GroupsView {...props} />}
+            {tab === 'groups' && <GroupsView {...props} onExit={() => setTab('teams')} />}
             {tab === 'reports' && <ReportsHub send={cls ? <SendReportsView {...props} /> : null}><Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense></ReportsHub>}
             {tab === 'settings' && <SettingsView setTab={setTab} cls={cls} idx={idx} />}
             {tab === 'data' && <DataView {...props} classrooms={classrooms} setClassId={setClassId} />}

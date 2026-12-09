@@ -9,7 +9,8 @@ import { Btn, Avatar, inputCls, Empty, Progress, Modal, Field } from '../compone
 
 const COLORS = ['#0ea5e9', '#f97316', '#22c55e', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#ec4899', '#6366f1', '#84cc16']
 
-export default function GroupsView({ cls, idx, openStudent }) {
+export default function GroupsView({ cls, idx, openStudent, onExit }) {
+  const [hist, setHist] = useState([])
   const [dragId, setDragId] = useState(null)
   const [auto, setAuto] = useState(false)
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }))
@@ -37,9 +38,11 @@ export default function GroupsView({ cls, idx, openStudent }) {
     const s = idx.students.find((x) => x.id === active.id)
     if (!s || s.group_id === gid) return
     const old = idx.groups.find((g) => g.leader_id === s.id)
+    setHist((h) => [...h, { sid: s.id, gid: s.group_id || null, leader: old ? old.id : null }])
     if (old) update('sc_groups', old.id, { leader_id: null })
     update('sc_students', s.id, { group_id: gid })
   }
+  const undo = () => { const h = hist[hist.length - 1]; if (!h) return; update('sc_students', h.sid, { group_id: h.gid }); if (h.leader) update('sc_groups', h.leader, { leader_id: h.sid }); setHist((x) => x.slice(0, -1)); toast('تم التراجع عن آخر نقل', 'success') }
   const dragS = dragId ? idx.students.find((s) => s.id === dragId) : null
   const chart = perf.map((p) => ({ name: p.g.name, 'النقاط': p.g.points, 'متوسط الدرجات %': p.avg == null ? 0 : +p.avg.toFixed(1), 'إنجاز المهام %': p.taskPct == null ? 0 : +p.taskPct.toFixed(1) }))
 
@@ -48,8 +51,10 @@ export default function GroupsView({ cls, idx, openStudent }) {
       <div className="flex flex-wrap gap-2 items-center">
         <div className="text-sm text-slate-500">اسحب الطلاب بين المجموعات لنقلهم.</div>
         <div className="flex-1" />
+        <Btn size="sm" onClick={undo} disabled={!hist.length}>↩ تراجع{hist.length ? ` (${hist.length})` : ''}</Btn>
         <Btn size="sm" onClick={() => setAuto(true)}>🎲 توزيع تلقائي</Btn>
         <Btn size="sm" variant="primary" onClick={addGroup}>＋ مجموعة</Btn>
+        {onExit && <button type="button" onClick={onExit} aria-label="إغلاق" title="خروج من وضع التعديل" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-black text-white" style={{ background: '#dc2638' }}>✕</button>}
       </div>
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         {idx.groups.length === 0 ? <Empty icon="👥" title="لا توجد مجموعات">أنشئ مجموعات يدويًا أو وزّع الطلاب تلقائيًا.</Empty> : (
