@@ -222,10 +222,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [timed, setTimed] = useState(() => localStorage.getItem('sc-pick-timed') === '1'), [verdict, setVerdict] = useState(null), [left, setLeft] = useState(10)
   const setTimedP = (v) => { setTimed(v); try { localStorage.setItem('sc-pick-timed', v ? '1' : '0') } catch {} }
   const verdictRef = useRef(null); verdictRef.current = verdict
-  const judge = (v, s) => { if (verdictRef.current) return; verdictRef.current = v; setVerdict(v); addPoints(s, v === 'ok' ? 1 : -1) }
+  const judge = (v, s) => { if (verdictRef.current) return; verdictRef.current = v; setVerdict(v); const d = v === 'ok' ? 1 : -1; if (s.team) { const g = gOf.get(s.id); if (g) addTeam(g, d) } else addPoints(s, d) }
   useEffect(() => {
     setVerdict(null); verdictRef.current = null; setLeft(10)
-    if (!pickWin || !hl || hl.team || !timed) return
+    if (!pickWin || !hl || !timed) return
     const st = hl, t0 = Date.now()
     const iv = setInterval(() => { const l = Math.max(0, 10 - Math.floor((Date.now() - t0) / 1000)); setLeft(l); if (l <= 0) { clearInterval(iv); judge('time', st) } }, 250)
     return () => clearInterval(iv)
@@ -407,10 +407,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
                 : <div className="inline-block rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 4px #8db8f0, 0 8px 22px rgba(0,0,0,.4)' }}><Photo s={hl} size={170} show /></div>}
               <div className="font-black mt-4 leading-snug" style={{ fontSize: '1.9rem', minHeight: '3.2rem' }}>{dn(hl.full_name)}</div>
             </div>
-            {pickWin && !hl.team && (
+            {pickWin && (
               <div className="mt-4">
                 {timed && !verdict && <div className="font-black tabular-nums" style={{ fontSize: '2.6rem', lineHeight: 1, color: left <= 3 ? '#ff8a80' : '#fff' }}>{left}</div>}
-                {verdict ? <div className="font-extrabold text-lg rounded-xl py-2" style={{ background: verdict === 'ok' ? 'rgba(16,185,129,.35)' : 'rgba(239,68,68,.35)' }}>{verdict === 'ok' ? '✓ إجابة صحيحة، أُضيفت نقطة' : verdict === 'time' ? 'انتهى الوقت، خُصمت نقطة منه ومن مجموعته' : 'إجابة خاطئة، خُصمت نقطة منه ومن مجموعته'}</div>
+                {verdict ? <div className="font-extrabold text-lg rounded-xl py-2" style={{ background: verdict === 'ok' ? 'rgba(16,185,129,.35)' : 'rgba(239,68,68,.35)' }}>{verdict === 'ok' ? '✓ إجابة صحيحة، أُضيفت نقطة' : verdict === 'time' ? (hl.team ? 'انتهى الوقت، خُصمت نقطة من المجموعة' : 'انتهى الوقت، خُصمت نقطة منه ومن مجموعته') : (hl.team ? 'إجابة خاطئة، خُصمت نقطة من المجموعة' : 'إجابة خاطئة، خُصمت نقطة منه ومن مجموعته')}</div>
                   : <div className="flex gap-2 mt-3"><button onClick={() => judge('ok', hl)} className="pressable flex-1 h-14 rounded-2xl text-2xl font-black text-white" style={{ background: '#16a34a', border: '1.5px solid #86efac' }}>✓ صح</button><button onClick={() => judge('bad', hl)} className="pressable flex-1 h-14 rounded-2xl text-2xl font-black text-white" style={{ background: '#dc2626', border: '1.5px solid #fca5a5' }}>✗ خطأ</button></div>}
               </div>)}
             {pickWin && <div className="mt-5 flex flex-col items-center gap-2"><button onClick={() => setTimeout(() => inlinePick(), 100)} className="pressable h-12 px-6 rounded-2xl font-extrabold inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.3rem" />اختيار مرة أخرى</button><button onClick={() => { closePick(); setPickChoose(true) }} className="pressable h-10 px-5 rounded-xl font-bold text-sm text-white" style={{ border: '1px solid #8db8f0' }}>تغيير النوع (فريق / طالب)</button></div>}
