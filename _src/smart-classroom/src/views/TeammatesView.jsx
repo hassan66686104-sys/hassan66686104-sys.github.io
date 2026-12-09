@@ -333,7 +333,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-white/70 p-3">لا يوجد طلاب</div>}</div>
     </div>
   )
-  const cols = mode === 'small' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : mode === 'badges' ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3' : 'grid-cols-1 max-w-2xl mx-auto'
+  const cols = mode === 'small' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : mode === 'badges' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : 'grid-cols-1 max-w-2xl mx-auto'
   const groupsToShow = idx.groups
 
   const Item = ({ icon, text, onClick, right }) => (
