@@ -135,6 +135,8 @@ export default function GradesView({ cls, idx, openStudent }) {
   const catSum = (r, g) => g.cols.reduce((a, x) => a + (r.scores[x.ci] == null ? 0 : Number(r.scores[x.ci])), 0)
   const catHas = (r, g) => g.cols.some((x) => r.scores[x.ci] != null)
 
+  const [renId, setRenId] = useState(null)
+  const [colPick, setColPick] = useState(null)
   const frozenOrder = useRef({ sig: '', ids: [] })
   const rowsData = useMemo(() => {
     let r = gradeRows(idx, [...idx.students].sort(byName))
@@ -260,7 +262,16 @@ export default function GradesView({ cls, idx, openStudent }) {
                   <Fragment key={g.name}>
                     {!g.shut && g.cols.map(({ c, ci }) => (
                       <th key={c.id} data-col={c.id} style={colHead(c, g.name)} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
-                        <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => onHeadTap(c)}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
+                        {renId === c.id ? (
+                          <input autoFocus defaultValue={splitCat(c.name)[1]} onClick={(e) => e.stopPropagation()} onFocus={(e) => e.target.select()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.dataset.cancel = '1'; e.currentTarget.blur() } }} onBlur={(e) => { const v = e.target.value.trim().replace(/‖/g, ''); setRenId(null); if (e.target.dataset.cancel || !v || v === splitCat(c.name)[1]) return; const cat = splitCat(c.name)[0]; update('sc_grade_columns', c.id, { name: (cat ? cat + '‖' : '') + v }); toast('تم تغيير اسم العمود', 'success') }} className="w-full rounded-md px-1 py-0.5 text-center text-[11px] font-extrabold text-slate-800" style={{ background: '#fff', minWidth: 54 }} />
+                        ) : (
+                          <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => onHeadTap(c)}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
+                            <span className="inline-flex gap-1 align-middle ms-1" data-ondark>
+                              <button type="button" title="تعديل اسم العمود" aria-label="تعديل اسم العمود" onClick={(e) => { e.stopPropagation(); setRenId(c.id) }} className="pressable rounded-full grid place-items-center" style={{ width: 16, height: 16, background: 'rgba(255,255,255,.9)', color: '#1a5499' }}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>
+                              <button type="button" title="لون العمود" aria-label="لون العمود" onClick={(e) => { e.stopPropagation(); setColPick(c) }} className="pressable rounded-full" style={{ width: 16, height: 16, background: 'conic-gradient(#dc2638,#f59e0b,#16a34a,#0ea5e9,#7c3aed,#dc2638)', border: '1.5px solid #fff' }} />
+                            </span>
+                          </div>
+                        )}
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-blue-200 px-0.5">›</button>
                           <button onClick={() => setColType(c)} className="hover:text-blue-200">{colTypeOf(c) === 'pct' ? '٪' : `من ${fmt(c.max_score)}`} <PencilIc /></button>
@@ -337,6 +348,12 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
+      {colPick && <Modal open onClose={() => setColPick(null)} title={`لون العمود «${splitCat(colPick.name)[1]}»`} footer={<Btn onClick={() => setColPick(null)}>تم</Btn>}><ColColor id={colPick.id} /></Modal>}
+      <div className="no-print fixed z-[40] flex justify-between pointer-events-none" style={{ left: 12, right: 12, bottom: 78 }}>
+        {[['l', -1, 'تمرير لليسار', 'M15 5l-7 7 7 7'], ['r', 1, 'تمرير لليمين', 'M9 5l7 7-7 7']].map(([k, d, t, path]) => (
+          <button key={k} type="button" aria-label={t} title={t} onClick={() => boxRef.current?.scrollBy({ left: d * 360, behavior: 'smooth' })} className="pressable pointer-events-auto rounded-full grid place-items-center" style={{ width: 46, height: 46, background: 'linear-gradient(180deg,#5aa9f0,#1a5fb0)', color: '#fff', boxShadow: '0 6px 16px rgba(10,40,100,.45), inset 0 1px 0 rgba(255,255,255,.5)', border: '2px solid #fff' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg></button>
+        ))}
+      </div>
       {colType && <ColumnSheet c={colType} ci={idx.columns.findIndex((x) => x.id === colType.id)} rowsData={rowsData} cur={colTypeOf(colType)} onType={(v) => setColTypeOf(colType.id, v)} onSort={(dir) => { setSort({ key: colType.id, dir }); setColType(null) }} onClose={() => setColType(null)} setUndoChip={setUndoChip} cls={cls} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
