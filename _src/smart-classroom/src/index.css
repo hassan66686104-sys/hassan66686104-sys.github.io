@@ -397,3 +397,6 @@ body.th-vivid .tile3d:nth-child(5n+3){background:linear-gradient(180deg,#ffb25a,
 body.th-vivid .tile3d:nth-child(5n+4){background:linear-gradient(180deg,#b78cf5,#8b52e8 50%,#6d28d9)!important;box-shadow:0 1px 0 #43168a,0 6px 0 #3b137a,0 12px 18px rgba(60,20,120,.35),inset 0 2px 0 rgba(255,255,255,.5)!important}
 body.th-vivid .tile3d:nth-child(5n+5){background:linear-gradient(180deg,#f77a8a,#e03a50 50%,#be1e33)!important;box-shadow:0 1px 0 #7e0f1e,0 6px 0 #6d0d1a,0 12px 18px rgba(120,10,30,.35),inset 0 2px 0 rgba(255,255,255,.5)!important}
 body.th-vivid main [class*="text-white/"]:not(button):not([role=button]):not(th):not(th *):not([data-ondark]):not([data-ondark] *){color:#2e4d74!important}
+/* v59: plain white page background (user request) */
+body.light-edu,body.light-edu.th-vivid{background:#ffffff!important;background-image:none!important}
+body.light-edu main [class*="text-white/"]:not(button):not([role=button]):not(th):not(th *):not([data-ondark]):not([data-ondark] *){color:#2e4d74!important}
