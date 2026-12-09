@@ -137,6 +137,7 @@ export default function GradesView({ cls, idx, openStudent }) {
 
   const [renId, setRenId] = useState(null)
   const [colPick, setColPick] = useState(null)
+  const [listEd, setListEd] = useState(null)
   const [catPick, setCatPick] = useState(null), [catAll, setCatAll] = useState(true)
   const frozenOrder = useRef({ sig: '', ids: [] })
   const rowsData = useMemo(() => {
@@ -236,8 +237,9 @@ export default function GradesView({ cls, idx, openStudent }) {
         <div className="flex items-center gap-1.5 shrink-0 min-w-0 max-w-full" style={{ color: '#1a5499' }}>
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {[['', 'الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
-              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#1f6fc5', color: '#fff', border: '2px solid #1f6fc5' } : { background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{n === '' ? <span className="inline-flex items-center gap-1"><BookIc />{label}</span> : label}</button>))}
-            <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}>＋ قائمة</button>
+              <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#1f6fc5', color: '#fff', border: '2px solid #1f6fc5' } : { background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }) : (view === n ? { background: ccm['cat:' + n] || catColor(n), color: '#fff', border: '2px solid ' + (ccm['cat:' + n] || catColor(n)) } : { background: '#fff', color: ccm['cat:' + n] || catColor(n), border: '2px solid ' + (ccm['cat:' + n] || catColor(n)) })}>{n === '' ? <span className="inline-flex items-center gap-1"><BookIc />{label}</span> : label}</button>))}
+            <button onClick={() => setListEd({ old: null, name: '', color: CC_PAL[0] })} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}>＋ قائمة</button>
+            {view && <button onClick={() => setListEd({ old: view, name: view, color: ccm['cat:' + view] || catColor(view) })} title="تعديل القائمة" aria-label="تعديل القائمة" className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }}>✎ تعديل «{view}»</button>}
           </div>
           <VoiceGrade cols={idx.columns} students={idx.students} scoreOf={(sid, cid) => { const ci = idx.columns.findIndex((x) => x.id === cid); const r = rowsData.find((x) => x.s.id === sid); return r ? r.scores[ci] : null }} />
         </div>
@@ -357,11 +359,27 @@ export default function GradesView({ cls, idx, openStudent }) {
           <button type="button" onClick={() => { ccSet('cat:' + catPick.name, null); if (catAll) catPick.cols.forEach((x) => ccSet(x.c.id, null)) }} className="pressable rounded-xl px-2.5 py-1 text-xs font-bold" style={{ background: '#e1eef5', color: '#1a5499' }}>تلقائي</button>
         </div>
       </Modal>}
+      {listEd && (() => {
+        const isNew = listEd.old == null, g0 = allGroups.find((g) => g.name === listEd.old), hasCols = !!(g0 && g0.cols.length), isExtra = extraCats.includes(listEd.old)
+        const save = () => {
+          const n = (listEd.name || '').trim().replace(/‖/g, ''); if (!n) return
+          let l = [...extraCats]
+          if (isNew) { l = [...new Set([...l, n])] } else if (n !== listEd.old && !hasCols) { l = l.map((x) => (x === listEd.old ? n : x)); ccSet('cat:' + listEd.old, null) }
+          const fin = isNew || (n !== listEd.old && !hasCols) ? n : listEd.old
+          setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); ccSet('cat:' + fin, listEd.color); setView(fin); setListEd(null)
+        }
+        const del = () => { if (!confirm('حذف القائمة؟ (الأعمدة داخلها لا تُحذف)')) return; const l = extraCats.filter((x) => x !== listEd.old); setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); ccSet('cat:' + listEd.old, null); setView(''); setListEd(null) }
+        return <Modal open onClose={() => setListEd(null)} title={isNew ? 'قائمة جديدة' : `تعديل القائمة «${listEd.old}»`} footer={<div className="flex gap-2"><Btn onClick={save}>حفظ</Btn>{!isNew && isExtra && !hasCols && <Btn onClick={del}>حذف</Btn>}</div>}>
+          <Field label="اسم القائمة"><input autoFocus disabled={!isNew && hasCols} className={inputCls} value={listEd.name} onChange={(e) => setListEd({ ...listEd, name: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') save() }} /></Field>
+          {!isNew && hasCols && <div className="text-xs text-slate-500 mb-2">الاسم ثابت لأن فيها أعمدة، ويمكن تغيير اللون.</div>}
+          <Field label="لون القائمة"><div className="flex flex-wrap gap-2 items-center">{CC_PAL.map((c) => (<button key={c} type="button" aria-label="لون" onClick={() => setListEd({ ...listEd, color: c })} className="pressable rounded-full" style={{ width: 30, height: 30, background: c, border: listEd.color === c ? '3px solid #0c2a44' : '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.35)' }} />))}</div></Field>
+        </Modal>
+      })()}
       {colPick && <Modal open onClose={() => setColPick(null)} title={`لون العمود «${splitCat(colPick.name)[1]}»`} footer={<Btn onClick={() => setColPick(null)}>تم</Btn>}><ColColor id={colPick.id} /></Modal>}
       {colType && <ColumnSheet c={colType} ci={idx.columns.findIndex((x) => x.id === colType.id)} rowsData={rowsData} cur={colTypeOf(colType)} onType={(v) => setColTypeOf(colType.id, v)} onSort={(dir) => { setSort({ key: colType.id, dir }); setColType(null) }} onClose={() => setColType(null)} setUndoChip={setUndoChip} cls={cls} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
-        {view && <div className="py-2 border-t border-slate-100"><div className="text-xs font-bold text-slate-500 mb-1.5">🎨 لون «{view}»</div><div className="flex flex-wrap gap-2">{PAL.map((c) => <button key={c} onClick={() => { const nx = { ...cmap, [view]: c }; setCmap(nx); localStorage.setItem('sc-gccol2-' + cls.id, JSON.stringify(nx)) }} className="w-9 h-9 rounded-full pressable" style={{ background: c, border: catColor(view) === c ? '4px solid #0f172a' : '3px solid #fff', boxShadow: '0 0 0 1px #cbd5e1' }} />)}</div></div>}
+        {view && <div className="py-2 border-t border-slate-100"><div className="text-xs font-bold text-slate-500 mb-1.5">لون «{view}»</div><div className="flex flex-wrap gap-2">{CC_PAL.map((c) => <button key={c} onClick={() => { const nx = { ...cmap, [view]: c }; setCmap(nx); localStorage.setItem('sc-gccol2-' + cls.id, JSON.stringify(nx)); ccSet('cat:' + view, c) }} className="w-9 h-9 rounded-full pressable" style={{ background: c, border: (ccm['cat:' + view] || catColor(view)) === c ? '4px solid #0f172a' : '3px solid #fff', boxShadow: '0 0 0 1px #cbd5e1' }} />)}</div></div>}
         <button className="w-full flex items-center gap-3 py-3 text-start border-t border-slate-100" onClick={() => { setSugOpen(false); setAddCat(view); setColModal('new') }}><span className="w-9 grid place-items-center" style={{ color: '#1f6fc5' }}><PencilIc s={18} /></span><span className="flex-1 font-bold">عمود مخصص</span></button>
       </Modal>
       <Modal open={typeMenu} onClose={() => setTypeMenu(false)} title="＋ إضافة عمود">
