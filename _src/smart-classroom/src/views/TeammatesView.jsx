@@ -154,6 +154,7 @@ function FitBox({ children, dep }) {
     const fit = () => {
       const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - 56 - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--tb')) || 0)
       el.style.zoom = 1
+      if (window.innerWidth < 1024 || window.matchMedia('(pointer: coarse)').matches) { setZ(1); return }
       const h = el.scrollHeight
       const nz = h > avail && avail > 120 ? Math.max(0.4, avail / h) : 1; el.style.zoom = nz; setZ(nz)
     }
