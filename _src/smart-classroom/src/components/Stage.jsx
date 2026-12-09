@@ -13,10 +13,7 @@ export default function Stage({ children }) {
     background: p.curtains === 'navy' ? '#1a5499' : `repeating-linear-gradient(90deg,${c.a} 0,${c.b} 26px,${c.a} 52px)`, boxShadow: side === 'left' ? '8px 0 24px rgba(0,0,0,.45)' : '-8px 0 24px rgba(0,0,0,.45)',
   })
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden select-none" style={{ background: none ? '#1c2a33' : p.curtains === 'navy' ? '#1f6fc5' : `linear-gradient(${c.b},${c.a})` }}>
-      <div className="absolute inset-x-0 bottom-0 h-[34%]" style={{ background: (FLOORS[p.floor] || FLOORS.navy).css, boxShadow: 'inset 0 20px 30px rgba(0,0,0,.35)' }} />
-      {!none && <><div style={drape('left')} /><div style={drape('right')} />
-        <div className="absolute inset-x-0 top-0 h-[7%] z-[9] pointer-events-none" style={{ background: p.curtains === 'navy' ? '#1a5499' : `linear-gradient(${c.a},${c.b})`, boxShadow: p.curtains === 'navy' ? 'none' : '0 6px 14px rgba(0,0,0,.4)', borderBottom: p.curtains === 'navy' ? 'none' : '3px solid rgba(255,215,0,.5)' }} /></>}
+    <div className="fixed inset-0 z-[60] overflow-hidden select-none stage-plain">
       {children}
     </div>
   )

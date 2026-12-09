@@ -184,14 +184,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [spin, setSpin] = useState(null) // { v, done }
   const spinTm = useRef(0)
   useEffect(() => () => clearTimeout(spinTm.current), [])
-  const spinPoints = (tg) => {
+  const spinPoints = (tg, apply) => {
     if (spin && !spin.done) return
     const vals = [1, 2, 5], target = Math.floor(Math.random() * 3), total = 18 + target
     let i = 0
     const step = () => {
       const v = vals[i % 3]; setSpin({ v, done: false }); try { sfx.tick(i) } catch {}
       if (i >= total) {
-        setSpin({ v, done: true }); addTeam(tg, v); try { sfx.coin(0) } catch {}
+        setSpin({ v, done: true }); (apply ? apply(v) : addTeam(tg, v)); try { sfx.coin(0) } catch {}
         spinTm.current = setTimeout(() => setSpin(null), 2200); return
       }
       i++; spinTm.current = setTimeout(step, 70 + Math.max(0, i - 10) * 28)
@@ -325,7 +325,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const card = (g, list) => (
     <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: '2px solid #1f6fc5', background: 'linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', boxShadow: '0 6px 18px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)' }}>
       <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: 'linear-gradient(160deg,rgba(59,130,214,.62),rgba(31,111,197,.62))', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255,255,255,.35)', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
-        <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{arN(list.length, AR_STUDENT)}</div></div>
+        <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{arN(list.length, AR_STUDENT)}</div>{g && (() => { const gs = idx.groups, mx = Math.max(1, ...gs.map((x) => x.points || 0)), rk = [...gs].sort((a, b) => (b.points || 0) - (a.points || 0)).findIndex((x) => x.id === g.id), cs = ['#16a34a', '#facc15', '#f97316', '#dc2626'], ci = gs.length < 2 ? 0 : Math.round(rk / (gs.length - 1) * 3); return <div className="mt-1 h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.28)' }} title="ترتيب المجموعة"><div className="h-full rounded-full" style={{ width: Math.min(100, (g.points || 0) / mx * 100) + '%', background: cs[ci], transition: 'width .4s, background .4s', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4)' }} /></div> })()}</div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex gap-1 rounded-lg bg-black/20 p-1" dir="ltr">
           {digits(g.points).map((d, i) => <span key={i} className="w-7 h-9 grid place-items-center text-xl font-bold rounded-md bg-white/25">{d}</span>)}</button>}
         {g && <button onClick={() => setTeam(g)} className="w-9 h-9 rounded-full grid place-items-center text-2xl leading-none font-black bg-white/30 border border-white/60 active:scale-95">⋮</button>}
@@ -462,6 +462,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <span className="text-xs text-brand-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {arN(pts.get(stu.id), AR_POINT)}</div></div></div>
             <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
+            <button onClick={() => spinPoints(null, (v) => addPoints(stu, v))} className="mt-2 w-full py-2 rounded-lg font-bold bg-amber-100 text-amber-800 inline-flex items-center justify-center gap-2"><Ico n="dice" size="1.2rem" />{spin ? `+${spin.v}` : 'نقاط عشوائية'}</button>
             <button onClick={() => update('sc_students', stu.id, { info: { ...(stu.info || {}), vip: !stu.info?.vip } })} className={'w-full rounded-lg py-2 text-sm font-bold border-2 ' + (stu.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-amber-300 text-amber-800')}>{stu.info?.vip ? '⭐ VIP (إلغاء)' : '☆ تحديد كـ VIP'}</button>
             {stu.info?.vip && (
               <button onClick={() => { const v = stu; setStu(null); setCert(v) }} className="w-full rounded-lg py-2.5 text-sm font-extrabold flex items-center justify-center gap-2" style={{ background: 'linear-gradient(#fff3b0,#e8b930)', border: '2px solid #b8860b', color: '#4a2f00', boxShadow: '0 2px 6px rgba(120,80,0,.35)' }}>
@@ -607,7 +608,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   }
 
   useEffect(() => { try { history.pushState({ scWheel: 1 }, '') } catch {} const pop = () => onClose(); const key = (e) => { if (e.key === 'Escape') onClose() }; window.addEventListener('popstate', pop); window.addEventListener('keydown', key); return () => { window.removeEventListener('popstate', pop); window.removeEventListener('keydown', key); try { if (history.state && history.state.scWheel) history.back() } catch {} } }, [])
-  const btn = 'w-11 h-11 rounded-full border border-white/70 text-white grid place-items-center bg-white/15 active:scale-95'
+  const btn = 'w-11 h-11 rounded-full grid place-items-center text-white shadow bg-[#1a5499] border border-[#1f6fc5] active:scale-95'
   return (
     <Stage>
       <div className="absolute inset-0 z-[7] flex flex-col items-center justify-center pb-2">

@@ -268,7 +268,6 @@ export default function GradesView({ cls, idx, openStudent }) {
                           <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => onHeadTap(c)}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}
                             <span className="inline-flex gap-1 align-middle ms-1" data-ondark>
                               <button type="button" title="تعديل اسم العمود" aria-label="تعديل اسم العمود" onClick={(e) => { e.stopPropagation(); setRenId(c.id) }} className="pressable rounded-full grid place-items-center" style={{ width: 16, height: 16, background: 'rgba(255,255,255,.9)', color: '#1a5499' }}><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>
-                              <button type="button" title="لون العمود" aria-label="لون العمود" onClick={(e) => { e.stopPropagation(); setColPick(c) }} className="pressable rounded-full" style={{ width: 16, height: 16, background: 'conic-gradient(#dc2638,#f59e0b,#16a34a,#0ea5e9,#7c3aed,#dc2638)', border: '1.5px solid #fff' }} />
                             </span>
                           </div>
                         )}
