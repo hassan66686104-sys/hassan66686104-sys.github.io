@@ -121,9 +121,9 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             <div className="w-full flex justify-center gap-2.5" style={{ maxWidth: 560 }}>
               {SECTIONS.map(([k, ic, lb]) => (
                 <div key={k} className="flex-1 flex flex-col items-center gap-2" style={{ maxWidth: 128 }}>
-                  <button onPointerDown={() => sfx.tap()} onClick={() => setPick(k)} className="glossy pressable tile3d w-full rounded-2xl flex flex-col items-center justify-center gap-1.5 py-3 text-white" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0', transform: 'translateY(-3px)', boxShadow: '0 5px 0 #0f3f80, 0 12px 14px rgba(5,25,70,.5), 0 22px 28px rgba(5,25,70,.3), inset 0 1px 0 rgba(255,255,255,.45)' }}>
+                  <button onPointerDown={() => sfx.tap()} onClick={() => setPick(k)} className="glossy pressable tile3d w-full rounded-2xl flex flex-col items-center justify-center gap-1.5 py-2 text-white" style={{ height: 108, background: '#1f6fc5', border: '1.5px solid #8db8f0', transform: 'translateY(-3px)', boxShadow: '0 5px 0 #0f3f80, 0 12px 14px rgba(5,25,70,.5), 0 22px 28px rgba(5,25,70,.3), inset 0 1px 0 rgba(255,255,255,.45)' }}>
                     <span className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={ic} size="1.4rem" /></span>
-                    <span className="text-xs font-extrabold leading-tight">{lb}</span>
+                    <span className="text-xs font-extrabold leading-tight text-center flex items-center justify-center px-1" style={{ minHeight: 30 }}>{lb}</span>
                   </button>
                 </div>
               ))}
