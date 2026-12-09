@@ -201,7 +201,10 @@ function AppInner() {
       const k = 'sc-demo-cleaned-' + uid
       if (localStorage.getItem(k)) return
       localStorage.setItem(k, '1')
-      if ([...st.data.sc_classrooms.values()].some(isDemo)) { deleteDemoClasses(); toast('حذفنا الصف التجريبي من حسابك', 'success') }
+      const cl = [...st.data.sc_classrooms.values()]
+      const fresh = st.user?.created_at && Date.now() - new Date(st.user.created_at).getTime() < 6 * 3600 * 1000
+      if (fresh && cl.length === 0) { createSampleClass(); toast('أضفنا لك «صف تجريبي» للتجربة، تقدر تحذفه من البيانات والنسخ', 'success') }
+      else if (cl.some(isDemo)) { deleteDemoClasses(); toast('حذفنا الصف التجريبي من حسابك', 'success') }
     } catch (e) { console.warn(e) }
   }, [st.status])
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
