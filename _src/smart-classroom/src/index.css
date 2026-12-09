@@ -267,8 +267,10 @@ body { padding-top: 0 !important; }
 header.sticky { top: 0; padding-top: calc(env(safe-area-inset-top) + 8px); }
 
 /* notch / camera cut-out: left and right insets in landscape. The header stays full width and pads its content inward. */
-body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
-header.sticky { margin-left: calc(-1 * env(safe-area-inset-left)); margin-right: calc(-1 * env(safe-area-inset-right)); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+/* bar must be truly edge-to-edge: body carries no side inset (overflow-x:clip would cut a negative-margin breakout); content gets the inset instead */
+body { padding-left: 0 !important; padding-right: 0 !important; }
+header.sticky { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+main, .pg-white, .pg-navy { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .fixed.inset-0.p-4 { padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); padding-top: max(1rem, env(safe-area-inset-top)); }
 .sticky-under-header { top: var(--hdr-h, 0px) !important; }
 
