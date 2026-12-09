@@ -3,7 +3,7 @@ import { useStore, isDemoMode, exitDemo, signOut, insert, update, remove, rows, 
 import { supabase } from './lib/supabase'
 import { classIndex, arN, AR_STUDENT } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
-import { createSampleClass, isDemo } from './lib/sample'
+import { createSampleClass, deleteDemoClasses, isDemo } from './lib/sample'
 import Timer from './components/Timer'
 import Tour from './components/Tour'
 import { Ico } from './components/Icon'
@@ -176,6 +176,7 @@ function AppInner() {
   const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { localStorage.setItem('sc-sidebar', v ? '0' : '1'); return !v }); else setMenu(true) }
   const [prefs] = usePrefs()
   const L = (x) => tr(prefs.lang, x)
+  const LB = (a, e) => (prefs.lang === "en" ? e : a)
   const curTab = TABS.find((t) => t.key === tab)
 
   useEffect(() => {
@@ -191,13 +192,16 @@ function AppInner() {
     toast(`تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
     setTab('contacts')
   }, [st.status])
-  // the demo class is created once, automatically, the first time the teacher opens the app (never touches real classes)
+  // the demo class is never added automatically; any auto-added one is removed once per account (real classes untouched)
   useEffect(() => {
-    if (st.status !== 'ready') return
+    if (st.status !== 'ready' || isDemoMode()) return
     try {
-      if (localStorage.getItem('sc-demo-seeded') || isDemoMode()) return
-      localStorage.setItem('sc-demo-seeded', '1')
-      if (![...st.data.sc_classrooms.values()].some(isDemo)) { createSampleClass(); toast('أضفنا لك «صف تجريبي» جاهز للتجربة، تجده في الرئيسية وفي قائمة الفصول', 'success') }
+      const uid = st.user?.id
+      if (!uid) return
+      const k = 'sc-demo-cleaned-' + uid
+      if (localStorage.getItem(k)) return
+      localStorage.setItem(k, '1')
+      if ([...st.data.sc_classrooms.values()].some(isDemo)) { deleteDemoClasses(); toast('حذفنا الصف التجريبي من حسابك', 'success') }
     } catch (e) { console.warn(e) }
   }, [st.status])
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
@@ -240,26 +244,26 @@ function AppInner() {
         </div>
       )}
       <header className={'sticky top-0 z-30 no-print text-white' + (sbOpen ? ' lg:-mr-72 lg:pr-72' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
-        <div className="hdr-row flex items-center gap-0.5 sm:gap-2 px-1.5 sm:px-5 pt-2 pb-1.5">
-          <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
+        <div className="hdr-row flex items-center gap-0.5 sm:gap-2 px-1.5 sm:px-5 pt-2 pb-4">
+          <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <>
-            <button onClick={() => setClsMenu(true)} aria-label="اختيار الفصل" title={cls?.name || 'اختيار الفصل'} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="m_class" size="1.25rem" /></button>
-            <button onClick={() => setTab('grades')} aria-label="الدرجات" title="الدرجات" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_grades" size="1.25rem" /></button>
-            <button onClick={() => setTab('class')} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_seat" size="1.25rem" /></button>
-            <button onClick={() => setTab('teams')} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_teams" size="1.25rem" /></button>
+            <button onClick={() => setClsMenu(true)} data-lb={LB("الفصل","Class")} aria-label="اختيار الفصل" title={cls?.name || 'اختيار الفصل'} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="m_class" size="1.25rem" /></button>
+            <button onClick={() => setTab('grades')} data-lb={LB("الدرجات","Grades")} aria-label="الدرجات" title="الدرجات" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_grades" size="1.25rem" /></button>
+            <button onClick={() => setTab('class')} data-lb={LB("الجلسة","Session")} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_seat" size="1.25rem" /></button>
+            <button onClick={() => setTab('teams')} data-lb={LB("الفرق","Teams")} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_teams" size="1.25rem" /></button>
             <div className="flex-1" />
           </>}
-          {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" style={{ cursor: 'pointer' }} aria-label="جدول الحصص"><TimetableIcon /></button>}
-          {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
-          {tab !== 'classes' && <button onClick={randomPick} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
-          {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" aria-label="المؤقت">⏱️</button>}
-          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white text-[#1f6fc5]')} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
-          <button data-no-i18n onClick={() => setPrefs({ lang: prefs.lang === 'en' ? 'ar' : 'en' })} aria-label="Language / اللغة" title="العربية / English" className="pressable shrink-0 rounded-xl overflow-hidden flex flex-col text-[10px] font-black leading-none bg-white" style={{ width: 32, height: 36, direction: 'ltr' }}>
+          {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" style={{ cursor: 'pointer' }} data-lb={LB("الجدول","Timetable")} aria-label="جدول الحصص"><TimetableIcon /></button>}
+          {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("الرئيسية","Home")} aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
+          {tab !== 'classes' && <button onClick={randomPick} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("قرعة","Random")} aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
+          {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("المؤقت","Timer")} aria-label="المؤقت">⏱️</button>}
+          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white text-[#1f6fc5]')} data-lb={LB("الوقت","Time")} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
+          <button data-no-i18n onClick={() => setPrefs({ lang: prefs.lang === 'en' ? 'ar' : 'en' })} data-lb={LB("اللغة","Lang")} aria-label="Language / اللغة" title="العربية / English" className="pressable shrink-0 rounded-xl overflow-hidden flex flex-col text-[10px] font-black leading-none bg-white" style={{ width: 32, height: 36, direction: 'ltr' }}>
             <span className="flex-1 grid place-items-center" style={prefs.lang === 'ar' ? { background: '#123c73', color: '#fff' } : { color: '#1f6fc5' }}>AR</span>
             <span className="flex-1 grid place-items-center" style={prefs.lang === 'en' ? { background: '#123c73', color: '#fff' } : { color: '#1f6fc5' }}>EN</span>
           </button>
           {(
-            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" aria-label="الأدوات">⚙️</button>
+            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={(tab === 'teams' || tab === 'class') && cls ? L("الأدوات","Tools") : L("الإعدادات","Settings")} aria-label="الأدوات">⚙️</button>
           )}
         </div>
         <LessonBar />
