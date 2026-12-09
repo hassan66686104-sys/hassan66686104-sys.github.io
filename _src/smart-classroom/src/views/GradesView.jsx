@@ -88,8 +88,12 @@ export default function GradesView({ cls, idx, openStudent }) {
   // Android/WebView paint glitch: sticky name column + table body stay blank until the first scroll. Nudge the scroller after layout settles so it repaints.
   useEffect(() => {
     const nudge = () => { const b = boxRef.current; if (!b) return; const l = b.scrollLeft; b.scrollLeft = l - 1; b.scrollLeft = l; const t = tblRef.current; if (t) { t.style.visibility = 'hidden'; void t.offsetHeight; t.style.visibility = '' } }
-    const ids = [60, 250, 700, 1500].map((ms) => setTimeout(() => requestAnimationFrame(nudge), ms))
-    return () => ids.forEach(clearTimeout)
+    // iOS first-paint bug: the sticky names column can stay unpainted until something forces a repaint. Keep nudging for the first seconds and on every wake-up event.
+    const ids = [30, 120, 250, 450, 700, 1000, 1500, 2200, 3200, 4500, 6500, 9000].map((ms) => setTimeout(() => requestAnimationFrame(nudge), ms))
+    const wake = () => requestAnimationFrame(nudge)
+    document.addEventListener('visibilitychange', wake); window.addEventListener('pageshow', wake); window.addEventListener('focus', wake); window.addEventListener('orientationchange', wake)
+    const b0 = boxRef.current; b0?.addEventListener('touchstart', wake, { passive: true, once: true })
+    return () => { ids.forEach(clearTimeout); document.removeEventListener('visibilitychange', wake); window.removeEventListener('pageshow', wake); window.removeEventListener('focus', wake); window.removeEventListener('orientationchange', wake) }
   }, [view, idx.columns.length, idx.students.length, rh])
   // name column: fixed budget (~40% of screen); the font shrinks so the longest full name always fits inside it
   const nameFit = useMemo(() => {
@@ -203,7 +207,7 @@ export default function GradesView({ cls, idx, openStudent }) {
           </div>
           <VoiceGrade cols={idx.columns} students={idx.students} scoreOf={(sid, cid) => { const ci = idx.columns.findIndex((x) => x.id === cid); const r = rowsData.find((x) => x.s.id === sid); return r ? r.scores[ci] : null }} />
         </div>
-        <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y', transform: 'translateZ(0)', willChange: 'scroll-position' }}>
+        <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
           <table ref={tblRef} style={{ zoom: 1 }} className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-[20]">
               {hasCats && (
