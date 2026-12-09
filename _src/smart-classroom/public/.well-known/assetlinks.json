@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "online.smartclassroom.twa",
+    "sha256_cert_fingerprints": ["1D:D2:07:BF:51:71:B6:87:6F:1F:DB:EF:0C:2E:D3:E8:59:91:94:B6:B4:C0:0D:12:D2:B5:70:58:A3:E0:88:3D"]
+  }
+}]

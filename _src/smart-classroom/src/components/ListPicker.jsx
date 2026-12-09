@@ -37,7 +37,7 @@ export default function ListPicker({ students, onClose }) {
           <div className="flex-1 text-center font-extrabold" style={{ color: '#1a5499' }}>اختيار عشوائي</div>
           <span className="w-9" />
         </div>
-        <div className="overflow-y-auto px-2 py-2" style={{ minHeight: '40vh' }} style={{ overscrollBehavior: 'contain' }}>
+        <div className="overflow-y-auto px-2 py-2" style={{ minHeight: '40vh', overscrollBehavior: 'contain' }}>
           {students.map((s, i) => (
             <div key={s.id} ref={(el) => (rows.current[i] = el)} className="flex items-center gap-3 px-3 py-2 rounded-xl my-0.5 transition-colors"
               style={cur === i ? (done ? { background: 'linear-gradient(135deg,#1a5499,#123c73)', color: '#fff', boxShadow: '0 0 0 3px #8db8f0, 0 0 18px rgba(192,216,248,.7)' } : { background: 'linear-gradient(135deg,#1a5499,#123c73)', color: '#fff', boxShadow: '0 0 0 2px #8db8f0, 0 0 12px rgba(192,216,248,.5)' }) : { color: '#0c2a44' }}>

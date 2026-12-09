@@ -111,6 +111,16 @@ export default function Auth() {
             {mode !== 'login' ? <button type="button" onClick={() => setMode('login')}>لدي حساب</button> : <button type="button" onClick={() => setMode('signup')}>إنشاء حساب جديد</button>}
             {mode === 'login' && <button type="button" onClick={() => setMode('reset')}>نسيت كلمة المرور؟</button>}
           </div>
+          <div className="mt-5 pt-4 border-t border-slate-100 text-center">
+            <div className="text-[11px] font-bold text-slate-400 mb-2">حمّل التطبيق</div>
+            <div className="flex items-center justify-center gap-2 text-xs">
+              <a href="https://github.com/hassan66686104-sys/smartclassroom-online/releases/download/android-v1.0.0/smartclassroom-android.apk" className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 text-white font-bold px-3 py-2 pressable" style={{ textDecoration: 'none' }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                أندرويد
+              </a>
+              <span className="text-slate-400">الكمبيوتر: من قائمة المتصفح ⋮ اختر «تثبيت التطبيق»</span>
+            </div>
+          </div>
         </form>
       </div>
     </div>
