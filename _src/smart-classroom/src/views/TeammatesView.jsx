@@ -121,7 +121,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
             <div className="w-full flex justify-center gap-2.5" style={{ maxWidth: 560 }}>
               {SECTIONS.map(([k, ic, lb]) => (
                 <button key={k} onClick={() => setPick(k)} className="glossy pressable flex-1 rounded-2xl flex flex-col items-center justify-center gap-1.5 py-3 text-white shadow-lg" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0', maxWidth: 128 }}>
-                  <span className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={ic} size="1.4rem" /></span>
+                  <span className="flex flex-col items-center gap-1.5"><span className="grid place-items-center rounded-full" style={{ width: 44, height: 44, color: '#1f6fc5', background: 'linear-gradient(180deg,#fff,#e3eefc)', boxShadow: '0 2px 0 #9ec2ee, 0 7px 12px rgba(5,25,70,.5), 0 14px 18px rgba(5,25,70,.28), inset 0 1px 0 #fff', transform: 'translateY(-2px)' }}><Ico n={ic} size="1.5rem" /></span><span style={{ width: 30, height: 3, borderRadius: 3, background: '#fff', boxShadow: '0 2px 4px rgba(5,25,70,.45)' }} /></span>
                   <span className="text-xs font-extrabold leading-tight">{lb}</span>
                 </button>
               ))}
