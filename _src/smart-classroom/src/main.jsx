@@ -86,5 +86,5 @@ if (window.navigator.standalone) {
 }
 
 // Windows installed-app window can extend under the taskbar: reserve that overflow at the bottom so the last rows stay reachable and visible
-const fitWin = () => { try { const o = Math.round(window.screenY + window.outerHeight - (screen.availTop || 0) - screen.availHeight); document.documentElement.style.setProperty('--tb', Math.max(0, Math.min(o, 140)) + 'px') } catch {} }
+const fitWin = () => { try { const o = Math.round(window.screenY + window.outerHeight - (screen.availTop || 0) - screen.availHeight); const v = Math.max(0, Math.min(o, 140)); document.documentElement.style.setProperty('--tb', v + 'px'); document.documentElement.classList.toggle('has-tb', v > 4) } catch {} }
 fitWin(); window.addEventListener('resize', fitWin); window.addEventListener('focus', fitWin); setInterval(fitWin, 2000)
