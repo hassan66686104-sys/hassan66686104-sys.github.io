@@ -137,6 +137,7 @@ export default function GradesView({ cls, idx, openStudent }) {
 
   const [renId, setRenId] = useState(null)
   const [colPick, setColPick] = useState(null)
+  const [catPick, setCatPick] = useState(null), [catAll, setCatAll] = useState(true)
   const frozenOrder = useRef({ sig: '', ids: [] })
   const rowsData = useMemo(() => {
     let r = gradeRows(idx, [...idx.students].sort(byName))
@@ -186,7 +187,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [ccm, setCcm] = useState(ccRead())
   useEffect(() => { const f = () => setCcm(ccRead()); window.addEventListener('sc-colcol', f); return () => window.removeEventListener('sc-colcol', f) }, [])
   const colHead = (cc, n) => { const k = ccm[cc.id]; return k ? { background: `linear-gradient(${k},${darken(k, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } : catHead(n) }
-  const catHead = (n) => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const c = vivid ? VIV[h % VIV.length] : catColor(n); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
+  const catHead = (n) => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const c = ccm['cat:' + n] || (vivid ? VIV[h % VIV.length] : catColor(n)); return { background: `linear-gradient(${c},${darken(c, 0.8)})`, borderBottom: '3px solid rgba(255,255,255,.85)', borderLeft: '1px solid rgba(255,255,255,.35)' } }
   const headStyle = { background: '#1f6fc5', borderBottom: '3px solid #8db8f0' }
   const th = (key, label, extra = '') => (
     <th style={headStyle} className={`px-2 py-2 font-bold text-white cursor-pointer select-none whitespace-nowrap ${extra}`} onClick={() => setSort({ key, dir: sort.key === key ? -sort.dir : key === 'name' ? 1 : -1 })}>
@@ -247,7 +248,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 <tr>
                   <th style={{ ...(view ? catHead(view) : headStyle), borderLeft: '2px solid #d4e2f2', boxShadow: '-4px 0 6px -2px rgba(0,0,0,.25)' }} rowSpan={2} className="sticky right-0 z-20 text-right px-2 text-xs font-bold text-white cursor-pointer select-none min-" onClick={() => setSort({ key: 'name', dir: sort.key === 'name' ? -sort.dir : 1 })}>الطالب{sort.key === 'name' ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</th>
                   {groups.map((g) => { const span = (g.shut ? 0 : g.cols.length) + (g.sigma ? 1 : 0); return (
-                    <th key={g.name} style={{ ...catHead(g.name), borderBottom: '2px solid rgba(255,255,255,.7)' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع">
+                    <th key={g.name} style={{ ...catHead(g.name), borderBottom: '2px solid rgba(255,255,255,.7)' }} colSpan={span} className="px-1 py-1 text-white text-xs font-extrabold whitespace-nowrap cursor-pointer select-none" onClick={() => toggleCat(g.name)} title="طيّ / توسيع"><button type="button" title="لون الفئة" aria-label="لون الفئة" onClick={(e) => { e.stopPropagation(); setCatPick(g) }} className="pressable align-middle ms-1 rounded-full" style={{ width: 14, height: 14, background: 'conic-gradient(#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7,#ef4444)', border: '2px solid #fff' }} />
                       <span className="inline-flex items-center gap-1">{g.shut ? '◀' : '▼'} {g.name}<span className="text-[10px] font-semibold text-white/80">({g.cols.length})</span></span>
                     </th>) })}
                   <th style={view ? catHead(view) : headStyle} rowSpan={2} className="px-1 w-9"><button onClick={() => setSugOpen(true)} title="إضافة عمود" className="pressable w-8 h-8 rounded-full font-black text-lg leading-none" style={{ background: '#ffffff', color: '#1f6fc5' }}>＋</button></th>
@@ -347,12 +348,16 @@ export default function GradesView({ cls, idx, openStudent }) {
         </div>
       </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
+      {catPick && <Modal open onClose={() => setCatPick(null)} title={`لون الفئة «${catPick.name}»`} footer={<Btn onClick={() => setCatPick(null)}>تم</Btn>}>
+        <div className="flex gap-2 mb-3">
+          {[[false, 'المربع فقط'], [true, 'المربع وكل الأعمدة تحته']].map(([v, t]) => <button key={t} type="button" onClick={() => setCatAll(v)} className="pressable flex-1 rounded-xl px-2 py-2 text-sm font-bold" style={{ background: catAll === v ? '#1f6fc5' : '#e1eef5', color: catAll === v ? '#fff' : '#1a5499' }}>{t}</button>)}
+        </div>
+        <div className="flex flex-wrap gap-2 items-center">
+          {CC_PAL.map((c) => (<button key={c} type="button" aria-label="لون" onClick={() => { ccSet('cat:' + catPick.name, c); if (catAll) catPick.cols.forEach((x) => ccSet(x.c.id, c)) }} className="pressable rounded-full" style={{ width: 30, height: 30, background: c, border: ccm['cat:' + catPick.name] === c ? '3px solid #0c2a44' : '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,.35)' }} />))}
+          <button type="button" onClick={() => { ccSet('cat:' + catPick.name, null); if (catAll) catPick.cols.forEach((x) => ccSet(x.c.id, null)) }} className="pressable rounded-xl px-2.5 py-1 text-xs font-bold" style={{ background: '#e1eef5', color: '#1a5499' }}>تلقائي</button>
+        </div>
+      </Modal>}
       {colPick && <Modal open onClose={() => setColPick(null)} title={`لون العمود «${splitCat(colPick.name)[1]}»`} footer={<Btn onClick={() => setColPick(null)}>تم</Btn>}><ColColor id={colPick.id} /></Modal>}
-      <div className="no-print fixed z-[40] flex justify-between pointer-events-none" style={{ left: 12, right: 12, bottom: 78 }}>
-        {[['l', -1, 'تمرير لليسار', 'M15 5l-7 7 7 7'], ['r', 1, 'تمرير لليمين', 'M9 5l7 7-7 7']].map(([k, d, t, path]) => (
-          <button key={k} type="button" aria-label={t} title={t} onClick={() => boxRef.current?.scrollBy({ left: d * 360, behavior: 'smooth' })} className="pressable pointer-events-auto rounded-full grid place-items-center" style={{ width: 46, height: 46, background: 'linear-gradient(180deg,#5aa9f0,#1a5fb0)', color: '#fff', boxShadow: '0 6px 16px rgba(10,40,100,.45), inset 0 1px 0 rgba(255,255,255,.5)', border: '2px solid #fff' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg></button>
-        ))}
-      </div>
       {colType && <ColumnSheet c={colType} ci={idx.columns.findIndex((x) => x.id === colType.id)} rowsData={rowsData} cur={colTypeOf(colType)} onType={(v) => setColTypeOf(colType.id, v)} onSort={(dir) => { setSort({ key: colType.id, dir }); setColType(null) }} onClose={() => setColType(null)} setUndoChip={setUndoChip} cls={cls} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
