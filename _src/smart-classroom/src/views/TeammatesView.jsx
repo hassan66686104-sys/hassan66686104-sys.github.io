@@ -219,6 +219,17 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const [multi, setMulti] = useState(false)
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
   const [hl, setHl] = useState(null), [pickWin, setPickWin] = useState(null), [pickBusy, setPickBusy] = useState(false)
+  const [timed, setTimed] = useState(() => localStorage.getItem('sc-pick-timed') === '1'), [verdict, setVerdict] = useState(null), [left, setLeft] = useState(10)
+  const setTimedP = (v) => { setTimed(v); try { localStorage.setItem('sc-pick-timed', v ? '1' : '0') } catch {} }
+  const verdictRef = useRef(null); verdictRef.current = verdict
+  const judge = (v, s) => { if (verdictRef.current) return; verdictRef.current = v; setVerdict(v); addPoints(s, v === 'ok' ? 1 : -1) }
+  useEffect(() => {
+    setVerdict(null); verdictRef.current = null; setLeft(10)
+    if (!pickWin || !hl || hl.team || !timed) return
+    const st = hl, t0 = Date.now()
+    const iv = setInterval(() => { const l = Math.max(0, 10 - Math.floor((Date.now() - t0) / 1000)); setLeft(l); if (l <= 0) { clearInterval(iv); judge('time', st) } }, 250)
+    return () => clearInterval(iv)
+  }, [pickWin, hl && hl.id])
   const pickTm = useRef(0), pickAlive = useRef(true)
   useEffect(() => { pickAlive.current = true; return () => { pickAlive.current = false; clearTimeout(pickTm.current) } }, [])
   const [pickChoose, setPickChoose] = useState(false)
@@ -374,7 +385,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         <div className="fixed inset-0 z-[80] grid place-items-center p-5 fade-in" style={{ background: 'rgba(6,36,52,.88)' }} onClick={() => setPickChoose(false)}>
           <div className="relative w-full max-w-xs rounded-3xl text-center text-white pt-6 pb-5 px-5" style={{ background: 'linear-gradient(160deg,#1f6fc5,#123c73)', border: '3px solid #8db8f0', boxShadow: '0 20px 50px rgba(0,0,0,.5)' }} onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setPickChoose(false)} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5' }}>✕</button>
-            <div className="font-black text-xl mt-10 mb-5">ماذا تريد أن تختار؟</div>
+            <div className="font-black text-xl mt-10 mb-4">ماذا تريد أن تختار؟</div>
+            <div className="flex rounded-2xl overflow-hidden mb-4 font-extrabold text-sm" style={{ border: '1.5px solid #8db8f0' }}>
+              <button onClick={() => setTimedP(false)} className="flex-1 py-2.5" style={{ background: !timed ? '#fff' : 'transparent', color: !timed ? '#123c73' : '#fff' }}>بدون وقت</button>
+              <button onClick={() => setTimedP(true)} className="flex-1 py-2.5" style={{ background: timed ? '#fff' : 'transparent', color: timed ? '#123c73' : '#fff' }}>بوقت (10 ث)</button>
+            </div>
             <button onClick={() => inlinePick('student')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3 mb-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_stu" size="1.8rem" />اختيار طالب</button>
             <button onClick={() => inlinePick('team')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_team" size="1.8rem" />اختيار مجموعة</button>
           </div>
@@ -391,6 +406,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
                 : <div className="inline-block rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 4px #8db8f0, 0 8px 22px rgba(0,0,0,.4)' }}><Photo s={hl} size={170} show /></div>}
               <div className="font-black mt-4 leading-snug" style={{ fontSize: '1.9rem', minHeight: '3.2rem' }}>{dn(hl.full_name)}</div>
             </div>
+            {pickWin && !hl.team && (
+              <div className="mt-4">
+                {timed && !verdict && <div className="font-black tabular-nums" style={{ fontSize: '2.6rem', lineHeight: 1, color: left <= 3 ? '#ff8a80' : '#fff' }}>{left}</div>}
+                {verdict ? <div className="font-extrabold text-lg rounded-xl py-2" style={{ background: verdict === 'ok' ? 'rgba(16,185,129,.35)' : 'rgba(239,68,68,.35)' }}>{verdict === 'ok' ? '✓ إجابة صحيحة، أُضيفت نقطة' : verdict === 'time' ? 'انتهى الوقت، خُصمت نقطة منه ومن مجموعته' : 'إجابة خاطئة، خُصمت نقطة منه ومن مجموعته'}</div>
+                  : <div className="flex gap-2 mt-3"><button onClick={() => judge('ok', hl)} className="pressable flex-1 h-14 rounded-2xl text-2xl font-black text-white" style={{ background: '#16a34a', border: '1.5px solid #86efac' }}>✓ صح</button><button onClick={() => judge('bad', hl)} className="pressable flex-1 h-14 rounded-2xl text-2xl font-black text-white" style={{ background: '#dc2626', border: '1.5px solid #fca5a5' }}>✗ خطأ</button></div>}
+              </div>)}
             {pickWin && <div className="mt-5 flex flex-col items-center gap-2"><button onClick={() => setTimeout(() => inlinePick(), 100)} className="pressable h-12 px-6 rounded-2xl font-extrabold inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.3rem" />اختيار مرة أخرى</button><button onClick={() => { closePick(); setPickChoose(true) }} className="pressable h-10 px-5 rounded-xl font-bold text-sm text-white" style={{ border: '1px solid #8db8f0' }}>تغيير النوع (فريق / طالب)</button></div>}
           </div>
         </div>)}
