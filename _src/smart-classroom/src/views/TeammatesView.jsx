@@ -382,16 +382,17 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       </div>
 
       {pickChoose && (
-        <div className="fixed inset-0 z-[80] grid place-items-center p-5 fade-in" style={{ background: 'rgba(6,36,52,.88)' }} onClick={() => setPickChoose(false)}>
-          <div className="relative w-full max-w-xs rounded-3xl text-center text-white pt-6 pb-5 px-5" style={{ background: 'linear-gradient(160deg,#1f6fc5,#123c73)', border: '3px solid #8db8f0', boxShadow: '0 20px 50px rgba(0,0,0,.5)' }} onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setPickChoose(false)} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5' }}>✕</button>
+        <div className="fixed inset-0 z-[80] grid place-items-center p-5 fade-in" style={{ background: 'rgba(30,41,59,.55)' }} onClick={() => setPickChoose(false)}>
+          <div className="relative w-full max-w-xs rounded-3xl text-center pt-6 pb-5 px-5 overflow-hidden" style={{ background: 'linear-gradient(180deg,#ffffff 0%,#eef5ff 100%)', border: '2px solid #cfe0f7', boxShadow: '0 20px 50px rgba(15,40,90,.3)', color: '#123c73' }} onClick={(e) => e.stopPropagation()}>
+            <div className="absolute inset-x-0 top-0 h-2" style={{ background: 'linear-gradient(90deg,#1f6fc5,#16a34a,#f59e0b,#dc2626,#9333ea)' }} />
+            <button onClick={() => setPickChoose(false)} aria-label="إغلاق" className="absolute top-4 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#e8f0fb', color: '#123c73', border: '1.5px solid #cfe0f7' }}>✕</button>
             <div className="font-black text-xl mt-10 mb-4">ماذا تريد أن تختار؟</div>
-            <div className="flex rounded-2xl overflow-hidden mb-4 font-extrabold text-sm" style={{ border: '1.5px solid #8db8f0' }}>
-              <button onClick={() => setTimedP(false)} className="flex-1 py-2.5" style={{ background: !timed ? '#fff' : 'transparent', color: !timed ? '#123c73' : '#fff' }}>بدون وقت</button>
-              <button onClick={() => setTimedP(true)} className="flex-1 py-2.5" style={{ background: timed ? '#fff' : 'transparent', color: timed ? '#123c73' : '#fff' }}>بوقت (10 ث)</button>
+            <div className="flex rounded-2xl overflow-hidden mb-4 font-extrabold text-sm" style={{ border: '1.5px solid #1f6fc5', background: '#fff' }}>
+              <button onClick={() => setTimedP(false)} className="flex-1 py-2.5" style={{ background: !timed ? '#1f6fc5' : 'transparent', color: !timed ? '#fff' : '#1f6fc5' }}>بدون وقت</button>
+              <button onClick={() => setTimedP(true)} className="flex-1 py-2.5" style={{ background: timed ? '#f59e0b' : 'transparent', color: timed ? '#fff' : '#b45309' }}>بوقت (10 ث)</button>
             </div>
-            <button onClick={() => inlinePick('student')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3 mb-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_stu" size="1.8rem" />اختيار طالب</button>
-            <button onClick={() => inlinePick('team')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3" style={{ background: '#1a5499', border: '1.5px solid #8db8f0', color: '#fff' }}><Ico n="w_team" size="1.8rem" />اختيار مجموعة</button>
+            <button onClick={() => inlinePick('student')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3 mb-3" style={{ background: 'linear-gradient(180deg,#3b8ae6,#1f6fc5)', border: '1.5px solid #1a5499', color: '#fff', boxShadow: '0 4px 0 #154a86' }}><Ico n="w_stu" size="1.8rem" />اختيار طالب</button>
+            <button onClick={() => inlinePick('team')} className="pressable w-full h-16 rounded-2xl font-extrabold text-lg inline-flex items-center justify-center gap-3" style={{ background: 'linear-gradient(180deg,#34c46a,#16a34a)', border: '1.5px solid #12823b', color: '#fff', boxShadow: '0 4px 0 #0f6e32' }}><Ico n="w_team" size="1.8rem" />اختيار مجموعة</button>
           </div>
         </div>)}
       {hl && (
