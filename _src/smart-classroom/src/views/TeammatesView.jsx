@@ -405,24 +405,25 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           </div>
         </div>)}
       {hl && (
-        <div className="fixed inset-0 z-[80] grid place-items-center p-5 fade-in" style={{ background: 'rgba(6,36,52,.88)' }}>
+        <div className="fixed inset-0 z-[80] grid place-items-center p-5 fade-in" style={{ background: 'rgba(30,41,59,.55)' }}>
           {pickWin && <Fireworks />}
-          <div className="relative w-full max-w-xs rounded-3xl text-center text-white pt-12 pb-6 px-5" style={{ background: 'linear-gradient(160deg,#1f6fc5,#123c73)', border: '3px solid #8db8f0', boxShadow: pickWin ? '0 0 34px 6px rgba(192,216,248,.6), 0 20px 50px rgba(0,0,0,.5)' : '0 20px 50px rgba(0,0,0,.5)' }}>
-            <button onClick={closePick} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5' }}>✕</button>
+          <div className="relative w-full max-w-xs rounded-3xl text-center pt-12 pb-6 px-5 overflow-hidden" style={{ background: 'linear-gradient(180deg,#ffffff 0%,#eef5ff 100%)', border: '2px solid #cfe0f7', color: '#123c73', boxShadow: pickWin ? '0 0 34px 6px rgba(245,158,11,.35), 0 20px 50px rgba(15,40,90,.3)' : '0 20px 50px rgba(15,40,90,.3)' }}>
+            <div className="absolute inset-x-0 top-0 h-2" style={{ background: 'linear-gradient(90deg,#1f6fc5,#16a34a,#f59e0b,#dc2626,#9333ea)' }} />
+            <button onClick={closePick} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: '#e8f0fb', color: '#123c73', border: '1.5px solid #cfe0f7' }}>✕</button>
             <div className="text-xs font-bold opacity-80 absolute top-5 inset-x-0">{pickWin ? (hl.team ? 'المجموعة المختارة' : 'الطالب المختار') : '...'}</div>
             <div key={hl.id + (pickWin ? 'w' : '')} className={pickWin ? 'pick-win' : 'pick-slot'}>
               {hl.team
-                ? <div className="inline-grid place-items-center rounded-full" style={{ width: 170, height: 170, background: hl.color, boxShadow: '0 0 0 4px #8db8f0, 0 8px 22px rgba(0,0,0,.4)' }}><Ico n="w_team" size="5rem" /></div>
-                : <div className="inline-block rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 4px #8db8f0, 0 8px 22px rgba(0,0,0,.4)' }}><Photo s={hl} size={170} show /></div>}
+                ? <div className="inline-grid place-items-center rounded-full" style={{ width: 170, height: 170, background: hl.color, boxShadow: '0 0 0 4px #1f6fc5, 0 8px 22px rgba(15,40,90,.3)' }}><Ico n="w_team" size="5rem" /></div>
+                : <div className="inline-block rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 4px #1f6fc5, 0 8px 22px rgba(15,40,90,.3)' }}><Photo s={hl} size={170} show /></div>}
               <div className="font-black mt-4 leading-snug" style={{ fontSize: '1.9rem', minHeight: '3.2rem' }}>{dn(hl.full_name)}</div>
             </div>
             {pickWin && (
               <div className="mt-4">
-                {timed && !verdict && <div className="font-black tabular-nums" style={{ fontSize: '2.6rem', lineHeight: 1, color: left <= 3 ? '#ff8a80' : '#fff' }}>{left}</div>}
-                {verdict ? <div className="font-extrabold text-lg rounded-xl py-2" style={{ background: verdict === 'ok' ? 'rgba(16,185,129,.35)' : 'rgba(239,68,68,.35)' }}>{verdict === 'ok' ? '✓ إجابة صحيحة، أُضيفت نقطة' : verdict === 'time' ? (hl.team ? 'انتهى الوقت، خُصمت نقطة من المجموعة' : 'انتهى الوقت، خُصمت نقطة منه ومن مجموعته') : (hl.team ? 'إجابة خاطئة، خُصمت نقطة من المجموعة' : 'إجابة خاطئة، خُصمت نقطة منه ومن مجموعته')}</div>
+                {timed && !verdict && <div className="font-black tabular-nums" style={{ fontSize: '2.6rem', lineHeight: 1, color: left <= 3 ? '#dc2626' : '#1f6fc5' }}>{left}</div>}
+                {verdict ? <div className="font-extrabold text-lg rounded-xl py-2" style={{ background: verdict === 'ok' ? '#d1fae5' : '#fee2e2', color: verdict === 'ok' ? '#047857' : '#b91c1c' }}>{verdict === 'ok' ? '✓ إجابة صحيحة، أُضيفت نقطة' : verdict === 'time' ? (hl.team ? 'انتهى الوقت، خُصمت نقطة من المجموعة' : 'انتهى الوقت، خُصمت نقطة منه ومن مجموعته') : (hl.team ? 'إجابة خاطئة، خُصمت نقطة من المجموعة' : 'إجابة خاطئة، خُصمت نقطة منه ومن مجموعته')}</div>
                   : <div className="flex gap-2 mt-3"><button onClick={() => judge('ok', hl)} className="pressable flex-1 h-14 rounded-2xl text-2xl font-black text-white" style={{ background: '#16a34a', border: '1.5px solid #86efac' }}>✓ صح</button><button onClick={() => judge('bad', hl)} className="pressable flex-1 h-14 rounded-2xl text-2xl font-black text-white" style={{ background: '#dc2626', border: '1.5px solid #fca5a5' }}>✗ خطأ</button></div>}
               </div>)}
-            {pickWin && <div className="mt-5 flex flex-col items-center gap-2"><button onClick={() => setTimeout(() => inlinePick(), 100)} className="pressable h-12 px-6 rounded-2xl font-extrabold inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.3rem" />اختيار مرة أخرى</button><button onClick={() => { closePick(); setPickChoose(true) }} className="pressable h-10 px-5 rounded-xl font-bold text-sm text-white" style={{ border: '1px solid #8db8f0' }}>تغيير النوع (فريق / طالب)</button></div>}
+            {pickWin && <div className="mt-5 flex flex-col items-center gap-2"><button onClick={() => setTimeout(() => inlinePick(), 100)} className="pressable h-12 px-6 rounded-2xl font-extrabold inline-flex items-center gap-2" style={{ background: 'linear-gradient(180deg,#3b8ae6,#1f6fc5)', border: '1.5px solid #1a5499', color: '#fff', boxShadow: '0 3px 0 #154a86' }}><Ico n="dice" size="1.3rem" />اختيار مرة أخرى</button><button onClick={() => { closePick(); setPickChoose(true) }} className="pressable h-10 px-5 rounded-xl font-bold text-sm " style={{ border: '1.5px solid #1f6fc5', color: '#1f6fc5', background: '#fff' }}>تغيير النوع (فريق / طالب)</button></div>}
           </div>
         </div>)}
       {top && (
