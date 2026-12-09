@@ -169,6 +169,8 @@ async function exec(raw) {
   const q = supabase.from(item.t)
   if (item.op === 'insert') {
     const { error } = await q.insert(item.row)
+    // same id already stored: an earlier attempt reached the server but the reply was lost (flaky mobile network), so it is done
+    if (error?.code === '23505' && /_pkey/.test(error.message || '')) return null
     if (error?.code === '23505' && UNIQUE[item.t]) {
       // somebody (another device) already created the row: update it instead
       let u = supabase.from(item.t).update(strip(item.row))
@@ -187,7 +189,7 @@ async function exec(raw) {
     for (let i = 0; i < item.rows.length; i += 400) {
       const chunk = item.rows.slice(i, i + 400)
       const { error } = item.upsert ? await supabase.from(item.t).upsert(chunk, { onConflict: 'id' }) : await supabase.from(item.t).insert(chunk)
-      if (error) return error
+      if (error && !(!item.upsert && error.code === '23505' && /_pkey/.test(error.message || ''))) return error
     }
   }
   return null
