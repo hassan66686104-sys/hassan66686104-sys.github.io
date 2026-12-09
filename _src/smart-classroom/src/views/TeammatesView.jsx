@@ -125,7 +125,6 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
                     <span className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={ic} size="1.4rem" /></span>
                     <span className="text-xs font-extrabold leading-tight">{lb}</span>
                   </button>
-                  <span style={{ width: '60%', height: 4, borderRadius: 4, background: '#1f6fc5', boxShadow: '0 2px 5px rgba(5,25,70,.45)', marginTop: 6 }} />
                 </div>
               ))}
             </div>
