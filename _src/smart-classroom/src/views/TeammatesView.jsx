@@ -4,7 +4,7 @@ import { Icon, Ico, emo, clsSvg } from '../components/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { insert, update, toast, undo, syncParticipation } from '../lib/store'
 import { setAttendance } from '../lib/actions'
-import { byName, todayISO, initials, jewel, dn, fmt } from '../lib/utils'
+import { byName, todayISO, initials, jewel, dn, fmt, arN, AR_STUDENT, AR_POINT } from '../lib/utils'
 import Stage from '../components/Stage'
 import WheelSettings from '../components/WheelSettings'
 import { usePrefs, PALETTES } from '../lib/prefs'
@@ -98,14 +98,19 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
               <div className="font-extrabold text-brand-900 text-lg">اختر الصف: {SECTIONS.find((s) => s[0] === pick)?.[2]}</div>
               <button onClick={() => setPick(null)} aria-label="إغلاق" className="w-9 h-9 rounded-full grid place-items-center text-lg font-bold pressable" style={{ background: '#e1eef5', color: '#1a5499' }}>✕</button>
             </div>
-            <div className="space-y-2 max-h-[60dvh] overflow-y-auto">
-              {classrooms.map((c, i) => { const m = meta.get(c, i); return (
-                <button key={c.id} onClick={() => { setClassId(c.id); setPick(null); setTab(pick) }} className="pressable w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-start shadow-sm" style={{ background: '#eef5fd', border: '1.5px solid #1f6fc5' }}>
-                  <span className="grid place-items-center rounded-full bg-white shadow shrink-0" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size="1.4rem" /></span>
-                  <span className="flex-1 min-w-0"><span className="block font-extrabold text-brand-900 truncate">{c.name}</span><span className="block text-xs text-slate-500">{counts[c.id] || 0} طالب</span></span>
-                  <span className="text-brand-700 text-xl leading-none">‹</span>
+            <div className="max-h-[60dvh] overflow-y-auto rounded-2xl" style={{ background: 'rgba(221,235,251,.92)', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1px solid rgba(31,111,197,.35)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.7)' }}>
+              {classrooms.map((c, i) => { const m = meta.get(c, i); const cur = c.id === classId; return (
+                <button key={c.id} onClick={() => { setClassId(c.id); setPick(null); setTab(pick) }} className="pressable w-full flex items-center gap-2.5 px-3 py-2 text-start" style={{ borderBottom: '1px solid rgba(31,111,197,.18)', background: cur ? 'rgba(31,111,197,.14)' : 'transparent' }}>
+                  <span className="grid place-items-center rounded-full bg-white shadow-sm shrink-0" style={{ width: 32, height: 32, color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size="1.15rem" /></span>
+                  <span className="flex-1 min-w-0 font-bold truncate" style={{ color: '#123c73' }}>{c.name} <span className="font-normal text-xs text-slate-500">{arN(counts[c.id], AR_STUDENT)}</span></span>
+                  {cur && <span className="font-black shrink-0" style={{ color: '#1f6fc5' }}>✓</span>}
+                  <span role="button" tabIndex={0} aria-label="إعدادات الفصل" onClick={(e) => { e.stopPropagation(); setPick(null); onEdit(c) }} className="w-7 h-7 rounded-full grid place-items-center text-xs pressable shrink-0" style={{ background: 'rgba(255,255,255,.85)', color: '#1a5499' }}>✎</span>
                 </button>
               ) })}
+              <button onClick={() => { setPick(null); onNew() }} className="pressable w-full flex items-center justify-center gap-2 px-3 py-2.5 font-extrabold" style={{ color: '#1f6fc5' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg>
+                فصل جديد
+              </button>
             </div>
           </div>
         </div>
@@ -121,62 +126,10 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
                 </button>
               ))}
             </div>
-            {classrooms.map((c, i) => {
-              const m = meta.get(c, i), dark = m.color === '#fdd835', csz = { s: 0.66, m: 0.8, l: 1 }[m.size] || 0.66, CW2 = Math.round(TS * csz)
-              return (
-                <div key={c.id} className={'relative ' + (!ready ? 'sc-hold' : i % 2 === 0 ? 'sc-in-r' : 'sc-in-l')} style={{ width: CW2, height: CW2, animationDelay: (i * 70) + 'ms' }}>
-                  <button onClick={() => { setClassId(c.id); setTab('teams') }} className="glossy pressable relative w-full h-full flex flex-col items-center justify-center rounded-3xl overflow-hidden shadow-xl border text-center" style={{ background: jewel(m.color), borderColor: '#1f6fc5', color: dark ? '#3b3b3b' : '#fff', gap: Math.max(2, Math.round(CW2 * 0.03)), padding: Math.round(CW2 * 0.05), transform: 'translateY(-3px)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 8px rgba(0,0,0,.18), 0 3px 0 rgba(0,0,0,.22), 0 8px 12px rgba(0,0,0,.28), 0 16px 26px rgba(0,0,0,.28), 0 28px 40px rgba(0,0,0,.2)' }}>
-                    <div className="grid place-items-center rounded-full bg-white/95 shadow shrink-0" style={{ width: Math.round(CW2 * 0.34), height: Math.round(CW2 * 0.34), color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size={Math.round(CW2 * 0.19) + 'px'} /></div>
-                    <div className="font-bold w-full" style={{ fontSize: Math.max(12, Math.round(CW2 * 0.125)), lineHeight: 1.25, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>{c.name}</div>
-                    <div className="opacity-90" style={{ fontSize: Math.max(10, Math.round(CW2 * 0.08)), lineHeight: 1.2 }}>{counts[c.id] || 0} طالب</div>
-                  </button>
-                  <button onClick={(e) => { e.stopPropagation(); onEdit(c) }} aria-label="إعدادات الفصل" className="absolute grid place-items-center leading-none" style={{ cursor: 'pointer', top: 2, left: 2, minWidth: 36, minHeight: 36, padding: 0, fontSize: Math.max(16, Math.round(CW2 * 0.14)), color: dark ? '#555' : '#fff' }}>⋮</button>
-                </div>
-              )
-            })}
-            <div className="w-full flex justify-center" style={{ marginTop: 4 }}><button onClick={onNew} aria-label="إنشاء فصل جديد" className="glossy pressable rounded-full grid place-items-center text-white shadow-xl" style={{ background: '#1a5499', width: 44, height: 44, border: '1.5px solid #1f6fc5', cursor: 'pointer' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round"><path d="M12 4v16M4 12h16" /></svg></button></div>
+
           </div>
         )}
-        {!wide && classrooms.map((c, i) => {
-          const m = meta.get(c, i)
-          const o = drag?.id === c.id ? drag : place(c, i)
-          return (
-            <div key={c.id} onPointerDown={(e) => onDown(e, c, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onContextMenu={(e) => e.preventDefault()}
-              className={arr ? 'ring-2 ring-white/80 ring-dashed rounded-xl cursor-grab' : ''}
-              style={{ position: 'absolute', width: CW, left: o.x, top: o.y, touchAction: 'none', WebkitTouchCallout: 'none', userSelect: 'none', zIndex: drag?.id === c.id ? 5 : 1, transition: drag?.id === c.id ? 'none' : 'left .25s,top .25s', transform: drag?.id === c.id ? 'scale(1.04)' : 'none' }}>
-              <div style={{ pointerEvents: arr ? 'none' : 'auto' }}>
-                <Row icon={m.icon} color={m.color} textDark={m.color === '#fdd835'} title={c.name} sub={`${counts[c.id] || 0} طالب`}
-                  onClick={() => { if (Date.now() - (window.__lpfired || 0) < 800) return; setClassId(c.id); setTab('teams') }} onMore={(e) => { e.stopPropagation(); setMenu(c) }} />
-              </div>
-            </div>
-          )
-        })}
-        {!wide && arr && <button onClick={() => setArr(false)} className="absolute top-3 left-3 z-10 safe-top glossy pressable rounded-full w-11 h-11 text-xl text-white shadow-lg" style={{ background: '#16a34a' }} aria-label="تم">✅</button>}
-        <div className="hidden">
-          <button onClick={() => setArr(!arr)} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: arr ? '#16a34a' : '#1a5499' }}>{arr ? '✅ تم' : '✋ ترتيب البطاقات'}</button>
-          {Object.keys(pos).length > 0 && <button onClick={() => { setPos({}); lsSet('sc-clspos', {}) }} className="glossy pressable rounded-full px-4 py-2 text-sm font-bold text-white shadow-lg" style={{ background: '#b45309' }}>↺ إعادة الترتيب</button>}
-        </div>
       </div>
-      {menu && (() => {
-        const i = classrooms.findIndex((c) => c.id === menu.id), m = meta.get(menu, i)
-        return (
-          <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setMenu(null)}>
-            <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
-              <div className="font-bold">{menu.name}</div>
-              <div className="text-xs text-slate-500">الأيقونة</div>
-              <div className="flex flex-wrap gap-1.5">{CLS_ICONS.map((ic) => <button key={ic} onClick={() => meta.set(menu.id, { icon: ic })} className={`w-10 h-10 rounded-lg border grid place-items-center ${m.icon === ic ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`} style={{ color: '#1f6fc5' }}><Ico n={clsSvg(ic)} size="1.4rem" /></button>)}</div>
-              <div className="text-xs text-slate-500">اللون</div>
-              <div className="flex flex-wrap gap-1.5">{CLS_COLORS.map((co) => <button key={co} onClick={() => meta.set(menu.id, { color: co })} className={`w-9 h-9 rounded-full border-4 ${m.color === co ? 'border-slate-800' : 'border-white shadow'}`} style={{ background: co }} />)}</div>
-              <div className="text-xs text-slate-500">حجم البطاقة</div>
-              <div className="flex gap-1.5">{[['s', 'صغير'], ['m', 'وسط'], ['l', 'كبير']].map(([v, l]) => <button key={v} onClick={() => meta.set(menu.id, { size: v })} className="flex-1 rounded-lg py-1.5 text-sm border-2" style={(m.size || 's') === v ? { borderColor: '#1f6fc5', background: '#e8f0fc', fontWeight: 800, color: '#1f6fc5' } : { borderColor: '#e2e8f0', color: '#475569' }}>{l}</button>)}</div>
-              <div className="flex gap-2 pt-1">
-                <button className="flex-1 rounded-lg border border-slate-200 py-2 text-sm" onClick={() => { onEdit(menu); setMenu(null) }}>✏️ تعديل الفصل</button>
-                <button className="flex-1 rounded-lg bg-slate-800 text-white py-2 text-sm" onClick={() => setMenu(null)}>تم</button>
-              </div>
-            </div>
-          </div>
-        )
-      })()}
     </div>
   )
 }
@@ -370,7 +323,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const card = (g, list) => (
     <div key={g?.id || 'none'} className="team-card rounded-2xl overflow-hidden" style={{ border: '2px solid #1f6fc5', background: 'linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', boxShadow: '0 6px 18px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.3)' }}>
       <div className="flex items-center gap-2 px-3 py-2 text-white" style={{ background: 'linear-gradient(160deg,rgba(59,130,214,.62),rgba(31,111,197,.62))', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(255,255,255,.35)', textShadow: '0 1px 3px rgba(0,0,0,.5)' }}>
-        <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{list.length} طالب</div></div>
+        <div className="flex-1 min-w-0"><div className="text-xl font-semibold leading-tight truncate">{g?.name || 'بدون فريق'}</div><div className="text-xs opacity-90">{arN(list.length, AR_STUDENT)}</div></div>
         {g && <button onClick={() => addTeam(g, 1)} title="اضغط لإضافة نقطة" className="flex gap-1 rounded-lg bg-black/20 p-1" dir="ltr">
           {digits(g.points).map((d, i) => <span key={i} className="w-7 h-9 grid place-items-center text-xl font-bold rounded-md bg-white/25">{d}</span>)}</button>}
         {g && <button onClick={() => setTeam(g)} className="w-9 h-9 rounded-full grid place-items-center text-2xl leading-none font-black bg-white/30 border border-white/60 active:scale-95">⋮</button>}
@@ -505,7 +458,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {stu && (
         <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setStu(null)}>
           <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <span className="text-xs text-brand-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {pts.get(stu.id) || 0} نقطة</div></div></div>
+            <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <span className="text-xs text-brand-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {arN(pts.get(stu.id), AR_POINT)}</div></div></div>
             <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
             <button onClick={() => update('sc_students', stu.id, { info: { ...(stu.info || {}), vip: !stu.info?.vip } })} className={'w-full rounded-lg py-2 text-sm font-bold border-2 ' + (stu.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-amber-300 text-amber-800')}>{stu.info?.vip ? '⭐ VIP (إلغاء)' : '☆ تحديد كـ VIP'}</button>
             {stu.info?.vip && (

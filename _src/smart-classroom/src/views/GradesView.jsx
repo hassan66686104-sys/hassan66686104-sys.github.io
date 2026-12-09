@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useRef, Fragment } from 'react'
 import { insert, update, remove, toast, undo } from '../lib/store'
-import { fmt, level, fmtDate, todayISO, byName, jewel, dn } from '../lib/utils'
+import { fmt, level, fmtDate, todayISO, byName, jewel, dn, arN, AR_STUDENT } from '../lib/utils'
 import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
 import { saveGrade } from './StudentDrawer'
 import CellAttach, { useAttachTick } from '../components/CellAttach'
@@ -355,7 +355,7 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
     const t = targets(raw)
     if (!t.length) { toast('لا توجد خانات تنطبق عليها التعبئة', 'info'); return }
     t.forEach((r) => saveGrade(c, r.s.id, raw === '' ? '' : String(raw), r.scores[ci]))
-    setUndoChip(`${label}: ${t.length} طالب`); setTimeout(() => setUndoChip(null), 9000); onClose()
+    setUndoChip(`${label}: ${arN(t.length, AR_STUDENT)}`); setTimeout(() => setUndoChip(null), 9000); onClose()
   }
   const num = Number(fillVal), bad = fillVal === '' || isNaN(num) || num < 0 || num > Number(c.max_score)
   const M = fmt(c.max_score)
@@ -401,11 +401,11 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
             <label className="flex items-center gap-2 text-[13px] font-semibold"><input type="checkbox" checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} /> تعبئة الخانات الفارغة فقط (لا أغيّر الدرجات الموجودة)</label>
             <div className="flex gap-2">
               <input type="number" inputMode="decimal" min="0" max={c.max_score} className={inputCls} placeholder={'اكتب درجة من ' + M} value={fillVal} onChange={(e) => setFillVal(e.target.value)} />
-              <Btn variant="primary" disabled={bad} onClick={() => { const n = targets(num).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب في هذا العمود. متابعة؟`)) return; run(num, `تمت تعبئة ${fmt(num)}`) }}>تعبئة</Btn>
+              <Btn variant="primary" disabled={bad} onClick={() => { const n = targets(num).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${arN(n, AR_STUDENT)} في هذا العمود. متابعة؟`)) return; run(num, `تمت تعبئة ${fmt(num)}`) }}>تعبئة</Btn>
             </div>
             <div className="flex gap-2">
-              <Btn className="flex-1" onClick={() => { const n = targets(Number(c.max_score)).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${n} طالب بالدرجة الكاملة. متابعة؟`)) return; run(Number(c.max_score), 'الدرجة الكاملة') }}>🌟 الكاملة ({M}) للجميع</Btn>
-              <Btn className="flex-1" disabled={!filled} onClick={() => { if (confirm(`مسح درجات ${filled} طالب من هذا العمود؟`)) run('', 'تم مسح العمود') }}>🧹 مسح العمود</Btn>
+              <Btn className="flex-1" onClick={() => { const n = targets(Number(c.max_score)).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${arN(n, AR_STUDENT)} بالدرجة الكاملة. متابعة؟`)) return; run(Number(c.max_score), 'الدرجة الكاملة') }}>🌟 الكاملة ({M}) للجميع</Btn>
+              <Btn className="flex-1" disabled={!filled} onClick={() => { if (confirm(`مسح درجات ${arN(filled, AR_STUDENT)} من هذا العمود؟`)) run('', 'تم مسح العمود') }}>🧹 مسح العمود</Btn>
             </div>
           </div>
         </div>

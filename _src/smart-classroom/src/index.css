@@ -264,7 +264,7 @@ header.sticky { overflow-anchor: none }
 
 /* the header owns the notch / status-bar space (instead of the body), so it can never slide under it after a rotation or scroll */
 body { padding-top: 0 !important; }
-header.sticky { top: 0; padding-top: env(safe-area-inset-top); }
+header.sticky { top: 0; padding-top: calc(env(safe-area-inset-top) + 8px); }
 
 /* notch / camera cut-out: left and right insets in landscape. The header stays full width and pads its content inward. */
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }

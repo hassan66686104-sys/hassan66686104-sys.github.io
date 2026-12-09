@@ -3,7 +3,7 @@ import { ROLES, roleRank } from '../lib/studentdata'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert, undo } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
-import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL, dn, showLevels } from '../lib/utils'
+import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL, dn, showLevels, arN, AR_STUDENT } from '../lib/utils'
 import { sfx, speakName } from '../lib/sound'
 import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
 import IndicatorManager from '../components/IndicatorManager'
@@ -164,7 +164,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const pickIndicator = (ind) => {
     if (selected.size) {
       applyIndicator([...selected], ind)
-      toast(`${ind ? ind.emoji + ' ' + ind.name : 'إعادة الحالة الافتراضية'} ← ${selected.size} طالب`, 'success')
+      toast(`${ind ? ind.emoji + ' ' + ind.name : 'إعادة الحالة الافتراضية'} ← ${arN(selected.size, AR_STUDENT)}`, 'success')
       setSelected(new Set())
       setMode('open')
       return
@@ -218,7 +218,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   const deleteRow = (r) => {
     const n = idx.students.filter((s) => s.seat_row === r).length
     if (cls.rows_count <= 1) return
-    if (!confirm(n ? `في هذا الصف ${n} طالب سينتقلون إلى منطقة الانتظار. حذف الصف؟` : 'حذف هذا الصف؟')) return
+    if (!confirm(n ? `في هذا الصف ${arN(n, AR_STUDENT)} سينتقلون إلى منطقة الانتظار. حذف الصف؟` : 'حذف هذا الصف؟')) return
     for (const s of idx.students) {
       if (s.seat_row === r) update('sc_students', s.id, { seat_row: null, seat_col: null })
       else if (s.seat_row > r) update('sc_students', s.id, { seat_row: s.seat_row - 1 })
@@ -765,7 +765,7 @@ function ArrangeModal({ open, onClose, cls, idx }) {
       }
       const rest = free().sort((a, b) => a[0] - b[0] || a[1] - b[1])
       O.forEach((s, i) => { if (rest[i] && (s.seat_row !== rest[i][0] || s.seat_col !== rest[i][1])) update('sc_students', s.id, { seat_row: rest[i][0], seat_col: rest[i][1] }) })
-      toast(`أُبعد ${T.length} طالب عن بعضهم ووُزّع الباقون`, 'success')
+      toast(`أُبعد ${arN(T.length, AR_STUDENT)} عن بعضهم ووُزّع الباقون`, 'success')
       onClose()
       return
     }

@@ -3,7 +3,7 @@ import { Avatar, inputCls, Empty, Card } from '../components/ui'
 import { update, toast } from '../lib/store'
 import { phonesOf, waLink, showNum, normPhone, infoOf, exportParentsVcf } from '../lib/contacts'
 import { LEVELS, levelOf, levelMeta, goodOf, badOf } from '../lib/studentdata'
-import { byName, dn, showLevels } from '../lib/utils'
+import { byName, dn, showLevels, arN, AR_STUDENT } from '../lib/utils'
 import ParentMessage from '../components/ParentMessage'
 
 const BG = '#1f6fc5'
@@ -19,7 +19,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center gap-3 mb-3 flex-wrap" style={{ color: '#0c2a44' }}>
           <div className="font-extrabold text-xl">👨‍🎓 الطلاب · {cls.name}</div>
-          <span className="text-sm text-slate-500">{idx.students.length} طالب</span>
+          <span className="text-sm text-slate-500">{arN(idx.students.length, AR_STUDENT)}</span>
           
           <input className={inputCls + ' max-w-xs ms-auto'} style={{ background: '#f3f8fb', border: '1px solid #b9cbd9', color: '#0c2a44' }} placeholder="بحث بالاسم…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>

@@ -180,3 +180,15 @@ export const jewel = (c) => JEWEL[String(c).toLowerCase()] || c
 export const nameMode = () => { try { return localStorage.getItem('sc-namemode') || 'short' } catch { return 'short' } }
 export const showLevels = () => { try { return localStorage.getItem('sc-showlevels') === '1' } catch { return false } }
 export const dn = (n) => { const x = String(n || '').trim().replace(/\s+/g, ' '); if (nameMode() === 'full') return x; const w = x.split(' '); return w.length > 2 ? w[0] + ' ' + w[w.length - 1] : x }
+
+// Arabic number agreement for counted nouns: arN(4, AR_STUDENT) = "4 طلاب", arN(2, AR_STUDENT) = "طالبان"
+export const arN = (n, [one, two, few, many]) => {
+  n = Math.round(Math.abs(Number(n) || 0))
+  if (n === 1) return one
+  if (n === 2) return two
+  if (n >= 3 && n <= 10) return n + ' ' + few
+  if (n === 0) return n + ' ' + few
+  return n + ' ' + many
+}
+export const AR_STUDENT = ['طالب واحد', 'طالبان', 'طلاب', 'طالبًا']
+export const AR_POINT = ['نقطة واحدة', 'نقطتان', 'نقاط', 'نقطة']

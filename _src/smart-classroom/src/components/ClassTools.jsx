@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Btn, Avatar, inputCls, Field } from './ui'
 import { sfx, playPoints, speakName } from '../lib/sound'
-import { todayISO, fmtDateTime, byName, dn } from '../lib/utils'
+import { todayISO, fmtDateTime, byName, dn, arN, AR_POINT } from '../lib/utils'
 import { insert, remove, update, toast } from '../lib/store'
 import { QBANK_CATS, loadCustomQuestions, saveCustomQuestion, deleteCustomQuestion, pickQuestion } from '../lib/qbank'
 
@@ -168,7 +168,7 @@ function StudentPoints({ idx, data, present }) {
         {present.map((s) => (
           <div key={s.id} className="flex items-center gap-2 rounded-xl border border-slate-200 px-2 py-1.5">
             <Avatar student={s} size={30} />
-            <div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{dn(s.full_name)}</div><div className="text-xs text-amber-600 font-bold tabular-nums">{total.get(s.id) || 0} نقطة</div></div>
+            <div className="flex-1 min-w-0"><div className="text-sm font-semibold truncate">{dn(s.full_name)}</div><div className="text-xs text-amber-600 font-bold tabular-nums">{arN(total.get(s.id), AR_POINT)}</div></div>
             {[1, 2, 5].map((p) => <button key={p} onClick={() => give(s, p)} className="px-2 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200">+{p}</button>)}
           </div>
         ))}
@@ -713,7 +713,7 @@ function FinaleOverlay({ cls, idx, data, onClose }) {
           <div className="pop-in">
             <div className="text-7xl">🏆</div>
             <div className="text-5xl font-extrabold mt-2" style={{ color: '#fde68a' }}>{winner.name}</div>
-            <div className="text-xl mt-1 text-amber-100">المجموعة الفائزة • {winner.points} نقطة</div>
+            <div className="text-xl mt-1 text-amber-100">المجموعة الفائزة • {arN(winner.points, AR_POINT)}</div>
             <div className="text-sm mt-2 text-brand-100">{idx.students.filter((s) => s.group_id === winner.id).map((s) => s.full_name.split(' ')[0]).join(' • ')}</div>
           </div>
         ) : <div className="text-3xl font-bold">لا توجد نقاط مجموعات اليوم</div>}

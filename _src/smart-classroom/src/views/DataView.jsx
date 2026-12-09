@@ -4,7 +4,7 @@ import { TABLES, rows, getState, reload, toast, bulkInsert, update } from '../li
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
 import { buildContactsLink } from '../lib/linkImport'
 import { createSampleClass, deleteDemoClasses, isDemo } from '../lib/sample'
-import { downloadBlob, todayISO, fmtDateTime, jewel } from '../lib/utils'
+import { downloadBlob, todayISO, fmtDateTime, jewel, arN, AR_STUDENT, AR_POINT } from '../lib/utils'
 import { addStudents } from '../components/AddStudentsModal'
 import { Btn, inputCls, Modal } from '../components/ui'
 import { readRosterFile, applyRoster, exportContacts } from '../lib/contacts'
@@ -34,7 +34,7 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
     const json = await decodeRoster(code)
     if (!json) return toast('الرابط أو الرمز غير صالح', 'error')
     const list = toRosterList(json); const r = applyRoster(list); setCode('')
-    toast(`تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
+    toast(`تم الاستيراد: ${arN(list.length, AR_STUDENT)} (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
   }
   const cleanDupes = () => {
     const f = findDuplicates()
@@ -236,7 +236,7 @@ function describe(a, data) {
   switch (a.table_name) {
     case 'sc_students': return d.full_name
     case 'sc_classrooms': return d.name
-    case 'sc_groups': return `${d.name} (${d.points} نقطة)`
+    case 'sc_groups': return `${d.name} (${arN(d.points, AR_POINT)})`
     case 'sc_tasks': return d.title
     case 'sc_grade_columns': return `${d.name} من ${d.max_score}`
     case 'sc_grades': return `${st(d.student_id)} ← ${d.score ?? '—'} (${data.sc_grade_columns.get(d.column_id)?.name || ''})`
