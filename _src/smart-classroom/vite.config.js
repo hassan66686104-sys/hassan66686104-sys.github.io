@@ -6,7 +6,7 @@ export default defineConfig({
   base: './',
   build: {
     outDir: '../../smart-classroom',
-    emptyOutDir: true,
+    emptyOutDir: false,
     chunkSizeWarningLimit: 1500,
   },
 })
