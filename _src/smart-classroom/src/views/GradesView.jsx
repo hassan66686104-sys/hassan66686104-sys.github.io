@@ -32,7 +32,7 @@ const TICONS = { quiz: <PencilIc s={18} />, hw: <BookIc s={18} />, part: <UserIc
 const CC_KEY = 'sc-colcol'
 const ccRead = () => { try { return JSON.parse(localStorage.getItem(CC_KEY) || '{}') } catch { return {} } }
 const ccSet = (id, c) => { const m = ccRead(); if (c) m[id] = c; else delete m[id]; localStorage.setItem(CC_KEY, JSON.stringify(m)); window.dispatchEvent(new Event('sc-colcol')) }
-const CC_PAL = ['#2563eb', '#16a34a', '#ea7a1a', '#7c3aed', '#dc2638', '#0891b2', '#c026d3', '#ca8a04', '#475569']
+const CC_PAL = ['#2563eb', '#0ea5e9', '#06b6d4', '#14b8a6', '#16a34a', '#65a30d', '#ca8a04', '#f59e0b', '#ea7a1a', '#f97316', '#dc2638', '#e11d48', '#ec4899', '#c026d3', '#7c3aed', '#6366f1', '#1e3a8a', '#0f766e', '#475569', '#78350f']
 function ColColor({ id }) {
   const [m, setM] = useState(ccRead())
   useEffect(() => { const f = () => setM(ccRead()); window.addEventListener('sc-colcol', f); return () => window.removeEventListener('sc-colcol', f) }, [])
@@ -284,7 +284,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                       <button title={r.s.full_name} className="flex items-center gap-1 hover:text-brand-700 text-start w-full min-w-0 overflow-hidden" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight whitespace-nowrap" style={{ fontSize: Math.min(nameFit.f, rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) }}>{dn(r.s.full_name)}</span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
-                      <td key={c.id} data-col={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
+                      <td key={c.id} data-col={c.id} style={{ background: ccm[c.id] ? `linear-gradient(180deg,${mixW(ccm[c.id], 0.34)},${mixW(ccm[c.id], 0.2)})` : catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
                         <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], mx = Number(c.max_score), full = v0 != null && Number(v0) >= mx - 1e-9, zero = v0 != null && !full && Number(v0) === 0, ch = rh ? Math.max(16, Math.min(34, rh - 6)) : 32, cf = rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13; const half = (x) => Math.round(x * 2) / 2;
                           const pw = it === 'done' ? ['منجز', 'غير منجز'] : ['حاضر', 'غائب'], LV = [['ممتاز', 1], ['جيد', .75], ['مقبول', .5], ['ضعيف', .25]], LC = ['border-emerald-300 bg-emerald-50 text-emerald-600', 'border-sky-300 bg-sky-50 text-sky-600', 'border-amber-300 bg-amber-50 text-amber-700', 'border-red-300 bg-red-50 text-red-600'];
                           const curL = v0 == null ? -1 : LV.findIndex((x) => Math.abs(x[1] * mx - Number(v0)) <= 0.25), nxL = v0 == null || curL < 0 ? 0 : curL + 1;
