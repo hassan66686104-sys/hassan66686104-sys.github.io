@@ -239,7 +239,7 @@ function AppInner() {
           <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#1f6fc5] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
-      <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
+      <header className={'sticky top-0 z-30 no-print text-white' + (sbOpen ? ' lg:-mr-72 lg:pr-72' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
         <div className="hdr-row flex items-center gap-0.5 sm:gap-2 px-1.5 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <>
@@ -315,7 +315,7 @@ function AppInner() {
       {(
         <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:left-auto lg:w-72 z-[55] lg:z-[35] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false) }}>
           <div data-scrim="1" className="absolute inset-0 bg-slate-900/55 lg:hidden" />
-          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-[58px] text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 pb-3 text-white relative" style={{ background: '#1f6fc5', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
               <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">{prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
