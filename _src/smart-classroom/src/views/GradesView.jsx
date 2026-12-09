@@ -135,6 +135,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const catSum = (r, g) => g.cols.reduce((a, x) => a + (r.scores[x.ci] == null ? 0 : Number(r.scores[x.ci])), 0)
   const catHas = (r, g) => g.cols.some((x) => r.scores[x.ci] != null)
 
+  const frozenOrder = useRef({ sig: '', ids: [] })
   const rowsData = useMemo(() => {
     let r = gradeRows(idx, [...idx.students].sort(byName))
     if (view) {
@@ -144,7 +145,16 @@ export default function GradesView({ cls, idx, openStudent }) {
     if (filter) r = r.filter((x) => x.s.full_name.includes(filter))
     const k = sort.key
     const val = (x) => k === 'name' ? x.s.full_name : k === 'sum' ? x.sum : k === 'pct' ? x.pct ?? -1 : k === 'avg' ? x.avg ?? -1 : x.scores[idx.columns.findIndex((c) => c.id === k)] ?? -1
-    r.sort((a, b) => { const va = val(a), vb = val(b); return (typeof va === 'string' ? va.localeCompare(vb, 'ar') : va - vb) * sort.dir })
+    // freeze row order between sort changes: editing a cell must not make that student jump to the top
+    const sig = [sort.key, sort.dir, filter, view, r.length].join('|')
+    const fz = frozenOrder.current
+    if (fz.sig === sig && fz.ids.length === r.length && r.every((x) => fz.ids.includes(x.s.id))) {
+      const pos = new Map(fz.ids.map((id, i) => [id, i]))
+      r.sort((a, b) => pos.get(a.s.id) - pos.get(b.s.id))
+    } else {
+      r.sort((a, b) => { const va = val(a), vb = val(b); return (typeof va === 'string' ? va.localeCompare(vb, 'ar') : va - vb) * sort.dir })
+      frozenOrder.current = { sig, ids: r.map((x) => x.s.id) }
+    }
     return r
   }, [idx, sort, filter, view])
 
