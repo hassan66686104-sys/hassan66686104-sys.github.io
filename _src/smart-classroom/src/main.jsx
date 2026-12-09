@@ -11,7 +11,7 @@ ensureLatestBuild().then(captureRosterLink).finally(() => {
   initAuth()
   createRoot(document.getElementById('root')).render(<App />)
 })
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(() => {
   // first visit: files loaded before the worker took over are not cached yet, so fetch them once through it
   setTimeout(() => performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin)).forEach((u) => fetch(u).catch(() => {})), 1500)
 }).catch(() => {}))
@@ -61,13 +61,22 @@ window.addEventListener('scroll', lockX, { passive: true })
 window.visualViewport?.addEventListener('scroll', lockX)
 window.visualViewport?.addEventListener('resize', lockX)
 
-// iOS PWA cold start: env(safe-area-inset-*) can initialize stale/zero; nudge viewport-fit to force recalculation (WebKit #191872)
+// iOS PWA cold start: env(safe-area-inset-*) can initialize stale/zero on notched devices (WebKit #191872).
+// Only then nudge viewport-fit to force recalculation; an unconditional toggle re-layouts a healthy page and shows as a launch jump.
 if (window.navigator.standalone) {
   setTimeout(() => {
-    const meta = document.querySelector('meta[name="viewport"]')
-    if (!meta) return
-    const orig = meta.getAttribute('content')
-    meta.setAttribute('content', orig.replace('viewport-fit=cover', 'viewport-fit=auto'))
-    setTimeout(() => meta.setAttribute('content', orig), 60)
-  }, 400)
+    try {
+      const probe = document.createElement('div')
+      probe.style.cssText = 'position:fixed;top:-9999px;left:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden;pointer-events:none'
+      document.body.appendChild(probe)
+      const inset = parseFloat(getComputedStyle(probe).paddingTop) || 0
+      probe.remove()
+      if (inset > 0 || screen.height < 812) return // healthy, or a device without a status-bar inset
+      const meta = document.querySelector('meta[name="viewport"]')
+      if (!meta) return
+      const orig = meta.getAttribute('content')
+      meta.setAttribute('content', orig.replace('viewport-fit=cover', 'viewport-fit=auto'))
+      setTimeout(() => meta.setAttribute('content', orig), 60)
+    } catch { /* ignore */ }
+  }, 350)
 }

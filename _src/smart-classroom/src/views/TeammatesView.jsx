@@ -30,6 +30,8 @@ export function useClassMeta() {
 
 export function ClassesView({ classrooms, data, classId, setClassId, setTab, onNew, onEdit, meta }) {
   const [menu, setMenu] = useState(null)
+  const [pick, setPick] = useState(null) // pending section waiting for a class choice
+  const SECTIONS = [['grades', 'm_grades', 'الدرجات'], ['teams', 'm_teams', 'الفرق والنقاط'], ['reports', 'm_reports', 'التقارير'], ['class', 'm_seat', 'جلسة الطلاب']]
   const counts = useMemo(() => { const m = {}; for (const s of data.sc_students.values()) m[s.classroom_id] = (m[s.classroom_id] || 0) + 1; return m }, [data.sc_students])
   const Row = ({ icon, color, title, sub, onClick, onMore, textDark }) => (
     <div className="relative">
@@ -88,10 +90,37 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     setPos(n2); lsSet('sc-clspos', n2); setDrag(null)
   }
   return (
-    <div className="pg-navy relative" style={{ background: '#1f6fc5' }}>
+    <div className="pg-navy relative">
+      {pick && (
+        <div className="fixed inset-0 z-[60] bg-black/50 grid place-items-center p-4 fade-in" onClick={() => setPick(null)}>
+          <div className="pop-white pop-in rounded-3xl w-full max-w-sm p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="font-extrabold text-brand-900 text-lg">اختر الصف: {SECTIONS.find((s) => s[0] === pick)?.[2]}</div>
+              <button onClick={() => setPick(null)} aria-label="إغلاق" className="w-9 h-9 rounded-full grid place-items-center text-lg font-bold pressable" style={{ background: '#e1eef5', color: '#1a5499' }}>✕</button>
+            </div>
+            <div className="space-y-2 max-h-[60dvh] overflow-y-auto">
+              {classrooms.map((c, i) => { const m = meta.get(c, i); return (
+                <button key={c.id} onClick={() => { setClassId(c.id); setPick(null); setTab(pick) }} className="pressable w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-start shadow-sm" style={{ background: '#eef5fd', border: '1.5px solid #1f6fc5' }}>
+                  <span className="grid place-items-center rounded-full bg-white shadow shrink-0" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={clsSvg(m.icon, i)} size="1.4rem" /></span>
+                  <span className="flex-1 min-w-0"><span className="block font-extrabold text-brand-900 truncate">{c.name}</span><span className="block text-xs text-slate-500">{counts[c.id] || 0} طالب</span></span>
+                  <span className="text-brand-700 text-xl leading-none">‹</span>
+                </button>
+              ) })}
+            </div>
+          </div>
+        </div>
+      )}
       <div ref={cv} onPointerDown={(e) => { if (arr && e.target === e.currentTarget) setArr(false) }} className="relative overflow-hidden mx-auto" style={{ height: 'calc(100dvh - 4.2rem)', minHeight: Math.max(420, blockH + 60) }}>
         {wide && (
           <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
+            <div className="w-full flex justify-center gap-2.5" style={{ maxWidth: 560 }}>
+              {SECTIONS.map(([k, ic, lb]) => (
+                <button key={k} onClick={() => setPick(k)} className="glossy pressable flex-1 rounded-2xl flex flex-col items-center justify-center gap-1.5 py-3 text-white shadow-lg" style={{ background: '#1f6fc5', border: '1.5px solid #8db8f0', maxWidth: 128 }}>
+                  <span className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={ic} size="1.4rem" /></span>
+                  <span className="text-xs font-extrabold leading-tight">{lb}</span>
+                </button>
+              ))}
+            </div>
             {classrooms.map((c, i) => {
               const m = meta.get(c, i), dark = m.color === '#fdd835', csz = { s: 0.66, m: 0.8, l: 1 }[m.size] || 0.66, CW2 = Math.round(TS * csz)
               return (

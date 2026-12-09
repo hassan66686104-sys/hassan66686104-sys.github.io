@@ -239,10 +239,10 @@ function AppInner() {
         </div>
       )}
       <header className="sticky top-0 z-30 no-print text-white" style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
-        <div className="flex items-center gap-2 px-3 sm:px-5 pt-2 pb-1.5">
-          <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-11 h-11 shrink-0 rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
+        <div className="hdr-row flex items-center gap-0.5 sm:gap-2 px-1.5 sm:px-5 pt-2 pb-1.5">
+          <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <>
-            <div className="relative w-10 h-10 shrink-0 rounded-xl bg-white/20 pressable" title={cls?.name || ''}>
+            <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-white/20 pressable" title={cls?.name || ''}>
               <div className="absolute inset-0 grid place-items-center pointer-events-none"><Ico n="m_class" size="1.25rem" /></div>
               <select aria-label="اختيار الفصل" className="absolute inset-0 w-full h-full opacity-0 appearance-none" style={{ colorScheme: 'dark', cursor: 'pointer' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
                 {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
@@ -250,18 +250,18 @@ function AppInner() {
                 {!classrooms.some(isDemo) && <option value="__demo" style={{ color: '#0f172a' }}>🧪 صف تجريبي (إنشاء وفتح)</option>}
               </select>
             </div>
-            <button onClick={() => setTab('grades')} aria-label="الدرجات" title="الدرجات" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_grades" size="1.25rem" /></button>
-            <button onClick={() => setTab('class')} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_seat" size="1.25rem" /></button>
-            <button onClick={() => setTab('teams')} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_teams" size="1.25rem" /></button>
+            <button onClick={() => setTab('grades')} aria-label="الدرجات" title="الدرجات" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_grades" size="1.25rem" /></button>
+            <button onClick={() => setTab('class')} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_seat" size="1.25rem" /></button>
+            <button onClick={() => setTab('teams')} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_teams" size="1.25rem" /></button>
             <div className="flex-1" />
           </>}
-          {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" style={{ cursor: 'pointer' }} aria-label="جدول الحصص"><TimetableIcon /></button>}
-          {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
-          {tab !== 'classes' && <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
-          {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>}
-          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white/20')} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
+          {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" style={{ cursor: 'pointer' }} aria-label="جدول الحصص"><TimetableIcon /></button>}
+          {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
+          {tab !== 'classes' && <button onClick={randomPick} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
+          {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="المؤقت">⏱️</button>}
+          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white/20')} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
           {(
-            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="الأدوات">⚙️</button>
+            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="الأدوات">⚙️</button>
           )}
         </div>
         <LessonBar />
