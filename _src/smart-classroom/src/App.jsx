@@ -15,7 +15,7 @@ import ClassTools from './components/ClassTools'
 import { isMuted, setMuted, sfx } from './lib/sound'
 import SettingsView from './views/SettingsView'
 import ListPicker from './components/ListPicker'
-import { usePrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
+import { usePrefs, setPrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
 import Logo from './components/Logo'
 import BootSplash from './components/BootSplash'
@@ -334,6 +334,7 @@ function AppInner() {
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
               <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('sc-tour')) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span className="w-11 h-11 rounded-full grid place-items-center" style={{ background: '#e1eef5' }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f6fc5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>دليل الاستخدام</button>
+              <button data-no-i18n onClick={() => { setMenu(false); setPrefs({ lang: prefs.lang === 'en' ? 'ar' : 'en' }) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span className="w-11 h-11 rounded-full grid place-items-center text-base font-black" style={{ background: '#e1eef5' }}>{prefs.lang === 'en' ? 'ع' : 'EN'}</span>{prefs.lang === 'en' ? 'العربية' : 'English'}</button>
               <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}><Ico n="m_out" size="1.5rem" /></span>{L('خروج')}</button>
             </div>
           </aside>

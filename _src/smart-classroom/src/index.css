@@ -329,3 +329,14 @@ body.light-edu main [class*="text-white/"]:not(button):not([role=button]):not(th
 body.light-edu main .team-card{background:rgba(255,255,255,.9)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 .tile3d:not(:disabled):active { transform: translateY(3px) scale(.96) !important; box-shadow: 0 1px 0 #0f3f80, 0 3px 5px rgba(5,25,70,.5), inset 0 3px 8px rgba(0,0,0,.35) !important; filter: brightness(.92); transition-duration: .05s; }
+
+/* English (LTR) mode: mirror the few hard-coded left/right positions */
+html.lang-en .sticky.right-0 { right: auto; left: 0; }
+html.lang-en .text-right { text-align: left; }
+html.lang-en .text-left { text-align: right; }
+html.lang-en aside.absolute.right-0 { right: auto; left: 0; }
+html.lang-en .right-3 { right: auto; left: .75rem; }
+html.lang-en .left-3:not(.left-1\/2) { left: auto; right: .75rem; }
+html.lang-en .left-2 { left: auto; right: .5rem; }
+html.lang-en .lg\:border-l { border-left-width: 0; border-right-width: 1px; }
+html.lang-en body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Cairo', sans-serif; }
