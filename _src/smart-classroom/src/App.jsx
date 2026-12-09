@@ -322,7 +322,7 @@ function AppInner() {
               {cls && <div className="text-xs font-bold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>
               <div className="text-[11px] text-white/85 mt-0.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
             </div>
-            {GROUPS.map((g) => (
+            {GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !['teams', 'class', 'grades', 'reports'].includes(i.key)) })).filter((g) => g.items.length).map((g) => (
               <div key={g.title} className="pt-3 pb-1">
                 <div className="px-5 pb-1.5 text-xs font-extrabold text-brand-700">{L(g.title)}</div>
                 {g.items.map((t) => (
