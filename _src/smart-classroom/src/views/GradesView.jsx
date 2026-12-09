@@ -84,6 +84,12 @@ export default function GradesView({ cls, idx, openStudent }) {
     return () => { clearTimeout(id); clearTimeout(id2); window.removeEventListener('resize', run) }
   }, [view, idx.columns.length, idx.students.length, hasCats])
   const [rh, setRh] = useState(0)
+  // Android/WebView paint glitch: sticky name column + table body stay blank until the first scroll. Nudge the scroller after layout settles so it repaints.
+  useEffect(() => {
+    const nudge = () => { const b = boxRef.current; if (!b) return; const l = b.scrollLeft; b.scrollLeft = l - 1; b.scrollLeft = l; const t = tblRef.current; if (t) { t.style.visibility = 'hidden'; void t.offsetHeight; t.style.visibility = '' } }
+    const ids = [60, 250, 700, 1500].map((ms) => setTimeout(() => requestAnimationFrame(nudge), ms))
+    return () => ids.forEach(clearTimeout)
+  }, [view, idx.columns.length, idx.students.length, rh])
   // name column: fixed budget (~40% of screen); the font shrinks so the longest full name always fits inside it
   const nameFit = useMemo(() => {
     const vw = typeof window !== 'undefined' ? window.innerWidth : 390
@@ -195,7 +201,7 @@ export default function GradesView({ cls, idx, openStudent }) {
             <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}>＋ قائمة</button>
           </div>
         </div>
-        <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
+        <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y', transform: 'translateZ(0)', willChange: 'scroll-position' }}>
           <table ref={tblRef} style={{ zoom: 1 }} className="min-w-full text-sm border-separate border-spacing-0">
             <thead className="sticky top-0 z-[20]">
               {hasCats && (
