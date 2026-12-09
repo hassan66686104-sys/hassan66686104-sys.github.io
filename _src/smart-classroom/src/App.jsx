@@ -172,8 +172,8 @@ function AppInner() {
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
   const [clsMenu, setClsMenu] = useState(false) // top-bar class picker dropdown
-  const [sbOpen, setSbOpen] = useState(() => localStorage.getItem('sc-sidebar') !== '0')
-  const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { localStorage.setItem('sc-sidebar', v ? '0' : '1'); return !v }); else setMenu(true) }
+  const [sbOpen, setSbOpen] = useState(false)
+  const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { return !v }); else setMenu(true) }
   const [prefs] = usePrefs()
   const L = (x) => tr(prefs.lang, x)
   const LB = (a, e) => (prefs.lang === "en" ? e : a)
