@@ -255,7 +255,6 @@ function AppInner() {
             <button onClick={() => setTab('teams')} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white/20')}><Ico n="m_teams" size="1.25rem" /></button>
             <div className="flex-1" />
           </>}
-          <HeaderSync pending={st.pending} online={st.online} />
           {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" style={{ cursor: 'pointer' }} aria-label="جدول الحصص"><TimetableIcon /></button>}
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-10 h-10 shrink-0 rounded-xl grid place-items-center bg-white/20" aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
           {tab !== 'classes' && <button onClick={randomPick} className="pressable w-10 h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white/20" aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
