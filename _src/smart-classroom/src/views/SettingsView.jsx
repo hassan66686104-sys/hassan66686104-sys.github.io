@@ -109,7 +109,7 @@ function SoundCard() {
 }
 export default function SettingsView({ setTab, cls, idx }) {
   const [zv, setZv] = useState(() => parseFloat(localStorage.getItem('sc-gzoom')) || 1)
-  const [p, set] = usePrefs(); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
+  const [p, set] = usePrefs(); const [themeV, setThemeV] = useState(localStorage.getItem('sc-theme') === 'vivid'); const en = p.lang === 'en'; const T = (a, b) => (en ? b : a)
   return (
     <div className="pg-white min-h-full" style={{ background: '#fff' }}>
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">
@@ -143,6 +143,12 @@ export default function SettingsView({ setTab, cls, idx }) {
             <button className="rounded-lg px-3 py-1.5 text-sm font-bold" style={{ background: '#e1eef5', color: '#1a5499' }} onClick={() => { localStorage.setItem('sc-gzoom', '1'); location.reload() }}>100%</button>
           </div>
           <div className="px-4 pb-3 text-xs text-slate-500">{T('يمكنك أيضًا التكبير بإصبعين على الجدول.', 'You can also pinch the table.')}</div>
+        </Card>
+        <Card icon="🎨" color="#8b5cf6" title={T('نظام الألوان', 'Color theme')}>
+          <Row icon="" title="">
+            <Chip on={!themeV} onClick={() => { localStorage.setItem('sc-theme', 'classic'); document.body.classList.remove('th-vivid'); setThemeV(false) }}>{T('كلاسيكي', 'Classic')}</Chip>
+            <Chip on={themeV} onClick={() => { localStorage.setItem('sc-theme', 'vivid'); document.body.classList.add('th-vivid'); setThemeV(true) }}>{T('حيوي', 'Vivid')}</Chip>
+          </Row>
         </Card>
         <Card icon="🗣️" color="#3b82f6" title={T('اللغة', 'Language')}>
           <Row icon="" title="">
