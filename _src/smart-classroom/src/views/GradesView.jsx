@@ -5,6 +5,7 @@ import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
 import { saveGrade } from './StudentDrawer'
 import CellAttach, { useAttachTick } from '../components/CellAttach'
 import { cellAttachments } from '../lib/attach'
+import VoiceGrade from '../components/VoiceGrade'
 import { Btn, Modal, Field, inputCls, Avatar, Empty } from '../components/ui'
 
 const SUGGESTED = ['المشاركة الصفية', 'الواجبات', 'الأنشطة', 'الاختبارات القصيرة', 'التعاون', 'الانضباط', 'التفكير الناقد', 'الحفظ والتلاوة', 'المهام الفردية', 'العمل الجماعي']
@@ -200,6 +201,7 @@ export default function GradesView({ cls, idx, openStudent }) {
               <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#1f6fc5', color: '#fff', border: '2px solid #1f6fc5' } : { background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }) : (view === n ? { background: catColor(n), color: '#fff', border: '2px solid ' + catColor(n) } : { background: '#fff', color: catColor(n), border: '2px solid ' + catColor(n) })}>{n === '' ? <span className="inline-flex items-center gap-1"><BookIc />{label}</span> : label}</button>))}
             <button onClick={() => { const n = (prompt('اسم القائمة الجديدة') || '').trim().replace(/‖/g, ''); if (n) { const l = [...new Set([...extraCats, n])]; setExtraCats(l); localStorage.setItem('sc-gcats-' + cls.id, JSON.stringify(l)); setView(n) } }} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}>＋ قائمة</button>
           </div>
+          <VoiceGrade cols={idx.columns} students={idx.students} scoreOf={(sid, cid) => { const ci = idx.columns.findIndex((x) => x.id === cid); const r = rowsData.find((x) => x.s.id === sid); return r ? r.scores[ci] : null }} />
         </div>
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y', transform: 'translateZ(0)', willChange: 'scroll-position' }}>
           <table ref={tblRef} style={{ zoom: 1 }} className="min-w-full text-sm border-separate border-spacing-0">
@@ -222,7 +224,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                 {groups.map((g) => (
                   <Fragment key={g.name}>
                     {!g.shut && g.cols.map(({ c, ci }) => (
-                      <th key={c.id} style={catHead(g.name)} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
+                      <th key={c.id} data-col={c.id} style={catHead(g.name)} className="px-0.5 py-1 font-extrabold text-white min-w-[58px] align-top text-[11px] leading-tight">
                         <div className="cursor-pointer hover:text-blue-200 break-words" style={{ overflowWrap: 'anywhere' }} onClick={() => onHeadTap(c)}>{splitCat(c.name)[1]}{sort.key === c.id ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''}</div>
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
                           <button onClick={() => moveCol(ci, 1)} className="hover:text-blue-200 px-0.5">›</button>
@@ -242,12 +244,12 @@ export default function GradesView({ cls, idx, openStudent }) {
               {rowsData.map((r, ri) => {
                 const lv = level(r.pct)
                 return (
-                  <tr key={r.s.id} style={rh ? { height: rh } : undefined}>
+                  <tr key={r.s.id} data-stu={r.s.id} style={rh ? { height: rh } : undefined}>
                                         <td className="px-2 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[120px]" style={{ width: nameFit.budget, minWidth: nameFit.budget, maxWidth: nameFit.budget, paddingInlineEnd: 10, paddingInlineStart: 10, boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #d4e2f2', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
                       <button title={r.s.full_name} className="flex items-center gap-1 hover:text-brand-700 text-start w-full min-w-0 overflow-hidden" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight whitespace-nowrap" style={{ fontSize: Math.min(nameFit.f, rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) }}>{dn(r.s.full_name)}</span></button>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
-                      <td key={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
+                      <td key={c.id} data-col={c.id} style={{ background: catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
                         <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], mx = Number(c.max_score), full = v0 != null && Number(v0) >= mx - 1e-9, zero = v0 != null && !full && Number(v0) === 0, ch = rh ? Math.max(16, Math.min(34, rh - 6)) : 32, cf = rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13; const half = (x) => Math.round(x * 2) / 2;
                           const pw = it === 'done' ? ['منجز', 'غير منجز'] : ['حاضر', 'غائب'], LV = [['ممتاز', 1], ['جيد', .75], ['مقبول', .5], ['ضعيف', .25]], LC = ['border-emerald-300 bg-emerald-50 text-emerald-600', 'border-sky-300 bg-sky-50 text-sky-600', 'border-amber-300 bg-amber-50 text-amber-700', 'border-red-300 bg-red-50 text-red-600'];
                           const curL = v0 == null ? -1 : LV.findIndex((x) => Math.abs(x[1] * mx - Number(v0)) <= 0.25), nxL = v0 == null || curL < 0 ? 0 : curL + 1;
