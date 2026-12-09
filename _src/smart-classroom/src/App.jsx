@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useStore, isDemoMode, exitDemo, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
 import { supabase } from './lib/supabase'
-import { classIndex } from './lib/utils'
+import { classIndex, arN, AR_STUDENT } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
 import { createSampleClass, isDemo } from './lib/sample'
 import Timer from './components/Timer'
@@ -171,6 +171,7 @@ function AppInner() {
   }, [])
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
+  const [clsMenu, setClsMenu] = useState(false) // top-bar class picker dropdown
   const [sbOpen, setSbOpen] = useState(() => localStorage.getItem('sc-sidebar') !== '0')
   const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { localStorage.setItem('sc-sidebar', v ? '0' : '1'); return !v }); else setMenu(true) }
   const [prefs] = usePrefs()
@@ -242,14 +243,7 @@ function AppInner() {
         <div className="hdr-row flex items-center gap-0.5 sm:gap-2 px-1.5 sm:px-5 pt-2 pb-1.5">
           <button onClick={toggleMenu} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab === 'classes' ? <div className="flex-1 min-w-0 font-extrabold text-sm text-white truncate inline-flex items-center gap-1.5"><Ico n="m_home" size="1.1rem" />الرئيسية</div> : <>
-            <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-white text-[#1f6fc5] pressable" title={cls?.name || ''}>
-              <div className="absolute inset-0 grid place-items-center pointer-events-none"><Ico n="m_class" size="1.25rem" /></div>
-              <select aria-label="اختيار الفصل" className="absolute inset-0 w-full h-full opacity-0 appearance-none" style={{ colorScheme: 'dark', cursor: 'pointer' }} value={cls?.id || ''} onChange={(e) => { if (e.target.value === '__demo') { const c = createSampleClass(); setClassId(c.id); setTab('teams'); toast('تم إنشاء الصف التجريبي', 'success') } else setClassId(e.target.value) }}>
-                {classrooms.length === 0 && <option value="">لا توجد فصول</option>}
-                {classrooms.map((c) => <option key={c.id} value={c.id} style={{ color: '#0f172a' }}>{c.name}</option>)}
-                {!classrooms.some(isDemo) && <option value="__demo" style={{ color: '#0f172a' }}>🧪 صف تجريبي (إنشاء وفتح)</option>}
-              </select>
-            </div>
+            <button onClick={() => setClsMenu(true)} aria-label="اختيار الفصل" title={cls?.name || 'اختيار الفصل'} className="pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="m_class" size="1.25rem" /></button>
             <button onClick={() => setTab('grades')} aria-label="الدرجات" title="الدرجات" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_grades" size="1.25rem" /></button>
             <button onClick={() => setTab('class')} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_seat" size="1.25rem" /></button>
             <button onClick={() => setTab('teams')} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_teams" size="1.25rem" /></button>
@@ -266,6 +260,33 @@ function AppInner() {
         </div>
         <LessonBar />
       </header>
+      {clsMenu && (
+        <div className="fixed inset-0 z-[65] no-print" onClick={() => setClsMenu(null)}>
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="pop-white pop-in absolute right-2 left-2 sm:right-4 sm:left-auto sm:w-80 rounded-3xl p-3 shadow-2xl" style={{ top: 'calc(var(--hdr-h, 56px) + 8px)', maxHeight: '70dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-2 px-1">
+              <div className="font-extrabold text-brand-900">الصفوف</div>
+              <button onClick={() => setClsMenu(false)} aria-label="إغلاق" className="w-8 h-8 rounded-full grid place-items-center font-bold pressable" style={{ background: '#e1eef5', color: '#1a5499' }}>✕</button>
+            </div>
+            <div className="space-y-2">
+              {classrooms.map((c) => { const cur = c.id === cls?.id; const n = [...st.data.sc_students.values()].filter((s) => s.classroom_id === c.id).length; return (
+                <button key={c.id} onClick={() => { setClassId(c.id); setClsMenu(false) }} className="pressable w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-start shadow-sm" style={{ background: cur ? '#dbe9f8' : '#eef5fd', border: '1.5px solid #1f6fc5' }}>
+                  <span className="grid place-items-center rounded-full bg-white shadow shrink-0" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n="m_class" size="1.4rem" /></span>
+                  <span className="flex-1 min-w-0"><span className="block font-extrabold text-brand-900 truncate">{c.name}</span><span className="block text-xs text-slate-500">{arN(n, AR_STUDENT)}</span></span>
+                  {cur && <span className="font-black shrink-0" style={{ color: '#1f6fc5' }}>✓</span>}
+                  <span role="button" tabIndex={0} aria-label="إعدادات الفصل" onClick={(e) => { e.stopPropagation(); setClsMenu(false); setClassModal(c) }} className="w-8 h-8 rounded-full grid place-items-center text-sm pressable shrink-0" style={{ background: '#fff', color: '#1a5499' }}>✎</span>
+                </button>
+              ) })}
+              {!classrooms.some(isDemo) && (
+                <button onClick={() => { const c = createSampleClass(); setClassId(c.id); setTab('teams'); setClsMenu(false); toast('تم إنشاء الصف التجريبي', 'success') }} className="pressable w-full flex items-center gap-3 rounded-2xl px-3 py-2.5 text-start" style={{ border: '2px dashed #1f6fc5', color: '#1f6fc5', background: '#fff' }}>
+                  <span className="grid place-items-center rounded-full shrink-0 font-black" style={{ width: 40, height: 40, background: '#dbe9f8' }}>+</span>
+                  <span className="font-extrabold">صف تجريبي (إنشاء وفتح)</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="flex-1 min-h-0">
         {!cls && !['data', 'classes', 'settings'].includes(tab) ? (
