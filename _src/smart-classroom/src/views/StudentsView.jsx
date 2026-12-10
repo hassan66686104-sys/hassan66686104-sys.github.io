@@ -1,3 +1,4 @@
+import QuickCoin from '../components/QuickCoin'
 import { useMemo, useState, useEffect } from 'react'
 import { Avatar, inputCls, Empty, Card } from '../components/ui'
 import { update, toast } from '../lib/store'
@@ -38,7 +39,7 @@ export default function StudentsView({ cls, idx, openStudent }) {
                       
                     </span>
                   </button>
-                  
+                  <QuickCoin student={s} compact />
                 </div>
               </div>
             )
@@ -116,7 +117,7 @@ export function Sheet({ s, idx, onClose, openStudent, embed }) {
       <div className="drawer-body dw-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto pop-in" style={{ background: '#fff' }} onClick={(e) => e.stopPropagation()}>
         <div className="text-white p-4 flex items-center gap-3 rounded-t-3xl" style={{ background: BG, borderBottom:'1px solid rgba(255,255,255,.35)' }}>
           <Avatar student={s} size={64} className="ring-4 ring-white/80" />
-          <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight">{dn(s.full_name)}</div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
+          <div className="flex-1 min-w-0"><div className="font-extrabold text-xl leading-tight flex items-center gap-2">{dn(s.full_name)}<QuickCoin student={s} /></div><div className="text-sm opacity-90">{info.nameEn || ''}</div></div>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 text-lg">✕</button>
         </div>
         {body}

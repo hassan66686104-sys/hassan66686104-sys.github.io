@@ -1,3 +1,4 @@
+import QuickCoin from '../components/QuickCoin'
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
 import { ROLES, roleRank } from '../lib/studentdata'
 import { Icon, Ico, emo, clsSvg } from '../components/Icon'
@@ -331,10 +332,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => (
-    <button key={s.id} data-sid={s.id} onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+    <div key={s.id} data-sid={s.id} role="group" onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span role="button" aria-label="+1" onClick={(e) => { e.stopPropagation(); addPoints(s, 1) }} className={'relative active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')} style={{ touchAction: 'manipulation', cursor: 'pointer' }}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
-        <span className="flex items-center gap-1.5 min-w-0"><span className="truncate">{dn(s.full_name)}</span>
+        <span className="flex items-center gap-1.5 min-w-0"><button type="button" onClick={e => { e.stopPropagation(); setStu(s) }} className="truncate text-start font-inherit">{dn(s.full_name)}</button><QuickCoin student={s} compact />
         </span>
         {pbar !== 'off' && (() => {
           const gs = idx.stats.get(s.id), isG = pbar === 'grades'
@@ -350,7 +351,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
       {(details || pts.get(s.id) > 0) && pts.get(s.id) > 0 && <span className="text-xs font-bold rounded-full bg-black/10 px-1.5">{pts.get(s.id)}</span>}
       {absent(s) && <span className="text-red-600 text-xs">غائب</span>}
-    </button>
+    </div>
   )
   const shade = (hex, k) => { const h = (hex || '#94a3b8').replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16); const f = (v) => Math.round(v * (1 - k)); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')' }
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
@@ -415,7 +416,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               {hl.team
                 ? <div className="inline-grid place-items-center rounded-full" style={{ width: 170, height: 170, background: hl.color, boxShadow: '0 0 0 4px rgba(255,255,255,.85), 0 8px 22px rgba(0,0,0,.35)' }}><Ico n="w_team" size="5rem" /></div>
                 : <div className="inline-block rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 4px rgba(255,255,255,.85), 0 8px 22px rgba(0,0,0,.35)' }}><Photo s={hl} size={170} show /></div>}
-              <div className="font-black mt-4 leading-snug" style={{ fontSize: '1.9rem', minHeight: '3.2rem' }}>{dn(hl.full_name)}</div>
+              <div className="font-black mt-4 leading-snug" style={{ fontSize: '1.9rem', minHeight: '3.2rem' }}>{dn(hl.full_name)} {pickWin && !hl.team && <QuickCoin student={hl} />}</div>
               {!hl.team && hl.info?.role && (() => { const r = ROLES.find((x) => x[0] === hl.info.role); return r ? <div className="mt-1 inline-flex items-center gap-1 rounded-full px-3 py-1 bg-white/25 font-bold">{emo(r[2])} {r[1]}</div> : null })()}
             </div>
             {pickWin && (
@@ -436,7 +437,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               {top.list.map((s) => (
                 <div key={s.id} className="text-center max-w-[11rem]">
                   <div className="vip-photo inline-block"><Photo s={s} size={top.list.length > 1 ? 110 : 160} show /></div>
-                  <div className="font-black text-2xl mt-3 leading-snug">{dn(s.full_name)}</div>
+                  <div className="font-black text-2xl mt-3 leading-snug">{dn(s.full_name)} <QuickCoin student={s} /></div>
                 </div>
               ))}
             </div>
@@ -456,7 +457,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               {splash.list.map((s) => (
                 <div key={s.id} className="text-center max-w-[11rem]">
                   <div className="vip-photo inline-block"><Photo s={s} size={splash.list.length > 1 ? 110 : 160} show /></div>
-                  <div className="font-black text-2xl mt-3 leading-snug">{dn(s.full_name)}</div>
+                  <div className="font-black text-2xl mt-3 leading-snug">{dn(s.full_name)} <QuickCoin student={s} /></div>
                   <button onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setCert(s) }} className="mt-2 px-4 py-2 rounded-full font-extrabold text-sm" style={{ background: 'linear-gradient(#fff8d6,#f1c850)', border: '2px solid #b8860b', touchAction: 'manipulation', boxShadow: '0 2px 6px rgba(91,26,10,.35)' }}>شهادة شكر لولي الأمر</button>
                 </div>
               ))}
@@ -510,7 +511,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {stu && (
         <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setStu(null)}>
           <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <span className="text-xs text-brand-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {arN(pts.get(stu.id), AR_POINT)}</div></div></div>
+            <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <QuickCoin student={stu} compact /> <span className="text-xs text-brand-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {arN(pts.get(stu.id), AR_POINT)}</div></div></div>
             <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
             <button onClick={() => spinPoints(null, (v) => addPoints(stu, v))} className="mt-2 w-full py-2 rounded-lg font-bold bg-amber-100 text-amber-800 inline-flex items-center justify-center gap-2"><Ico n="dice" size="1.2rem" />{spin ? `+${spin.v}` : 'نقاط عشوائية'}</button>
             <button onClick={() => update('sc_students', stu.id, { info: { ...(stu.info || {}), vip: !stu.info?.vip } })} className={'w-full rounded-lg py-2 text-sm font-bold border-2 ' + (stu.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-amber-300 text-amber-800')}>{stu.info?.vip ? '⭐ VIP (إلغاء)' : '☆ تحديد كـ VIP'}</button>
@@ -690,7 +691,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
           <Fireworks />
           <div className="pop-in win-bg relative rounded-3xl p-6 text-center text-white w-full max-w-sm overflow-hidden" style={{ border: '2px solid rgba(255,255,255,.7)', boxShadow: '0 20px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6)' }} onClick={(e) => e.stopPropagation()}>
                         {kind === 'student' ? <div className="flex justify-center"><Photo s={win} size={170} show /></div> : <div className="w-40 h-40 rounded-full mx-auto grid place-items-center text-6xl text-white" style={{ background: win.color }}>👥</div>}
-            <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : dn(win.full_name)}</div>
+            <div className="text-3xl font-extrabold mt-4 leading-snug" style={kind === 'team' ? { color: win.color } : {}}>{kind === 'team' ? win.name : <>{dn(win.full_name)} <QuickCoin student={win} /></>}</div>
             {kind !== 'team' && win.info?.role && (() => { const r = ROLES.find((x) => x[0] === win.info.role); return r ? <div className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 bg-white/25 font-bold">{emo(r[2])} {r[1]}</div> : null })()}
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl bg-emerald-500 border border-emerald-300 text-white font-extrabold py-3 active:scale-95 shadow" onClick={() => { kind === 'team' ? onTeamPoint(win) : onPoint(win) }}>+1 نقطة</button>

@@ -1,3 +1,4 @@
+import QuickCoin from '../components/QuickCoin'
 import { useMemo, useState } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
@@ -138,7 +139,7 @@ function Chip({ s, leader, onOpen, overlay }) {
     <div ref={overlay ? undefined : setNodeRef} {...(overlay ? {} : listeners)} {...(overlay ? {} : attributes)} onClick={() => onOpen?.(s.id)}
       style={{ opacity: isDragging ? 0.3 : 1, touchAction: 'manipulation' }}
       className={`flex items-center gap-1.5 rounded-full pl-2.5 pr-0.5 py-0.5 text-xs cursor-grab border ${leader ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} ${overlay ? 'shadow-lg' : ''}`}>
-      <Avatar student={s} size={22} />{leader && '👑'}{s.full_name.split(' ').slice(0, 2).join(' ')}
+      <Avatar student={s} size={22} />{leader && '👑'}{s.full_name.split(' ').slice(0, 2).join(' ')}{!overlay && <QuickCoin student={s} compact />}
     </div>
   )
 }

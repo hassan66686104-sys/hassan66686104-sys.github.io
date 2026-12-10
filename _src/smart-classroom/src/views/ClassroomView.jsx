@@ -1,3 +1,4 @@
+import QuickCoin from '../components/QuickCoin'
 import { memo, useMemo, useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react'
 import { ROLES, roleRank } from '../lib/studentdata'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
@@ -441,7 +442,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
           <div className="pop-white pop-in rounded-3xl p-6 text-center text-white w-full max-w-sm" style={{ background: 'linear-gradient(160deg,rgba(31,111,197,.55),rgba(18,60,115,.78))', backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)', border: '1.5px solid rgba(255,255,255,.45)', boxShadow: '0 20px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.5)' }} onClick={(e) => e.stopPropagation()}>
             <div className="text-sm text-white/85 mb-3">الطالب المختار 🎉</div>
             <div className="flex justify-center"><Avatar student={pickWin} size={190} /></div>
-            <div className="text-3xl font-extrabold mt-4 leading-snug">{dn(pickWin.full_name)}</div>
+            <div className="text-3xl font-extrabold mt-4 leading-snug">{dn(pickWin.full_name)} <QuickCoin student={pickWin} /></div>
             <div className="mt-3"><button className="px-3 py-1.5 rounded-full bg-slate-100 font-semibold text-xs" onClick={() => speakName(pickWin.full_name)}>🔊 أعِد النطق</button></div>
             <div className="flex gap-2 mt-4">
               <button className="flex-1 rounded-xl text-white font-bold py-3" style={{ background: '#1f6fc5' }} onClick={() => { setPickWin(null); setTimeout(pickRandom, 50) }}>🎲 التالي</button>
@@ -705,7 +706,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
         )}
       </div>
 {s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: '#1f6fc5' }}>{r[3]}</div> : null })()}
-      <div className="mt-1 w-full min-w-0 text-center font-bold text-white leading-[1.15] break-words" style={{ fontSize: Math.max(9, Math.min(fs, Math.round(w * 0.2))), overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>
+      <div className="flex items-center gap-0.5 w-full mt-1"><div className="flex-1 min-w-0 text-center font-bold text-white leading-[1.15] break-words" style={{ fontSize: Math.max(9, Math.min(fs, Math.round(w * 0.2))), overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>{!overlay && <QuickCoin student={s} compact />}</div>
       
       {showLevels() && zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>
@@ -727,7 +728,7 @@ function TrayChip({ s, onOpen, ind }) {
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} onClick={() => onOpen(s.id)} style={{ opacity: isDragging ? 0.3 : 1 }}
       className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full pl-2.5 pr-1 py-0.5 cursor-grab text-xs font-semibold">
-      <Avatar student={s} size={22} />{dn(s.full_name)}{ind && <span>{ind.emoji}</span>}
+      <Avatar student={s} size={22} />{dn(s.full_name)}<QuickCoin student={s} compact />{ind && <span>{ind.emoji}</span>}
     </div>
   )
 }
