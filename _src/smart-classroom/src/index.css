@@ -458,3 +458,14 @@ body.light-edu,body.light-edu.th-vivid{background:#ffffff!important;background-i
 .gr-white::-webkit-scrollbar-thumb{background:#1f6fc5;border-radius:9px;border:3px solid #dbe9f7}
 .gr-white::-webkit-scrollbar-thumb:hover{background:#1a5499}
 body.th-vivid header .hdr-row>button:not([aria-label="القائمة"]){border-radius:9999px!important}
+/* v82 vivid: group cards headers like the side-menu style (pale header, solid colored circles/boxes) */
+body.th-vivid main .team-card{--tc:#2563eb;--tt:#dbe8ff}
+body.th-vivid main .team-card:nth-child(5n+2){--tc:#16a34a;--tt:#d8f3e1}
+body.th-vivid main .team-card:nth-child(5n+3){--tc:#ea7a1a;--tt:#ffe6cc}
+body.th-vivid main .team-card:nth-child(5n+4){--tc:#7c3aed;--tt:#eadcff}
+body.th-vivid main .team-card:nth-child(5n+5){--tc:#dc2638;--tt:#ffdde1}
+body.th-vivid main .team-card>div:first-child,body.th-vivid main .team-card:nth-child(n)>div:first-child{background:var(--tt)!important;color:#123c73!important;text-shadow:none!important;border-bottom:2px solid var(--tc)!important;backdrop-filter:none!important}
+body.th-vivid main .team-card>div:first-child button[dir=ltr]{background:transparent!important}
+body.th-vivid main .team-card>div:first-child button[dir=ltr] span{background:var(--tc)!important;color:#fff!important;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+body.th-vivid main .team-card>div:first-child>button:last-child:not([dir=ltr]){background:var(--tc)!important;color:#fff!important;border:none!important;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+@media (max-width:639px){body.th-vivid header .hdr-row>button:not([aria-label="القائمة"]){width:2rem!important;height:2rem!important}}
