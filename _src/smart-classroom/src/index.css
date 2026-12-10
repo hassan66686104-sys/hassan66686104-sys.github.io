@@ -457,3 +457,4 @@ body.light-edu,body.light-edu.th-vivid{background:#ffffff!important;background-i
 .gr-white::-webkit-scrollbar-track{background:#dbe9f7;border-radius:9px}
 .gr-white::-webkit-scrollbar-thumb{background:#1f6fc5;border-radius:9px;border:3px solid #dbe9f7}
 .gr-white::-webkit-scrollbar-thumb:hover{background:#1a5499}
+body.th-vivid header .hdr-row>button:not([aria-label="القائمة"]){border-radius:9999px!important}

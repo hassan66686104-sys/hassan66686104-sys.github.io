@@ -119,14 +119,14 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
         {wide && (
           <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
             <div className="w-full flex justify-center gap-2.5" style={{ maxWidth: 560 }}>
-              {SECTIONS.map(([k, ic, lb]) => (
+              {SECTIONS.map(([k, ic, lb], i) => { const c = [['#2563eb', '#dbe8ff'], ['#16a34a', '#d8f3e1'], ['#ea7a1a', '#ffe6cc'], ['#7c3aed', '#eadcff']][i % 4]; return (
                 <div key={k} className="flex-1 flex flex-col items-center gap-2" style={{ maxWidth: 128 }}>
-                  <button onPointerDown={() => sfx.tap()} onClick={() => setPick(k)} className="glossy pressable tile3d w-full rounded-2xl flex flex-col items-center justify-center gap-1.5 py-2 text-white" style={{ height: 108, background: '#1f6fc5', border: '1.5px solid #8db8f0', transform: 'translateY(-3px)', boxShadow: '0 5px 0 #0f3f80, 0 12px 14px rgba(5,25,70,.5), 0 22px 28px rgba(5,25,70,.3), inset 0 1px 0 rgba(255,255,255,.45)' }}>
-                    <span className="grid place-items-center rounded-full bg-white/95 shadow" style={{ width: 40, height: 40, color: '#1f6fc5' }}><Ico n={ic} size="1.4rem" /></span>
-                    <span className="text-xs font-extrabold leading-tight text-center flex items-center justify-center px-1" style={{ minHeight: 30 }}>{lb}</span>
+                  <button onPointerDown={() => sfx.tap()} onClick={() => setPick(k)} className="pressable w-full rounded-2xl flex flex-col items-center justify-center gap-2 py-3" style={{ minHeight: 112, background: '#fff', border: '2px solid ' + c[0], boxShadow: '0 5px 0 ' + c[1] + ', 0 10px 18px rgba(15,40,90,.15)' }}>
+                    <span className="grid place-items-center rounded-full text-white" style={{ width: 52, height: 52, background: c[0], boxShadow: '0 4px 0 rgba(0,0,0,.22)' }}><Ico n={ic} size="1.6rem" /></span>
+                    <span className="text-sm font-extrabold leading-tight text-center flex items-center justify-center px-1" style={{ minHeight: 32, color: '#123c73' }}>{lb}</span>
                   </button>
                 </div>
-              ))}
+              )})}
             </div>
 
           </div>
