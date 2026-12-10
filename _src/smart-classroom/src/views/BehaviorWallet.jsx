@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../lib/store'
 import { sfx } from '../lib/sound'
-import { behaviorStudent, changeBehavior, readBehavior, rewardPrice, rewards } from '../lib/behavior'
+import { behaviorStudent, changeBehavior, readBehavior } from '../lib/behavior'
 import { dn } from '../lib/utils'
 
 const fmt = new Intl.NumberFormat('ar-QA').format
@@ -13,13 +13,13 @@ export const Coin = ({ size = 22 }) => <svg aria-hidden="true" width={size} heig
 
 export default function BehaviorWallet({ student, initialReason }) {
   const { user, demo } = useStore()
-  const [ledger, setLedger] = useState(null), [form, setForm] = useState(() => initialReason ? { kind: 'deposit', amount: 5, reason: initialReason } : null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [banner, setBanner] = useState(null), [clock, setClock] = useState(Date.now), [storeOpen, setStoreOpen] = useState(false)
+  const [ledger, setLedger] = useState(null), [form, setForm] = useState(() => initialReason ? { kind: 'deposit', amount: 5, reason: initialReason } : null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [banner, setBanner] = useState(null), [clock, setClock] = useState(Date.now)
   const formRef = useRef(null)
   const warningRef = useRef(null)
   useEffect(() => { if (banner?.kind === 'warning') warningRef.current?.scrollIntoView({ block: 'nearest' }) }, [banner])
   const active = useRef(false)
   useEffect(() => { active.current = true; return () => { active.current = false } }, [])
-  useEffect(() => { if (form && ledger) formRef.current?.scrollIntoView({ block: 'nearest' }) }, [form?.kind, form?.reward, Boolean(ledger)])
+  useEffect(() => { if (form && ledger) formRef.current?.scrollIntoView({ block: 'nearest' }) }, [form?.kind, Boolean(ledger)])
   const ctx = { user: user?.id, classroom: student.classroom_id, student: student.id, demo }
   useEffect(() => {
     let live = true
@@ -48,8 +48,8 @@ export default function BehaviorWallet({ student, initialReason }) {
         setBanner({ kind: 'warning', violations, delta: entry.delta })
       }
     } catch (e) {
-      setError(({ reason: 'اكتب السبب قبل الحفظ.', amount: 'أدخل عدد نقاط صحيحًا من ١ إلى ٩٩٩٩.', insufficient: 'الرصيد لا يكفي لهذه المكافأة.', changed: 'تغيّر السجل أو السعر. راجعه ثم حاول مرة أخرى.' })[e.message] || 'تعذر الحفظ على هذا الجهاز. لم يُسجل الإجراء.')
-      if (e.message === 'changed' || e.message === 'insufficient') { setForm(null); readBehavior(ctx).then(setLedger).catch(() => {}) }
+      setError(({ reason: 'اكتب السبب قبل الحفظ.', amount: 'أدخل عدد نقاط صحيحًا من ١ إلى ٩٩٩٩.', changed: 'تغيّر السجل. راجعه ثم حاول مرة أخرى.' })[e.message] || 'تعذر الحفظ على هذا الجهاز. لم يُسجل الإجراء.')
+      if (e.message === 'changed') { setForm(null); readBehavior(ctx).then(setLedger).catch(() => {}) }
     } finally { setBusy(false) }
   }
   if (!summary) return <p role="status" className="p-3 text-slate-800">{error || 'جارٍ تحميل رصيد السلوك…'}</p>
@@ -65,30 +65,19 @@ export default function BehaviorWallet({ student, initialReason }) {
     <div className="flex flex-wrap gap-2">
       <button disabled={busy} className={btn + ' bg-emerald-700 text-white'} onClick={() => open({ kind: 'deposit', amount: 5, reason: '' })}>+ إيداع نقاط</button>
       <button disabled={busy} className={btn + ' bg-rose-700 text-white'} onClick={() => open({ kind: 'deduct', amount: 2, reason: '' })}>− تسجيل مخالفة</button>
-      <button aria-expanded={storeOpen} className={btn + ' bg-blue-700 text-white'} onClick={() => { setStoreOpen(!storeOpen); open(null) }}>متجر المكافآت</button>
       <button className={btn + ' bg-slate-100 text-slate-900'} onClick={() => setBanner({ kind: 'view', balance })}>عرض الرصيد</button>
     </div>
     {banner?.kind === 'warning' && <div role="status" ref={warningRef} className="rounded-2xl bg-amber-100 border border-amber-300 text-amber-950 p-3 shadow-lg"><strong>{banner.violations === 1 ? 'التنبيه الأول هذا الأسبوع' : banner.violations === 2 ? 'هذا تنبيهك الثاني هذا الأسبوع. عندك فرصة أخيرة.' : 'مراجعة مع المعلم: ثلاث مخالفات أو أكثر هذا الأسبوع.'}</strong><p className="text-sm">{fmt(Math.abs(banner.delta))} نقطة خُصمت.</p><button className="font-bold underline" onClick={() => setBanner(null)}>إغلاق التنبيه</button></div>}
     {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 font-bold text-rose-800">{error}</p>}
     {form && <form ref={formRef} aria-label="تأكيد إجراء الرصيد" className={box} onSubmit={e => { e.preventDefault(); act({ ...form, amount: Number(form.amount) }) }}>
-      <p className="font-extrabold">{({ deposit: 'تأكيد الإيداع', deduct: 'تأكيد تسجيل المخالفة', price: 'تعديل سعر المكافأة لهذا الفصل', redeem: 'تأكيد استخدام المكافأة', undo: 'إلغاء آخر حركة' })[form.kind]}</p>
-      {['deposit', 'deduct', 'price'].includes(form.kind) && <label className="block text-sm">عدد النقاط<input required min="1" max="9999" step="1" type="number" inputMode="numeric" className={input} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></label>}
+      <p className="font-extrabold">{({ deposit: 'تأكيد الإيداع', deduct: 'تأكيد تسجيل المخالفة', undo: 'إلغاء آخر حركة' })[form.kind]}</p>
+      {['deposit', 'deduct'].includes(form.kind) && <label className="block text-sm">عدد النقاط<input required min="1" max="9999" step="1" type="number" inputMode="numeric" className={input} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></label>}
       {['deposit', 'deduct'].includes(form.kind) && <label className="block text-sm">السبب<input required maxLength="100" className={input} value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} /></label>}
       {form.kind === 'deduct' && <p className="text-sm">لن يصبح الرصيد سالبًا. تُسجّل المخالفة حتى لو كان الرصيد صفرًا.</p>}
-      {form.kind === 'redeem' && <p className="text-sm">{form.label}: يُخصم {fmt(form.amount)} نقطة. المعلم ينفذ المكافأة وفق نظام المدرسة.{form.reward === 'extra-break' && ' طلب الحمام أو أي احتياج أساسي لا يتطلب نقاطًا.'}</p>}
       {form.kind === 'undo' && <p className="text-sm">تُلغى الحركة ويُصحّح الرصيد وعدّاد المخالفات إن لزم. تبقى الحركة موثّقة في السجل.</p>}
       <button disabled={busy} className={btn + ' bg-blue-700 text-white'} type="submit">تأكيد</button>{' '}
       <button disabled={busy} className={btn + ' bg-slate-100 text-slate-800'} type="button" onClick={() => open(null)}>إلغاء</button>
     </form>}
-    {storeOpen && <div className={box}>
-      <h3 className="font-extrabold text-lg text-blue-900">متجر المكافآت</h3>
-      <p className="text-sm text-slate-600">النقاط افتراضية. يعطي المعلم الموافقة على كل استخدام. الاستئذان الأساسي متاح بدون نقاط.</p>
-      {rewards.map(reward => { const price = rewardPrice(ledger, reward); return <div key={reward[0]} className="flex items-center gap-2 border-t border-slate-200 py-2 flex-wrap">
-        <div className="flex-1 min-w-[120px]"><div className="font-bold">{reward[1]}</div><div className="text-sm text-blue-800">{fmt(price)} نقطة {balance < price && '· الرصيد لا يكفي'}</div></div>
-        <button disabled={busy || balance < price} aria-label={'استخدام: ' + reward[1]} className={btn + ' bg-emerald-700 text-white'} onClick={() => open({ kind: 'redeem', reward: reward[0], amount: price, label: reward[1] })}>استخدام</button>
-        <button disabled={busy} aria-label={'سعر: ' + reward[1]} className={btn + ' bg-blue-50 text-blue-800'} onClick={() => open({ kind: 'price', reward: reward[0], amount: price })}>السعر</button>
-      </div> })}
-    </div>}
     <div className={box}><h3 className="font-extrabold">آخر الحركات</h3>
       {!entries.length && <p className="text-sm text-slate-600">لا توجد حركات بعد.</p>}
       {entries.slice(-8).reverse().map(e => <div key={e.id} className="text-sm flex justify-between gap-2 border-t border-slate-200 pt-2"><span>{e.reason}<span className="block text-xs text-slate-600">{new Date(e.at).toLocaleString('ar-QA', { timeZone: 'Asia/Qatar', dateStyle: 'short', timeStyle: 'short' })}{e.undone && ' · ملغاة'}</span></span><b dir="ltr">{e.delta > 0 ? '+' : e.delta < 0 ? '−' : ''}{fmt(Math.abs(e.delta))}</b></div>)}

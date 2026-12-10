@@ -1,12 +1,3 @@
-export const rewards = [
-  ['game', 'اختيار لعبة صفية قصيرة', 5], ['role', 'دور مساعد المعلم', 6],
-  ['board', 'الرسم على السبورة لدقيقتين', 7], ['quiz', 'اختيار سؤال التحدي', 8],
-  ['seat', 'اختيار مقعد متاح بإذن المعلم', 10], ['art', 'وقت رسم في نهاية النشاط', 10],
-  ['book', 'اختيار قصة تُقرأ للصف', 12], ['partner', 'اختيار زميل لنشاط ثنائي بموافقته', 12],
-  ['sticker', 'ملصق تشجيعي', 14], ['break', 'استراحة اختيارية قصيرة داخل الصف', 15],
-  ['extra-break', 'استئذان إضافي بإشراف المعلم', 15], ['cert', 'شهادة تقدير', 18], ['gift', 'هدية بسيطة من المعلم', 25],
-  ['chocolate', 'شوكولاتة إذا سمحت المدرسة ولا توجد حساسية', 25],
-]
 const memory = new Map()
 const blank = () => ({ entries: [], prices: {} })
 const key = ({ user, classroom }) => JSON.stringify([user, classroom])
@@ -63,34 +54,22 @@ export function behaviorStudent(ledger, student, now = Date.now()) {
   const violations = entries.filter(e => e.kind === 'deduct' && !e.undone && e.week === week).length
   return { entries, balance, violations }
 }
-export const rewardPrice = (ledger, reward) => ledger.prices[reward[0]] ?? reward[2]
 export function validBehaviorAmount(n) { return Number.isInteger(n) && n >= 1 && n <= 9999 }
 export async function changeBehavior(ctx, action) {
   const student = ctx.student
   let entry
   const ledger = await writeBehavior(ctx, prev => {
     const { entries, balance } = behaviorStudent(prev, student)
-    if (action.kind === 'price') {
-      if (!rewards.some(r => r[0] === action.reward) || !validBehaviorAmount(action.amount)) throw new Error('amount')
-      return { ...prev, prices: { ...prev.prices, [action.reward]: action.amount } }
-    }
     if (action.kind === 'undo') {
       const last = entries.filter(e => !e.undone).at(-1)
       if (last?.id !== action.id) throw new Error('changed')
       return { ...prev, entries: prev.entries.map(e => e.id === action.id ? { ...e, undone: true } : e) }
     }
-    let amount = action.amount, reason = action.reason?.trim().slice(0, 100)
-    if (action.kind === 'redeem') {
-      const reward = rewards.find(r => r[0] === action.reward)
-      if (!reward) throw new Error('changed')
-      amount = rewardPrice(prev, reward); reason = reward[1]
-      if (amount !== action.amount) throw new Error('changed')
-      if (balance < amount) throw new Error('insufficient')
-    }
-    if (!['deposit', 'deduct', 'redeem'].includes(action.kind) || !validBehaviorAmount(amount)) throw new Error('amount')
+    const amount = action.amount, reason = action.reason?.trim().slice(0, 100)
+    if (!['deposit', 'deduct'].includes(action.kind) || !validBehaviorAmount(amount)) throw new Error('amount')
     if (!reason) throw new Error('reason')
     const at = Date.now()
-    const delta = action.kind === 'deposit' ? amount : action.kind === 'deduct' ? -Math.min(amount, balance) : -amount
+    const delta = action.kind === 'deposit' ? amount : -Math.min(amount, balance)
     entry = { id: crypto.randomUUID(), student, at, week: behaviorWeek(at), kind: action.kind, delta, reason }
     return { ...prev, entries: [...prev.entries, entry] }
   })

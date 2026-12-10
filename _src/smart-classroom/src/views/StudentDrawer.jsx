@@ -167,7 +167,7 @@ function Grades({ s, idx, stat, onBehaviorReward }) {
         <div className="flex-1"><div className="text-sm opacity-80">المجموع</div><div className="text-2xl font-extrabold leading-tight">{fmt(stat.sum)} <span className="text-lg opacity-80">/ {fmt(stat.max)}</span></div></div>
         <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e1eef5', color: '#1a5499' }}>{pct}%</div>
       </div>
-      {reward && <button onClick={() => onBehaviorReward(reward)} className="w-full rounded-xl bg-emerald-700 text-white font-bold py-2">إضافة مكافأة لرصيد السلوك</button>}
+      {reward && <button onClick={() => onBehaviorReward(reward)} className="w-full rounded-xl bg-emerald-700 text-white font-bold py-2">إيداع نقاط في رصيد السلوك</button>}
       {idx.columns.map((c, i) => {
         const v = g?.get(c.id)?.score
         const col = GCOL[i % GCOL.length]
