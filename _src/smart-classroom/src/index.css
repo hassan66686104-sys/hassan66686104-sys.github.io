@@ -505,3 +505,5 @@ body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="ال
 @media (max-width:420px){body.th-vivid header .hdr-row{gap:2px!important}
 body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3){width:36px!important}
 body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="القائمة"],body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]{width:34px!important}}
+.sc-pptx .pptx-preview-wrapper{margin:0!important}
+.sc-pptx .pptx-preview-wrapper-next,.sc-pptx .pptx-preview-wrapper-pre,.sc-pptx .pptx-preview-wrapper-pagination{display:none!important}

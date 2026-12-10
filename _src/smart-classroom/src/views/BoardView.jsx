@@ -1,0 +1,178 @@
+import { useState, useRef, useEffect, useCallback } from 'react'
+
+const W = 1280, H = 720
+const COLORS = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#ffffff']
+const kindOf = (f) => {
+  const n = (f.name || '').toLowerCase(), t = f.type || ''
+  if (n.endsWith('.pptx')) return 'pptx'
+  if (t.startsWith('image/')) return 'image'
+  if (t.startsWith('video/')) return 'video'
+  if (t.startsWith('audio/')) return 'audio'
+  if (t === 'application/pdf' || n.endsWith('.pdf')) return 'pdf'
+  return 'file'
+}
+const I = ({ d, s = 22 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
+const ic = {
+  pen: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></>,
+  eraser: <><path d="M20 20H9l-5-5a2 2 0 010-3l8-8a2 2 0 013 0l5 5a2 2 0 010 3l-8 8" /><path d="M7 11l6 6" /></>,
+  hand: <><path d="M9 11V5a1.5 1.5 0 013 0v5M12 10V4a1.5 1.5 0 013 0v7M15 11V6a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.4-1.7L9 15" /></>,
+  undo: <><path d="M3 7v6h6" /><path d="M3 13a9 9 0 0115 -5.7 9 9 0 013 6.7" /></>,
+  trash: <><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></>,
+  plus: <><path d="M12 5v14M5 12h14" /></>,
+  back: <><path d="M9 6l6 6-6 6" /></>,
+  prev: <><path d="M9 6l6 6-6 6" /></>,
+  next: <><path d="M15 6l-6 6 6 6" /></>,
+  board: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20l4-4 4 4" /></>,
+  x: <><path d="M18 6L6 18M6 6l12 12" /></>,
+}
+
+export default function BoardView({ onBack, backLabel }) {
+  const [items, setItems] = useState([{ id: 'wb', kind: 'board', name: 'سبورة' }])
+  const [cur, setCur] = useState('wb')
+  const [tool, setTool] = useState('pen') // pen | eraser | hand
+  const [color, setColor] = useState('#2563eb')
+  const [size, setSize] = useState(5)
+  const [slide, setSlide] = useState({ i: 0, n: 0 })
+  const [busy, setBusy] = useState('')
+  const wrap = useRef(null), stage = useRef(null), cv = useRef(null), ppt = useRef(null), pptHost = useRef(null), fileIn = useRef(null)
+  const [scale, setScale] = useState(1)
+  const store = useRef({}) // key -> dataURL
+  const undo = useRef({}) // key -> [dataURL]
+  const slideRef = useRef({ i: 0, n: 0 })
+  const item = items.find((x) => x.id === cur) || items[0]
+  const key = () => item.id + ':' + (item.kind === 'pptx' ? slideRef.current.i : 0)
+
+  useEffect(() => {
+    const el = wrap.current; if (!el) return
+    const f = () => setScale(Math.min(el.clientWidth / W, el.clientHeight / H) || 1)
+    f(); const ro = new ResizeObserver(f); ro.observe(el); window.addEventListener('resize', f)
+    return () => { ro.disconnect(); window.removeEventListener('resize', f) }
+  }, [])
+
+  const saveCv = () => { const c = cv.current; if (c) store.current[key()] = c.toDataURL() }
+  const loadCv = useCallback(() => {
+    const c = cv.current; if (!c) return
+    const x = c.getContext('2d'); x.clearRect(0, 0, W, H)
+    const u = store.current[key()]
+    if (u) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0); im.src = u }
+  }, [cur, items])
+
+  // pptx render
+  useEffect(() => {
+    if (item.kind !== 'pptx') { slideRef.current = { i: 0, n: 0 }; setSlide({ i: 0, n: 0 }); return }
+    let dead = false
+    const host = pptHost.current; if (!host) return
+    host.innerHTML = ''
+    setBusy('جارٍ تحميل العرض…')
+    import('pptx-preview').then(async ({ init }) => {
+      const p = init(host, { width: W, height: H, mode: 'slide' })
+      ppt.current = p
+      await p.preview(item.buf)
+      if (dead) return
+      const start = item.at || 0
+      if (start > 0) { try { p.renderSingleSlide(start) } catch {} }
+      slideRef.current = { i: p.currentIndex ?? start, n: p.slideCount }
+      setSlide({ ...slideRef.current }); setBusy(''); loadCv()
+    }).catch((e) => { setBusy('تعذّر فتح العرض: ' + (e.message || '')) })
+    return () => { dead = true; try { ppt.current?.destroy() } catch {}; ppt.current = null }
+  }, [cur])
+  useEffect(() => { loadCv() }, [cur, loadCv])
+
+  const go = (d) => {
+    const p = ppt.current; if (!p) return
+    saveCv()
+    try { d > 0 ? p.renderNextSlide() : p.renderPreSlide() } catch {}
+    slideRef.current = { i: p.currentIndex, n: p.slideCount }; setSlide({ ...slideRef.current })
+    setItems((a) => a.map((x) => (x.id === cur ? { ...x, at: p.currentIndex } : x)))
+    loadCv()
+  }
+  const switchTo = (id) => { saveCv(); setCur(id) }
+  useEffect(() => {
+    const k = (e) => { if (item.kind !== 'pptx' || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft' || e.key === 'PageDown') go(1); if (e.key === 'ArrowRight' || e.key === 'PageUp') go(-1) }
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+  })
+
+  const addFiles = async (fl) => {
+    const add = []
+    for (const f of fl) {
+      const kind = kindOf(f), id = 'i' + Date.now() + Math.random().toString(36).slice(2, 6)
+      if (kind === 'pptx') add.push({ id, kind, name: f.name, buf: await f.arrayBuffer() })
+      else add.push({ id, kind, name: f.name, url: URL.createObjectURL(f), type: f.type })
+    }
+    if (add.length) { saveCv(); setItems((a) => [...a, ...add]); setCur(add[0].id); setTool(add[0].kind === 'video' || add[0].kind === 'pdf' || add[0].kind === 'audio' ? 'hand' : 'pen') }
+  }
+  const remove = (id) => { saveCv(); setItems((a) => a.filter((x) => x.id !== id)); if (cur === id) setCur('wb') }
+
+  // drawing
+  const drawing = useRef(null)
+  const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] }
+  const down = (e) => {
+    if (tool === 'hand') return
+    e.preventDefault(); cv.current.setPointerCapture?.(e.pointerId)
+    const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); if (undo.current[k].length > 25) undo.current[k].shift()
+    drawing.current = pt(e)
+    const x = cv.current.getContext('2d'); const [px, py] = drawing.current
+    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? size * 3 : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : color; x.fill(); x.restore()
+  }
+  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.lineWidth = tool === 'eraser' ? size * 3 : size; x.strokeStyle = color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
+  const move = (e) => {
+    if (!drawing.current) return
+    const x = cv.current.getContext('2d'); const [a, b] = drawing.current; const [px, py] = pt(e)
+    x.save(); setStroke(x); x.beginPath(); x.moveTo(a, b); x.lineTo(px, py); x.stroke(); x.restore(); drawing.current = [px, py]
+  }
+  const up = () => { if (drawing.current) { drawing.current = null; saveCv() } }
+  const doUndo = () => { const s = undo.current[key()]; if (!s?.length) return; const u = s.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H); const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0); saveCv() }; im.src = u }
+  const clear = () => { const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); cv.current.getContext('2d').clearRect(0, 0, W, H); saveCv() }
+
+  const Tb = ({ on, onClick, label, children, c }) => (
+    <button onClick={onClick} aria-label={label} title={label} className="pressable shrink-0 w-10 h-10 rounded-full grid place-items-center" style={{ background: on ? '#2563eb' : '#fff', color: on ? '#fff' : '#1f6fc5', border: '2px solid #2563eb', boxShadow: '0 3px 0 rgba(0,0,0,.18)', ...c }}>{children}</button>
+  )
+
+  return (
+    <div className="flex flex-col gap-2" style={{ height: 'calc(100dvh - 185px)', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
+        {onBack && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
+        <Tb on={tool === 'pen'} onClick={() => setTool('pen')} label="قلم"><I d={ic.pen} /></Tb>
+        <Tb on={tool === 'eraser'} onClick={() => setTool('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
+        <Tb on={tool === 'hand'} onClick={() => setTool('hand')} label="تحكم (تشغيل الفيديو / تمرير)"><I d={ic.hand} /></Tb>
+        {COLORS.map((c) => <button key={c} onClick={() => { setColor(c); if (tool !== 'pen') setTool('pen') }} aria-label={'لون ' + c} className="shrink-0 w-8 h-8 rounded-full" style={{ background: c, border: color === c && tool === 'pen' ? '3px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
+        <input type="range" min="2" max="24" value={size} onChange={(e) => setSize(+e.target.value)} className="shrink-0 w-20" aria-label="سماكة" />
+        <Tb onClick={doUndo} label="تراجع"><I d={ic.undo} /></Tb>
+        <Tb onClick={clear} label="مسح الكتابة"><I d={ic.trash} /></Tb>
+        <div className="flex-1" />
+        {item.kind === 'pptx' && slide.n > 0 && <>
+          <Tb onClick={() => go(-1)} label="السابقة"><I d={ic.prev} /></Tb>
+          <span className="shrink-0 font-extrabold text-brand-900 tabular-nums" dir="ltr">{slide.i + 1} / {slide.n}</span>
+          <Tb onClick={() => go(1)} label="التالية"><I d={ic.next} /></Tb>
+        </>}
+      </div>
+
+      <div ref={wrap} dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center" style={{ background: '#e5e7eb', border: '2px solid #2563eb' }}>
+        <div style={{ width: W * scale, height: H * scale }}>
+          <div ref={stage} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: '#fff', overflow: 'hidden' }}>
+            {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
+            {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
+            {item.kind === 'video' && <video src={item.url} controls playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }} />}
+            {item.kind === 'audio' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><audio src={item.url} controls /></div>}
+            {item.kind === 'pdf' && <iframe src={item.url} title={item.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />}
+            {item.kind === 'file' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 34, color: '#334155' }}><div>{item.name}<div style={{ fontSize: 24, marginTop: 16 }}>هذا النوع من الملفات لا يُعرض داخل الموقع. <a href={item.url} download={item.name} style={{ color: '#2563eb', textDecoration: 'underline' }}>تنزيل</a></div></div></div>}
+            <canvas ref={cv} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: tool === 'hand' ? 'auto' : 'none', pointerEvents: tool === 'hand' ? 'none' : 'auto', cursor: 'crosshair' }} />
+            {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 overflow-x-auto shrink-0 pb-1">
+        {items.map((x) => (
+          <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '2px solid #2563eb', background: cur === x.id ? '#2563eb' : '#fff', color: cur === x.id ? '#fff' : '#1f6fc5' }}>
+            <button onClick={() => switchTo(x.id)} className="px-3 h-9 font-bold max-w-[11rem] truncate">{x.name}</button>
+            {x.id !== 'wb' && <button onClick={() => remove(x.id)} aria-label="إزالة" className="px-2 h-9 grid place-items-center"><I d={ic.x} s={14} /></button>}
+          </div>
+        ))}
+        <button onClick={() => fileIn.current?.click()} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#ea7a1a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.plus} s={16} />إضافة ملف</button>
+        <input ref={fileIn} type="file" multiple accept=".pptx,image/*,video/*,audio/*,.pdf,*/*" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = '' }} />
+      </div>
+    </div>
+  )
+}

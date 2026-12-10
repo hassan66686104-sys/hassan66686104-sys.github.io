@@ -31,6 +31,7 @@ import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
 import StudentsView from './views/StudentsView'
+const BoardView = lazy(() => import('./views/BoardView'))
 const ReportsView = lazy(() => import('./views/ReportsView'))
 const SendReportsView = lazy(() => import('./views/SendReportsView'))
 
@@ -124,6 +125,9 @@ function AppInner() {
     return () => { window.removeEventListener('sc-tour-open-class', open); window.removeEventListener('sc-tour-home', home) }
   })
   useEffect(() => { const f = () => { setStudentId(null); setTab('classes') }; window.addEventListener('sc-go-home', f); return () => window.removeEventListener('sc-go-home', f) }, [])
+  const lastTab = useRef('classes'); const [boardOn, setBoardOn] = useState(false)
+  useEffect(() => { if (tab !== 'board') lastTab.current = tab; else setBoardOn(true) }, [tab])
+  const toggleBoard = () => setTab(tab === 'board' ? (lastTab.current || 'classes') : 'board')
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [recovery, setRecovery] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
@@ -271,6 +275,8 @@ function AppInner() {
             <div className="flex-1 lg:hidden" /></>}
           {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" style={{ cursor: 'pointer' }} data-lb={LB("الجدول","Timetable")} aria-label="جدول الحصص"><TimetableIcon /></button>}
           {tab !== 'classes' && <button onClick={randomPick} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("قرعة","Random")} aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
+          {tab !== 'board' ? null : null}
+          <button onClick={toggleBoard} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("السبورة","Board")} aria-label="السبورة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20l4-4 4 4" /></svg></button>
           {tab !== 'classes' && <button onClick={() => { if (!cls) return; if (tab === 'teams') window.dispatchEvent(new Event('sc-open-multi')); else { sessionStorage.setItem('sc-open-multi', '1'); setTab('teams') } }} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("التحدي","Speed")} aria-label="تحدي السرعة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></button>}
           {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("المؤقت","Timer")} aria-label="المؤقت"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v3"/></svg></button>}
           {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white text-[#1f6fc5]')} data-lb={LB("الوقت","Time")} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
@@ -310,7 +316,7 @@ function AppInner() {
       )}
 
       <main className="flex-1 min-h-0">
-        {!cls && !['data', 'classes', 'settings'].includes(tab) ? (
+        {!cls && !['data', 'classes', 'settings', 'board'].includes(tab) ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
             <div className="flex gap-2 justify-center">
@@ -320,6 +326,7 @@ function AppInner() {
           </Empty>
         ) : (
           <>
+            {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
             {tab === 'classes' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
             {tab === 'class' && <ClassroomView {...props} />}
