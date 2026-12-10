@@ -3,6 +3,20 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 function IOS_TOP() { return (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)) ? 'max(env(safe-area-inset-top), 48px)' : 'max(env(safe-area-inset-top), 8px)' }
 const IOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)
 const TOP = IOS_TOP()
+const L = (c, g) => `repeating-linear-gradient(to bottom, transparent 0, transparent ${g - 2}px, ${c} ${g - 2}px, ${c} ${g}px)`
+const PAPERS = [
+  { id: 'white', n: 'أبيض', bg: '#fff' },
+  { id: 'ruled', n: 'مسطّر', bg: `${L('#93c5fd', 56)}, #fff` },
+  { id: 'grid', n: 'مربعات', bg: `repeating-linear-gradient(to right, transparent 0, transparent 38px, #bfdbfe 38px, #bfdbfe 40px), repeating-linear-gradient(to bottom, transparent 0, transparent 38px, #bfdbfe 38px, #bfdbfe 40px), #fff` },
+  { id: 'dots', n: 'نقاط', bg: 'radial-gradient(#94a3b8 3px, transparent 3.5px) 0 0/40px 40px, #fff' },
+  { id: 'sticky', n: 'ستيكي نوت', bg: 'linear-gradient(to bottom, #f5c518 0, #f5c518 70px, #fde047 70px, #fef08a 100%)' },
+  { id: 'cream', n: 'كريمي', bg: '#fef3c7' },
+  { id: 'blue', n: 'أزرق', bg: '#dbeafe' },
+  { id: 'green', n: 'أخضر', bg: '#dcfce7' },
+  { id: 'pink', n: 'وردي', bg: '#fce7f3' },
+  { id: 'chalk', n: 'سبورة خضراء', bg: '#14532d' },
+  { id: 'black', n: 'أسود', bg: '#111827' },
+]
 const W = 1280, H = 720
 const COLORS = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#ffffff']
 const kindOf = (f) => {
@@ -27,6 +41,7 @@ const ic = {
   next: <><path d="M15 6l-6 6 6 6" /></>,
   board: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20l4-4 4 4" /></>,
   x: <><path d="M18 6L6 18M6 6l12 12" /></>,
+  paper: <><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
   full: <><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></>,
 }
 
@@ -38,7 +53,8 @@ export default function BoardView({ onBack, backLabel }) {
   const [size, setSize] = useState(5)
   const [esize, setEsize] = useState(8)
   const [panel, setPanel] = useState(null)
-  const pick = (t) => { if (tool === t && (t === 'pen' || t === 'eraser')) setPanel(panel === t ? null : t); else { setTool(t); setPanel(t === 'hand' ? null : t) } }
+  const pick = (t) => { if (t === 'paper') { setPanel(panel === 'paper' ? null : 'paper'); return }
+    if (tool === t && (t === 'pen' || t === 'eraser')) setPanel(panel === t ? null : t); else { setTool(t); setPanel(t === 'hand' ? null : t) } }
   const [slide, setSlide] = useState({ i: 0, n: 0 })
   const [busy, setBusy] = useState('')
   const [full, setFull] = useState(false)
@@ -157,6 +173,7 @@ export default function BoardView({ onBack, backLabel }) {
         {false && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
         {onBack && !full && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
         <Tb on={tool === 'pen'} onClick={() => pick('pen')} label="قلم"><I d={ic.pen} /></Tb>
+        {item.kind === 'board' && <Tb on={panel === 'paper'} onClick={() => pick('paper')} label="نوع الورق"><I d={ic.paper} /></Tb>}
         <Tb on={tool === 'eraser'} onClick={() => pick('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
         <Tb on={tool === 'hand'} onClick={() => pick('hand')} label="تحكم (تشغيل الفيديو / تمرير)"><I d={ic.hand} /></Tb>
         <Tb onClick={doUndo} label="تراجع"><I d={ic.undo} /></Tb>
@@ -175,7 +192,7 @@ export default function BoardView({ onBack, backLabel }) {
           <button onClick={() => setTools(!tools)} aria-label="أدوات الكتابة" style={{ width: 46, height: 46, borderRadius: 9999, background: tools ? '#ea7a1a' : 'rgba(0,0,0,.55)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={ic.pen} /></button>
         </div>}
         <div style={{ width: W * scale, height: H * scale }}>
-          <div ref={stage} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: '#fff', overflow: 'hidden' }}>
+          <div ref={stage} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
             {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
             {item.kind === 'video' && <video src={item.url} controls playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }} />}
@@ -188,7 +205,8 @@ export default function BoardView({ onBack, backLabel }) {
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
-        {panel && tool !== 'hand' && <div dir="rtl" style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center' }}>
+        {panel && (panel === 'paper' || tool !== 'hand') && <div dir="rtl" style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center' }}>
+          {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === item.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
           {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { setColor(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: color === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
           {panel === 'pen' && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
           {panel === 'eraser' && <><button onClick={() => setEsize(Math.max(8, esize - 8))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.min(60, esize), height: Math.min(60, esize), minWidth: 10, minHeight: 10, borderRadius: 9999, background: '#e2e8f0', border: '2px solid #64748b' }} /><button onClick={() => setEsize(Math.min(120, esize + 8))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => { clear(); setPanel(null) }} aria-label="مسح الكل" style={{ height: 44, padding: '0 14px', borderRadius: 9999, background: '#dc2626', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 20 }}><I d={ic.trash} s={22} />مسح الكل</button></>}
