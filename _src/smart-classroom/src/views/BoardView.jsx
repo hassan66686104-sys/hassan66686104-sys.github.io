@@ -24,6 +24,7 @@ const ic = {
   next: <><path d="M15 6l-6 6 6 6" /></>,
   board: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20l4-4 4 4" /></>,
   x: <><path d="M18 6L6 18M6 6l12 12" /></>,
+  full: <><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></>,
 }
 
 export default function BoardView({ onBack, backLabel }) {
@@ -34,6 +35,9 @@ export default function BoardView({ onBack, backLabel }) {
   const [size, setSize] = useState(5)
   const [slide, setSlide] = useState({ i: 0, n: 0 })
   const [busy, setBusy] = useState('')
+  const [full, setFull] = useState(false)
+  const toggleFull = () => { const on = !full; setFull(on); try { if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen?.() } catch {} }
+  useEffect(() => { const f = () => { if (!document.fullscreenElement) setFull(false) }; document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f) }, [])
   const wrap = useRef(null), stage = useRef(null), cv = useRef(null), ppt = useRef(null), pptHost = useRef(null), fileIn = useRef(null)
   const [scale, setScale] = useState(1)
   const store = useRef({}) // key -> dataURL
@@ -129,9 +133,10 @@ export default function BoardView({ onBack, backLabel }) {
   )
 
   return (
-    <div className="flex flex-col gap-2" style={{ height: 'calc(100dvh - 185px)', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
+    <div className="flex flex-col gap-2" style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#111827', padding: 6 } : { height: 'calc(100dvh - 185px)', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
       <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
-        {onBack && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
+        {full && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
+        {onBack && !full && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
         <Tb on={tool === 'pen'} onClick={() => setTool('pen')} label="قلم"><I d={ic.pen} /></Tb>
         <Tb on={tool === 'eraser'} onClick={() => setTool('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
         <Tb on={tool === 'hand'} onClick={() => setTool('hand')} label="تحكم (تشغيل الفيديو / تمرير)"><I d={ic.hand} /></Tb>
@@ -139,6 +144,7 @@ export default function BoardView({ onBack, backLabel }) {
         <input type="range" min="2" max="24" value={size} onChange={(e) => setSize(+e.target.value)} className="shrink-0 w-20" aria-label="سماكة" />
         <Tb onClick={doUndo} label="تراجع"><I d={ic.undo} /></Tb>
         <Tb onClick={clear} label="مسح الكتابة"><I d={ic.trash} /></Tb>
+        <Tb onClick={toggleFull} label="ملء الشاشة" on={full}><I d={ic.full} /></Tb>
         <div className="flex-1" />
         {item.kind === 'pptx' && slide.n > 0 && <>
           <Tb onClick={() => go(-1)} label="السابقة"><I d={ic.prev} /></Tb>
@@ -158,12 +164,16 @@ export default function BoardView({ onBack, backLabel }) {
             {item.kind === 'file' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 34, color: '#334155' }}><div>{item.name}<div style={{ fontSize: 24, marginTop: 16 }}>هذا النوع من الملفات لا يُعرض داخل الموقع. <a href={item.url} download={item.name} style={{ color: '#2563eb', textDecoration: 'underline' }}>تنزيل</a></div></div></div>}
             <canvas ref={cv} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: tool === 'hand' ? 'auto' : 'none', pointerEvents: tool === 'hand' ? 'none' : 'auto', cursor: 'crosshair' }} />
+            {item.kind === 'pptx' && slide.n > 0 && <>
+              <button onClick={() => go(-1)} aria-label="السابقة" style={{ position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)', width: 110, height: 110, borderRadius: 9999, background: 'rgba(37,99,235,.85)', color: '#fff', display: 'grid', placeItems: 'center', border: '4px solid #fff', zIndex: 5, opacity: slide.i === 0 ? .35 : 1 }}><I d={ic.prev} s={60} /></button>
+              <button onClick={() => go(1)} aria-label="التالية" style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', width: 110, height: 110, borderRadius: 9999, background: 'rgba(22,163,74,.9)', color: '#fff', display: 'grid', placeItems: 'center', border: '4px solid #fff', zIndex: 5, opacity: slide.i >= slide.n - 1 ? .35 : 1 }}><I d={ic.next} s={60} /></button>
+            </>}
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto shrink-0 pb-1">
+      <div className="flex items-center gap-2 overflow-x-auto shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
         {items.map((x) => (
           <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '2px solid #2563eb', background: cur === x.id ? '#2563eb' : '#fff', color: cur === x.id ? '#fff' : '#1f6fc5' }}>
             <button onClick={() => switchTo(x.id)} className="px-3 h-9 font-bold max-w-[11rem] truncate">{x.name}</button>
