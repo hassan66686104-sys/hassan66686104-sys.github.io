@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 
+function IOS_TOP() { return (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)) ? 'max(env(safe-area-inset-top), 48px)' : 'max(env(safe-area-inset-top), 8px)' }
 const IOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)
+const TOP = IOS_TOP()
 const W = 1280, H = 720
 const COLORS = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#ffffff']
 const kindOf = (f) => {
@@ -40,7 +42,8 @@ export default function BoardView({ onBack, backLabel }) {
   const [slide, setSlide] = useState({ i: 0, n: 0 })
   const [busy, setBusy] = useState('')
   const [full, setFull] = useState(false)
-  const toggleFull = () => { const on = !full; setFull(on); try { if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen?.() } catch {} }
+  const [tools, setTools] = useState(false)
+  const toggleFull = () => { const on = !full; setFull(on); setTools(false); try { if (on) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen?.() } catch {} }
   useEffect(() => { const f = () => { if (!document.fullscreenElement) setFull(false) }; document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f) }, [])
   const wrap = useRef(null), stage = useRef(null), cv = useRef(null), ppt = useRef(null), pptHost = useRef(null), fileIn = useRef(null)
   const [scale, setScale] = useState(1)
@@ -137,9 +140,9 @@ export default function BoardView({ onBack, backLabel }) {
   )
 
   return (
-    <div className="flex flex-col gap-2" style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#111827', padding: `${IOS ? 'max(env(safe-area-inset-top), 48px)' : 'max(env(safe-area-inset-top), 6px)'} max(env(safe-area-inset-right), 6px) max(env(safe-area-inset-bottom), 10px) max(env(safe-area-inset-left), 6px)` } : { height: 'calc(100dvh - 185px)', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
-      <div className={"flex items-center gap-2 pb-1 shrink-0 " + (full ? "flex-wrap" : "overflow-x-auto")}>
-        {full && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
+    <div className="flex flex-col gap-2" style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'calc(100dvh - 185px)', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
+      <div className={"flex items-center gap-2 pb-1 shrink-0 " + (full ? "flex-wrap" : "overflow-x-auto")} style={full ? (tools ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(17,24,39,.94)', padding: `${TOP} 112px 8px 8px` } : { display: 'none' }) : undefined}>
+        {false && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
         {onBack && !full && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
         <Tb on={tool === 'pen'} onClick={() => pick('pen')} label="قلم"><I d={ic.pen} /></Tb>
         <Tb on={tool === 'eraser'} onClick={() => pick('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
@@ -154,7 +157,11 @@ export default function BoardView({ onBack, backLabel }) {
         </>}
       </div>
 
-      <div ref={wrap} dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative" style={{ background: '#e5e7eb', border: '2px solid #2563eb' }}>
+      <div ref={wrap} dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative" style={full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }}>
+        {full && <div style={{ position: 'absolute', top: TOP, right: 10, zIndex: 96, display: 'flex', gap: 8 }}>
+          <button onClick={toggleFull} aria-label="الرئيسية" style={{ width: 46, height: 46, borderRadius: 9999, background: 'rgba(37,99,235,.92)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />} /></button>
+          <button onClick={() => setTools(!tools)} aria-label="أدوات الكتابة" style={{ width: 46, height: 46, borderRadius: 9999, background: tools ? '#ea7a1a' : 'rgba(0,0,0,.55)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={ic.pen} /></button>
+        </div>}
         <div style={{ width: W * scale, height: H * scale }}>
           <div ref={stage} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
