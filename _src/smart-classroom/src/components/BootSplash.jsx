@@ -76,7 +76,7 @@ export default function BootSplash() {
   if (phase === 'gone') return null
   const size = Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.36)
   return (
-    <div aria-hidden="true" className="bs-light" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'linear-gradient(180deg,#1f6fc5 0%,#123c73 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: phase === 'leave' ? 0 : 1, transition: 'opacity .8s ease', pointerEvents: phase === 'leave' ? 'none' : 'auto' }}>
+    <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'var(--sc-top-blue, #1f6fc5)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: phase === 'leave' ? 0 : 1, transition: 'opacity .8s ease', pointerEvents: phase === 'leave' ? 'none' : 'auto' }}>
       <div className={reduce ? '' : 'bs-root'} style={{ transform: phase === 'leave' ? 'scale(1.06)' : 'scale(1)', transition: 'transform .8s ease' }}><DrawLogo size={size} /></div>
       {st.status === 'syncing' && <div style={{ position: 'absolute', bottom: '14%', color: 'rgba(255,255,255,.75)', fontSize: 14 }} className="bs-note">جارٍ تحميل بيانات فصولك...</div>}
     </div>

@@ -265,6 +265,7 @@ header.sticky { overflow-anchor: none }
 /* the header owns the notch / status-bar space (instead of the body), so it can never slide under it after a rotation or scroll */
 body { padding-top: 0 !important; }
 header.sticky { top: 0; padding-top: calc(env(safe-area-inset-top) + 8px); }
+.auth-blue { padding-top: env(safe-area-inset-top, 0px); background-color: var(--sc-top-blue, #1f6fc5); }
 
 /* notch / camera cut-out: left and right insets in landscape. The header stays full width and pads its content inward. */
 /* bar must be truly edge-to-edge: body carries no side inset (overflow-x:clip would cut a negative-margin breakout); content gets the inset instead */
@@ -323,7 +324,6 @@ header button.bg-slate-100 { box-shadow: 0 1px 2px rgba(0,0,0,.25) !important; }
 /* TRIAL: white identity - white app background with faint pale-blue educational symbols everywhere (remove this block, the light-edu line in main.jsx and the pg-navy/bs-light classes to roll back) */
 body.light-edu{--edupat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22380%22%20height%3D%22380%22%20viewBox%3D%220%200%20380%20380%22%3E%0A%3Cg%20fill%3D%22none%22%20stroke%3D%22%23d6e6f5%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Cg%20transform%3D%22translate%2826%2C26%29%20scale%281.4%29%22%3E%3Cpath%20d%3D%22M10%2014%20C18%208%2024%208%2028%2012%20C32%208%2038%208%2046%2014%20L46%2042%20C38%2036%2032%2036%2028%2040%20C24%2036%2018%2036%2010%2042%20Z%22%2F%3E%3Cpath%20d%3D%22M28%2012%20L28%2040%22%2F%3E%3C%2Fg%3E%0A%3Cg%20transform%3D%22translate%28225%2C36%29%20rotate%2818%2028%2028%29%20scale%281.4%29%22%3E%3Cpath%20d%3D%22M12%2044%20L16%2032%20L40%208%20L48%2016%20L24%2040%20Z%22%2F%3E%3Cpath%20d%3D%22M16%2032%20L24%2040%22%2F%3E%3Cpath%20d%3D%22M40%208%20L43%205%20L51%2013%20L48%2016%22%2F%3E%3C%2Fg%3E%0A%3Cg%20transform%3D%22translate%28128%2C148%29%20scale%281.4%29%22%3E%3Cellipse%20cx%3D%2228%22%20cy%3D%2228%22%20rx%3D%2222%22%20ry%3D%229%22%2F%3E%3Cellipse%20cx%3D%2228%22%20cy%3D%2228%22%20rx%3D%2222%22%20ry%3D%229%22%20transform%3D%22rotate%2860%2028%2028%29%22%2F%3E%3Cellipse%20cx%3D%2228%22%20cy%3D%2228%22%20rx%3D%2222%22%20ry%3D%229%22%20transform%3D%22rotate%28120%2028%2028%29%22%2F%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2228%22%20r%3D%222.6%22%20fill%3D%22%23d6e6f5%22%20stroke%3D%22none%22%2F%3E%3C%2Fg%3E%0A%3Cg%20transform%3D%22translate%2834%2C238%29%20scale%281.4%29%22%3E%3Cpath%20d%3D%22M8%2048%20L8%208%20L48%2048%20Z%22%2F%3E%3Cpath%20d%3D%22M16%2040%20L16%2024%20L32%2040%20Z%22%2F%3E%3C%2Fg%3E%0A%3Cg%20transform%3D%22translate%28222%2C242%29%20scale%281.4%29%22%3E%3Crect%20x%3D%2210%22%20y%3D%228%22%20width%3D%2236%22%20height%3D%2224%22%20rx%3D%223%22%2F%3E%3Cpath%20d%3D%22M28%2032%20L28%2040%22%2F%3E%3Cpath%20d%3D%22M18%2044%20L38%2044%22%2F%3E%3C%2Fg%3E%0A%3C%2Fg%3E%3C%2Fsvg%3E");background:#ffffff!important;background-image:var(--edupat)!important;background-repeat:repeat!important;background-size:380px 380px!important;}
 body.light-edu .pg-navy,body.light-edu .pg-white,body.light-edu .seat-white{background:transparent!important}
-body.light-edu .bs-light{background:linear-gradient(180deg,#1f6fc5 0%,#123c73 100%)!important}
 body.light-edu .bs-note{color:rgba(255,255,255,.85)!important}
 body.light-edu main [class*="text-white/"]:not(button):not([role=button]):not(th):not(th *):not([data-ondark]):not([data-ondark] *){color:#2e4d74!important}
 body.light-edu main .team-card{background:rgba(255,255,255,.9)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -369,7 +369,7 @@ body.light-edu main .team-card,body.light-edu main .seat-white,body.light-edu ma
 body.light-edu main .team-card{background:linear-gradient(180deg,#ffffff,#eef5fd)!important;border:1px solid rgba(255,255,255,.8)!important}
 body.light-edu main .seat-white{background:rgba(255,255,255,.94)!important}
 body.light-edu .tile3d{box-shadow:0 1px 0 #0f3f80,0 8px 0 #123c73,0 16px 26px rgba(5,25,70,.55),inset 0 2px 0 rgba(255,255,255,.55)!important;background:linear-gradient(180deg,#5aa9f0 0%,#2f86dc 45%,#1a5fb0 100%)!important}
-header{background:linear-gradient(180deg,#3d92e6 0%,#1f6fc5 55%,#185da8 100%)!important}
+header.sticky{background:var(--sc-top-blue,#1f6fc5)!important}
 /* v57: laptop 2x2 groups must fit on screen */
 @media (min-width:1024px){
  .team-row{padding-top:3px!important;padding-bottom:3px!important;gap:10px!important}
