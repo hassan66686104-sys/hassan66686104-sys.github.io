@@ -265,7 +265,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const inlineRef = useRef(null); inlineRef.current = inlinePick
   useEffect(() => { const f = () => setPickChoose(true); window.addEventListener('sc-inline-pick', f); return () => window.removeEventListener('sc-inline-pick', f) }, [])
   const closePick = () => { setPickChoose(false); clearTimeout(pickTm.current); setPickBusy(false); setPickWin(null); setHl(null) }
-  useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
+  useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-close-wheel', () => setWheel(null)); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
   const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
   const [hist, setHist] = useState(() => lsGet('sc-rhist-' + cls.id, { s: [], t: [] }))
   useEffect(() => { setHist(lsGet('sc-rhist-' + cls.id, { s: [], t: [] })) }, [cls.id])
@@ -678,6 +678,14 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         <button className={btn} style={bs('#2563eb')} onClick={() => setShowSet(true)} title="إعدادات العجلة"><Ico n="w_gear" size="1.4rem" /></button>
         <button className={btn} style={bs('#16a34a')} onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title={`تصفير سجل الاختيار (${hist[key].length})`}><Ico n="w_ref" size="1.4rem" /></button>
         {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
+        <div className="w-full flex flex-row items-start justify-center gap-3 mt-1" dir="rtl">
+          {[['menu', 'القائمة', '#64748b', 'menu'], ['classes', 'الرئيسية', '#2563eb', 'm_home'], ['cls', 'الفصل', '#16a34a', 'm_class'], ['grades', 'الدرجات', '#ea7a1a', 'm_grades'], ['teams', 'الفرق', '#7c3aed', 'm_teams']].map(([k, lb, c, ic]) => (
+            <button key={k} onClick={() => { if (k === 'teams') onClose(); else window.dispatchEvent(new CustomEvent('sc-nav', { detail: k })) }} aria-label={lb} className="flex flex-col items-center gap-1 active:scale-95">
+              <span className="w-11 h-11 rounded-full grid place-items-center text-white" style={{ background: c, boxShadow: '0 4px 0 rgba(0,0,0,.22)' }}>{ic === 'menu' ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg> : <Ico n={ic} size="1.4rem" />}</span>
+              <span className="text-[11px] font-extrabold" style={{ color: '#123c73' }}>{lb}</span>
+            </button>
+          ))}
+        </div>
       </div>
       {win && (
         <div className={`absolute inset-0 z-[30] bg-black/85 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>

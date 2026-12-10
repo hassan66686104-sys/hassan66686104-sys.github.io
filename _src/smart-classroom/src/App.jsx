@@ -174,6 +174,7 @@ function AppInner() {
   const [clsMenu, setClsMenu] = useState(false) // top-bar class picker dropdown
   const [sbOpen, setSbOpen] = useState(false)
   const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { return !v }); else setMenu(true) }
+  useEffect(() => { const f = (e) => { const k = e.detail; if (k === 'menu') toggleMenu(); else if (k === 'cls') setClsMenu(true); else setTab(k) }; window.addEventListener('sc-nav', f); return () => window.removeEventListener('sc-nav', f) })
   const [prefs] = usePrefs()
   const L = (x) => tr(prefs.lang, x)
   const LB = (a, e) => (prefs.lang === "en" ? e : a)
@@ -267,7 +268,7 @@ function AppInner() {
         <LessonBar />
       </header>
       {clsMenu && (
-        <div className="fixed inset-0 z-[65] no-print" onClick={() => setClsMenu(null)}>
+        <div className="fixed inset-0 z-[75] no-print" onClick={() => setClsMenu(null)}>
           <div className="absolute inset-0 bg-black/40" />
           <div className="pop-white pop-in absolute right-2 left-2 sm:right-4 sm:left-auto sm:w-80 rounded-3xl p-3 shadow-2xl" style={{ top: 'calc(var(--hdr-h, 56px) + 8px)', maxHeight: '70dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2 px-1">
@@ -319,7 +320,7 @@ function AppInner() {
       </main>
 
       {(
-        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:top-[72px] z-[55] lg:z-[35] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false); setSbOpen(false) }}>
+        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:top-[72px] z-[70] lg:z-[61] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false); setSbOpen(false) }}>
           <div data-scrim="1" className="absolute inset-0 bg-slate-900/25 lg:hidden" />
           <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-0 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto menu-slide" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 pb-3 text-white relative" style={{ background: '#1f6fc5', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
@@ -332,7 +333,7 @@ function AppInner() {
               <div key={g.title} className="pt-3 pb-1">
                 <div className="px-5 pb-1.5 text-xs font-extrabold text-brand-700">{L(g.title)}</div>
                 {g.items.map((t) => (
-                  <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else setTab(t.key); setMenu(false) }}
+                  <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else { window.dispatchEvent(new Event('sc-close-wheel')); setTab(t.key) } setMenu(false) }}
                     className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-brand-50 text-brand-900 font-extrabold border-e-4 border-brand-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
                     <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#1f6fc5' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
                 ))}
