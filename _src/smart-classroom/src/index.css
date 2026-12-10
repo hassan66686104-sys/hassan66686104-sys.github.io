@@ -509,3 +509,6 @@ body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="ال
 .sc-pptx .pptx-preview-wrapper-next,.sc-pptx .pptx-preview-wrapper-pre,.sc-pptx .pptx-preview-wrapper-pagination{display:none!important}
 body.th-vivid header[data-tab="classes"] .hdr-row>button:not(.z1):not(.z2):not(.z3):not([aria-label="القائمة"]):not([aria-label="الأدوات"]){width:56px!important}
 body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
+
+@keyframes behavior-coin-drop { from { transform: translateY(-44px) scale(.72); opacity: 0; } 75% { transform: translateY(4px) scale(1.08); opacity: 1; } to { transform: translateY(0) scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) { .behavior-coin { animation: behavior-coin-drop .44s ease-out both; } }

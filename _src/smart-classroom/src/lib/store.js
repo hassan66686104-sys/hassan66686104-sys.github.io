@@ -1,3 +1,4 @@
+import { clearBehaviorDemo } from './behavior'
 // Central data store: in-memory tables, optimistic writes, a persistent outbox
 // (so nothing is lost when the page closes or the network drops) and Supabase
 // realtime so several devices stay in sync.
@@ -466,6 +467,7 @@ export function initAuth() {
 }
 
 export function startDemo() {
+  clearBehaviorDemo()
   demoMode = true
   outbox = []
   state.data = emptyData()
@@ -474,6 +476,7 @@ export function startDemo() {
   DEFAULT_INDICATORS.forEach(([name, emoji, color], i) => insert('sc_indicators', { name, emoji, color, sort: i }))
 }
 export function exitDemo() {
+  clearBehaviorDemo()
   demoMode = false
   state.data = emptyData()
   state.user = null

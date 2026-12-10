@@ -29,6 +29,7 @@ export const sfx = {
   coin: (i = 0) => { tone(988 + i * 40, 0, 0.08, { type: 'triangle', vol: 0.18 }); tone(1319 + i * 40, 0.07, 0.16, { type: 'triangle', vol: 0.18 }) },
   chime: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.35, { vol: 0.2 })),
   fanfare: () => { [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.2, { type: 'triangle', vol: 0.22 })); [784, 988, 1319].forEach((f) => tone(f, 0.4, 0.7, { type: 'triangle', vol: 0.18 })) },
+  deposit: () => { for (let i = 0; i < 4; i++) { tone(2350 - i * 140, i * 0.065, 0.05, { type: 'triangle', vol: 0.18, to: 1300 }); tone(430 + i * 88, i * 0.065, 0.035, { type: 'square', vol: 0.046 }) } },
   down: () => tone(400, 0, 0.3, { type: 'sawtooth', vol: 0.12, to: 150 }),
   warn: () => { tone(880, 0, 0.18, { type: 'square', vol: 0.15 }); tone(660, 0.22, 0.18, { type: 'square', vol: 0.15 }); tone(880, 0.44, 0.18, { type: 'square', vol: 0.15 }) },
   hush: () => { tone(700, 0, 0.5, { vol: 0.15, to: 300 }); tone(500, 0.1, 0.5, { vol: 0.1, to: 200 }) },

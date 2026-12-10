@@ -1,3 +1,4 @@
+import BehaviorWallet, { Coin } from './BehaviorWallet'
 import { useMemo, useState } from 'react'
 import { Sheet as ProfileSheet } from './StudentsView'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
@@ -42,6 +43,7 @@ export default function StudentDrawer({ studentId, onClose, onNavigate, data, cl
 }
 
 function Profile({ s, data, classrooms, onClose, tab, setTab }) {
+  const [rewardReason, setRewardReason] = useState('')
   const [cam, setCam] = useState(false)
   const [pm, setPm] = useState(false)
   const cls = data.sc_classrooms.get(s.classroom_id)
@@ -77,9 +79,9 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
           </div>
         </div>
         <div className="mt-3 flex gap-1 overflow-x-auto scroll-thin pb-1 -mx-1 px-1">
-          {[['overview','📊','نظرة عامة','#3b82d6'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
-            <button key={v} onClick={() => setTab(v)} className={'flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-1 ring-white/70' : 'opacity-85')} style={{ background: tab === v ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.3)', borderBottom: '3px solid ' + col }}>
-              <span className="text-lg leading-none">{ic}</span>{lb}
+          {[['overview','📊','نظرة عامة','#3b82d6'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['behavior',null,'رصيد','#c58a14'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
+            <button key={v} onClick={() => { setRewardReason(''); setTab(v) }} className={'flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-1 ring-white/70' : 'opacity-85')} style={{ background: tab === v ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.3)', borderBottom: '3px solid ' + col }}>
+              <span className="text-lg leading-none">{v === 'behavior' ? <Coin size={18} /> : ic}</span>{lb}
             </button>))}
         </div>
       </div>
@@ -87,7 +89,8 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
         {tab === 'overview' && <div><WaPdfButton s={s} data={data} idx={idx} /></div>}
         {tab === 'overview' && <Overview s={s} idx={idx} stat={stat} data={data} />}
         {tab === 'grades' && <OfficialBar s={s} cls={cls} idx={idx} />}
-        {tab === 'grades' && <Grades s={s} idx={idx} stat={stat} />}
+        {tab === 'grades' && <Grades s={s} idx={idx} stat={stat} onBehaviorReward={reason => { setRewardReason(reason); setTab('behavior') }} />}
+        {tab === 'behavior' && <BehaviorWallet student={s} initialReason={rewardReason} />}
         {tab === 'notes' && <Notes s={s} idx={idx} />}
         {tab === 'attendance' && <Attendance s={s} data={data} />}
         {tab === 'history' && <History s={s} data={data} />}
@@ -150,9 +153,10 @@ function Mini({ label, value, color, bar }) {
 }
 
 const GCOL = ['#2563eb', '#16a34a', '#d97706', '#7c3aed', '#be123c', '#3b82d6']
-function Grades({ s, idx, stat }) {
+function Grades({ s, idx, stat, onBehaviorReward }) {
   const g = idx.grades.get(s.id)
   const [att, setAtt] = useState(null)
+  const [reward, setReward] = useState(null)
   useAttachTick()
   if (!idx.columns.length) return <div className="text-sm text-slate-500 text-center py-6">لا توجد أعمدة تقييم بعد. أضفها من صفحة الدرجات.</div>
   const pct = stat.max ? Math.round((stat.sum / stat.max) * 100) : 0
@@ -163,6 +167,7 @@ function Grades({ s, idx, stat }) {
         <div className="flex-1"><div className="text-sm opacity-80">المجموع</div><div className="text-2xl font-extrabold leading-tight">{fmt(stat.sum)} <span className="text-lg opacity-80">/ {fmt(stat.max)}</span></div></div>
         <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e1eef5', color: '#1a5499' }}>{pct}%</div>
       </div>
+      {reward && <button onClick={() => onBehaviorReward(reward)} className="w-full rounded-xl bg-emerald-700 text-white font-bold py-2">إضافة مكافأة لرصيد السلوك</button>}
       {idx.columns.map((c, i) => {
         const v = g?.get(c.id)?.score
         const col = GCOL[i % GCOL.length]
@@ -177,7 +182,7 @@ function Grades({ s, idx, stat }) {
               <div className="text-[10px] text-slate-400 leading-none mt-0.5">{fmtDate(c.taken_on)}</div>
             </div>
             <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="＋" className="w-16 h-10 text-center text-xl font-extrabold rounded-xl outline-none sf-input" style={{ border: `2px ${v == null ? 'dashed' : 'solid'} ${col}`, background: v == null ? col + '12' : undefined }} defaultValue={v ?? ''} key={c.id + String(v)}
-              onBlur={(e) => saveGrade(c, s.id, e.target.value, v)} />
+              onBlur={(e) => { const raw = e.target.value; if (saveGrade(c, s.id, raw, v) && raw !== '' && /سلوك/.test(cat || nm || '')) setReward(nm); }} />
             <span className="text-base font-bold text-slate-400 w-8 shrink-0">/{fmt(c.max_score)}</span>
             <button onClick={() => setAtt({ col: c, stu: s })} title="مرفقات" className="me-2 shrink-0 rounded-full px-2 h-8 text-sm font-bold active:scale-95" style={{ background: n ? '#fbbf24' : '#f1f5f9', color: n ? '#451a03' : '#475569', border: '1px solid #cbd5e1' }}>📎{n ? ' ' + n : ''}</button>
           </div>
@@ -191,6 +196,7 @@ export function saveGrade(col, studentId, raw, prev) {
   const v = raw === '' ? null : Math.max(0, Math.min(Number(col.max_score), Number(raw)))
   if (v === (prev ?? null) || (raw !== '' && isNaN(v))) return
   upsertBy('sc_grades', { column_id: col.id, student_id: studentId }, { score: v })
+  return true
 }
 
 function NoteRow({ n, onDelete }) {
