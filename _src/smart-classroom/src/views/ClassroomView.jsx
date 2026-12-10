@@ -706,7 +706,8 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
         )}
       </div>
 {s.info?.role && (() => { const r = ROLES.find((x) => x[0] === s.info.role); return r ? <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-full px-1.5 font-bold text-white whitespace-nowrap" style={{ fontSize: 10, background: '#1f6fc5' }}>{r[3]}</div> : null })()}
-      <div className="flex items-center gap-0.5 w-full mt-1"><div className="flex-1 min-w-0 text-center font-bold text-white leading-[1.15] break-words" style={{ fontSize: Math.max(9, Math.min(fs, Math.round(w * 0.2))), overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div>{!overlay && <QuickCoin student={s} compact />}</div>
+      <div className="flex items-center gap-0.5 w-full mt-1"><div className="flex-1 min-w-0 text-center font-bold text-white leading-[1.15] break-words" style={{ fontSize: Math.max(9, Math.min(fs, Math.round(w * 0.2))), overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 1px 3px rgba(0,0,0,.55)' }}>{name}</div></div>
+      {!overlay && <div className="w-full flex justify-end"><QuickCoin student={s} compact /></div>}
       
       {showLevels() && zoom >= 0.7 && pct != null && <div className="text-white/85 font-semibold leading-none mt-0.5" style={{ fontSize: fs * 0.78, textShadow: '0 1px 2px rgba(0,0,0,.5)' }}>{fmt(pct, 0)}%</div>}
     </div>

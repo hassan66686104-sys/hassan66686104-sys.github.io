@@ -511,8 +511,11 @@ body.th-vivid header[data-tab="classes"] .hdr-row>button:not(.z1):not(.z2):not(.
 body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
 
 /* Quick behavior points are separate from grades and team scores. */
-.sc-quick-coin{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:26px;min-height:30px;padding:0 2px;border:0;border-radius:5px;background:transparent;vertical-align:middle;touch-action:manipulation;position:relative;z-index:1}
-.sc-quick-coin svg{flex:none}.sc-quick-coin-small{min-width:22px;min-height:24px}.sc-quick-coin-small svg{width:17px;height:17px}
+.sc-quick-coin{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;max-width:100%;min-height:32px;padding:0 2px;border:0;border-radius:5px;background:transparent;vertical-align:middle;touch-action:manipulation;position:relative;z-index:1}
+.sc-quick-coin svg{flex:none;display:block}
+.sc-quick-coin-value{direction:ltr;min-width:1.35em;padding:.15em .28em;border-radius:6px;background:#fff3c4;color:#713e08;font-weight:900;font-size:14px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-quick-coin-small{gap:2px;min-height:27px}.sc-quick-coin-small svg{width:22px;height:22px}.sc-quick-coin-small .sc-quick-coin-value{font-size:12px}
+.seat-c .sc-quick-coin{gap:2px;padding:0 1px}.seat-c .sc-quick-coin-value{min-width:0;font-size:10px;padding-inline:.16em;overflow:hidden;text-overflow:ellipsis}
 .sc-quick-coin:focus-visible{outline:2px solid #1f6fc5;outline-offset:2px}.sc-quick-coin:active svg{transform:scale(.87)}
 .sc-coin-effect{position:fixed;width:0;height:0;pointer-events:none;z-index:152}
 .sc-flying-coin{position:absolute;left:-18px;top:-18px;filter:drop-shadow(0 3px 4px #9a630c77);opacity:0;animation:sc-fly-coin .71s cubic-bezier(.28,.66,.35,1) backwards}

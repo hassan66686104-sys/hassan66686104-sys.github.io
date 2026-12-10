@@ -5,6 +5,7 @@ import { prepareSfx, sfx } from '../lib/sound'
 import { changeQuick, classGradeCredit, gradeRuleKey, gradeRules, loadQuick, quickKey, quickValue, resetGradeRules, subscribeQuick, undoQuick } from '../lib/quickBalance'
 
 const fmt = new Intl.NumberFormat('ar-QA').format
+const balanceFmt = new Intl.NumberFormat('ar-QA-u-nu-latn').format
 const categories = [['سلوك', 5], ['مشاركة', 3], ['إجابة', 4], ['تعاون', 3], ['أخرى', 5]]
 const button = 'px-3 py-2 rounded-xl font-extrabold disabled:opacity-50'
 export default function QuickCoin({ student, compact }) {
@@ -27,7 +28,7 @@ export default function QuickCoin({ student, compact }) {
   const [mode, setMode] = useState(null), [category, setCategory] = useState('سلوك'), [amount, setAmount] = useState(5), [error, setError] = useState(false), [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null), [undoError, setUndoError] = useState(false)
   useEffect(() => { if (!feedback) return; const t = setTimeout(() => setFeedback(null), 8000); return () => clearTimeout(t) }, [feedback])
-  const saving = useRef(false), modal = useRef(null), trigger = useRef(null)
+  const saving = useRef(false), modal = useRef(null), trigger = useRef(null), coin = useRef(null)
   useEffect(() => { setMode(null); if (user?.id) loadQuick(k, demo).catch(() => {}) }, [k, demo, user?.id])
   useEffect(() => { if (mode) modal.current?.focus() }, [mode])
   if (!user?.id) return null
@@ -43,7 +44,7 @@ export default function QuickCoin({ student, compact }) {
     saving.current = true; setBusy(true); setError(false)
     try {
       const result = await changeQuick(k, demo, mode === 'deduct' ? -n : n * multiplier, credit)
-      const rect = trigger.current?.getBoundingClientRect()
+      const rect = coin.current?.getBoundingClientRect()
       setMode(null); trigger.current?.focus({ preventScroll: true }); setUndoError(false)
       setFeedback({ ...result, label: mode === 'deduct' ? 'مخالفة' : category, delta: result.next - result.previous, x: rect ? rect.left + rect.width / 2 : innerWidth / 2, y: rect ? rect.top + rect.height / 2 : innerHeight / 2, at: Date.now() })
       try { mode === 'deduct' ? sfx.balanceDeduct() : sfx.balanceAdd() } catch {}
@@ -59,7 +60,8 @@ export default function QuickCoin({ student, compact }) {
   }
   return <>
     <button ref={trigger} type="button" data-quick-coin={student.id} data-balance={value ?? ''} title={title} aria-label={title} aria-haspopup="dialog" className={'sc-quick-coin' + (compact ? ' sc-quick-coin-small' : '')} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setError(false); setMode('menu') }}>
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a518" stroke="#ac6a08" strokeWidth="1.2"/><circle cx="12" cy="12" r="7.4" fill="#ffdf58" stroke="#f8c12b"/><path d="m12 6.4 1.65 3.35 3.7.54-2.68 2.6.64 3.68L12 14.83l-3.31 1.74.64-3.68-2.68-2.6 3.7-.54Z" fill="#a76007"/></svg>
+      <svg ref={coin} aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a518" stroke="#ac6a08" strokeWidth="1.2"/><circle cx="12" cy="12" r="7.4" fill="#ffdf58" stroke="#f8c12b"/><path d="m12 6.4 1.65 3.35 3.7.54-2.68 2.6.64 3.68L12 14.83l-3.31 1.74.64-3.68-2.68-2.6 3.7-.54Z" fill="#a76007"/></svg>
+      <span className="sc-quick-coin-value" aria-hidden="true">{value == null ? '…' : balanceFmt(value)}</span>
     </button>
     {feedback && !mode && createPortal(<div key={feedback.at} dir="rtl" onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
       <div aria-hidden="true" className="sc-coin-effect" style={{ left: feedback.x, top: Math.max(44, feedback.y), '--coin-away': feedback.x > innerWidth / 2 ? '-1' : '1' }}>
