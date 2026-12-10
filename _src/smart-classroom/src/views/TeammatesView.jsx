@@ -217,6 +217,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     step()
   }
   const [multi, setMulti] = useState(false)
+  useEffect(() => { const f = () => setMulti(true); if (sessionStorage.getItem('sc-open-multi')) { sessionStorage.removeItem('sc-open-multi'); setMulti(true) } window.addEventListener('sc-open-multi', f); return () => window.removeEventListener('sc-open-multi', f) }, [])
   const [wheel, setWheel] = useState(null) // 'student' | 'team'
   const [hl, setHl] = useState(null), [pickWin, setPickWin] = useState(null), [pickBusy, setPickBusy] = useState(false)
   const [timed, setTimed] = useState(() => localStorage.getItem('sc-pick-timed') === '1'), [verdict, setVerdict] = useState(null), [left, setLeft] = useState(10)
@@ -490,7 +491,6 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <Item icon="☰" text="القائمة (كل الصفحات)" onClick={() => { setSheet(null); act('menu') }} />
               <div className="h-3 bg-slate-100" />
               <Item icon="🎲" text="اختيار مجموعة عشوائية" onClick={() => { setSheet(null); setWheel('team') }} />
-              <Item icon="⚡" text="تحدي السرعة: اختيار عدة طلاب من كل فريق" onClick={() => { setSheet(null); setMulti(true) }} />
               <Item icon="🎲" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
               <Item icon="🧹" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
               <Item icon="✅" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />

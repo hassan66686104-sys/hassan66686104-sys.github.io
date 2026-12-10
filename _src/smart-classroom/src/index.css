@@ -502,3 +502,6 @@ header.hdr-up .hdr-row{display:none!important}
 body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="القائمة"],body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]{background:transparent!important;border:0!important;box-shadow:none!important;width:38px!important;height:38px!important;padding:0!important;justify-content:center;color:#fff!important;font-size:30px!important;line-height:1}
 body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="القائمة"]::after,body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]::after{display:none!important}
 body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]>svg{background:transparent!important;box-shadow:none!important;width:32px!important;height:32px!important;padding:2px}
+@media (max-width:420px){body.th-vivid header .hdr-row{gap:2px!important}
+body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3){width:36px!important}
+body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="القائمة"],body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]{width:34px!important}}
