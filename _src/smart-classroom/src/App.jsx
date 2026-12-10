@@ -320,8 +320,8 @@ function AppInner() {
 
       {(
         <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:top-[72px] z-[55] lg:z-[35] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false); setSbOpen(false) }}>
-          <div data-scrim="1" className="absolute inset-0 bg-slate-900/55 lg:hidden" />
-          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-0 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto pop-in" onClick={(e) => e.stopPropagation()}>
+          <div data-scrim="1" className="absolute inset-0 bg-slate-900/25 lg:hidden" />
+          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-0 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto menu-slide" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 pb-3 text-white relative" style={{ background: '#1f6fc5', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
               <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">{prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
