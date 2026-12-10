@@ -106,9 +106,11 @@ function AppInner() {
   const [addOpen, setAddOpen] = useState(false)
   const [hdrUp, setHdrUp] = useState(() => localStorage.getItem('sc-hdr-up') === '1')
   const [hdrAuto, setHdrAuto] = useState(false)
+  const tabRef = useRef(tab); tabRef.current = tab
+  useEffect(() => { if (tab === 'teams') setHdrAuto(false) }, [tab])
   const toggleHdr = () => { if (hdrUp || hdrAuto) { setHdrAuto(false); setHdrUp(false); localStorage.setItem('sc-hdr-up', '0') } else { setHdrUp(true); localStorage.setItem('sc-hdr-up', '1') } }
   useEffect(() => {
-    let t; const arm = () => { clearTimeout(t); t = setTimeout(() => setHdrAuto(true), 7000) }
+    let t; const arm = () => { clearTimeout(t); t = setTimeout(() => { if (tabRef.current !== 'teams') setHdrAuto(true) }, 7000) }
     const act = (e) => { if (e && e.type === 'pointerdown' && e.clientY < 70) setHdrAuto(false); arm() }
     arm(); const ev = ['pointerdown', 'keydown', 'scroll', 'wheel']
     ev.forEach((n) => window.addEventListener(n, act, { passive: true, capture: true }))
