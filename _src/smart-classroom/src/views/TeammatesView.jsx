@@ -120,8 +120,8 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
           <div className="absolute inset-0 flex flex-wrap content-center justify-center overflow-auto" style={{ gap: 14, padding: 16, paddingBottom: 80 }}>
             <div className="w-full flex justify-center gap-2.5" style={{ maxWidth: 560 }}>
               {SECTIONS.map(([k, ic, lb], i) => { const c = [['#2563eb', '#dbe8ff'], ['#16a34a', '#d8f3e1'], ['#ea7a1a', '#ffe6cc'], ['#7c3aed', '#eadcff']][i % 4]; return (
-                <div key={k} className="flex-1 flex flex-col items-center gap-2" style={{ maxWidth: 128 }}>
-                  <button onPointerDown={() => sfx.tap()} onClick={() => setPick(k)} className="pressable w-full rounded-2xl flex flex-col items-center justify-center gap-2 py-3" style={{ minHeight: 112, background: '#fff', border: '2px solid ' + c[0], boxShadow: '0 5px 0 ' + c[1] + ', 0 10px 18px rgba(15,40,90,.15)' }}>
+                <div key={k} className="flex flex-col items-center gap-2" style={{ flex: '1 1 0', minWidth: 0, maxWidth: 128 }}>
+                  <button onPointerDown={() => sfx.tap()} onClick={() => setPick(k)} className="pressable w-full rounded-2xl flex flex-col items-center justify-center gap-2 py-3" style={{ height: 132, background: '#fff', border: '2px solid ' + c[0], boxShadow: '0 5px 0 ' + c[1] + ', 0 10px 18px rgba(15,40,90,.15)' }}>
                     <span className="grid place-items-center rounded-full text-white" style={{ width: 52, height: 52, background: c[0], boxShadow: '0 4px 0 rgba(0,0,0,.22)' }}><Ico n={ic} size="1.6rem" /></span>
                     <span className="text-sm font-extrabold leading-tight text-center flex items-center justify-center px-1" style={{ minHeight: 32, color: '#123c73' }}>{lb}</span>
                   </button>
@@ -658,7 +658,8 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   }
 
   useEffect(() => { try { history.pushState({ scWheel: 1 }, '') } catch {} const pop = () => onClose(); const key = (e) => { if (e.key === 'Escape') onClose() }; window.addEventListener('popstate', pop); window.addEventListener('keydown', key); return () => { window.removeEventListener('popstate', pop); window.removeEventListener('keydown', key); try { if (history.state && history.state.scWheel) history.back() } catch {} } }, [])
-  const btn = 'w-11 h-11 rounded-full grid place-items-center text-white shadow bg-[#1a5499] border border-[#1f6fc5] active:scale-95'
+  const btn = 'w-11 h-11 rounded-full grid place-items-center text-white active:scale-95'
+  const bs = (c) => ({ background: c, boxShadow: '0 4px 0 rgba(0,0,0,.22)' })
   return (
     <Stage>
       <div className="absolute inset-0 z-[7] flex flex-col items-center justify-center pb-2">
@@ -667,15 +668,15 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
           <canvas ref={cv} width={720} height={720} onClick={spin} className="w-full h-auto cursor-pointer" />
           <div className={`mx-auto -mt-6 text-center pt-3 pb-1 text-amber-900/80 ${prefs.badgePos === 'top' ? '!absolute left-1/2 -translate-x-1/2 -top-10 !mt-0' : ''} ${{ sm: 'w-1/4 text-xs', md: 'w-1/3 text-sm', lg: 'w-1/2 text-lg font-bold' }[prefs.badgeSize] || 'w-1/3 text-sm'}`} style={{ background: 'linear-gradient(#c8924f,#a8713a)', clipPath: 'polygon(12% 0,88% 0,100% 100%,0 100%)' }}>{cls.name}</div>
         </div>
-        <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار مجموعة' : 'لفّ لاختيار طالب'}</button>
+        <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={bs('#2563eb')}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار مجموعة' : 'لفّ لاختيار طالب'}</button>
       </div>
       <div className="absolute top-3 left-3 right-3 z-10 flex flex-row flex-wrap items-center gap-2 safe-top" dir="ltr">
-        <button onClick={onClose} title="رجوع" aria-label="رجوع" className="h-12 px-4 rounded-full text-white font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#123c73', border: '1.5px solid #1f6fc5', fontSize: 16 }}><Ico n="w_back" size="1.2rem" />رجوع</button>
-        <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب"><Ico n={kind === 'team' ? 'w_team' : 'w_stu'} size="1.4rem" /></button>
-        <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء"><Ico n={names ? 'w_eye' : 'w_eyeoff'} size="1.4rem" /></button>
-        <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت"><Ico n={snd ? 'w_vol' : 'w_mute'} size="1.4rem" /></button>
-        <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة"><Ico n="w_gear" size="1.4rem" /></button>
-        <button className={btn} onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title={`تصفير سجل الاختيار (${hist[key].length})`}><Ico n="w_ref" size="1.4rem" /></button>
+        <button onClick={onClose} title="رجوع" aria-label="رجوع" className="h-12 px-4 rounded-full text-white font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ ...bs('#2563eb'), fontSize: 16 }}><Ico n="w_back" size="1.2rem" />رجوع</button>
+        <button className={btn} style={bs('#16a34a')} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب"><Ico n={kind === 'team' ? 'w_team' : 'w_stu'} size="1.4rem" /></button>
+        <button className={btn} style={bs('#ea7a1a')} onClick={() => setNames(!names)} title="إظهار الأسماء"><Ico n={names ? 'w_eye' : 'w_eyeoff'} size="1.4rem" /></button>
+        <button className={btn} style={bs('#7c3aed')} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت"><Ico n={snd ? 'w_vol' : 'w_mute'} size="1.4rem" /></button>
+        <button className={btn} style={bs('#2563eb')} onClick={() => setShowSet(true)} title="إعدادات العجلة"><Ico n="w_gear" size="1.4rem" /></button>
+        <button className={btn} style={bs('#16a34a')} onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title={`تصفير سجل الاختيار (${hist[key].length})`}><Ico n="w_ref" size="1.4rem" /></button>
         {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
       </div>
       {win && (
