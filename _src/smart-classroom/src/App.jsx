@@ -104,6 +104,8 @@ function AppInner() {
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
   const [studentId, setStudentId] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
+  const [hdrUp, setHdrUp] = useState(() => localStorage.getItem('sc-hdr-up') === '1')
+  const toggleHdr = () => setHdrUp((v) => { localStorage.setItem('sc-hdr-up', v ? '0' : '1'); return !v })
   useEffect(() => { const f = () => setAddOpen(true); window.addEventListener('sc-add-students', f); return () => window.removeEventListener('sc-add-students', f) }, [])
   useEffect(() => {
     const open = () => { const list = [...st.data.sc_classrooms.values()]; const c = list.find((x) => isDemo(x)) || list[0]; if (c) { setClassId(c.id); setTab('teams') } }
@@ -247,7 +249,7 @@ function AppInner() {
           <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#1f6fc5] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
-      <header className={'sticky top-0 z-30 no-print text-white' + ''} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
+      <header className={'sticky top-0 z-30 no-print text-white' + (hdrUp ? ' hdr-up' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
         <div className={'hdr-row hdr-center flex items-center lg:justify-center gap-2.5 sm:gap-3 px-2 sm:px-5 pt-2 pb-4' + ''}>
           <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("الرئيسية","Home")} aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
@@ -265,6 +267,7 @@ function AppInner() {
             <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={(tab === 'teams' || tab === 'class') && cls ? L("الأدوات","Tools") : L("الإعدادات","Settings")} aria-label="الأدوات"><Ico n="m_set" size="1.25rem" /></button>
           )}
         </div>
+        <button onClick={toggleHdr} aria-label={hdrUp ? 'إظهار الشريط' : 'إخفاء الشريط'} className="hdr-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: hdrUp ? 'none' : 'rotate(180deg)' }}><path d="M6 9l6 6 6-6" /></svg></button>
         <LessonBar />
       </header>
       {clsMenu && (
