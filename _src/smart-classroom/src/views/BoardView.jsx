@@ -110,18 +110,19 @@ export default function BoardView({ onBack, backLabel }) {
       if (kind === 'pptx') add.push({ id, kind, name: f.name, buf: await f.arrayBuffer() })
       else add.push({ id, kind, name: f.name, url: URL.createObjectURL(f), type: f.type })
     }
-    if (add.length) { saveCv(); setItems((a) => [...a, ...add]); setCur(add[0].id); setTool(add[0].kind === 'video' || add[0].kind === 'pdf' || add[0].kind === 'audio' ? 'hand' : 'pen') }
+    if (add.length) { saveCv(); setItems((a) => [...a, ...add]); setCur(add[0].id); setTool(add[0].kind === 'video' || add[0].kind === 'pdf' || add[0].kind === 'audio' || add[0].kind === 'pptx' ? 'hand' : 'pen') }
   }
   const remove = (id) => { saveCv(); setItems((a) => a.filter((x) => x.id !== id)); if (cur === id) setCur('wb') }
 
   // drawing
   const drawing = useRef(null)
+  const tapInfo = useRef(null)
   const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] }
   const down = (e) => {
     if (tool === 'hand') return
     e.preventDefault(); cv.current.setPointerCapture?.(e.pointerId)
     const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); if (undo.current[k].length > 25) undo.current[k].shift()
-    drawing.current = pt(e)
+    drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
     x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : color; x.fill(); x.restore()
   }
@@ -131,7 +132,18 @@ export default function BoardView({ onBack, backLabel }) {
     const x = cv.current.getContext('2d'); const [a, b] = drawing.current; const [px, py] = pt(e)
     x.save(); setStroke(x); x.beginPath(); x.moveTo(a, b); x.lineTo(px, py); x.stroke(); x.restore(); drawing.current = [px, py]
   }
-  const up = () => { if (drawing.current) { drawing.current = null; saveCv() } }
+  const up = (e) => {
+    if (!drawing.current) return
+    drawing.current = null
+    const t = tapInfo.current; tapInfo.current = null
+    if (t && item.kind === 'pptx' && e.type === 'pointerup' && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && Date.now() - t.t < 300) {
+      const u = undo.current[t.k]?.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H)
+      const r = cv.current.getBoundingClientRect(); const left = (e.clientX - r.left) / r.width < 0.5
+      if (u) { const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0); saveCv(); go(left ? 1 : -1) }; im.src = u } else { saveCv(); go(left ? 1 : -1) }
+      return
+    }
+    saveCv()
+  }
   const doUndo = () => { const s = undo.current[key()]; if (!s?.length) return; const u = s.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H); const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0); saveCv() }; im.src = u }
   const clear = () => { const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); cv.current.getContext('2d').clearRect(0, 0, W, H); saveCv() }
 
@@ -172,10 +184,7 @@ export default function BoardView({ onBack, backLabel }) {
             {item.kind === 'file' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 34, color: '#334155' }}><div>{item.name}<div style={{ fontSize: 24, marginTop: 16 }}>هذا النوع من الملفات لا يُعرض داخل الموقع. <a href={item.url} download={item.name} style={{ color: '#2563eb', textDecoration: 'underline' }}>تنزيل</a></div></div></div>}
             <canvas ref={cv} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: tool === 'hand' ? 'auto' : 'none', pointerEvents: tool === 'hand' ? 'none' : 'auto', cursor: 'crosshair' }} />
-            {item.kind === 'pptx' && slide.n > 0 && <>
-              <button onClick={() => go(-1)} aria-label="السابقة" style={{ position: 'absolute', right: 20, top: '50%', transform: 'translateY(-50%)', width: 110, height: 110, borderRadius: 9999, background: 'rgba(37,99,235,.85)', color: '#fff', display: 'grid', placeItems: 'center', border: '4px solid #fff', zIndex: 5, opacity: slide.i === 0 ? .35 : 1 }}><I d={ic.prev} s={60} /></button>
-              <button onClick={() => go(1)} aria-label="التالية" style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)', width: 110, height: 110, borderRadius: 9999, background: 'rgba(22,163,74,.9)', color: '#fff', display: 'grid', placeItems: 'center', border: '4px solid #fff', zIndex: 5, opacity: slide.i >= slide.n - 1 ? .35 : 1 }}><I d={ic.next} s={60} /></button>
-            </>}
+            {item.kind === 'pptx' && slide.n > 0 && tool === 'hand' && <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go((e.clientX - r.left) / r.width < 0.5 ? 1 : -1) }} style={{ position: 'absolute', inset: 0, zIndex: 4 }} />}
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
