@@ -33,6 +33,9 @@ export default function BoardView({ onBack, backLabel }) {
   const [tool, setTool] = useState('pen') // pen | eraser | hand
   const [color, setColor] = useState('#2563eb')
   const [size, setSize] = useState(5)
+  const [esize, setEsize] = useState(8)
+  const [panel, setPanel] = useState(null)
+  const pick = (t) => { if (tool === t && (t === 'pen' || t === 'eraser')) setPanel(panel === t ? null : t); else { setTool(t); setPanel(t === 'hand' ? null : t) } }
   const [slide, setSlide] = useState({ i: 0, n: 0 })
   const [busy, setBusy] = useState('')
   const [full, setFull] = useState(false)
@@ -116,9 +119,9 @@ export default function BoardView({ onBack, backLabel }) {
     const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); if (undo.current[k].length > 25) undo.current[k].shift()
     drawing.current = pt(e)
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
-    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? size * 3 : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : color; x.fill(); x.restore()
+    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : color; x.fill(); x.restore()
   }
-  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.lineWidth = tool === 'eraser' ? size * 3 : size; x.strokeStyle = color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
+  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.lineWidth = tool === 'eraser' ? esize : size; x.strokeStyle = color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
   const move = (e) => {
     if (!drawing.current) return
     const x = cv.current.getContext('2d'); const [a, b] = drawing.current; const [px, py] = pt(e)
@@ -137,23 +140,20 @@ export default function BoardView({ onBack, backLabel }) {
       <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
         {full && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
         {onBack && !full && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
-        <Tb on={tool === 'pen'} onClick={() => setTool('pen')} label="قلم"><I d={ic.pen} /></Tb>
-        <Tb on={tool === 'eraser'} onClick={() => setTool('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
-        <Tb on={tool === 'hand'} onClick={() => setTool('hand')} label="تحكم (تشغيل الفيديو / تمرير)"><I d={ic.hand} /></Tb>
-        {COLORS.map((c) => <button key={c} onClick={() => { setColor(c); if (tool !== 'pen') setTool('pen') }} aria-label={'لون ' + c} className="shrink-0 w-8 h-8 rounded-full" style={{ background: c, border: color === c && tool === 'pen' ? '3px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
-        <input type="range" min="2" max="24" value={size} onChange={(e) => setSize(+e.target.value)} className="shrink-0 w-20" aria-label="سماكة" />
+        <Tb on={tool === 'pen'} onClick={() => pick('pen')} label="قلم"><I d={ic.pen} /></Tb>
+        <Tb on={tool === 'eraser'} onClick={() => pick('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
+        <Tb on={tool === 'hand'} onClick={() => pick('hand')} label="تحكم (تشغيل الفيديو / تمرير)"><I d={ic.hand} /></Tb>
         <Tb onClick={doUndo} label="تراجع"><I d={ic.undo} /></Tb>
-        <Tb onClick={clear} label="مسح الكتابة"><I d={ic.trash} /></Tb>
         <Tb onClick={toggleFull} label="ملء الشاشة" on={full}><I d={ic.full} /></Tb>
         <div className="flex-1" />
         {item.kind === 'pptx' && slide.n > 0 && <>
           <Tb onClick={() => go(-1)} label="السابقة"><I d={ic.prev} /></Tb>
-          <span className="shrink-0 font-extrabold text-brand-900 tabular-nums" dir="ltr">{slide.i + 1} / {slide.n}</span>
+          <span className="shrink-0 font-extrabold tabular-nums" style={{ color: full ? '#fff' : '#1e3a5f' }} dir="ltr">{slide.i + 1} / {slide.n}</span>
           <Tb onClick={() => go(1)} label="التالية"><I d={ic.next} /></Tb>
         </>}
       </div>
 
-      <div ref={wrap} dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center" style={{ background: '#e5e7eb', border: '2px solid #2563eb' }}>
+      <div ref={wrap} dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative" style={{ background: '#e5e7eb', border: '2px solid #2563eb' }}>
         <div style={{ width: W * scale, height: H * scale }}>
           <div ref={stage} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
@@ -171,6 +171,11 @@ export default function BoardView({ onBack, backLabel }) {
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
+        {panel && tool !== 'hand' && <div dir="rtl" style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', whiteSpace: 'nowrap' }}>
+          {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { setColor(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: color === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
+          {panel === 'pen' && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
+          {panel === 'eraser' && <><button onClick={() => setEsize(Math.max(8, esize - 8))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.min(60, esize), height: Math.min(60, esize), minWidth: 10, minHeight: 10, borderRadius: 9999, background: '#e2e8f0', border: '2px solid #64748b' }} /><button onClick={() => setEsize(Math.min(120, esize + 8))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => { clear(); setPanel(null) }} aria-label="مسح الكل" style={{ height: 44, padding: '0 14px', borderRadius: 9999, background: '#dc2626', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 20 }}><I d={ic.trash} s={22} />مسح الكل</button></>}
+        </div>}
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
