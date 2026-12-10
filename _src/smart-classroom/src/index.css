@@ -498,3 +498,7 @@ body.th-vivid header .hdr-row>button>svg{color:#fff!important}
 body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[data-lb]::after{font-size:8px!important;overflow:visible!important}
 .hdr-arrow{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);width:44px;height:22px;border-radius:0 0 14px 14px;background:#1557a8;border:0;display:grid;place-items:center;z-index:31;box-shadow:0 3px 6px rgba(0,0,0,.25);cursor:pointer}
 header.hdr-up .hdr-row{display:none!important}
+/* v90 menu + tools/settings: icon only, no square, no label */
+body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="القائمة"],body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]{background:transparent!important;border:0!important;box-shadow:none!important;width:38px!important;height:38px!important;padding:0!important;justify-content:center;color:#fff!important;font-size:30px!important;line-height:1}
+body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="القائمة"]::after,body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]::after{display:none!important}
+body.th-vivid header .hdr-row>button:not(.z1):not(.z2):not(.z3)[aria-label="الأدوات"]>svg{background:transparent!important;box-shadow:none!important;width:32px!important;height:32px!important;padding:2px}
