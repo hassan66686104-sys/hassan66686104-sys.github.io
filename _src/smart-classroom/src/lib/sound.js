@@ -11,6 +11,7 @@ function ac() {
   if (ctx.state === 'suspended') ctx.resume()
   return ctx
 }
+export const prepareSfx = () => { if (!isMuted()) ac() }
 export const suspendSfx = () => { try { ctx && ctx.state === 'running' && ctx.suspend() } catch {} }
 function tone(freq, start, dur, { type = 'sine', vol = 0.2, to } = {}) {
   if (isMuted()) return
@@ -29,6 +30,19 @@ export const sfx = {
   coin: (i = 0) => { tone(988 + i * 40, 0, 0.08, { type: 'triangle', vol: 0.18 }); tone(1319 + i * 40, 0.07, 0.16, { type: 'triangle', vol: 0.18 }) },
   chime: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.35, { vol: 0.2 })),
   fanfare: () => { [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.2, { type: 'triangle', vol: 0.22 })); [784, 988, 1319].forEach((f) => tone(f, 0.4, 0.7, { type: 'triangle', vol: 0.18 })) },
+  balanceAdd: () => {
+    tone(330, 0, 0.047, { type: 'triangle', vol: 0.12, to: 120 })
+    tone(3960, 0.028, 0.03, { type: 'triangle', vol: 0.085, to: 2820 })
+    tone(1440, 0.04, 0.25, { vol: 0.22 })
+    tone(3192, 0.04, 0.095, { vol: 0.10 })
+    tone(1960, 0.13, 0.27, { vol: 0.19 })
+    tone(4570, 0.13, 0.075, { vol: 0.08 })
+  },
+  balanceDeduct: () => {
+    tone(420, 0, 0.13, { type: 'triangle', vol: 0.18, to: 310 })
+    tone(275, 0.11, 0.23, { type: 'triangle', vol: 0.20, to: 150 })
+    tone(140, 0.11, 0.16, { vol: 0.08, to: 90 })
+  },
   down: () => tone(400, 0, 0.3, { type: 'sawtooth', vol: 0.12, to: 150 }),
   warn: () => { tone(880, 0, 0.18, { type: 'square', vol: 0.15 }); tone(660, 0.22, 0.18, { type: 'square', vol: 0.15 }); tone(880, 0.44, 0.18, { type: 'square', vol: 0.15 }) },
   hush: () => { tone(700, 0, 0.5, { vol: 0.15, to: 300 }); tone(500, 0.1, 0.5, { vol: 0.1, to: 200 }) },

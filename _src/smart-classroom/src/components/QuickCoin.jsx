@@ -1,21 +1,86 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore } from '../lib/store'
-import { addQuick, loadQuick, quickKey, quickValue, subscribeQuick } from '../lib/quickBalance'
+import { prepareSfx, sfx } from '../lib/sound'
+import { changeQuick, classGradeCredit, gradeRuleKey, gradeRules, loadQuick, quickKey, quickValue, resetGradeRules, subscribeQuick, undoQuick } from '../lib/quickBalance'
 
 const fmt = new Intl.NumberFormat('ar-QA').format
+const categories = [['سلوك', 5], ['مشاركة', 3], ['إجابة', 4], ['تعاون', 3], ['أخرى', 5]]
+const button = 'px-3 py-2 rounded-xl font-extrabold disabled:opacity-50'
 export default function QuickCoin({ student, compact }) {
-  const { user, demo } = useStore()
+  const { user, demo, data } = useStore()
   const k = quickKey(user?.id, student.classroom_id, student.id, demo)
   const subscribe = useCallback(fn => subscribeQuick(k, fn), [k])
-  const value = useSyncExternalStore(subscribe, () => quickValue(k))
-  const [error, setError] = useState(false)
-  useEffect(() => { if (user?.id) loadQuick(k, demo).catch(() => {}); setError(false) }, [k, demo, user?.id])
+  const multiplier = (data.sc_students.get(student.id) || student).info?.vip ? 2 : 1
+  const manual = useSyncExternalStore(subscribe, () => quickValue(k))
+  const ruleKey = gradeRuleKey(user?.id, student.classroom_id, demo)
+  const subscribeRules = useCallback(fn => subscribeQuick(ruleKey, fn), [ruleKey])
+  const rules = useSyncExternalStore(subscribeRules, () => gradeRules(ruleKey, demo))
+  const credit = classGradeCredit(data, student.classroom_id, rules).get(student.id) || 0
+  const value = manual == null ? null : Math.max(0, manual + credit)
+  useEffect(() => {
+    if (demo) return
+    const refresh = e => { if (e.key === 'sc-balance-grade-rules:' + ruleKey) resetGradeRules(ruleKey) }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [demo, ruleKey])
+  const [mode, setMode] = useState(null), [category, setCategory] = useState('سلوك'), [amount, setAmount] = useState(5), [error, setError] = useState(false), [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState(null), [undoError, setUndoError] = useState(false)
+  useEffect(() => { if (!feedback) return; const t = setTimeout(() => setFeedback(null), 8000); return () => clearTimeout(t) }, [feedback])
+  const saving = useRef(false), modal = useRef(null), trigger = useRef(null)
+  useEffect(() => { setMode(null); if (user?.id) loadQuick(k, demo).catch(() => {}) }, [k, demo, user?.id])
+  useEffect(() => { if (mode) modal.current?.focus() }, [mode])
   if (!user?.id) return null
-  const title = `إضافة ٥ نقاط لرصيد ${student.full_name} • ${error ? 'لم تُحفظ النقاط، حاول مجددًا' : value == null ? 'الرصيد قيد التحميل' : `الرصيد: ${fmt(value)}`}`
-  return <button type="button" data-quick-coin={student.id} data-balance={value ?? ''} title={title} aria-label={title} className={'sc-quick-coin' + (compact ? ' sc-quick-coin-small' : '')} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} onClick={e => {
-    e.stopPropagation(); setError(false); addQuick(k, demo).catch(() => setError(true))
-  }}>
-    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="m12 6 1.8 3.7 4.2.6-3 2.9.7 4.2-3.7-2-3.7 2 .7-4.2-3-2.9 4.2-.6Z" /></svg>
-    <span aria-live="polite" dir="ltr">{error ? '!' : value == null ? '·' : fmt(value)}</span>
-  </button>
+  const title = `خيارات رصيد ${student.full_name} • ${value == null ? 'الرصيد قيد التحميل' : `الرصيد: ${fmt(value)}`}`
+  const close = () => { if (!saving.current) { setMode(null); trigger.current?.focus() } }
+  const choose = next => { setError(false); setCategory('سلوك'); setAmount(next === 'deduct' ? 2 : 5); setMode(next) }
+  const confirm = async e => {
+    e.preventDefault()
+    if (saving.current) return
+    const n = Number(amount)
+    if (!Number.isInteger(n) || n < 1 || n > 9999) return
+    try { prepareSfx() } catch {}
+    saving.current = true; setBusy(true); setError(false)
+    try {
+      const result = await changeQuick(k, demo, mode === 'deduct' ? -n : n * multiplier, credit)
+      const rect = trigger.current?.getBoundingClientRect()
+      setMode(null); trigger.current?.focus({ preventScroll: true }); setUndoError(false)
+      setFeedback({ ...result, label: mode === 'deduct' ? 'مخالفة' : category, delta: result.next - result.previous, x: rect ? rect.left + rect.width / 2 : innerWidth / 2, y: rect ? rect.top + rect.height / 2 : innerHeight / 2, at: Date.now() })
+      try { mode === 'deduct' ? sfx.balanceDeduct() : sfx.balanceAdd() } catch {}
+    }
+    catch { setError(true) }
+    finally { saving.current = false; setBusy(false) }
+  }
+  const revert = async () => {
+    if (saving.current || !feedback) return
+    saving.current = true; setBusy(true)
+    try { await undoQuick(k, demo, feedback); setFeedback(null) } catch { setUndoError(true) }
+    finally { saving.current = false; setBusy(false) }
+  }
+  return <>
+    <button ref={trigger} type="button" data-quick-coin={student.id} data-balance={value ?? ''} title={title} aria-label={title} aria-haspopup="dialog" className={'sc-quick-coin' + (compact ? ' sc-quick-coin-small' : '')} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setError(false); setMode('menu') }}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a518" stroke="#ac6a08" strokeWidth="1.2"/><circle cx="12" cy="12" r="7.4" fill="#ffdf58" stroke="#f8c12b"/><path d="m12 6.4 1.65 3.35 3.7.54-2.68 2.6.64 3.68L12 14.83l-3.31 1.74.64-3.68-2.68-2.6 3.7-.54Z" fill="#a76007"/></svg>
+    </button>
+    {feedback && !mode && createPortal(<div key={feedback.at} dir="rtl" onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
+      <div aria-hidden="true" className="sc-coin-effect" style={{ left: feedback.x, top: Math.max(44, feedback.y), '--coin-away': feedback.x > innerWidth / 2 ? '-1' : '1' }}>
+        {feedback.delta > 0 && [[72,-78],[114,-20],[70,51],[14,-86],[136,26]].map(([x,y], i) => <svg key={i} className="sc-flying-coin" style={{ '--cx': x + 'px', '--cy': y + 'px', animationDelay: i * 0.045 + 's' }} width="36" height="36" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#ffc735" stroke="#b97d11" strokeWidth="2"/><circle cx="20" cy="20" r="13.2" fill="#ffe582" stroke="#e49d12"/><path d="m20 11 2.7 5.5 6 .9-4.4 4.3 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.3 6-.9Z" fill="#d49118"/></svg>)}
+        {feedback.delta !== 0 && <div dir="ltr" data-balance-effect={feedback.delta} className={'sc-coin-burst ' + (feedback.delta < 0 ? 'sc-coin-loss' : '')}>{feedback.delta > 0 ? '+' : '−'}{fmt(Math.abs(feedback.delta))}</div>}
+      </div>
+      <div className="sc-coin-undo"><span role="status">{undoError ? 'تغيّر الرصيد، تعذّر التراجع.' : feedback.delta === 0 ? 'الرصيد صفر، لم تُخصم نقاط.' : `${feedback.delta > 0 ? 'أُضيف' : 'خُصم'} ${fmt(Math.abs(feedback.delta))} · ${feedback.label}`}</span>{feedback.delta !== 0 && !undoError && <button type="button" disabled={busy} onClick={revert}>تراجع</button>}</div>
+    </div>, document.body)}
+    {mode && createPortal(<div dir="rtl" className="fixed inset-0 grid place-items-center p-3 bg-slate-900/70" style={{ zIndex: 151 }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) close() }} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close() } if (e.key === 'Tab') { const els = [...modal.current.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled])')]; if (!els.length) return; if (e.shiftKey && (document.activeElement === els[0] || document.activeElement === modal.current)) { e.preventDefault(); els.at(-1).focus() } else if (!e.shiftKey && document.activeElement === els.at(-1)) { e.preventDefault(); els[0].focus() } } }}>
+      <div ref={modal} tabIndex={-1} role="dialog" aria-modal="true" aria-label="خيارات الرصيد" className="w-full max-w-sm max-h-[85dvh] overflow-auto rounded-3xl border-2 border-amber-400 bg-white p-4 shadow-2xl text-slate-900 space-y-3">
+        <div className="flex items-start justify-between gap-2"><div><h3 className="text-lg font-extrabold">رصيد {student.full_name}</h3><p className="text-sm text-blue-800">الرصيد الحالي: {value == null ? '…' : fmt(value)} نقطة</p></div><button type="button" disabled={busy} className="p-2" aria-label="إغلاق خيارات الرصيد" onClick={close}>✕</button></div>
+        {mode === 'menu' ? <div className="grid grid-cols-2 gap-2"><button className={button + ' bg-emerald-700 text-white'} type="button" onClick={() => choose('add')}>إعطاء نقاط</button><button className={button + ' bg-rose-700 text-white'} type="button" onClick={() => choose('deduct')}>تسجيل مخالفة</button></div> : <form className="space-y-3" onSubmit={confirm}>
+          <h4 className="font-bold">{mode === 'add' ? 'إعطاء نقاط' : 'خصم نقاط لمخالفة'}</h4>
+          {mode === 'add' && <label className="block text-sm font-bold">فئة النقاط<select value={category} onChange={e => { const choice = categories.find(c => c[0] === e.target.value); setCategory(choice[0]); setAmount(choice[1]) }} className="block w-full rounded-lg border border-slate-300 p-2 mt-1">{categories.map(([name]) => <option key={name}>{name}</option>)}</select></label>}
+          <label className="block text-sm font-bold">عدد النقاط<input required value={amount} onChange={e => setAmount(e.target.value)} type="number" inputMode="numeric" min="1" max="9999" step="1" className="block w-full rounded-lg border border-slate-300 p-2 mt-1" /></label>
+          {mode === 'add' && multiplier === 2 && <p className="text-sm font-bold text-amber-900">VIP ×٢: سيُضاف {fmt((Number(amount) || 0) * 2)} نقطة.</p>}
+          {mode === 'deduct' && <p className="text-sm text-slate-700">الخصم لا ينزل الرصيد تحت الصفر.</p>}
+          {error && <p className="text-sm font-bold text-rose-800" role="alert">لم تُحفظ النقاط على هذا الجهاز. حاول مجددًا.</p>}
+          <div className="flex gap-2"><button disabled={busy} type="submit" className={button + (mode === 'add' ? ' bg-emerald-700 text-white' : ' bg-rose-700 text-white')}>تأكيد {mode === 'add' ? 'الإضافة' : 'الخصم'}</button><button disabled={busy} type="button" className={button + ' bg-slate-100 text-slate-900'} onClick={() => setMode('menu')}>رجوع</button></div>
+        </form>}
+      </div>
+    </div>, document.body)}
+  </>
 }

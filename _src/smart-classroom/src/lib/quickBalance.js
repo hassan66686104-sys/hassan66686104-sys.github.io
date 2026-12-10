@@ -1,3 +1,4 @@
+const scores = v => typeof v === 'number' ? { value: v, version: null } : v || { value: 0, version: null }
 const snapshots = new Map(), listeners = new Map(), loads = new Map(), demoScores = new Map()
 let database
 const getDb = () => database ||= new Promise((resolve, reject) => {
@@ -16,26 +17,73 @@ export function subscribeQuick(k, fn) {
 }
 function publish(k, value) { snapshots.set(k, value); listeners.get(k)?.forEach(fn => fn()) }
 export function loadQuick(k, demo) {
-  if (demo) { publish(k, demoScores.get(k) || 0); return Promise.resolve() }
+  if (demo) { publish(k, scores(demoScores.get(k)).value); return Promise.resolve() }
   if (loads.has(k)) return loads.get(k)
   const read = getDb().then(db => new Promise((resolve, reject) => {
     const tx = db.transaction('balances'), r = tx.objectStore('balances').get(k)
     const before = snapshots.get(k)
-    tx.oncomplete = () => { if (snapshots.get(k) === before) publish(k, r.result || 0); resolve() }
+    tx.oncomplete = () => { if (snapshots.get(k) === before) publish(k, scores(r.result).value); resolve() }
     tx.onabort = () => reject(tx.error)
   })).finally(() => loads.delete(k))
   loads.set(k, read)
   return read
 }
-export function clearQuickDemo() { for (const k of demoScores.keys()) publish(k, 0); demoScores.clear() }
-export async function addQuick(k, demo) {
-  if (demo) { const value = (demoScores.get(k) || 0) + 5; demoScores.set(k, value); publish(k,value); return }
+export function clearQuickDemo() { for (const k of configs.keys()) if (k.startsWith('["demo-rules",')) resetGradeRules(k); for (const k of demoScores.keys()) publish(k, 0); demoScores.clear() }
+async function updateQuick(k, demo, apply) {
+  const version = crypto.randomUUID()
+  if (demo) {
+    const { value: previous, version: prior } = scores(demoScores.get(k)), next = apply(previous, prior)
+    demoScores.set(k, { value: next, version }); publish(k, next); return { previous, next, version }
+  }
   const db = await getDb()
   return new Promise((resolve, reject) => {
-    const tx = db.transaction('balances', 'readwrite'), store = tx.objectStore('balances'), r = store.get(k)
-    let value
-    r.onsuccess = () => { value = (r.result || 0) + 5; store.put(value, k) }
-    tx.oncomplete = () => { publish(k, value); resolve() }
-    tx.onabort = () => reject(tx.error)
+    const tx = db.transaction('balances', 'readwrite'), store = tx.objectStore('balances'), r = store.get(k), versionKey = 'revision:' + k, rev = store.get(versionKey)
+    let previous, next, error
+    rev.onsuccess = () => { try { const old = scores(r.result); previous = old.value; next = apply(previous, rev.result ?? old.version); store.put(next, k); store.put(version, versionKey) } catch (e) { error = e; tx.abort() } }
+    tx.oncomplete = () => { publish(k, next); resolve({ previous, next, version }) }
+    tx.onabort = () => reject(error || tx.error)
   })
+}
+export async function changeQuick(k, demo, delta, credit = 0) {
+  if (!Number.isInteger(delta) || !delta || Math.abs(delta) > 19998) throw new Error('invalid points')
+  return updateQuick(k, demo, value => delta > 0 ? value + delta : value - Math.min(-delta, Math.max(0, value + credit)))
+}
+export function undoQuick(k, demo, result) {
+  return updateQuick(k, demo, (value, version) => { if (version !== result.version || value !== result.next) throw new Error('changed'); return result.previous })
+}
+export const defaultGradeTiers = [{ pct: 100, points: 20 }, { pct: 90, points: 15 }, { pct: 50, points: 5 }]
+const configs = new Map(), emptyRules = Object.freeze({})
+export function gradeRuleKey(user, classroom, demo) { return JSON.stringify([demo ? 'demo-rules' : 'local-rules', user, classroom]) }
+export function gradeRules(key, demo) {
+  if (!configs.has(key)) {
+    let value = emptyRules
+    if (!demo) { try { value = JSON.parse(localStorage.getItem('sc-balance-grade-rules:' + key)) || emptyRules } catch {} }
+    configs.set(key, value)
+  }
+  return configs.get(key)
+}
+export function saveGradeRule(key, demo, column, rule) {
+  const updated = { ...gradeRules(key, demo), [column]: rule }
+  if (!demo) localStorage.setItem('sc-balance-grade-rules:' + key, JSON.stringify(updated))
+  configs.set(key, updated); listeners.get(key)?.forEach(fn => fn())
+}
+export function resetGradeRules(key) { configs.delete(key); listeners.get(key)?.forEach(fn => fn()) }
+const gradeMemo = new WeakMap()
+export function classGradeCredit(data, classroom, rules) {
+  let cache = gradeMemo.get(rules)
+  if (cache?.grades === data.sc_grades && cache?.columns === data.sc_grade_columns && cache?.classroom === classroom) return cache.values
+  const values = new Map(), active = new Map()
+  for (const [id, rule] of Object.entries(rules)) {
+    const col = data.sc_grade_columns.get(id)
+    if (rule.enabled && col?.classroom_id === classroom && Number(col.max_score) > 0) active.set(id, { max: Number(col.max_score), tiers: [...rule.tiers].sort((a, b) => b.pct - a.pct) })
+  }
+  if (active.size) for (const grade of data.sc_grades.values()) {
+    const col = active.get(grade.column_id)
+    if (!col || grade.score == null) continue
+    const pct = Number(grade.score) / col.max * 100
+    const tier = col.tiers.find(t => pct + 1e-8 >= t.pct)
+    if (tier) values.set(grade.student_id, (values.get(grade.student_id) || 0) + tier.points)
+  }
+  gradeMemo.set(rules, { grades: data.sc_grades, columns: data.sc_grade_columns, classroom, values })
+  return values
 }

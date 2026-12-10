@@ -1,6 +1,7 @@
 import QuickCoin from '../components/QuickCoin'
+import { defaultGradeTiers, gradeRuleKey, gradeRules, saveGradeRule } from '../lib/quickBalance'
 import { useMemo, useState, useEffect, useRef, Fragment } from 'react'
-import { insert, update, remove, toast, undo } from '../lib/store'
+import { insert, update, remove, toast, undo, useStore } from '../lib/store'
 import { fmt, level, fmtDate, todayISO, byName, jewel, dn, arN, AR_STUDENT } from '../lib/utils'
 import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
 import { saveGrade } from './StudentDrawer'
@@ -60,7 +61,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const [sugOpen, setSugOpen] = useState(false)
   const SUG = { 'سلوك': ['الأدوات', 'الانضباط', 'التأخر', 'الحضور', 'المشاركة', 'النظافة', 'الاحترام', 'التعاون'], 'تدريبات': ['تدريب الدرس', 'تدريب الكتاب', 'تدريب صفي', 'تدريب منزلي'], 'الواجبات': ['واجب اليوم', 'واجب الكتاب', 'واجب إضافي', 'واجب التسميع'], 'الاختبارات القصيرة': ['اختبار قصير ١', 'اختبار قصير ٢', 'اختبار الوحدة', 'اختبار شفهي'], 'الاختبارات': ['اختبار قصير', 'اختبار الوحدة', 'اختبار منتصف الفصل', 'اختبار نهاية الفصل'], 'الدرجات': ['واجب', 'مشاركة', 'اختبار قصير', 'مشروع', 'نشاط'] }
   const sugFor = (v) => SUG[v] || ['المشاركة', 'الواجب', 'النشاط', 'الاختبار', 'التقييم']
-  const addSug = (cat, n) => { const have = new Set(idx.columns.map((c) => c.name)); const name = cat ? cat + '‖' + n : n; if (have.has(name)) { setSugOpen(false); return } insert('sc_grade_columns', { classroom_id: cls.id, name, max_score: 10, sort: idx.columns.length, taken_on: todayISO() }); setSugOpen(false) }
+  const addSug = (cat, n) => { const have = new Set(idx.columns.map((c) => c.name)); const name = cat ? cat + '‖' + n : n; if (have.has(name)) { setSugOpen(false); return } setColModal({ draft: true, name: n, cat, max_score: 10 }); setSugOpen(false) }
   const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 ? Math.min(v, ZMAX()) : 1 })
   const gzRef = useRef(gz); gzRef.current = gz
   const setGz = (v) => { v = Math.max(0.5, Math.min(ZMAX(), Math.round(v * 100) / 100)); setGzS(v); localStorage.setItem('sc-gzoom', String(v)) }
@@ -229,7 +230,7 @@ export default function GradesView({ cls, idx, openStudent }) {
       {!idx.columns.length && (
         <div className="glass-pane rounded-2xl p-4" style={{ background: '#1f6fc5' }}>
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
-          <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((n, i) => <button key={n} onClick={() => insert('sc_grade_columns', { classroom_id: cls.id, name: n, max_score: 10, sort: idx.columns.length + i, taken_on: todayISO() })} className="pressable rounded-full glass-chip border text-xs font-bold px-2.5 py-1">＋ {n}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{SUGGESTED.map((n, i) => <button key={n} onClick={() => setColModal({ draft: true, name: n, max_score: 10 })} className="pressable rounded-full glass-chip border text-xs font-bold px-2.5 py-1">＋ {n}</button>)}</div>
         </div>
       )}
 
@@ -384,7 +385,7 @@ export default function GradesView({ cls, idx, openStudent }) {
       <Modal open={typeMenu} onClose={() => setTypeMenu(false)} title="＋ إضافة عمود">
         <div className="divide-y divide-slate-100 -my-2">
           {TYPES.map(([ic, name, max]) => (
-            <button key={name} className="w-full flex items-center gap-3 py-3 text-start" onClick={() => { insert('sc_grade_columns', { classroom_id: cls.id, name: name.replace(' (✔ / ✘)', '').replace(' (من 100)', ''), max_score: max, sort: idx.columns.length, taken_on: todayISO() }); setTypeMenu(false) }}>
+            <button key={name} className="w-full flex items-center gap-3 py-3 text-start" onClick={() => { setColModal({ draft: true, name: name.replace(' (✔ / ✘)', '').replace(' (من 100)', ''), max_score: max }); setTypeMenu(false) }}>
               <span className="w-9 grid place-items-center" style={{ color: '#1f6fc5' }}>{TICONS[ic]}</span><span className="flex-1 font-semibold">{name}</span><span className="text-xs text-slate-400">{max === 1 ? 'اضغط للتبديل' : 'من ' + max}</span>
             </button>))}
           <button className="w-full flex items-center gap-3 py-3 text-start" onClick={() => { setTypeMenu(false); setColModal('new') }}><span className="w-9 grid place-items-center" style={{ color: '#1f6fc5' }}><PencilIc s={18} /></span><span className="flex-1 font-semibold">عمود مخصص (اسم ودرجة من اختيارك)</span></button>
@@ -400,15 +401,52 @@ export default function GradesView({ cls, idx, openStudent }) {
   )
 }
 
+function RuleFields({ rule, onChange }) {
+  const tiers = rule?.tiers || defaultGradeTiers
+  return <fieldset className="border border-blue-200 rounded-xl p-3 space-y-2">
+    <legend className="font-bold text-blue-900 px-1">تحويل الدرجات إلى رصيد</legend>
+    <label className="flex items-center gap-2 font-bold"><input type="checkbox" checked={!!rule?.enabled} onChange={e => onChange({ enabled: e.target.checked, tiers })} />يتحول إلى رصيد</label>
+    {rule?.enabled ? <>
+      <p className="text-xs text-slate-600">تُحسب أعلى نسبة بلغها الطالب. عند تعديل الدرجة تتغيّر مساهمة العمود، ولا تتكرر. إيقاف التحويل يلغي مساهمة العمود فقط.</p>
+      {tiers.map((row, i) => <div className="flex items-end gap-2" key={i}>
+        <label className="flex-1 text-xs">من نسبة ٪<input aria-label={'نسبة ' + (i + 1)} type="number" min="0" max="100" value={row.pct} className={inputCls} onChange={e => onChange({ ...rule, tiers: tiers.map((r, j) => j === i ? { ...r, pct: e.target.value } : r) })} /></label>
+        <label className="flex-1 text-xs">إلى رصيد<input aria-label={'رصيد ' + (i + 1)} type="number" min="0" max="9999" value={row.points} className={inputCls} onChange={e => onChange({ ...rule, tiers: tiers.map((r, j) => j === i ? { ...r, points: e.target.value } : r) })} /></label>
+        <button type="button" disabled={tiers.length < 2} aria-label={'حذف مستوى ' + (i + 1)} className="p-2 font-bold text-rose-800 disabled:opacity-40" onClick={() => onChange({ ...rule, tiers: tiers.filter((_, j) => j !== i) })}>✕</button>
+      </div>)}
+      <button type="button" disabled={tiers.length >= 10} className="text-blue-800 text-sm font-bold disabled:opacity-40" onClick={() => onChange({ ...rule, tiers: [...tiers, { pct: '', points: '' }] })}>+ مستوى جديد</button>
+    </> : <p className="text-xs text-slate-600">درجات فقط، بدون رصيد.</p>}
+  </fieldset>
+}
+function cleanRule(rule) {
+  if (!rule) return null
+  if (!rule.enabled) return { enabled: false, tiers: defaultGradeTiers }
+  const seen = new Set()
+  const tiers = rule.tiers.map(({ pct, points }) => {
+    const p = Number(pct), n = Number(points)
+    if (pct === '' || points === '' || !Number.isFinite(p) || p < 0 || p > 100 || seen.has(p) || !Number.isInteger(n) || n < 0 || n > 9999) throw new Error('invalid tiers')
+    seen.add(p); return { pct: p, points: n }
+  })
+  return { enabled: true, tiers }
+}
+function useRuleEditor(cls) {
+  const {user, demo} = useStore(), key = gradeRuleKey(user?.id, cls.id, demo)
+  return { read: id => gradeRules(key, demo)[id], save: (id, rule) => saveGradeRule(key, demo, id, rule) }
+}
+
 function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '' }) {
-  const isNew = value === 'new'
+  const isNew = value === 'new' || value?.draft
+  const ruleEditor = useRuleEditor(cls)
   const [f, setF] = useState(null)
   if (!value) { if (f) setF(null); return null }
-  const cur = f || (isNew ? { cat: defaultCat, name: '', max_score: 10, taken_on: todayISO() } : { cat: splitCat(value.name)[0], name: splitCat(value.name)[1], max_score: value.max_score, taken_on: value.taken_on })
+  const cur = f || (isNew ? { cat: value.cat ?? defaultCat, name: value.name || '', max_score: value.max_score || 10, taken_on: todayISO() } : { cat: splitCat(value.name)[0], name: splitCat(value.name)[1], max_score: value.max_score, taken_on: value.taken_on, rule: ruleEditor.read(value.id) })
   const save = () => {
     if (!cur.name.trim() || !(+cur.max_score > 0)) return
     const v = { name: (cur.cat?.trim() ? cur.cat.trim().replace(/‖/g, '') + '‖' : '') + cur.name.trim().replace(/‖/g, ''), max_score: +cur.max_score, taken_on: cur.taken_on || todayISO() }
-    if (isNew) insert('sc_grade_columns', { ...v, classroom_id: cls.id, sort: count }); else update('sc_grade_columns', value.id, v)
+    let rule
+    try { rule = cleanRule(cur.rule) } catch { toast('تحقق من النسب والنقاط، ولا تكرر النسبة.', 'error'); return }
+    const col = isNew ? insert('sc_grade_columns', { ...v, classroom_id: cls.id, sort: count }) : value
+    try { if (rule) ruleEditor.save(col.id, rule) } catch { toast('تعذر حفظ تحويل الرصيد على هذا الجهاز.', 'error'); if (isNew) { setF(null); onClose() }; return }
+    if (!isNew) update('sc_grade_columns', value.id, v)
     setF(null); onClose()
   }
   return (
@@ -421,12 +459,14 @@ function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '' })
         <Field label="الدرجة القصوى"><input type="number" min="0.5" step="0.5" className={inputCls} value={cur.max_score} onChange={(e) => setF({ ...cur, max_score: e.target.value })} /></Field>
         <Field label="التاريخ" hint="يُستخدم في رسم تطور الأداء"><input type="date" className={inputCls} value={cur.taken_on} onChange={(e) => setF({ ...cur, taken_on: e.target.value })} /></Field>
       </div>
+      <RuleFields rule={cur.rule} onChange={rule => setF({ ...cur, rule })} />
     </Modal>
   )
 }
 
 function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChip, cls, cats = [] }) {
   const [f, setF] = useState(null)
+  const ruleEditor = useRuleEditor(cls)
   const [fillVal, setFillVal] = useState('')
   const [onlyEmpty, setOnlyEmpty] = useState(true)
   const list = rowsData
@@ -451,9 +491,12 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
     ['gn', 'أخضر / أحمر', 'خضراء كاملة / حمراء صفر'],
     ['emo', 'إيموجي', '😀 كاملة … 🙁 ربع'],
   ]
-  const ef = f || { cat: splitCat(c.name)[0], name: splitCat(c.name)[1], max_score: c.max_score, taken_on: c.taken_on }
+  const ef = f || { cat: splitCat(c.name)[0], name: splitCat(c.name)[1], max_score: c.max_score, taken_on: c.taken_on, rule: ruleEditor.read(c.id) }
   const saveEdit = () => {
     if (!ef.name.trim() || !(+ef.max_score > 0)) return
+    let rule
+    try { rule = cleanRule(ef.rule) } catch { toast('تحقق من النسب والنقاط، ولا تكرر النسبة.', 'error'); return }
+    try { if (rule) ruleEditor.save(c.id, rule) } catch { toast('تعذر حفظ تحويل الرصيد على هذا الجهاز.', 'error'); return }
     update('sc_grade_columns', c.id, { name: (ef.cat?.trim() ? ef.cat.trim().replace(/‖/g, '') + '‖' : '') + ef.name.trim().replace(/‖/g, ''), max_score: +ef.max_score, taken_on: ef.taken_on || todayISO() })
     setF(null); toast('تم حفظ تعديلات العمود', 'success')
   }
@@ -498,6 +541,7 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
               <Field label="الدرجة القصوى"><input type="number" min="0.5" step="0.5" className={inputCls} value={ef.max_score} onChange={(e) => setF({ ...ef, max_score: e.target.value })} /></Field>
               <Field label="التاريخ" hint="يُستخدم في رسم تطور الأداء"><input type="date" className={inputCls} value={ef.taken_on} onChange={(e) => setF({ ...ef, taken_on: e.target.value })} /></Field>
             </div>
+            <RuleFields rule={ef.rule} onChange={rule => setF({ ...ef, rule })} />
             <ColColor id={c.id} />
             <div className="flex gap-2">
               <Btn variant="primary" className="flex-1" onClick={saveEdit}>حفظ التعديلات</Btn>

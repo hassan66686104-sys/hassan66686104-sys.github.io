@@ -511,6 +511,15 @@ body.th-vivid header[data-tab="classes"] .hdr-row>button:not(.z1):not(.z2):not(.
 body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
 
 /* Quick behavior points are separate from grades and team scores. */
-.sc-quick-coin{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:none;min-height:30px;padding:0 4px;border:1px solid #dba531;border-radius:11px;background:#ffefb0;color:#744400;font-size:12px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;touch-action:manipulation;position:relative;z-index:1}
-.sc-quick-coin svg{flex:none}.sc-quick-coin-small{min-height:24px;font-size:11px;padding:0 3px}.sc-quick-coin-small svg{width:12px;height:12px}
-.sc-quick-coin:focus-visible{outline:2px solid #1f6fc5;outline-offset:2px}.sc-quick-coin:active{background:#facc15}
+.sc-quick-coin{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:26px;min-height:30px;padding:0 2px;border:0;border-radius:5px;background:transparent;vertical-align:middle;touch-action:manipulation;position:relative;z-index:1}
+.sc-quick-coin svg{flex:none}.sc-quick-coin-small{min-width:22px;min-height:24px}.sc-quick-coin-small svg{width:17px;height:17px}
+.sc-quick-coin:focus-visible{outline:2px solid #1f6fc5;outline-offset:2px}.sc-quick-coin:active svg{transform:scale(.87)}
+.sc-coin-effect{position:fixed;width:0;height:0;pointer-events:none;z-index:152}
+.sc-flying-coin{position:absolute;left:-18px;top:-18px;filter:drop-shadow(0 3px 4px #9a630c77);opacity:0;animation:sc-fly-coin .71s cubic-bezier(.28,.66,.35,1) backwards}
+.sc-coin-burst{position:absolute;left:-35px;top:-62px;min-width:70px;text-align:center;background:#f5b317;color:#321e00;border:2px solid white;border-radius:22px;font-size:23px;font-weight:900;padding:4px 10px;opacity:0;animation:sc-coin-burst 1.15s ease-out;box-shadow:0 6px 20px #a2681266}
+.sc-coin-loss{background:#9f1239;color:white;box-shadow:0 6px 20px #9f123955}
+.sc-coin-undo{position:fixed;z-index:152;max-width:calc(100vw - 16px);width:max-content;bottom:calc(70px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#0f172a;color:white;padding:8px 11px;border-radius:14px;box-shadow:0 4px 14px #0005;font-size:14px;font-weight:800}
+.sc-coin-undo button{background:#facc15;color:#302000;border-radius:9px;min-height:34px;padding:0 10px}
+@keyframes sc-fly-coin{0%{transform:translate(calc(var(--cx)*var(--coin-away)),var(--cy)) scale(.62) rotate(-32deg);opacity:0}24%{opacity:1}82%{opacity:1}100%{transform:translate(0,0) scale(.22) rotate(135deg);opacity:0}}
+@keyframes sc-coin-burst{0%{transform:translateY(11px) scale(.74);opacity:0}20%,72%{opacity:1}38%{transform:translateY(-3px) scale(1)}100%{transform:translateY(-21px) scale(.83);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sc-flying-coin{display:none}.sc-coin-burst{animation:none;display:none}}
