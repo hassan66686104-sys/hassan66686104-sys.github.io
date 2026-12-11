@@ -1,3 +1,4 @@
+import { Ico } from '../components/Icon'
 import QuickCoin from '../components/QuickCoin'
 import { memo, useMemo, useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react'
 import { ROLES, roleRank } from '../lib/studentdata'
@@ -380,35 +381,34 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
       {/* tools live under the gear */}
       {tools && (
         <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center no-print" onClick={() => setTools(false)}>
-          <div className="bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="px-5 pt-4 pb-2 font-extrabold text-slate-800 text-center">⚙️ أدوات الفصل</div>
+          <div role="dialog" aria-label="أدوات الفصل" className="sc-seat-tools bg-white rounded-t-3xl w-full sm:max-w-md max-h-[88dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sc-seat-tools-head"><h2><Ico n="w_gear" /> أدوات الفصل</h2><button type="button" aria-label="إغلاق أدوات الفصل" onClick={() => setTools(false)}><Ico n="x" /></button></div>
             <div className="px-4 pb-2"><Segmented value={mode} onChange={(m) => { setMode(m); if (m !== 'brush') setBrush(null); if (m === 'open') setSelected(new Set()) }}
-              options={[{ value: 'open', label: '👆 فتح الملف' }, { value: 'select', label: '☑️ تحديد' }, { value: 'brush', label: '🖌️ مؤشر' }]} /></div>
+              options={[{ value: 'open', label: <><Ico n="user" /> فتح الملف</> }, { value: 'select', label: <><Ico n="check" /> تحديد</> }, { value: 'brush', label: <><Ico n="edit" /> مؤشر</> }]} /></div>
             <div className="px-4 pb-2 flex items-center gap-2">
-              <input className={inputCls + ' flex-1 !py-2'} placeholder="🔍 بحث عن طالب" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <input className={inputCls + ' flex-1 !py-2'} aria-label="بحث عن طالب" placeholder="بحث عن طالب" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="px-4 pb-3 flex items-center gap-1">
               <Btn size="sm" variant="ghost" onClick={() => setZ(zoom - 0.1)}>－</Btn>
               <input type="range" min="0.5" max="1.8" step="0.05" value={zoom} onChange={(e) => setZ(+e.target.value)} className="flex-1 accent-brand-600" />
               <Btn size="sm" variant="ghost" onClick={() => setZ(zoom + 0.1)}>＋</Btn>
-              <Btn size="sm" variant="ghost" onClick={() => { fit(); setTools(false) }}>⤢ ملاءمة</Btn>
+              <Btn size="sm" variant="ghost" onClick={() => { fit(); setTools(false) }}><Ico n="fit" /> ملاءمة</Btn>
             </div>
             {[
-              ['🎲', 'اختيار عشوائي هنا', () => { setTools(false); setPickAsk(true) }],
-              ['⏱️', 'المؤقت', () => { setTools(false); act('timer') }],
-              ['↩️', 'تراجع عن آخر إجراء', () => { undo(); setTools(false) }],
-              ['✅', mode === 'attend' ? 'إنهاء التحضير' : 'تحضير باللمس', () => { setTools(false); if (mode === 'attend') { setMode('open') } else { setMode('attend'); setBrush(null); setSelected(new Set()) } }],
-              ['🧩', 'تقسيمة 4×4', () => { setTools(false); layout44() }],
-              ['📝', 'وضع الاختبار', () => { setTools(false); setShowExam(true) }],
-              ['🔀', 'ترتيب المقاعد', () => { setTools(false); setShowArrange(true) }],
-              ['➕', 'صف جديد', () => { addRow(); setTools(false) }],
-              ['👤', 'إضافة طالب', () => { setTools(false); window.dispatchEvent(new Event('sc-add-students')) }],
-              ['✏️', 'تعديل الفصل', () => { setTools(false); act('edit') }],
-              ['☰', 'القائمة (كل الصفحات)', () => { setTools(false); act('menu') }],
+              ['dice', 'اختيار عشوائي هنا', () => { setTools(false); setPickAsk(true) }],
+              ['clock', 'المؤقت', () => { setTools(false); act('timer') }],
+              ['undo', 'تراجع عن آخر إجراء', () => { undo(); setTools(false) }],
+              ['check', mode === 'attend' ? 'إنهاء التحضير' : 'تحضير باللمس', () => { setTools(false); if (mode === 'attend') { setMode('open') } else { setMode('attend'); setBrush(null); setSelected(new Set()) } }],
+              ['grid', 'تقسيمة 4×4', () => { setTools(false); layout44() }],
+              ['clipboard', 'وضع الاختبار', () => { setTools(false); setShowExam(true) }],
+              ['shuffle', 'ترتيب المقاعد', () => { setTools(false); setShowArrange(true) }],
+              ['plus', 'صف جديد', () => { addRow(); setTools(false) }],
+              ['user', 'إضافة طالب', () => { setTools(false); window.dispatchEvent(new Event('sc-add-students')) }],
+              ['edit', 'تعديل الفصل', () => { setTools(false); act('edit') }],
+              ['menu', 'القائمة (كل الصفحات)', () => { setTools(false); act('menu') }],
             ].map(([ic, tx, f]) => (
-              <button key={tx} onClick={f} className="w-full flex items-center gap-4 px-5 py-3.5 text-start border-t border-slate-100 text-base font-semibold"><span className="text-2xl w-9 text-center">{ic}</span>{tx}</button>
+              <button key={tx} onClick={f} className="w-full flex items-center gap-4 px-5 py-3.5 text-start border-t border-slate-100 text-base font-semibold"><span className="sc-seat-tool-icon"><Ico n={ic} size="20" /></span>{tx}</button>
             ))}
-            <button className="w-full py-3 text-slate-500 text-sm border-t border-slate-100" onClick={() => setTools(false)}>إغلاق</button>
           </div>
         </div>
       )}
@@ -458,7 +458,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
           <button key={ind.id} onClick={() => pickIndicator(ind)} title={selCount ? `تطبيق على ${selCount} طالب` : 'اختر ثم اضغط على الطلاب'}
             className={`flex items-center gap-1 whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm border transition ${brush?.id === ind.id ? 'ring-2 ring-offset-1' : 'hover:bg-slate-50'}`}
             style={{ borderColor: ind.color + '66', color: ind.color, ...(brush?.id === ind.id ? { '--tw-ring-color': ind.color, background: ind.color + '14' } : {}) }}>
-            <span>{ind.emoji}</span><span className="font-medium">{ind.name}</span>
+            <SeatIndicator ind={ind} /><span className="font-medium">{ind.name}</span>
           </button>
         ))}
         <button onClick={() => pickIndicator(null)} className={`whitespace-nowrap px-2.5 py-1.5 rounded-full text-sm border border-slate-200 text-slate-500 hover:bg-slate-50 ${brush === 'clear' ? 'ring-2 ring-slate-400' : ''}`}>⚪ إزالة المؤشر</button>
@@ -500,14 +500,14 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
         </div>
       )}
 
-      <div className="flex gap-1.5 overflow-x-auto scroll-thin pb-1">
-        <span className="shrink-0 flex items-center gap-1 rounded-full px-1 text-white" style={{ background: '#1f6fc5', border: '1px solid #1a5499' }}><button onClick={() => setZ(zoom - 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تصغير">－</button><span className="text-xs font-bold w-10 text-center">{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="w-9 h-9 text-xl font-bold pressable" aria-label="تكبير">＋</button></span>
-        {[['groups', '🏅', 'مجموعات'], ['u', '🔲', 'حرف U'], ['single', '🪑', 'فردي'], ['pairs', '👥', 'ثنائي'], ['rows', '📚', 'صفوف'], ['horseshoe', '🧲', 'حدوة فردي']].map(([k, ic, lb]) => (
-          <button key={k} onClick={() => setLayout(k)} className={'glossy pressable shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white transition ' + (layout === k ? 'ring-2 ring-white scale-105' : 'opacity-70')} style={{ background: '#1f6fc5' }}><span className="text-lg ms-0.5">{ic}</span> {lb}</button>
+      <div className="sc-seat-layouts" role="group" aria-label="عرض المقاعد">
+        <div className="sc-seat-zoom"><button onClick={() => setZ(zoom - 0.1)} className="pressable" aria-label="تصغير">−</button><span>{Math.round(zoom * 100)}%</span><button onClick={() => setZ(zoom + 0.1)} className="pressable" aria-label="تكبير">+</button></div>
+        {[['groups', 'grid', 'مجموعات', '#1f6fc5'], ['u', 'layout_u', 'حرف U', '#6d28d9'], ['single', 'seat', 'فردي', '#0e7490'], ['pairs', 'users', 'ثنائي', '#047857'], ['rows', 'layout_rows', 'صفوف', '#a34b0c'], ['horseshoe', 'layout_horse', 'حدوة فردي', '#be185d']].map(([k, ic, label, color]) => (
+          <button type="button" key={k} data-seat-layout={k} aria-pressed={layout === k} onClick={() => setLayout(k)} className="pressable sc-seat-layout" style={{ '--mode-color': color }}><Ico n={ic} size="18" />{label}</button>
         ))}
-        {layout !== 'groups' && <span className="self-center text-xs text-white/80 whitespace-nowrap ps-2">{['rows', 'horseshoe'].includes(layout) ? 'ترتيب تلقائي لكل الطلاب' : 'اسحب ✥ لتحريك المجموعة'}</span>}
-        {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} className="glossy pressable shrink-0 rounded-full px-3 py-2 text-sm font-bold text-white" style={{ background: '#1f6fc5' }}>↺ إعادة الترتيب</button>}
+        {layout !== 'groups' && Object.keys(goff).length > 0 && <button onClick={resetGoff} className="pressable sc-seat-layout"><Ico n="refresh" /> إعادة الترتيب</button>}
       </div>
+      {layout !== 'groups' && <div className="text-xs text-slate-500 ps-2">{['rows', 'horseshoe'].includes(layout) ? 'ترتيب تلقائي لكل الطلاب' : 'اسحب مقبض المجموعة لتحريكها'}</div>}
 
       <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         <div ref={gridRef} className="room-teal rounded-2xl overflow-auto scroll-thin">
@@ -520,10 +520,10 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                   <div className="absolute inset-x-2 top-2 h-7 rounded bg-sky-200/80 border-2 border-amber-900" />
                   <div className="absolute left-1.5 top-14 w-2.5 h-2.5 rounded-full bg-yellow-300 border border-amber-900" />
                 </div>
-                <div className="text-[10px] text-slate-500 mt-0.5">🚪 الباب</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">الباب</div>
               </div>
               <div className="w-full max-w-[13rem]">
-                <div data-ondark className="rounded-xl px-2 py-1.5 text-center" style={{ background: 'linear-gradient(160deg,rgba(31,111,197,.28),rgba(31,111,197,.1))', border: '1.5px solid rgba(31,111,197,.5)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', boxShadow: '0 6px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5)' }}>
+                <div data-ondark className="rounded-xl px-2 py-1.5 text-center" style={{ background: 'linear-gradient(160deg,#1f6fc5,#154d8e)', border: '1.5px solid rgba(31,111,197,.5)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', boxShadow: '0 6px 16px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5)' }}>
                   <div className="text-white font-bold text-sm">{cls.name}</div>
                   <div className="text-[11px] text-white/80">{activeTask ? <>المهمة الحالية: <b className="text-amber-200">{activeTask.title}</b></> : 'السبورة'}</div>
                 </div>
@@ -531,7 +531,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 <div className="flex flex-col items-center mt-1.5" title="مكتب المعلم">
                   <div className="relative w-14 h-12">
                     <div className="absolute inset-x-1 top-3 bottom-0 rounded-t-xl bg-slate-500" />
-                    <div className="absolute left-1/2 -translate-x-1/2 top-0 w-7 h-7 rounded-full bg-amber-200 border-2 border-white grid place-items-center text-sm">🧑‍🏫</div>
+                    <div className="absolute left-1/2 -translate-x-1/2 top-0 w-7 h-7 rounded-full text-amber-950 bg-amber-200 border-2 border-white grid place-items-center text-sm"><Ico n="user" size="17" /></div>
                     <div className="absolute left-1/2 -translate-x-1/2 top-6 w-9 h-6 rounded-t-full bg-indigo-500" />
                   </div>
                   <div className="-mt-2 z-10 px-3 py-0.5 rounded-md bg-gradient-to-b from-amber-200 to-amber-300 border-b-4 border-amber-800 text-[10px] font-bold text-amber-950 shadow">مكتب المعلم</div>
@@ -543,12 +543,12 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                 {Array.from({ length: Math.ceil(cls.rows_count / 2) * 2 }, (_, b) => {
                   const g = idx.groups[b]
                   const rp = Math.floor(b / 2) * 2, cp = (b % 2) * 2
-                  const color = '#0ea5e9'
+                  const color = /^#[0-9a-f]{6}$/i.test(g?.color || '') ? g.color : '#1976c8'
                   return (
-                    <div key={b} className={`rounded-2xl p-2 shrink-0 transition-transform duration-150 ${pickG && pickG === g?.id ? 'scale-[1.12] shadow-xl ring-4 ring-white/90 relative z-10' : ''}`} style={{ border: `3px solid ${color}`, background: color + '2e' }}>
+                    <div key={b} className={`rounded-2xl p-2 shrink-0 transition-transform duration-150 ${pickG && pickG === g?.id ? 'scale-[1.12] shadow-xl ring-4 ring-white/90 relative z-10' : ''}`} style={{ border: `3px solid ${color}`, background: color + '1c' }}>
                       <div className="flex items-center justify-between mb-1.5 px-1">
-                        <span className="shine glossy text-xs font-bold px-2 py-0.5 rounded-full text-white" style={{ background: color }}>{g?.name || `المجموعة ${b + 1}`}</span>
-                        <button onClick={() => { const ids = idx.students.filter((x) => x.seat_row != null && blockOf(x.seat_row, x.seat_col) === b).map((x) => x.id); setSelected(new Set(ids)); setMode('select') }} title="تحديد المجموعة" className="text-slate-400 hover:text-brand-700 text-sm">☑</button>
+                        <span className="shine glossy text-xs font-bold px-2 py-0.5 rounded-full text-slate-950" style={{ background: color + '30' }}>{g?.name || `المجموعة ${b + 1}`}</span>
+                        <button onClick={() => { const ids = idx.students.filter((x) => x.seat_row != null && blockOf(x.seat_row, x.seat_col) === b).map((x) => x.id); setSelected(new Set(ids)); setMode('select') }} title="تحديد المجموعة" className="text-slate-400 hover:text-brand-700 text-sm"><Ico n="check" /></button>
                       </div>
                       {[rp, rp + 1].filter((r) => r < cls.rows_count).map((r) => (
                         <div key={r} className="flex gap-2 mb-2 last:mb-0">
@@ -592,7 +592,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
                     <button onClick={() => setEditingRow(r)} className="font-semibold text-slate-600 text-right truncate hover:text-brand-700" title="إعادة التسمية">{rowLabel(r)}</button>
                   )}
                   <div className="flex gap-0.5 text-slate-400">
-                    <button onClick={() => selectRow(r)} title="تحديد الصف" className="hover:text-brand-700 px-0.5">☑</button>
+                    <button onClick={() => selectRow(r)} title="تحديد الصف" className="hover:text-brand-700 px-0.5"><Ico n="check" /></button>
                     <button onClick={() => moveRow(r, -1)} title="تحريك للأمام" className="hover:text-brand-700 px-0.5">▲</button>
                     <button onClick={() => moveRow(r, 1)} title="تحريك للخلف" className="hover:text-brand-700 px-0.5">▼</button>
                     <button onClick={() => deleteRow(r)} title="حذف الصف" className="hover:text-red-600 px-0.5">✕</button>
@@ -679,6 +679,14 @@ function SeatSlot({ id, w, children }) {
   )
 }
 
+const ROLE_SEAT_ICON = { leader: 'crown', speaker: 'mic', scribe: 'edit', extra: 'search' }
+const STATUS_SEAT_ICON = { not_started: 'pause', started: 'play', working: 'w_gear', help: 'hand', submitted: 'download', graded: 'check' }
+const SEAT_INDICATOR_ICON = { '⭐':'star','🏆':'trophy','🔥':'c_flame','💡':'c_bulb','📚':'book','✋':'hand','💬':'chat','🎯':'target','🧠':'c_bulb','🚀':'c_rocket','⚠':'alert','✅':'check','❌':'x' }
+function SeatIndicator({ ind }) {
+  const n = SEAT_INDICATOR_ICON[ind.emoji?.replace(/\ufe0f/g, '')]
+  return n ? <Ico n={n} size="12" /> : <span className="sc-seat-indicator-dot" style={{ backgroundColor: ind.color }} />
+}
+
 const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, activeStatus, selected, picked, att, dim, onClick, overlay }) {
   const drag = useDraggable({ id: s.id, disabled: overlay })
   const pct = stat?.pct
@@ -695,12 +703,12 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
       {att === 'absent' && <div className="absolute inset-0 rounded-2xl bg-rose-500/40 pointer-events-none" />}
       {selected && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-brand-600 text-white text-[10px] grid place-items-center">✓</span>}
       <div className={`relative rounded-full transition-transform duration-150 ${s.info?.vip ? 'vip-av' : ''} ${picked ? 'scale-[1.35] z-20' : ''}`} style={{ width: Math.round(w * 0.64), height: Math.round(w * 0.64), boxShadow: ind ? `0 0 0 3px ${ind.color}` : undefined }}>
-        {ind && <span className="absolute -top-1 -left-1 leading-none drop-shadow z-10" title={ind.name} style={{ fontSize: 9, opacity: .85 }}>{ind.emoji}</span>}
-        {activeStatus && <span className="absolute -top-1 -right-1 z-10 rounded-full text-[9px] px-1 leading-4 text-white shadow" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}>{STATUS[activeStatus].icon}</span>}
+        {ind && <span title={ind.name} className="sc-seat-indicator" style={{ color: ind.color }}><SeatIndicator ind={ind} /></span>}
+        {activeStatus && <span className="absolute -top-1 -right-1 z-10 rounded-full text-[9px] px-1 leading-4 text-white shadow" style={{ background: STATUS[activeStatus].color }} title={STATUS[activeStatus].label}><Ico n={STATUS_SEAT_ICON[activeStatus]} size="11" /></span>}
         <Avatar student={s} size={Math.round(w * 0.64)} className="ring-[3px] ring-white shadow-lg" />
-        {s.info?.role && <span className="absolute -bottom-1 -left-1 z-10 grid place-items-center rounded-full bg-white shadow leading-none" style={{ width: Math.max(16, Math.round(w * 0.26)), height: Math.max(16, Math.round(w * 0.26)), fontSize: Math.max(10, Math.round(w * 0.16)) }}>{(ROLES.find((x) => x[0] === s.info.role) || [])[2]}</span>}
+        {s.info?.role && <span className="absolute -bottom-1 -left-1 z-10 grid place-items-center rounded-full bg-white shadow leading-none" style={{ width: Math.max(16, Math.round(w * 0.26)), height: Math.max(16, Math.round(w * 0.26)), fontSize: Math.max(10, Math.round(w * 0.16)) }}><Ico n={ROLE_SEAT_ICON[s.info.role] || "user"} size="12" /></span>}
         {!s.photo && !overlay && (
-          <label onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white shadow border border-slate-200 grid place-items-center text-xs cursor-pointer" title="إضافة صورة">📷
+          <label onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white shadow border border-slate-200 grid place-items-center text-xs cursor-pointer" title="إضافة صورة"><Ico n="camera" size="14" />
             <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) update('sc_students', s.id, { photo: await resizeImage(await fileToDataURL(f)) }) }} />
           </label>
         )}
@@ -718,7 +726,7 @@ function Tray({ students, onOpen, indMap }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'tray' })
   return (
     <div ref={setNodeRef} className={`rounded-xl border p-2 flex flex-wrap items-center gap-1.5 transition shadow-card ${isOver ? 'border-brand-400 bg-brand-50' : 'border-slate-200 bg-white'}`}>
-      <span className="text-xs font-bold text-slate-600 whitespace-nowrap px-1">🪑 الانتظار ({students.length})</span>
+      <span className="text-xs font-bold text-slate-600 whitespace-nowrap px-1"><Ico n="seat" /> الانتظار ({students.length})</span>
       {students.map((s) => <TrayChip key={s.id} s={s} onOpen={onOpen} ind={s.indicator_id ? indMap.get(s.indicator_id) : null} />)}
       {!students.length && <span className="text-[11px] text-slate-400">الكل جالس ✓ — اسحب طالبًا هنا لإزالته من مقعده</span>}
     </div>
@@ -729,7 +737,7 @@ function TrayChip({ s, onOpen, ind }) {
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} onClick={() => onOpen(s.id)} style={{ opacity: isDragging ? 0.3 : 1 }}
       className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-full pl-2.5 pr-1 py-0.5 cursor-grab text-xs font-semibold">
-      <Avatar student={s} size={22} />{dn(s.full_name)}<QuickCoin student={s} compact />{ind && <span>{ind.emoji}</span>}
+      <Avatar student={s} size={22} />{dn(s.full_name)}<QuickCoin student={s} compact />{ind && <span title={ind.name} style={{ color: ind.color }}><SeatIndicator ind={ind} /></span>}
     </div>
   )
 }
@@ -837,7 +845,7 @@ function ExamModal({ open, onClose, cls, idx, printSeating }) {
     if (doPrint) setTimeout(() => printSeating('خطة مقاعد الاختبار'), 400)
   }
   return (
-    <Modal open onClose={onClose} title="📝 وضع الاختبار"
+    <Modal open onClose={onClose} title="وضع الاختبار"
       footer={<><Btn onClick={onClose}>إلغاء</Btn><Btn onClick={() => run(false)}>تطبيق فقط</Btn><Btn variant="primary" onClick={() => run(true)}>تطبيق + طباعة الكشف</Btn></>}>
       <p className="text-sm text-white/85 mb-3">يوزّع الطلاب على مقاعد متبادلة (مقعد فارغ بين كل طالبين في الصف وبين الصفوف) حتى لا يجلس أحد بجانب أحد، ويُطبع كشف بالمقاعد.</p>
       <div className="space-y-2">

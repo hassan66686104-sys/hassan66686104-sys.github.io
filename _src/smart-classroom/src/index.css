@@ -534,3 +534,17 @@ body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
 .sc-report-rank{display:inline-grid;place-items:center;border-radius:50%;width:1.55rem;height:1.55rem;background:#fff0bf;color:#744109;font-weight:800}
 .sc-report-rank[data-rank="2"]{background:#edf2f7;color:#334155}
 .sc-report-rank[data-rank="3"]{background:#ffe6d9;color:#84361f}
+
+/* Session only: SVG controls with visible selection in the existing white classroom. */
+.sc-seat-layouts{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.42rem;background:#fff;border:1px solid #dae6f2;border-radius:16px;box-shadow:0 2px 7px #1f6fc512}
+.sc-seat-layout,.sc-seat-zoom{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-height:38px;border-radius:11px;font-size:.81rem;font-weight:800;white-space:nowrap}
+.sc-seat-layout{padding:.25rem .52rem;background:#fff;border:1px solid #d6e3ef;color:#173952}.sc-seat-layout svg{flex:none;color:#1f6fc5}
+.th-vivid .sc-seat-layout svg{color:var(--mode-color,#1f6fc5)}
+.sc-seat-layout[aria-pressed=true]{background:#123c73;color:#fff;border-color:#123c73;box-shadow:0 2px 4px #123c7325}.sc-seat-layout[aria-pressed=true] svg{color:#fff}
+.sc-seat-layout:focus-visible,.sc-seat-tools-head button:focus-visible{outline:2px solid #1f6fc5;outline-offset:2px}
+.sc-seat-zoom{gap:0;background:#1f6fc5;color:#fff}.sc-seat-zoom button{width:32px;height:36px;font-size:1.13rem}.sc-seat-zoom span{min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+.sc-seat-tools-head{display:flex;justify-content:space-between;align-items:center;padding:.9rem 1rem .6rem;color:#164e84;font-weight:900}.sc-seat-tools-head h2{margin:0}.sc-seat-tools-head button{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#e8f2fd}.sc-seat-tool-icon{display:grid;place-items:center;width:2rem;height:2rem;border-radius:9px;background:#e8f2fd;color:#164e84}
+.sc-seat-indicator{position:absolute;top:-.2rem;left:-.2rem;z-index:10;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#fff;border:1px solid #dbe7f0}
+.sc-seat-indicator-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor}
+.seat-white [title="تحديد المجموعة"]{color:#164e84}
+.sc-seat-tools-head{position:sticky;top:0;z-index:2;background:#fff;box-shadow:0 1px 0 #edf2f7}
