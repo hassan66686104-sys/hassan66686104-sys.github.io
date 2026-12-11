@@ -1,3 +1,4 @@
+import { Ico } from '../components/Icon'
 import { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend } from 'recharts'
 import { classIndex, level, fmt, fmtDate, todayISO, DONE, STATUS, ATTENDANCE, NOTE_KINDS, esc, printHTML, byName } from '../lib/utils'
@@ -80,25 +81,25 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
       return `<tr><td class="name">${esc(g.name)}</td><td>${mem.length}</td><td>${g.points || 0}</td><td>${pcts.length ? fmt(pcts.reduce((a, b) => a + b, 0) / pcts.length) + '%' : '—'}</td></tr>`
     }).join('')
     const from = new Date(since).toLocaleDateString('ar'), to = new Date().toLocaleDateString('ar')
-    printHTML('التقرير الأسبوعي', `<h1>🗓 التقرير الأسبوعي: ${esc(cls.name)}${cls.subject ? ' – ' + esc(cls.subject) : ''}</h1><div class="muted">الفترة: ${from} – ${to}</div>
+    printHTML('التقرير الأسبوعي', `<h1>التقرير الأسبوعي: ${esc(cls.name)}${cls.subject ? ' – ' + esc(cls.subject) : ''}</h1><div class="muted">الفترة: ${from} – ${to}</div>
     <h2>الطلاب</h2><table><tr><th>#</th><th>الطالب</th><th>المجموعة</th><th>حاضر</th><th>متأخر</th><th>غائب</th><th>نقاط الأسبوع</th><th>الشارات</th><th>الدرجات</th><th>إنجاز المهام</th></tr>${rowsHtml}</table>
     <h2>المجموعات</h2><table><tr><th>المجموعة</th><th>الأعضاء</th><th>نقاط المجموعة</th><th>متوسط الدرجات</th></tr>${gRows}</table>`)
   }
 
   return (
-    <div className="p-3 sm:p-5 space-y-4">
-      <div className="flex flex-wrap gap-2 items-center">
-        <h2 className="font-bold text-slate-700">📊 تحليلات {cls.name}</h2>
+    <div className="p-3 sm:p-5 space-y-4 max-w-7xl mx-auto">
+      <div className="sc-report-actions flex flex-wrap gap-2 items-center">
+        <h2 className="font-bold text-slate-700"><Ico n="chart" /> تحليلات {cls.name}</h2>
         <div className="flex-1" />
-        <Btn size="sm" onClick={printWeekly}>🗓 التقرير الأسبوعي</Btn>
-        <Btn size="sm" onClick={printClass}>📕 تقرير الفصل PDF</Btn>
+        <Btn size="sm" onClick={printWeekly}><Ico n="calendar" /> التقرير الأسبوعي</Btn>
+        <Btn size="sm" onClick={printClass}><Ico n="file" /> تقرير الفصل PDF</Btn>
         <ImgBtns name={'تقرير-' + cls.name} getHtml={classHTML} />
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <Stat icon="👨‍🎓" label="عدد الطلاب" value={idx.students.length} sub={`${idx.groups.length} مجموعات`} />
-        <Stat icon="📈" label="متوسط درجات الفصل" value={classAvg == null ? '—' : fmt(classAvg) + '%'} sub={level(classAvg).label} color={level(classAvg).color} />
-        <Stat icon="✋" label="مستوى المشاركة" value={participation} sub={idx.students.length ? `${fmt(participation / idx.students.length)} لكل طالب` : ''} color="#0284c7" />
-        <Stat icon="📅" label="نسبة الحضور" value={attRate == null ? '—' : fmt(attRate, 0) + '%'} sub={todayAbsent ? `غائبون اليوم: ${todayAbsent}` : 'سجل الحضور'} color="#16a34a" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat icon={<Ico n="cap" size="1.25rem" />} label="عدد الطلاب" value={idx.students.length} sub={`${idx.groups.length} مجموعات`} />
+        <Stat icon={<Ico n="chart" size="1.25rem" />} label="متوسط درجات الفصل" value={classAvg == null ? '—' : fmt(classAvg) + '%'} sub={level(classAvg).label} color={level(classAvg).color} />
+        <Stat icon={<Ico n="hand" size="1.25rem" />} label="مستوى المشاركة" value={participation} sub={idx.students.length ? `${fmt(participation / idx.students.length)} لكل طالب` : ''} color="#0284c7" />
+        <Stat icon={<Ico n="calendar" size="1.25rem" />} label="نسبة الحضور" value={attRate == null ? '—' : fmt(attRate, 0) + '%'} sub={todayAbsent ? `غائبون اليوم: ${todayAbsent}` : 'سجل الحضور'} color="#16a34a" />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-3">
@@ -115,18 +116,18 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
       </div>
 
       <div className="grid lg:grid-cols-3 gap-3">
-        <Card title="🏆 أعلى الطلاب أداءً">
-          {ranked.slice(0, 7).map((s, i) => <PersonRow key={s.id} s={s} onOpen={openStudent} badge={['🥇', '🥈', '🥉'][i] || i + 1} right={`${fmt(idx.stats.get(s.id).pct)}%`} color={level(idx.stats.get(s.id).pct).color} />)}
+        <Card title={<><Ico n="trophy" /> أعلى الطلاب أداءً</>}>
+          {ranked.slice(0, 7).map((s, i) => <PersonRow key={s.id} s={s} onOpen={openStudent} badge={i < 3 ? <span className="sc-report-rank" data-rank={i + 1}>{i + 1}</span> : i + 1} right={`${fmt(idx.stats.get(s.id).pct)}%`} color={level(idx.stats.get(s.id).pct).color} />)}
           {!ranked.length && <NoData />}
         </Card>
-        <Card title={`⚠️ يحتاجون إلى متابعة (${attention.length})`}>
+        <Card title={<><Ico n="alert" /> {`يحتاجون إلى متابعة (${attention.length})`}</>}>
           <div className="max-h-80 overflow-y-auto scroll-thin">
             {attention.map(({ s, reasons }) => (
               <button key={s.id} onClick={() => openStudent(s.id)} className="flex items-start gap-2 w-full text-right py-2 border-b border-slate-50 hover:bg-slate-50 rounded">
                 <Avatar student={s} size={30} /><div className="min-w-0"><div className="text-sm font-semibold">{s.full_name}</div><div className="text-xs text-red-600">{reasons.join(' · ')}</div></div>
               </button>
             ))}
-            {!attention.length && <div className="text-sm text-emerald-600 py-4 text-center">🎉 لا يوجد طلاب يحتاجون متابعة خاصة</div>}
+            {!attention.length && <div className="text-sm text-emerald-600 py-4 text-center"><Ico n="check" /> لا يوجد طلاب يحتاجون متابعة خاصة</div>}
           </div>
         </Card>
         <Card title="✋ الأكثر مشاركة">
@@ -141,16 +142,16 @@ export default function ReportsView({ cls, idx, data, openStudent, classrooms })
         </Card>
       </div>
 
-      <Card title="📄 تقرير تفصيلي لطالب">
+      <Card title={<><Ico n="file" /> تقرير تفصيلي لطالب</>}>
         <div className="flex flex-wrap gap-2">
           <select className={inputCls + ' !w-auto flex-1 min-w-[200px]'} value={studentId} onChange={(e) => setStudentId(e.target.value)}>
             <option value="">اختر الطالب…</option>
             {[...idx.students].sort(byName).map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
           </select>
-          <Btn disabled={!studentId} onClick={() => openStudent(studentId)}>👁 عرض الملف</Btn>
-          <Btn variant="primary" disabled={!studentId} onClick={() => printStudent(data.sc_students.get(studentId), cls, idx, data)}>📕 تقرير PDF</Btn>
+          <Btn disabled={!studentId} onClick={() => openStudent(studentId)}><Ico n="eye" /> عرض الملف</Btn>
+          <Btn variant="primary" disabled={!studentId} onClick={() => printStudent(data.sc_students.get(studentId), cls, idx, data)}><Ico n="file" /> تقرير PDF</Btn>
           <ImgBtns disabled={!studentId} name={'تقرير-' + (data.sc_students.get(studentId)?.full_name || '').trim().split(/\s+/).slice(0, 3).join('-')} getHtml={() => studentHTML(data.sc_students.get(studentId), cls, idx, data)} />
-          <Btn onClick={() => { const list = [...idx.students].sort(byName); if (list.length && confirm(`طباعة تقارير ${list.length} طالب في ملف واحد؟`)) printStudents(list, cls, idx, data) }}>📚 تقارير كل الطلاب</Btn>
+          <Btn onClick={() => { const list = [...idx.students].sort(byName); if (list.length && confirm(`طباعة تقارير ${list.length} طالب في ملف واحد؟`)) printStudents(list, cls, idx, data) }}><Ico n="book" /> تقارير كل الطلاب</Btn>
         </div>
         {studentId && <StudentSummary s={data.sc_students.get(studentId)} idx={idx} />}
       </Card>

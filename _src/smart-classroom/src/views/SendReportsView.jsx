@@ -1,3 +1,4 @@
+import { Ico } from '../components/Icon'
 import { useMemo, useRef, useState } from 'react'
 import { Btn, Card, Avatar, inputCls, Empty, Progress } from '../components/ui'
 import { phonesOf, showNum, normPhone } from '../lib/contacts'
@@ -29,7 +30,7 @@ const DEFAULT_TEMPLATE = `السلام عليكم ورحمة الله وبركا
 
 مع خالص التقدير والتحية`
 
-const INC_ITEMS = [['pct', '📊 النسبة العامة'], ['part', '🙋 المشاركات'], ['att', '🕘 الحضور والغياب'], ['status', '🚦 الحالة'], ['missing', '📌 الأعمال الناقصة فقط']]
+const INC_ITEMS = [['pct', 'chart', 'النسبة العامة'], ['part', 'hand', 'المشاركات'], ['att', 'calendar', 'الحضور والغياب'], ['status', 'alert', 'الحالة'], ['missing', 'clipboard', 'الأعمال الناقصة فقط']]
 const DEFAULT_INC = { pct: true, tasks: true, part: true, att: true, status: true, missing: false }
 const incKey = (id) => 'sc-wa-inc-' + id, tplKey = (id) => 'sc-wa-tpl-' + id
 const genTemplate = (inc) => ['السلام عليكم ورحمة الله وبركاته،', 'تقرير الطالب: {الاسم}', 'الفصل: {الفصل} · المادة: {المادة} · التاريخ: {التاريخ}', '',
@@ -171,23 +172,23 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
 
   return (
     <div className="p-3 sm:p-5 pb-28 max-w-3xl mx-auto space-y-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <h2 className="font-bold text-lg text-slate-700">📲 إرسال التقارير لأولياء الأمور · {cls.name}</h2>
+      <div className="sc-report-actions flex items-center gap-2 flex-wrap">
+        <h2 className="font-bold text-lg text-slate-700"><Ico n="send" /> إرسال التقارير لأولياء الأمور · {cls.name}</h2>
         <span className="text-sm text-slate-500">{doneCount}/{withPhones.length} أُرسل</span>
-        <Btn size="sm" className="ms-auto" disabled={!!busy} onClick={downloadZip}>{busy === 'zip' ? `⏳ جارٍ الإنشاء ${zipProg}` : '🗜 تحميل كل التقارير PDF'}</Btn>
+        <Btn size="sm" className="ms-auto" disabled={!!busy} onClick={downloadZip}><Ico n={busy === 'zip' ? 'hourglass' : 'download'} /> {busy === 'zip' ? `جارٍ الإنشاء ${zipProg}` : 'تحميل كل التقارير PDF'}</Btn>
       </div>
 
       <div className="rounded-xl px-3 py-2 text-xs" style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#78350f' }}>واتساب لا يرسل تلقائيًا: نجهّز لك الرسالة وملف PDF، وتضغط «إرسال» لكل ولي أمر.</div>
       <div className="rounded-xl p-2.5" style={{ background: '#f0fafa', border: '1px solid #b9cbd9' }}>
         <div className="text-xs font-bold mb-1.5" style={{ color: '#1a5499' }}>ما يدخل في الرسالة (يُحفظ لهذا الفصل)</div>
-        <div className="flex flex-wrap gap-1.5">{INC_ITEMS.map(([k, t]) => <button key={k} onClick={() => setInc(k)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={inc[k] ? { background: '#1f6fc5', color: '#fff', border: '1.5px solid #1f6fc5' } : { background: '#fff', color: '#64748b', border: '1.5px solid #cbd5e1' }}>{inc[k] ? '✓ ' : ''}{t}</button>)}
-          <button onClick={() => setEditMsg(!editMsg)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={{ background: '#fef3c7', border: '1.5px solid #f59e0b', color: '#78350f' }}>✏️ تعديل النص</button></div>
+        <div className="flex flex-wrap gap-1.5">{INC_ITEMS.map(([k, n, t]) => <button key={k} aria-pressed={!!inc[k]} onClick={() => setInc(k)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={inc[k] ? { background: '#1f6fc5', color: '#fff', border: '1.5px solid #1f6fc5' } : { background: '#fff', color: '#64748b', border: '1.5px solid #cbd5e1' }}><Ico n={n} /> {t}</button>)}
+          <button onClick={() => setEditMsg(!editMsg)} className="pressable rounded-full px-3 py-1.5 text-xs font-bold" style={{ background: '#fef3c7', border: '1.5px solid #f59e0b', color: '#78350f' }}><Ico n="edit" /> تعديل النص</button></div>
         {editMsg && <div className="mt-2"><textarea rows={9} className={inputCls + ' font-[inherit] leading-relaxed'} value={tpl} onChange={(e) => saveTpl(e.target.value)} />
           <div className="text-[11px] text-slate-500 mt-1">الكلمات بين {'{ }'} تُستبدل لكل طالب. تغيير الخيارات أعلاه يعيد بناء النص.</div></div>}
       </div>
 
       {!withPhones.length && (
-        <Empty icon="📇" title="لا توجد أرقام أولياء أمور لهذا الفصل">
+        <Empty icon={<Ico n="book" size="2.5rem" />} title="لا توجد أرقام أولياء أمور لهذا الفصل">
           <p>استورد قائمة المدرسة (الطلاب والأرقام) من هنا مباشرة.</p><ImportBox />
         </Empty>
       )}
@@ -218,14 +219,14 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                 ) : shareOk ? (
                   <>
                   <button className="glossy pressable sticky bottom-3 z-10 w-full mt-3 py-4 rounded-2xl bg-emerald-600 text-white text-lg font-bold shadow-lg disabled:opacity-60" disabled={!!busy} onClick={() => sharePdf(next)}>
-                    {busy === next.id ? '⏳ جارٍ إنشاء PDF…' : `💬 إرسال PDF للولي عبر واتساب (${doneCount + 1}/${withPhones.length})`}
+                    <Ico n={busy === next.id ? 'hourglass' : 'chat'} /> {busy === next.id ? 'جارٍ إنشاء PDF…' : `إرسال PDF للولي عبر واتساب (${doneCount + 1}/${withPhones.length})`}
                   </button>
                   <div className="text-center text-sm mt-2">رقم الولي: <b dir="ltr" className="select-all">{showNum(phoneOf(next).num)}</b> <span className="text-slate-400">(يُنسخ تلقائيًا عند الضغط)</span></div>
                   </>
                 ) : (
                   <div className="grid grid-cols-2 gap-2 mt-3">
-                    <Btn disabled={!!busy} onClick={() => downloadPdf(next)}>{busy === next.id ? '⏳ …' : '⬇ تحميل PDF'}</Btn>
-                    <Btn variant="primary" disabled={!!busy} onClick={() => openWaText(next)}>💬 فتح واتساب ({doneCount + 1}/{withPhones.length})</Btn>
+                    <Btn disabled={!!busy} onClick={() => downloadPdf(next)}><Ico n={busy === next.id ? 'hourglass' : 'download'} /> {busy === next.id ? '…' : 'تحميل PDF'}</Btn>
+                    <Btn variant="primary" disabled={!!busy} onClick={() => openWaText(next)}><Ico n="chat" /> فتح واتساب ({doneCount + 1}/{withPhones.length})</Btn>
                   </div>
                 )}
                 <div className="flex gap-3 justify-center mt-2 text-xs">
@@ -241,11 +242,11 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                 </div>
               </div>
             ) : (
-              <div className="mt-3 text-center text-emerald-700 font-bold py-2">🎉 تم تجهيز كل الرسائل ({withPhones.length}/{withPhones.length})</div>
+              <div className="mt-3 text-center text-emerald-700 font-bold py-2"><Ico n="check" /> تم تجهيز كل الرسائل ({withPhones.length}/{withPhones.length})</div>
             )}
           </div>
 
-          <Card title={`القائمة (${withPhones.length})`} actions={<Btn size="sm" variant="ghost" onClick={() => setEditTpl(!editTpl)}>{editTpl ? 'إخفاء الإعدادات' : '✏️ القالب والترويسة'}</Btn>}>
+          <Card title={`القائمة (${withPhones.length})`} actions={<Btn size="sm" variant="ghost" onClick={() => setEditTpl(!editTpl)}><Ico n={editTpl ? 'x' : 'edit'} /> {editTpl ? 'إخفاء الإعدادات' : 'القالب والترويسة'}</Btn>}>
             {editTpl && (
               <div className="mb-3 space-y-2">
                 <div className="grid grid-cols-2 gap-2">
@@ -273,16 +274,16 @@ export default function SendReportsView({ cls, idx, data, openStudent }) {
                     {sentAt ? (
                       <span className="flex items-center gap-2">
                         <span className="text-xs text-emerald-700 whitespace-nowrap" title={fmtDateTime(sentAt)}>✓ أُرسل</span>
-                        <button className="text-xs text-slate-400 hover:text-red-600" title="تراجع" onClick={() => mark(s.id, false)}>↩</button>
+                        <button className="text-xs text-slate-400 hover:text-red-600" title="تراجع" onClick={() => mark(s.id, false)}><Ico n="undo" /></button>
                       </span>
                     ) : opened === s.id ? (
                       <Btn size="sm" variant="primary" onClick={() => closeNext(s)}>✓ تم، التالي</Btn>
                     ) : (
                       <span className="flex gap-1.5">
                         {shareOk
-                          ? <Btn size="sm" disabled={!!busy} onClick={() => sharePdf(s)}>{busy === s.id ? '⏳' : '📤 PDF'}</Btn>
-                          : <Btn size="sm" disabled={!!busy} onClick={() => downloadPdf(s)}>{busy === s.id ? '⏳' : '⬇ PDF'}</Btn>}
-                        <Btn size="sm" disabled={!!busy} onClick={() => openWaText(s)}>💬</Btn>
+                          ? <Btn size="sm" disabled={!!busy} onClick={() => sharePdf(s)}><Ico n={busy === s.id ? 'hourglass' : 'share'} /> PDF</Btn>
+                          : <Btn size="sm" disabled={!!busy} onClick={() => downloadPdf(s)}><Ico n={busy === s.id ? 'hourglass' : 'download'} /> PDF</Btn>}
+                        <Btn size="sm" disabled={!!busy} onClick={() => openWaText(s)} aria-label="فتح واتساب"><Ico n="chat" /></Btn>
                       </span>
                     )}
                   </div>

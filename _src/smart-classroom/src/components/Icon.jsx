@@ -1,7 +1,9 @@
 import React from 'react'
 
 // Consistent monoline SVG icon set (24px grid, 2px stroke). Replaces color emoji used as UI icons.
-const _UNUSED = {
+const STROKE = {
+  palette: ['M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.6 1.6 0 0 1 1.1-2.8H18a3 3 0 0 0 3-3c0-4.8-4-8.8-9-8.8z', ['c',7,12,.45], ['c',10,7,.45], ['c',15,7,.45], ['c',18,10,.45]],
+  chevron: 'M15 6l-6 6 6 6',
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   medal: ['M8 3l4 7 4-7', ['c', 12, 15, 5]],
   grid: ['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
@@ -118,8 +120,13 @@ const SVGS = {
   dice: <><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" /><circle cx="15.5" cy="8.5" r="1.5" fill="currentColor" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><circle cx="8.5" cy="15.5" r="1.5" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor" /></>,
   hourglass: <><path d="M6 2h12M6 22h12M7 2c0 5 3 6 5 10-2 4-5 5-5 10M17 2c0 5-3 6-5 10 2 4 5 5 5 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /><path d="M9 20c.8-2 2-3 3-3s2.200 1 3 3z" fill="currentColor" /></>,
 }
+function monoShape(n) {
+  const a = STROKE[n]
+  if (!a) return null
+  return <g fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{(typeof a === 'string' ? [a] : a).map((v, i) => typeof v === 'string' ? <path key={i} d={v} /> : v[0] === 'c' ? <circle key={i} cx={v[1]} cy={v[2]} r={v[3]} /> : <ellipse key={i} cx={v[1]} cy={v[2]} rx={v[3]} ry={v[4]} />)}</g>
+}
 export function Ico({ n, size = '1.1em', className = '', style }) {
-  return <svg viewBox="0 0 24 24" width={size} height={size} className={`inline-block align-[-0.15em] ${className}`} style={style} aria-hidden="true">{SVGS[n]}</svg>
+  return <svg viewBox="0 0 24 24" width={size} height={size} className={`inline-block align-[-0.15em] ${className}`} style={style} aria-hidden="true">{SVGS[n] ?? monoShape(n)}</svg>
 }
 // '👑' -> crown svg, anything else unchanged (role icons next to student names)
 export const emo = (e) => (e === '👑' ? <Ico n="crown" /> : e)

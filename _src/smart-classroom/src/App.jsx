@@ -90,8 +90,8 @@ function ReportsHub({ children, send }) {
   return (
     <div>
       <div className="flex gap-1.5 p-2 sticky top-0 z-20 sticky-under-header" style={{ background: '#1f6fc5', borderBottom: '1px solid #123c73' }}>
-        {[['reports', '📊 التقارير'], ['send', '📲 إرسال التقارير']].map(([k, l]) => (
-          <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#123c73', color: '#fff' } : { background: 'rgba(255,255,255,.16)', color: '#fff' }}>{l}</button>
+        {[['reports', 'm_reports', 'التقارير'], ['send', 'send', 'إرسال التقارير']].map(([k, n, l]) => (
+          <button key={k} onClick={() => setSub(k)} className="pressable flex-1 rounded-xl py-2 text-sm font-extrabold" style={sub === k ? { background: '#123c73', color: '#fff' } : { background: 'rgba(255,255,255,.16)', color: '#fff' }} aria-pressed={sub === k}><Ico n={n} /> {l}</button>
         ))}
       </div>
       {sub === 'reports' ? children : <div className="pg-white" style={{ background: '#fff', minHeight: '70vh' }}><Suspense fallback={<Splash small />}>{send}</Suspense></div>}

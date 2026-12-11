@@ -526,3 +526,11 @@ body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
 @keyframes sc-fly-coin{0%{transform:translate(calc(var(--cx)*var(--coin-away)),var(--cy)) scale(.62) rotate(-32deg);opacity:0}24%{opacity:1}82%{opacity:1}100%{transform:translate(0,0) scale(.22) rotate(135deg);opacity:0}}
 @keyframes sc-coin-burst{0%{transform:translateY(11px) scale(.74);opacity:0}20%,72%{opacity:1}38%{transform:translateY(-3px) scale(1)}100%{transform:translateY(-21px) scale(.83);opacity:0}}
 @media(prefers-reduced-motion:reduce){.sc-flying-coin{display:none}.sc-coin-burst{animation:none;display:none}}
+
+/* Settings and reports on white: readable surfaces, colour reserved for sections and actions. */
+.sc-settings-panel{background:#fff;border:1px solid #d8e5f1;box-shadow:0 3px 10px #123c7312;color:#173952}
+.sc-report-actions{background:#fff;border:1px solid #d8e5f1;border-radius:16px;padding:12px;box-shadow:0 3px 10px #123c7312}
+.sc-report-actions h2 svg{color:#1f6fc5}
+.sc-report-rank{display:inline-grid;place-items:center;border-radius:50%;width:1.55rem;height:1.55rem;background:#fff0bf;color:#744109;font-weight:800}
+.sc-report-rank[data-rank="2"]{background:#edf2f7;color:#334155}
+.sc-report-rank[data-rank="3"]{background:#ffe6d9;color:#84361f}
