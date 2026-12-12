@@ -138,7 +138,7 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
 }
 
 /* ================= teams board ================= */
-const MODES = [['badges', 'عرض الفرق كبطاقات', '▦'], ['small', 'بطاقات صغيرة', '▤'], ['teams', 'قائمة حسب الفريق', '☰'], ['name', 'قائمة حسب الاسم', '≣']]
+const MODES = [['badges', 'عرض الفرق كبطاقات', 'grid'], ['small', 'بطاقات صغيرة', 'table'], ['teams', 'قائمة حسب الفريق', 'menu'], ['name', 'قائمة حسب الاسم', 'layout_rows']]
 
 function Photo({ s, size, show }) {
   if (show && s.photo) return <img src={photoSrc(s.photo)} decoding="sync" alt="" style={{ width: size, height: size }} className="rounded-full object-cover shrink-0 border border-white shadow" draggable={false} />
@@ -371,7 +371,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
 
   const Item = ({ icon, text, onClick, right }) => (
     <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 border-b border-slate-100 text-start active:bg-slate-50">
-      <span className="text-2xl w-9 text-center text-slate-600">{icon}</span><span className="flex-1">{text}</span>{right}
+      <span className="sc-seat-tool-icon"><Ico n={icon} size="19" /></span><span className="flex-1">{text}</span>{right}
     </button>
   )
   const Toggle = ({ on }) => <span className={`w-11 h-6 rounded-full p-0.5 transition ${on ? 'bg-sky-600' : 'bg-slate-300'}`}><span className={`block w-5 h-5 rounded-full bg-white transition ${on ? '-translate-x-5' : ''}`} /></span>
@@ -469,41 +469,40 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {cert && <CertificateModal student={cert} cls={cls?.name} onClose={() => setCert(null)} />}
       {sheet && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 z-10 flex justify-start px-3 pt-2 pb-1 bg-white/95"><button onClick={() => setSheet(null)} aria-label="إغلاق" className="w-9 h-9 rounded-full grid place-items-center text-lg font-bold pressable" style={{ background: '#e1eef5', color: '#1a5499' }}>✕</button></div>
+          <div role="dialog" aria-label="أدوات الفرق" className="sc-team-sheet bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90dvh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sc-seat-tools-head"><h2><Ico n={sheet === 'view' ? 'eye' : sheet === 'pcols' ? 'table' : 'w_gear'} /> {sheet === 'view' ? 'عرض الفرق' : sheet === 'pcols' ? 'أعمدة مؤشر الطالب' : 'أدوات الفرق'}</h2><button type="button" onClick={() => setSheet(null)} aria-label="إغلاق أدوات الفرق"><Ico n="x" /></button></div>
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'pcols' && <>
               <div className="px-4 py-2 text-sm text-slate-600">اختر أعمدة الدرجات التي تُحتسب في مؤشر الطالب (المجموع والحد الأقصى).</div>
               <div className="flex gap-2 px-4 pb-2"><button className="flex-1 py-2 rounded-xl bg-sky-600 text-white text-sm font-bold" onClick={() => setAllCols(true)}>تحديد الكل</button><button className="flex-1 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-bold" onClick={() => setAllCols(false)}>إلغاء الكل</button></div>
               {idx.columns.length === 0 && <div className="px-4 py-6 text-center text-slate-500">لا توجد أعمدة درجات</div>}
-              {idx.columns.map((c) => <Item key={c.id} icon={exCols.includes(c.id) ? '☐' : '☑'} text={`${c.name} (${fmt(c.max_score)})`} onClick={() => toggleCol(c.id)} right={<Toggle on={!exCols.includes(c.id)} />} />)}
+              {idx.columns.map((c) => <Item key={c.id} icon={exCols.includes(c.id) ? 'box' : 'check'} text={`${c.name} (${fmt(c.max_score)})`} onClick={() => toggleCol(c.id)} right={<Toggle on={!exCols.includes(c.id)} />} />)}
               <div className="px-4 py-2 text-sm font-bold text-brand-800">الحد الأقصى للمؤشر: {fmt(barColMax)}</div>
-              <Item icon="↩️" text="رجوع" onClick={() => setSheet('tools')} />
+              <Item icon="undo" text="رجوع" onClick={() => setSheet('tools')} />
             </>}
             {sheet === 'tools' && <>
-              <Item icon="⏱️" text="المؤقت" onClick={() => { act('timer'); setSheet(null) }} />
-              <Item icon="↩️" text="تراجع عن آخر إجراء" onClick={() => { undo(); setSheet(null) }} />
-              <Item icon="👁️" text="العرض" onClick={() => setSheet('view')} />
-              <Item icon="🎭" text="توزيع عشوائي للأدوار (كل المجموعات)" onClick={() => { rolesAll(); setSheet(null) }} />
-              <Item icon="👥" text="إنشاء فرق" onClick={() => { setSheet(null); setTab('groups') }} />
-              <Item icon={isMuted() ? '🔇' : '🔊'} text="الصوت" onClick={() => { act('mute'); setSheet(null) }} right={<Toggle on={!isMuted()} />} />
-              <Item icon="✏️" text="تعديل الفصل" onClick={() => { setSheet(null); act('edit') }} />
-              <Item icon="➕" text="فصل جديد" onClick={() => { setSheet(null); act('new') }} />
-              <Item icon="☰" text="القائمة (كل الصفحات)" onClick={() => { setSheet(null); act('menu') }} />
+              <Item icon="clock" text="المؤقت" onClick={() => { act('timer'); setSheet(null) }} />
+              <Item icon="undo" text="تراجع عن آخر إجراء" onClick={() => { undo(); setSheet(null) }} />
+              <Item icon="eye" text="العرض" onClick={() => setSheet('view')} />
+              <Item icon="shuffle" text="توزيع عشوائي للأدوار (كل المجموعات)" onClick={() => { rolesAll(); setSheet(null) }} />
+              <Item icon="users" text="إنشاء فرق" onClick={() => { setSheet(null); setTab('groups') }} />
+              <Item icon={isMuted() ? 'mute' : 'volume'} text="الصوت" onClick={() => { act('mute'); setSheet(null) }} right={<Toggle on={!isMuted()} />} />
+              <Item icon="edit" text="تعديل الفصل" onClick={() => { setSheet(null); act('edit') }} />
+              <Item icon="plus" text="فصل جديد" onClick={() => { setSheet(null); act('new') }} />
+              <Item icon="menu" text="القائمة (كل الصفحات)" onClick={() => { setSheet(null); act('menu') }} />
               <div className="h-3 bg-slate-100" />
-              <Item icon="🎲" text="اختيار مجموعة عشوائية" onClick={() => { setSheet(null); setWheel('team') }} />
-              <Item icon="🎲" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
-              <Item icon="🧹" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
-              <Item icon="✅" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
-              <Item icon="🚫" text="مسح كل الأيقونات" onClick={() => { setIcons({}); lsSet('sc-sicons', {}); toast('تم مسح الأيقونات'); setSheet(null) }} />
-              <Item icon="🔢" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm('تصفير نقاط كل الفرق ومسح سجل الاختيار؟ (درجات الطلاب ونقاطهم المتراكمة تبقى كما هي)')) { const t = topToday(); idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null); if (t) showTop(true) } }} />
-              <Item icon="🏆" text="الأكثر مشاركة اليوم" onClick={() => { setSheet(null); showTop(false) }} />
-              <Item icon="📊" text="مؤشر نقاط الطالب" onClick={cyclePbar} right={<span className="text-xs font-bold text-brand-700">{PBAR[pbar]}</span>} />
-              <Item icon="🧮" text="الأعمدة المحتسبة في المؤشر" onClick={() => setSheet('pcols')} right={<span className="text-xs font-bold text-brand-700">{barCols.length}/{idx.columns.length}</span>} />
-              <Item icon="👤" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
-              <Item icon="🖼️" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />
+              <Item icon="dice" text="اختيار مجموعة عشوائية" onClick={() => { setSheet(null); setWheel('team') }} />
+              <Item icon="dice" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
+              <Item icon="sparkles" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
+              <Item icon="check" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
+              <Item icon="x" text="مسح كل الأيقونات" onClick={() => { setIcons({}); lsSet('sc-sicons', {}); toast('تم مسح الأيقونات'); setSheet(null) }} />
+              <Item icon="table" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm('تصفير نقاط كل الفرق ومسح سجل الاختيار؟ (درجات الطلاب ونقاطهم المتراكمة تبقى كما هي)')) { const t = topToday(); idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null); if (t) showTop(true) } }} />
+              <Item icon="trophy" text="الأكثر مشاركة اليوم" onClick={() => { setSheet(null); showTop(false) }} />
+              <Item icon="chart" text="مؤشر نقاط الطالب" onClick={cyclePbar} right={<span className="text-xs font-bold text-brand-700">{PBAR[pbar]}</span>} />
+              <Item icon="table" text="الأعمدة المحتسبة في المؤشر" onClick={() => setSheet('pcols')} right={<span className="text-xs font-bold text-brand-700">{barCols.length}/{idx.columns.length}</span>} />
+              <Item icon="user" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
+              <Item icon="image" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />
             </>}
-            <button className="w-full py-3 text-slate-500 text-sm" onClick={() => setSheet(null)}>إغلاق</button>
           </div>
         </div>
       )}

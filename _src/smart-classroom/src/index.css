@@ -556,3 +556,8 @@ body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
 .sc-student-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:12px}.sc-student-tab{min-height:49px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:3px 1px;background:#fff;color:#173952;border-radius:9px;font-weight:800;font-size:.68rem;line-height:1.25;text-align:center}.sc-student-tab svg{flex:none;color:#1f6fc5}.th-vivid .sc-student-tab svg{color:var(--student-tab-color)}.sc-student-tab[aria-pressed=true]{background:#123c73;outline:1px solid #b2d5fb;color:#fff}.sc-student-tab[aria-pressed=true] svg{color:#fff}.sc-student-tab:focus-visible{outline:2px solid #ffe298;outline-offset:1px}
 .sc-student-trophy{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:#8a430d;background:#fff1c6}
 @media(max-width:350px){.sc-student-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.sc-data-title{display:flex;align-items:center;gap:8px;font-weight:900;font-size:1.15rem;color:#174d82;padding:8px 4px}
+.sc-team-sheet{border:1px solid #c7d8eb;padding-bottom:env(safe-area-inset-bottom)}
+.sc-team-sheet .sc-seat-tool-icon{flex:none}
+.sc-team-sheet button:focus-visible{outline:2px solid #1f6fc5;outline-offset:-2px}

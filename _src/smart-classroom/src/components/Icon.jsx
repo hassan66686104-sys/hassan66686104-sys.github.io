@@ -2,6 +2,12 @@ import React from 'react'
 
 // Consistent monoline SVG icon set (24px grid, 2px stroke). Replaces color emoji used as UI icons.
 const STROKE = {
+  folder: 'M3 7V5h7l2 2h9v13H3z',
+  globe: [['c',12,12,9],['e',12,12,4,9],'M3 12h18'],
+  key: [['c',8,9,4],'M11 12l9 9m-4-4 3-3m-5 1 2-2'],
+  flask: 'M9 3h6M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10',
+  box: 'M4 4h16v16H4z',
+
   clip: 'M8 12l6.4-6.4a3 3 0 0 1 4.2 4.2l-8.2 8.3A4.5 4.5 0 0 1 4 11.7l8.3-8.3m3.4 4.3-7.1 7.1a1 1 0 0 0 1.4 1.4l7-7',
   image: ['M4 4h16v16H4zM4 17l5-5 4 4 3-3 4 4', ['c',15.5,8.5,1]],
   stop: 'M6 6h12v12H6z',

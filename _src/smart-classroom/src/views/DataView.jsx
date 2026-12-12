@@ -1,3 +1,4 @@
+import { Ico } from '../components/Icon'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { TABLES, rows, getState, reload, toast, bulkInsert, update } from '../lib/store'
@@ -125,17 +126,18 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
   const gb = 'glossy pressable inline-flex items-center gap-1.5 rounded-xl text-white text-sm font-bold px-3.5 py-2 shadow'
   return (
     <div className="pg-white min-h-[calc(100vh-7rem)] p-3 sm:p-5" style={{ background: '#fff' }}>
-      <div className="max-w-xl mx-auto space-y-2.5">
-        <Section icon="📥" color="#1f6fc5" k="import" openKey={openKey} setOpenKey={setOpenKey} title="استيراد الطلاب من Excel" desc={`ملف فيه «الاسم» و«الرقم» — يُضافون إلى ${cls?.name || 'الفصل'}`}>
+      <div className="max-w-2xl mx-auto space-y-2.5">
+        <h2 className="sc-data-title"><Ico n="db" size="22" /> البيانات والنسخ الاحتياطي</h2>
+        <Section icon="download" color="#1f6fc5" k="import" openKey={openKey} setOpenKey={setOpenKey} title="استيراد الطلاب من Excel" desc={`ملف فيه «الاسم» و«الرقم» — يُضافون إلى ${cls?.name || 'الفصل'}`}>
           {cls ? (
-            <label className="inline-flex"><span className={gb + ' cursor-pointer'} style={{ background: jewel('#1f6fc5') }}>📂 اختيار ملف…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onImport(e.target.files[0]); e.target.value = '' }} /></label>
+            <label className="inline-flex"><span className={gb + ' cursor-pointer'} style={{ background: jewel('#1f6fc5') }}><Ico n="folder" /> اختيار ملف…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onImport(e.target.files[0]); e.target.value = '' }} /></label>
           ) : <p className="text-sm text-slate-500">أنشئ فصلًا أولًا.</p>}
         </Section>
 
-        <Section icon="📇" color="#8e44ad" k="roster" openKey={openKey} setOpenKey={setOpenKey} title="استيراد قائمة المدرسة" desc="فصول وأسماء وهواتف — الأرقام تُحفظ على هذا الجهاز فقط">
+        <Section icon="book" color="#8e44ad" k="roster" openKey={openKey} setOpenKey={setOpenKey} title="استيراد قائمة المدرسة" desc="فصول وأسماء وهواتف — الأرقام تُحفظ على هذا الجهاز فقط">
           <div className="flex flex-wrap gap-2">
-            <label className="inline-flex"><span className={gb + ' cursor-pointer'} style={{ background: jewel('#8e44ad') }}>📂 اختيار ملف القائمة…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onRoster(e.target.files[0]); e.target.value = '' }} /></label>
-            <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={() => exportContacts(classrooms, data)}>⬇️ نسخة من الأرقام</button>
+            <label className="inline-flex"><span className={gb + ' cursor-pointer'} style={{ background: jewel('#8e44ad') }}><Ico n="folder" /> اختيار ملف القائمة…</span><input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { onRoster(e.target.files[0]); e.target.value = '' }} /></label>
+            <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={() => exportContacts(classrooms, data)}><Ico n="download" /> نسخة من الأرقام</button>
           </div>
           <div className="mt-3 pt-3 border-t border-slate-100">
             <p className="text-xs text-slate-400 mb-2">أو الصق رابط الاستيراد الخاص هنا:</p>
@@ -144,50 +146,50 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
           </div>
         </Section>
 
-        <Section icon="🧹" color="#f39c12" k="dupes" openKey={openKey} setOpenKey={setOpenKey} title="تنظيف الأسماء المكررة" desc="يحذف فقط المكرر بلا درجات أو حضور، ويسأل قبل الحذف">
-          <button className={gb} style={{ background: jewel('#f39c12') }} onClick={cleanDupes}>🧹 فحص وتنظيف المكررات</button>
+        <Section icon="sparkles" color="#f39c12" k="dupes" openKey={openKey} setOpenKey={setOpenKey} title="تنظيف الأسماء المكررة" desc="يحذف فقط المكرر بلا درجات أو حضور، ويسأل قبل الحذف">
+          <button className={gb} style={{ background: jewel('#f39c12') }} onClick={cleanDupes}><Ico n="sparkles" /> فحص وتنظيف المكررات</button>
         </Section>
 
-        <Section icon="📤" color="#27ae60" k="export" openKey={openKey} setOpenKey={setOpenKey} title="تصدير البيانات" desc="قوائم الطلاب والدرجات بصيغة Excel">
+        <Section icon="upload" color="#27ae60" k="export" openKey={openKey} setOpenKey={setOpenKey} title="تصدير البيانات" desc="قوائم الطلاب والدرجات بصيغة Excel">
           <div className="flex flex-wrap gap-2">
-            <button className={gb} style={{ background: jewel('#27ae60') }} onClick={() => exportStudentsExcel(classrooms, data)}>📗 قوائم الطلاب (كل الفصول)</button>
-            {cls && <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={() => exportGradesExcel(cls, idx, idx.students)}>📗 درجات {cls.name}</button>}
+            <button className={gb} style={{ background: jewel('#27ae60') }} onClick={() => exportStudentsExcel(classrooms, data)}><Ico n="table" /> قوائم الطلاب (كل الفصول)</button>
+            {cls && <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={() => exportGradesExcel(cls, idx, idx.students)}><Ico n="table" /> درجات {cls.name}</button>}
           </div>
         </Section>
 
-        <Section icon="💾" color="#1f6fc5" k="backup" openKey={openKey} setOpenKey={setOpenKey} title="النسخ الاحتياطي والاستعادة" desc="حفظ تلقائي في السحابة، ونسخة كاملة عند الطلب">
+        <Section icon="db" color="#1f6fc5" k="backup" openKey={openKey} setOpenKey={setOpenKey} title="النسخ الاحتياطي والاستعادة" desc="حفظ تلقائي في السحابة، ونسخة كاملة عند الطلب">
           <div className="flex flex-wrap gap-2">
-            <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={backup}>⬇️ تنزيل نسخة احتياطية</button>
-            <label className="inline-flex"><span className={gb + ' cursor-pointer ' + (busy ? 'opacity-50' : '')} style={{ background: jewel('#5b6fd6') }}>{busy ? 'جارٍ الاستعادة…' : '⬆️ استعادة من ملف'}</span><input type="file" accept=".json" className="hidden" disabled={busy} onChange={(e) => { restore(e.target.files[0]); e.target.value = '' }} /></label>
-            <button className={gb} style={{ background: jewel('#64748b') }} onClick={() => reload().then((ok) => ok && toast('تمت المزامنة', 'success'))}>🔄 مزامنة الآن</button>
+            <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={backup}><Ico n="download" /> تنزيل نسخة احتياطية</button>
+            <label className="inline-flex"><span className={gb + ' cursor-pointer ' + (busy ? 'opacity-50' : '')} style={{ background: jewel('#5b6fd6') }}><Ico n={busy ? 'hourglass' : 'upload'} /> {busy ? 'جارٍ الاستعادة…' : 'استعادة من ملف'}</span><input type="file" accept=".json" className="hidden" disabled={busy} onChange={(e) => { restore(e.target.files[0]); e.target.value = '' }} /></label>
+            <button className={gb} style={{ background: jewel('#64748b') }} onClick={() => reload().then((ok) => ok && toast('تمت المزامنة', 'success'))}><Ico n="refresh" /> مزامنة الآن</button>
           </div>
         </Section>
 
-        <Section icon="🚦" color="#ef5f5a" k="ind" openKey={openKey} setOpenKey={setOpenKey} title="المؤشرات" desc={indicators.map((i) => i.emoji + ' ' + i.name).join(' · ') || 'لا توجد مؤشرات'}>
+        <Section icon="alert" color="#ef5f5a" k="ind" openKey={openKey} setOpenKey={setOpenKey} title="المؤشرات" desc={indicators.map((i) => i.name).join(' · ') || 'لا توجد مؤشرات'}>
           <div className="flex flex-wrap gap-1.5 mb-3">{indicators.map((i) => <span key={i.id} className="text-sm px-2 py-1 rounded-full" style={{ background: i.color + '18', color: i.color }}>{i.emoji} {i.name}</span>)}</div>
-          <button className={gb} style={{ background: jewel('#ef5f5a') }} onClick={() => setShowInd(true)}>⚙️ إدارة المؤشرات</button>
+          <button className={gb} style={{ background: jewel('#ef5f5a') }} onClick={() => setShowInd(true)}><Ico n="w_gear" /> إدارة المؤشرات</button>
         </Section>
 
-        <Section icon="🧪" color="#5b6fd6" k="sample" openKey={openKey} setOpenKey={setOpenKey} title="بيانات تجريبية" desc="فصل تجريبي منفصل لتجربة الميزات، لا يمس فصولك">
-          <button className={gb} style={{ background: jewel('#5b6fd6') }} onClick={sample}>🧪 {classrooms.some(isDemo) ? 'إعادة ضبط الصف التجريبي' : 'إنشاء صف تجريبي'}</button>
-          {classrooms.some(isDemo) && <button className={gb + ' mr-2'} style={{ background: jewel('#ef5f5a') }} onClick={delDemo}>🗑️ حذف الصف التجريبي</button>}
+        <Section icon="flask" color="#5b6fd6" k="sample" openKey={openKey} setOpenKey={setOpenKey} title="بيانات تجريبية" desc="فصل تجريبي منفصل لتجربة الميزات، لا يمس فصولك">
+          <button className={gb} style={{ background: jewel('#5b6fd6') }} onClick={sample}><Ico n="flask" /> {classrooms.some(isDemo) ? 'إعادة ضبط الصف التجريبي' : 'إنشاء صف تجريبي'}</button>
+          {classrooms.some(isDemo) && <button className={gb + ' mr-2'} style={{ background: jewel('#ef5f5a') }} onClick={delDemo}><Ico n="trash" /> حذف الصف التجريبي</button>}
           <div className="text-xs text-slate-500 mt-2 leading-6">يحتوي: طلاب، فرق، درجات (تدريبات، واجبات، اختبار، مشروع، سلوك)، حضور، ملاحظات، مهام، أولياء أمور بأرقام وهمية (لا ترسل لأحد)، وطلاب VIP للشهادات.</div>
         </Section>
 
         {onOldLink && (
-          <Section icon="🌐" color="#1f6fc5" k="move" openKey={openKey} setOpenKey={setOpenKey} title="الانتقال إلى الرابط الجديد" desc="smartclassroom.online، انقل أرقام أولياء الأمور بضغطة">
+          <Section icon="globe" color="#1f6fc5" k="move" openKey={openKey} setOpenKey={setOpenKey} title="الانتقال إلى الرابط الجديد" desc="smartclassroom.online، انقل أرقام أولياء الأمور بضغطة">
             <p className="text-xs text-slate-500 mb-2 leading-6">أرقام أولياء الأمور محفوظة على جهازك فقط، فلا تنتقل وحدها مع الرابط الجديد. اضغط الزر لنقلها، ثم سجّل دخولك هناك بنفس الحساب وستجد فصولك وطلابك كما هي.</p>
-            <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={moveContacts}>📲 نقل الأرقام وفتح الرابط الجديد</button>
+            <button className={gb} style={{ background: jewel('#1f6fc5') }} onClick={moveContacts}><Ico n="send" /> نقل الأرقام وفتح الرابط الجديد</button>
           </Section>
         )}
 
-        <Section icon="📜" color="#0ea5e9" k="audit" openKey={openKey} setOpenKey={setOpenKey} title="سجل التعديلات" desc="سجل تلقائي لكل إضافة وتعديل وحذف">
+        <Section icon="clipboard" color="#0ea5e9" k="audit" openKey={openKey} setOpenKey={setOpenKey} title="سجل التعديلات" desc="سجل تلقائي لكل إضافة وتعديل وحذف">
           <button className={gb} style={{ background: jewel('#0ea5e9') }} onClick={loadAudit}>عرض آخر 300 تعديل</button>
         </Section>
 
-        <Section icon="👤" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={getState().user?.email || ''}>
+        <Section icon="user" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={getState().user?.email || ''}>
           <p className="text-xs text-slate-400 mb-3">بياناتك محمية: لا يستطيع أي زائر أو معلم آخر رؤيتها.</p>
-          <button className={gb} style={{ background: jewel('#334155') }} onClick={changePw}>🔑 تغيير كلمة المرور</button>
+          <button className={gb} style={{ background: jewel('#334155') }} onClick={changePw}><Ico n="key" /> تغيير كلمة المرور</button>
         </Section>
       </div>
 
@@ -216,14 +218,14 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
 function Section({ icon, color, title, desc, k, openKey, setOpenKey, children }) {
   const open = openKey === k
   return (
-    <div className="glass-pane rounded-2xl overflow-hidden">
-      <button onClick={() => setOpenKey(open ? null : k)} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-start">
-        <span className="glossy w-10 h-10 grid place-items-center rounded-xl text-xl text-white shrink-0" style={{ background: jewel(color) }}>{icon}</span>
+    <div className="sc-settings-panel rounded-2xl overflow-hidden">
+      <button aria-expanded={open} onClick={() => setOpenKey(open ? null : k)} className="w-full flex items-center gap-3 px-3.5 py-2.5 text-start">
+        <span className="glossy w-10 h-10 grid place-items-center rounded-xl text-xl text-white shrink-0" style={{ background: jewel(color) }}><Ico n={icon} size="21" /></span>
         <span className="flex-1 min-w-0">
           <span className="font-bold text-slate-800 block leading-tight">{title}</span>
-          <span className="text-[11px] text-slate-400 block truncate" dir="auto">{desc}</span>
+          <span className="text-xs text-slate-600 block break-words" dir="auto">{desc}</span>
         </span>
-        <span className={`text-slate-300 text-lg transition-transform ${open ? 'rotate-180' : ''}`}>▾</span>
+        <span className={`text-brand-800 text-lg transition-transform ${open ? 'rotate-180' : ''}`}><Ico n="chevron" className="-rotate-90" /></span>
       </button>
       {open && <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100">{children}</div>}
     </div>
