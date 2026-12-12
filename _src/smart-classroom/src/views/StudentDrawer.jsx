@@ -1,3 +1,4 @@
+import { Ico } from '../components/Icon'
 import QuickCoin from '../components/QuickCoin'
 import { useMemo, useState } from 'react'
 import { Sheet as ProfileSheet } from './StudentsView'
@@ -65,7 +66,7 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
         <div className="flex gap-4 items-start">
           <div className="relative group">
             <button onClick={() => setPm(true)} className="block rounded-full active:scale-95" title="الصورة"><Avatar student={s} size={92} className={"ring-4 ring-white/80 shadow-xl" + (s.info?.vip ? " vip-av" : "")} /></button>
-            {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "#1f6fc5", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}>📷 الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer">🖼️ اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}>🗑️ حذف الصورة</button>}</div></div>}
+            {pm && <div className="fixed inset-0 z-[80] bg-black/50 grid place-items-center p-4" onClick={() => setPm(false)}><div className="w-full max-w-xs rounded-2xl p-3 space-y-2 text-white text-center" style={{ background: "#1f6fc5", border: "1px solid rgba(255,255,255,.4)" }} onClick={(e) => e.stopPropagation()}><div className="font-bold mb-1">الصورة</div><button className="w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40" onClick={() => { setPm(false); setCam(true) }}><Ico n="camera" /> الكاميرا</button><label className="block w-full rounded-xl py-3 font-bold bg-white/20 border border-white/40 cursor-pointer"><Ico n="image" /> اختيار صورة<input type="file" accept="image/*" className="hidden" onChange={(e) => { setPm(false); setPhoto(e.target.files[0]) }} /></label>{s.photo && <button className="w-full rounded-xl py-3 font-bold bg-rose-500/40 border border-rose-200/60" onClick={() => { setPm(false); update('sc_students', s.id, { photo: null }) }}><Ico n="trash" /> حذف الصورة</button>}</div></div>}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5"><input className="text-xl font-extrabold text-white w-full bg-transparent focus:bg-white/10 rounded px-1 -mx-1 truncate" defaultValue={dn(s.full_name)} key={'n' + s.full_name} onFocus={(e) => { e.target.value = s.full_name }}
@@ -77,10 +78,10 @@ function Profile({ s, data, classrooms, onClose, tab, setTab }) {
             </div>
           </div>
         </div>
-        <div className="mt-3 flex gap-1 overflow-x-auto scroll-thin pb-1 -mx-1 px-1">
-          {[['overview','📊','نظرة عامة','#3b82d6'],['grades','📝','الدرجات','#2563eb'],['notes','💬','الملاحظات','#d97706'],['attendance','📅','الحضور','#7c3aed'],['history','🕘','السجل','#64748b'],['settings','⚙️','إدارة','#be123c']].map(([v, ic, lb, col]) => (
-            <button key={v} onClick={() => setTab(v)} className={'flex-1 min-w-[46px] flex flex-col items-center px-1.5 py-1 rounded-xl text-[11px] font-bold text-white transition active:scale-95 ' + (tab === v ? 'ring-1 ring-white/70' : 'opacity-85')} style={{ background: tab === v ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.12)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,.3)', borderBottom: '3px solid ' + col }}>
-              <span className="text-lg leading-none">{ic}</span>{lb}
+        <div className="sc-student-tabs" role="group" aria-label="أقسام ملف الطالب">
+          {[['overview','chart','نظرة عامة','#3b82d6'],['grades','clipboard','الدرجات','#2563eb'],['notes','chat','الملاحظات','#d97706'],['attendance','calendar','الحضور','#7c3aed'],['history','clock','السجل','#64748b'],['settings','w_gear','إدارة','#be123c']].map(([v, ic, lb, col]) => (
+            <button key={v} onClick={() => setTab(v)} aria-pressed={tab === v} className="sc-student-tab pressable" style={{ '--student-tab-color': col }}>
+              <Ico n={ic} size="19" />{lb}
             </button>))}
         </div>
       </div>
@@ -160,7 +161,7 @@ function Grades({ s, idx, stat }) {
   return (
     <div className="space-y-2 rounded-2xl p-2" style={{ background: '#fff' }}>
       <div className="sf-card rounded-2xl p-3 flex items-center gap-3" style={{ border: '2px solid #1f6fc5' }}>
-        <div className="text-3xl">🏆</div>
+        <div className="sc-student-trophy"><Ico n="trophy" size="22" /></div>
         <div className="flex-1"><div className="text-sm opacity-80">المجموع</div><div className="text-2xl font-extrabold leading-tight">{fmt(stat.sum)} <span className="text-lg opacity-80">/ {fmt(stat.max)}</span></div></div>
         <div className="text-xl font-extrabold rounded-xl px-3 py-1" style={{ background: '#e1eef5', color: '#1a5499' }}>{pct}%</div>
       </div>
@@ -180,7 +181,7 @@ function Grades({ s, idx, stat }) {
             <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="＋" className="w-16 h-10 text-center text-xl font-extrabold rounded-xl outline-none sf-input" style={{ border: `2px ${v == null ? 'dashed' : 'solid'} ${col}`, background: v == null ? col + '12' : undefined }} defaultValue={v ?? ''} key={c.id + String(v)}
               onBlur={(e) => saveGrade(c, s.id, e.target.value, v)} />
             <span className="text-base font-bold text-slate-400 w-8 shrink-0">/{fmt(c.max_score)}</span>
-            <button onClick={() => setAtt({ col: c, stu: s })} title="مرفقات" className="me-2 shrink-0 rounded-full px-2 h-8 text-sm font-bold active:scale-95" style={{ background: n ? '#fbbf24' : '#f1f5f9', color: n ? '#451a03' : '#475569', border: '1px solid #cbd5e1' }}>📎{n ? ' ' + n : ''}</button>
+            <button onClick={() => setAtt({ col: c, stu: s })} title="مرفقات" className="me-2 shrink-0 rounded-full px-2 h-8 text-sm font-bold active:scale-95" style={{ background: n ? '#fbbf24' : '#f1f5f9', color: n ? '#451a03' : '#475569', border: '1px solid #cbd5e1' }}><Ico n="clip" />{n ? ' ' + n : ''}</button>
           </div>
         )
       })}
@@ -200,7 +201,7 @@ function NoteRow({ n, onDelete }) {
     <div className="flex gap-2 py-2 border-b border-slate-50 last:border-0 text-sm">
       <span>{k.icon}</span>
       <div className="flex-1"><div style={{ color: k.color }} className="text-xs font-semibold">{k.label}</div>{n.body}<div className="text-[11px] text-slate-400">{fmtDateTime(n.created_at)}</div></div>
-      {onDelete && <button onClick={onDelete} className="text-slate-300 hover:text-red-500 text-xs">🗑</button>}
+      {onDelete && <button onClick={onDelete} className="text-slate-300 hover:text-red-500 text-xs" aria-label="حذف الملاحظة"><Ico n="trash" /></button>}
     </div>
   )
 }
@@ -214,8 +215,8 @@ function Notes({ s, idx }) {
     <>
       <Card>
         <div className="flex gap-2 mb-2">
-          <Btn size="sm" variant="primary" onClick={() => add('participation', '')}>✋ +1 مشاركة</Btn>
-          <Btn size="sm" onClick={() => add('positive', 'أحسنت! عمل رائع')}>👏 ثناء سريع</Btn>
+          <Btn size="sm" variant="primary" onClick={() => add('participation', '')}><Ico n="hand" /> +1 مشاركة</Btn>
+          <Btn size="sm" onClick={() => add('positive', 'أحسنت! عمل رائع')}><Ico n="star" /> ثناء سريع</Btn>
         </div>
         <select className={inputCls + ' mb-2'} value={kind} onChange={(e) => setKind(e.target.value)}>
           {Object.entries(NOTE_KINDS).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
@@ -298,7 +299,7 @@ function Manage({ s, idx, classrooms, onClose }) {
       <Card title="ملاحظات إدارية">
         <textarea rows={3} className={inputCls} defaultValue={s.info?.notes || ''} placeholder="ولي الأمر، رقم التواصل، ملاحظات صحية..." onBlur={(e) => e.target.value !== (s.info?.notes || '') && update('sc_students', s.id, { info: { ...(s.info || {}), notes: e.target.value } })} />
       </Card>
-      <Btn variant="danger" className="w-full" onClick={del}>🗑 حذف الطالب</Btn>
+      <Btn variant="danger" className="w-full" onClick={del}><Ico n="trash" /> حذف الطالب</Btn>
     </>
   )
 }
