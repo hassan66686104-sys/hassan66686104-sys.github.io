@@ -1,3 +1,4 @@
+import { Ico } from '../components/Icon'
 import QuickCoin from '../components/QuickCoin'
 import { defaultGradeTiers, gradeRuleKey, gradeRules, saveGradeRule } from '../lib/quickBalance'
 import { useMemo, useState, useEffect, useRef, Fragment } from 'react'
@@ -226,7 +227,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   }
   const onTE = () => { const k = lock.current; k.touching = false; clearTimeout(k.tm); k.tm = setTimeout(() => { k.on = false }, 450) }
   return (
-    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden w-full max-w-full min-w-0" style={{ height: 'calc(100dvh - var(--hdr-h, 4.2rem))', overscrollBehavior: 'none', background: '#fff' }}>
+    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden w-full max-w-full min-w-0 sc-grades" style={{ height: 'calc(100dvh - var(--hdr-h, 4.2rem))', overscrollBehavior: 'none', background: '#fff' }}>
       {!idx.columns.length && (
         <div className="glass-pane rounded-2xl p-4" style={{ background: '#1f6fc5' }}>
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
@@ -239,8 +240,8 @@ export default function GradesView({ cls, idx, openStudent }) {
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto scroll-thin flex-1 min-w-0 py-0.5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {[['', 'الكل'], ...[...new Set(['سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة', ...allGroups.map((g) => g.name), ...extraCats])].filter((n) => n && n !== 'عام').map((n) => [n, n])].map(([n, label]) => (
               <button key={n || 'all'} onClick={() => setView(n)} className="pressable shrink-0 h-9 px-3.5 rounded-full text-sm font-extrabold whitespace-nowrap" style={n === '' ? (view === n ? { background: '#1f6fc5', color: '#fff', border: '2px solid #1f6fc5' } : { background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }) : (view === n ? { background: ccm['cat:' + n] || catColor(n), color: '#fff', border: '2px solid ' + (ccm['cat:' + n] || catColor(n)) } : { background: '#fff', color: ccm['cat:' + n] || catColor(n), border: '2px solid ' + (ccm['cat:' + n] || catColor(n)) })}>{n === '' ? <span className="inline-flex items-center gap-1"><BookIc />{label}</span> : label}</button>))}
-            <button onClick={() => setListEd({ old: null, name: '', color: CC_PAL[0] })} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}>＋ قائمة</button>
-            {view && <button onClick={() => setListEd({ old: view, name: view, color: ccm['cat:' + view] || catColor(view) })} title="تعديل القائمة" aria-label="تعديل القائمة" className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }}>✎ تعديل «{view}»</button>}
+            <button onClick={() => setListEd({ old: null, name: '', color: CC_PAL[0] })} className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#e1eef5', color: '#1a5499', border: '2px dashed #1f6fc5' }}><Ico n="plus" /> قائمة</button>
+            {view && <button onClick={() => setListEd({ old: view, name: view, color: ccm['cat:' + view] || catColor(view) })} title="تعديل القائمة" aria-label="تعديل القائمة" className="pressable shrink-0 h-9 px-3 rounded-full text-sm font-extrabold" style={{ background: '#fff', color: '#1a5499', border: '2px solid #b9cbd9' }}><Ico n="edit" /> تعديل «{view}»</button>}
           </div>
         </div>
         <div ref={boxRef} onTouchStart={onTS} onTouchEnd={onTE} onTouchCancel={onTE} onScroll={onScr} className="gr-white rounded-2xl overflow-auto scroll-thin flex-1 min-h-0 min-w-0 max-w-full" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x pan-y' }}>
@@ -275,10 +276,10 @@ export default function GradesView({ cls, idx, openStudent }) {
                           </div>
                         )}
                         <div className="flex justify-center items-center gap-1.5 text-[11px] text-white/85 font-semibold whitespace-nowrap">
-                          <button onClick={() => moveCol(ci, 1)} className="hover:text-blue-200 px-0.5">›</button>
+                          <button onClick={() => moveCol(ci, 1)} aria-label="نقل العمود يسارًا" className="hover:text-blue-200 px-0.5">›</button>
                           <button onClick={() => setColType(c)} className="hover:text-blue-200">{colTypeOf(c) === 'pct' ? '٪' : `من ${fmt(c.max_score)}`} <PencilIc /></button>
-                          <button onClick={() => setColType(c)} title="تعبئة العمود كله" className="hover:text-blue-200 px-0.5"><BoltIc /></button>
-                          <button onClick={() => moveCol(ci, -1)} className="hover:text-blue-200 px-0.5">‹</button>
+                          <button onClick={() => setColType(c)} title="تعبئة العمود كله" aria-label="تعبئة العمود كله" className="hover:text-blue-200 px-0.5"><BoltIc /></button>
+                          <button onClick={() => moveCol(ci, -1)} aria-label="نقل العمود يمينًا" className="hover:text-blue-200 px-0.5">‹</button>
                         </div>
                       </th>
                     ))}
@@ -323,7 +324,7 @@ export default function GradesView({ cls, idx, openStudent }) {
                           style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={v0 ?? ''} key={c.id + ':score:' + v0}
                           onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, v0)} />) })()}
-                        {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" className={`absolute top-0 -left-1 leading-none rounded-full text-[8px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}>{n ? '📎' + n : '📎'}</button> })()}</div>
+                        {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" aria-label={n ? `المرفقات (${n})` : "مرفقات"} className={`absolute top-0 -left-1 inline-flex items-center gap-px leading-none rounded-full text-[10px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}><Ico n="clip" size="1em" />{n > 0 && <span>{n}</span>}</button> })()}</div>
                       </td>
                     ))}
                     {g.sigma && <td className="px-1 border-t border-slate-100 text-center font-extrabold text-xs" style={{ background: 'rgba(14,116,144,.08)' }}>{catHas(r, g) ? fmt(catSum(r, g)) : '·'}</td>}</Fragment>))}
@@ -348,7 +349,7 @@ export default function GradesView({ cls, idx, openStudent }) {
             </tfoot>
           </table>
         </div>
-      </>) : <Empty icon="🧮" title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
+      </>) : <Empty icon={<Ico n="table" size="2.5rem" />} title="لا يوجد طلاب في هذا الفصل"><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="rounded-xl bg-brand-700 text-white font-bold px-5 py-3">＋ إضافة طلاب</button></Empty>}
 
       {catPick && <Modal open onClose={() => setCatPick(null)} title={`لون الفئة «${catPick.name}»`} footer={<Btn onClick={() => setCatPick(null)}>تم</Btn>}>
         <div className="flex gap-2 mb-3">
@@ -394,7 +395,7 @@ export default function GradesView({ cls, idx, openStudent }) {
       </Modal>
       {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
 
-      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#1f6fc5' }}>↩️ تراجع · {undoChip}</button></div>}
+      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#1f6fc5' }}><Ico n="undo" /> تراجع · {undoChip}</button></div>}
 
       <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>
@@ -489,7 +490,7 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
     ['lvl', 'تقدير بالمستويات', 'ممتاز…ضعيف (100–25٪)'],
     ['s5', 'مقياس من 1 إلى 5', 'محوَّل إلى السلّم'],
     ['gn', 'أخضر / أحمر', 'خضراء كاملة / حمراء صفر'],
-    ['emo', 'إيموجي', '😀 كاملة … 🙁 ربع'],
+    ['emo', 'إيموجي', 'من الدرجة الكاملة إلى ربع الدرجة'],
   ]
   const ef = f || { cat: splitCat(c.name)[0], name: splitCat(c.name)[1], max_score: c.max_score, taken_on: c.taken_on, rule: ruleEditor.read(c.id) }
   const saveEdit = () => {
@@ -508,9 +509,9 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
         <div>{sec('طريقة إدخال الدرجات')}
           <div className="grid grid-cols-2 gap-1.5">
             {opts.map(([v, t, d]) => (
-              <button key={v} onClick={() => { onType(v); toast('تم تغيير طريقة الإدخال', 'success') }} className="rounded-xl border-2 px-2 py-1.5 text-right pressable" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc' } : { borderColor: '#e2e8f0', background: '#fff' }}>
+              <button key={v} aria-pressed={cur === v} onClick={() => { onType(v); toast('تم تغيير طريقة الإدخال', 'success') }} className="rounded-xl border-2 px-2 py-1.5 text-right pressable" style={cur === v ? { borderColor: '#1f6fc5', background: '#e8f0fc' } : { borderColor: '#e2e8f0', background: '#fff' }}>
                 <div className="font-extrabold text-[13px]" style={{ color: cur === v ? '#1f6fc5' : '#0c2a44' }}>{t}</div>
-                <div className="text-[9px] text-slate-500 leading-tight">{d}</div>
+                <div className="text-[11px] text-slate-600 leading-tight">{d}</div>
               </button>))}
           </div>
         </div>
@@ -528,8 +529,8 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
               <Btn variant="primary" disabled={bad} onClick={() => { const n = targets(num).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${arN(n, AR_STUDENT)} في هذا العمود. متابعة؟`)) return; run(num, `تمت تعبئة ${fmt(num)}`) }}>تعبئة</Btn>
             </div>
             <div className="flex gap-2">
-              <Btn className="flex-1" onClick={() => { const n = targets(Number(c.max_score)).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${arN(n, AR_STUDENT)} بالدرجة الكاملة. متابعة؟`)) return; run(Number(c.max_score), 'الدرجة الكاملة') }}>🌟 الكاملة ({M}) للجميع</Btn>
-              <Btn className="flex-1" disabled={!filled} onClick={() => { if (confirm(`مسح درجات ${arN(filled, AR_STUDENT)} من هذا العمود؟`)) run('', 'تم مسح العمود') }}>🧹 مسح العمود</Btn>
+              <Btn className="flex-1" onClick={() => { const n = targets(Number(c.max_score)).length; if (!onlyEmpty && n && !confirm(`ستُستبدل درجات ${arN(n, AR_STUDENT)} بالدرجة الكاملة. متابعة؟`)) return; run(Number(c.max_score), 'الدرجة الكاملة') }}><Ico n="star" /> الكاملة ({M}) للجميع</Btn>
+              <Btn className="flex-1" disabled={!filled} onClick={() => { if (confirm(`مسح درجات ${arN(filled, AR_STUDENT)} من هذا العمود؟`)) run('', 'تم مسح العمود') }}><Ico n="trash" /> مسح العمود</Btn>
             </div>
           </div>
         </div>
