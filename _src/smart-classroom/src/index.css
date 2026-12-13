@@ -673,3 +673,10 @@ body.th-vivid .menu-slide .border-t button:nth-of-type(3) .sc-drawer-icon { back
 body:has(.sc-app-dock) :is(.sc-action-toast, .sc-coin-undo, .sc-grade-undo) { bottom:calc(var(--hdr-h, 70px) + 10px); }
 body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 @media print { .sc-app-shell { padding:0 !important; } }
+
+.sc-metric-slide { animation: sc-indicator-enter 220ms ease-out both; --sc-metric-offset:-22%; }
+.sc-metric-back { --sc-metric-offset:22%; }
+html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
+html[dir=ltr] .sc-metric-back { --sc-metric-offset:-22%; }
+@keyframes sc-indicator-enter { from { transform:translateX(var(--sc-metric-offset));opacity:0; } to { transform:none;opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .sc-metric-slide { animation:none; } }

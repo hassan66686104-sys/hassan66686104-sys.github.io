@@ -463,6 +463,8 @@ export const EN_DICT = {
 "كل الطلاب لديهم صور، لا يوجد مفقود": "All students have photos, none missing",
 "التنبيهات تعمل ✔️ سيصلك إشعار عند انتهاء كل قسم": "Alerts are working. You will get a notification when each section ends",
 "تعذّر حفظ تعديل:": "Could not save the edit:",
+"اسحب جانبيًا لكشف المؤشرات": "Swipe sideways to reveal indicators",
+"المؤشر التالي": "Next indicator",
 "تدوير المؤشرات": "Rotate indicators",
 "الدرجات، ثم النقاط، ثم رصيد العملات. يتبدّل العرض كل ٨ ثوانٍ.": "Grades, points, then coin balance. Switches every 8 seconds.",
 "لا يوجد ما يمكن التراجع عنه": "Nothing to undo",

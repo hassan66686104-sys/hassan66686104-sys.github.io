@@ -277,7 +277,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const rotationKeys = ['grades', 'total', 'coins']
   useEffect(() => {
     if (!rotateIndicators) return
-    const timer = window.setInterval(() => setRotateIndex(i => (i + 1) % 3), ROTATION_MS)
+    const timer = window.setInterval(() => setRotateIndex(i => i >= 3 ? 1 : i + 1), ROTATION_MS)
     return () => window.clearInterval(timer)
   }, [rotateIndicators])
   const toggleRotation = () => {
@@ -285,6 +285,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     if (next) sessionStorage.setItem(rotateKey, '1')
     else sessionStorage.removeItem(rotateKey)
     setRotateIndex(0)
+    if (next) setRevealed({})
     setRotateIndicators(next)
     setSheet(null)
   }
@@ -296,6 +297,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   })
   const pickPbar = (v) => {
     if (rotateIndicators) { sessionStorage.removeItem(rotateKey); setRotateIndicators(false); setRotateIndex(0) }
+    setRevealed({})
     const next = v === 'off' ? [] : displayKeys.filter(k => k === v ? !nameIndicators.includes(k) : nameIndicators.includes(k))
     setNameIndicators(next)
     localStorage.setItem('sc-name-indicators-v1', JSON.stringify(next))
@@ -307,9 +309,26 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const barCols = idx.columns.filter((c) => !exCols.includes(c.id))
   const barColMax = barCols.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
   const barSum = (sid) => { const g = idx.grades.get(sid); let s = 0; if (g) for (const c of barCols) { const v = g.get(c.id)?.score; if (v != null && v !== '') s += Number(v) || 0 } return s }
-  const visibleIndicators = rotateIndicators ? [rotationKeys[rotateIndex]] : nameIndicators
-  const mountedIndicator = key => rotateIndicators || visibleIndicators.includes(key)
-  const metricVisibility = key => visibleIndicators.includes(key) ? undefined : { display: 'none' }
+  const [revealed, setRevealed] = useState({})
+  useEffect(() => { setRevealed({}) }, [cls.id])
+  const swipeOrigin = useRef(null)
+  const suppressRowClick = useRef(0)
+  const activeManual = rotationKeys.filter(k => nameIndicators.includes(k))
+  const revealStep = (id, delta) => setRevealed(current => ({ ...current, [id]: { step: Math.max(0, Math.min(activeManual.length, (current[id]?.step || 0) + delta)), backward: delta < 0 } }))
+  const swipeDown = (e, id) => {
+    if (rotateIndicators || !activeManual.length || !e.isPrimary || e.button !== 0) return
+    swipeOrigin.current = { id, pid: e.pointerId, x: e.clientX, y: e.clientY }
+  }
+  const swipeUp = (e, id) => {
+    const start = swipeOrigin.current
+    swipeOrigin.current = null
+    if (!start || start.id !== id || start.pid !== e.pointerId) return
+    const x = e.clientX - start.x, y = e.clientY - start.y
+    if (Math.abs(x) < 44 || Math.abs(x) < 1.4 * Math.abs(y)) return
+    suppressRowClick.current = performance.now() + 420
+    const forward = document.dir === 'ltr' ? x < 0 : x > 0
+    revealStep(id, forward ? 1 : -1)
+  }
   const PBAR = { grades: 'مجموع الدرجات', coins: 'رصيد العملات', total: 'مجموع النقاط', off: 'إخفاء المؤشر' }
   const [top, setTop] = useState(null)
   // students with the most points today (ties are all shown)
@@ -354,9 +373,15 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => {
+    const step = Math.min(activeManual.length, revealed[s.id]?.step || 0)
+    const backward = !rotateIndicators && revealed[s.id]?.backward
+    const visibleIndicators = rotateIndicators ? (rotateIndex ? [rotationKeys[rotateIndex - 1]] : []) : (step ? [activeManual[step - 1]] : [])
+    const sliding = key => visibleIndicators.includes(key) ? `sc-metric-slide ${backward ? 'sc-metric-back' : ''}` : ''
+    const mountedIndicator = key => rotateIndicators || visibleIndicators.includes(key)
+    const metricVisibility = key => visibleIndicators.includes(key) ? undefined : { display: 'none' }
     const role = ROLES.find(r => r[0] === s.info?.role)
     return (
-    <div key={s.id} data-sid={s.id} role="group" onClick={() => setStu(s)} className={`w-full grid ${visibleIndicators.length ? 'grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)]' : 'grid-cols-1 justify-items-center'} items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+    <div key={s.id} data-sid={s.id} role="group" onPointerDown={e => swipeDown(e, s.id)} onPointerUp={e => swipeUp(e, s.id)} onPointerCancel={() => { swipeOrigin.current = null }} onClickCapture={e => { if (e.detail && performance.now() < suppressRowClick.current) { e.stopPropagation(); e.preventDefault() } }} onClick={() => setStu(s)} style={{ touchAction: 'pan-y pinch-zoom' }} className={`w-full grid ${visibleIndicators.length ? 'grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)]' : 'grid-cols-1 justify-items-center'} items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <div data-team-student-identity className={'min-w-0 flex flex-col items-center gap-1 text-center' + (!visibleIndicators.length ? ' w-full max-w-[15rem]' : '')}>
         <button type="button" data-team-student-photo aria-label="+1" onClick={e => { e.stopPropagation(); addPoints(s, 1) }} className={'relative grid place-items-center active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')}>
           <Photo s={s} size={big ? 42 : 36} show={photos} />
@@ -370,17 +395,21 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {absent(s) && <span className="text-red-700 text-[10px] font-bold">غائب</span>}
         </span>}
       </div>
-      {visibleIndicators.length > 0 && <div dir="rtl" data-labeled-indicators className="grid min-w-0 gap-1" style={{gridTemplateColumns: `repeat(${visibleIndicators.length}, minmax(0, 1fr))`}}>
+      {visibleIndicators.length > 0 && <div dir="rtl" data-labeled-indicators className="grid min-w-0 gap-1 overflow-hidden rounded-lg" style={{gridTemplateColumns: `repeat(${visibleIndicators.length}, minmax(0, 1fr))`}}>
         {mountedIndicator('grades') && (() => {
           const sum = barSum(s.id), fraction = barColMax ? Math.max(0, Math.min(1, sum / barColMax)) : 0
           const value = barColMax ? `${fmt(sum)}/${fmt(barColMax)}` : '—'
-          return <span data-student-indicator="grades" style={metricVisibility('grades')} title={PBAR.grades} className="flex flex-col items-center justify-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-0.5 py-1.5"><span className="text-xs font-bold text-blue-950">الدرجات</span>
+          return <span data-student-indicator="grades" style={metricVisibility('grades')} title={PBAR.grades} className={'flex flex-col items-center justify-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-0.5 py-1.5 ' + sliding('grades')}><span className="text-xs font-bold text-blue-950">الدرجات</span>
             <span className="w-full max-w-[104px] h-1.5 rounded-full overflow-hidden bg-black/15" role={barColMax ? 'progressbar' : undefined} aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={barColMax ? 0 : undefined} aria-valuemax={barColMax || undefined} aria-valuenow={barColMax ? Math.max(0, Math.min(barColMax, sum)) : undefined}><span className="block h-full rounded-full" style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>
             <span className="text-xs font-extrabold tabular-nums text-center [overflow-wrap:anywhere] max-w-full" dir="ltr">{value}</span>
           </span>
         })()}
-        {mountedIndicator('total') && <span data-preview-metric="points" style={metricVisibility('total')} className="flex flex-col items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-0.5 py-1.5 text-emerald-950"><span className="text-xs font-bold">النقاط</span><span data-student-indicator="points" className="text-sm font-extrabold tabular-nums [overflow-wrap:anywhere] max-w-full" dir="ltr">{fmt(pts.get(s.id) || 0)}</span></span>}
-        {mountedIndicator('coins') && <span data-preview-metric="coins" style={metricVisibility('coins')} className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-200 bg-amber-50 px-0.5 py-1.5 text-amber-950"><span className="text-[10px] leading-tight text-center font-bold">رصيد العملات</span><QuickCoin student={s} compact stacked /></span>}
+        {mountedIndicator('total') && <span data-preview-metric="points" style={metricVisibility('total')} className={'flex flex-col items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-0.5 py-1.5 text-emerald-950 ' + sliding('total')}><span className="text-xs font-bold">النقاط</span><span data-student-indicator="points" className="text-sm font-extrabold tabular-nums [overflow-wrap:anywhere] max-w-full" dir="ltr">{fmt(pts.get(s.id) || 0)}</span></span>}
+        {mountedIndicator('coins') && <span data-preview-metric="coins" style={metricVisibility('coins')} className={'flex flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-200 bg-amber-50 px-0.5 py-1.5 text-amber-950 ' + sliding('coins')}><span className="text-[10px] leading-tight text-center font-bold">رصيد العملات</span><QuickCoin student={s} compact stacked /></span>}
+       </div>}
+       {!rotateIndicators && activeManual.length > 0 && <div className="col-span-full flex justify-center gap-2 mt-0.5">
+         {step < activeManual.length && <button type="button" data-indicator-reveal onClick={e => { e.stopPropagation(); revealStep(s.id, 1) }} className="min-h-9 rounded-full border border-blue-100 bg-blue-50 px-3 text-[11px] font-bold text-blue-900">{step === 0 ? 'اسحب جانبيًا لكشف المؤشرات' : 'المؤشر التالي'}</button>}
+         {step > 0 && <button type="button" data-indicator-prev onClick={e => { e.stopPropagation(); revealStep(s.id, -1) }} className="min-h-9 rounded-full px-3 text-[11px] font-bold text-blue-900">رجوع</button>}
        </div>}
        {s.info?.vip && <span className="vip-perks col-span-full flex flex-wrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
     </div>
