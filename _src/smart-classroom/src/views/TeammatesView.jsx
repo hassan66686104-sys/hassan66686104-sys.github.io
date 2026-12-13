@@ -439,7 +439,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         {key === 'coins' ? <QuickCoin student={s} deskStack /> : <div className="sc-metric-orb" data-points-level={key === 'total' ? pointsLevel : undefined}
           style={key === 'total' ? { '--sc-points-fill': `${pointsFill * 100}%` } : undefined}>
           {key === 'total' && <span className="sc-metric-points-liquid" aria-hidden="true" />}
-          <span className="sc-metric-number" dir="ltr">{value}</span>
+          <span className="sc-metric-number" dir="ltr">{showTrio && key === 'grades' && barColMax ? <><span className="sc-trio-grade-part">{fmt(sum)}/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : value}</span>
           {key === 'grades' && barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
         </div>}
         {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
@@ -448,8 +448,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     const visible = trioOpen || !!active
     const role = ROLES.find(r => r[0] === s.info?.role)
     return (
-    <div key={s.id} data-sid={s.id} role="group" onPointerDown={e => swipeDown(e, s.id)} onPointerUp={e => swipeUp(e, s.id)} onPointerCancel={() => { swipeOrigin.current = null }} onClickCapture={e => { if (e.detail && performance.now() < suppressRowClick.current) { e.stopPropagation(); e.preventDefault() } }} onClick={() => setStu(s)} style={{ touchAction: 'pan-y pinch-zoom' }} className={`w-full grid ${active ? 'grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)]' : 'grid-cols-1 justify-items-center'} items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <div data-team-student-identity className={'min-w-0 flex flex-col items-center gap-1 text-center' + (!active ? ' w-full max-w-[15rem]' : '')}>
+    <div key={s.id} data-sid={s.id} role="group" onPointerDown={e => swipeDown(e, s.id)} onPointerUp={e => swipeUp(e, s.id)} onPointerCancel={() => { swipeOrigin.current = null }} onClickCapture={e => { if (e.detail && performance.now() < suppressRowClick.current) { e.stopPropagation(); e.preventDefault() } }} onClick={() => setStu(s)} style={{ touchAction: 'pan-y pinch-zoom' }} className={`w-full grid ${trioOpen ? 'sc-team-row-trio' : active ? 'grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)]' : 'grid-cols-1 justify-items-center'} items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+      <div data-team-student-identity className={'min-w-0 flex flex-col items-center gap-1 text-center' + (!visible ? ' w-full max-w-[15rem]' : ' w-full')}>
         <button type="button" data-team-student-photo aria-label="+1" onClick={e => { e.stopPropagation(); addPoints(s, 1) }} className={'relative grid place-items-center active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')}>
           <Photo s={s} size={big ? 42 : 36} show={photos} />
           {role && <span data-team-role title={role[1]} role="img" aria-label={role[1]} className="absolute bottom-[2px] end-[2px] grid place-items-center w-4 h-4 rounded-full bg-white text-brand-900 text-[10px] leading-none shadow ring-1 ring-slate-300">{<Ico n={{ leader: "crown", speaker: "mic", scribe: "edit", extra: "search" }[role[0]]} size="11" />}</span>}
