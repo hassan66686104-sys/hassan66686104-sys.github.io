@@ -677,7 +677,6 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 /* The current metric remains centered; the previous one only exists as a motion layer. */
 .sc-metric-deck { display:grid; min-width:0; width:100%; justify-self:center; max-width:15rem; overflow:hidden; padding:2px; container-type:inline-size; }
 .sc-metric-deck:focus-visible { outline:2px solid #1f6fc5; outline-offset:2px; border-radius:8px; }
-.sc-metric-deck[data-metric-swipe-gesture] { touch-action:none; }
 /* Teams rows only: same square crop for images, initials and award frames. */
 .team-row [data-team-student-photo],
 .team-row [data-team-student-photo] > :is(img,div) { border-radius:10px; }
@@ -690,6 +689,15 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-metric-trio .sc-metric-number { font-size:clamp(11px,6cqi,15px); }
 .sc-metric-trio .sc-metric-orb { padding:3px; }
 .sc-trio-grade-part { white-space:nowrap; }
+.sc-metric-trio .sc-metric-points-liquid { transition:height 110ms linear; }
+.sc-metric-trio [data-desk-coin-animated][data-motion-layers="0"] :is([data-coin-layer],.sc-desk-coin-glint),
+.sc-metric-trio [data-desk-coin-animated][data-motion-layers="1"] [data-coin-layer]:nth-of-type(n+2),
+.sc-metric-trio [data-desk-coin-animated][data-motion-layers="2"] [data-coin-layer]:nth-of-type(n+3),
+.sc-metric-trio [data-desk-coin-animated][data-motion-layers="3"] [data-coin-layer]:nth-of-type(n+4) { visibility:hidden; }
+.sc-metric-trio [data-desk-coin-animated][data-motion-layers="0"] > ellipse,
+.sc-metric-trio [data-desk-coin-animated]:is([data-desk-coin-stack="2"]:not([data-motion-layers="2"]),[data-desk-coin-stack="3"]:not([data-motion-layers="3"]),[data-desk-coin-stack="4"]:not([data-motion-layers="4"])) .sc-desk-coin-glint { visibility:hidden; }
+@media (prefers-reduced-motion:reduce) { .sc-metric-trio .sc-metric-points-liquid { transition:none; } }
+
 /* Gloss on top of the indicator; text stays above the reflection. */
 .sc-metric-trio .sc-metric-orb,
 .sc-metric-trio .sc-desk-coin-button.sc-quick-coin {
@@ -718,7 +726,7 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-metric-points [data-points-level=low] { --metric-line:#bc4450; --points-liquid:#f29aa5; --metric-ink:#5a1722; }
 .sc-metric-points [data-points-level=middle] { --metric-line:#a67408; --points-liquid:#ffdc65; --metric-ink:#513500; }
 .sc-metric-points [data-points-level=high] { --metric-line:#268456; --points-liquid:#87dbaa; --metric-ink:#124b31; }
-.sc-metric-points-liquid { position:absolute; inset:auto 0 0; height:var(--sc-points-fill); background:var(--points-liquid); z-index:-1; pointer-events:none; }
+.sc-metric-points-liquid { position:absolute; inset:auto 0 0; height:var(--sc-points-motion,var(--sc-points-fill)); background:var(--points-liquid); z-index:-1; pointer-events:none; }
 .sc-metric-coins { --metric-line:#cc8d23; --metric-fill:#fff6ce; --metric-ink:#713e08; }
 .sc-desk-coin-button.sc-quick-coin { display:flex; flex-direction:column; width:var(--sc-orb-size); height:var(--sc-orb-size); gap:2px; padding:3px 0 0; justify-content:start; border-radius:12px; }
 .sc-desk-coin-button.sc-quick-coin .sc-desk-coin-stack { display:block; width:84%; height:auto; max-height:70%; }
