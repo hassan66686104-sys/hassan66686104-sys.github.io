@@ -269,6 +269,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
 
   const att = useMemo(() => { const day = todayISO(), m = new Map(); for (const a of data.sc_attendance.values()) if (a.day === day) m.set(a.student_id, a.status); return m }, [data.sc_attendance])
   const pts = useMemo(() => { const m = new Map(); for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
+  // Compare the same cumulative points shown by the circles, across this class only.
+  const classPointsMax = useMemo(() => idx.students.reduce((max, student) => Math.max(max, pts.get(student.id) || 0), 0), [idx.students, pts])
   const todayPts = useMemo(() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const m = new Map(); for (const n of data.sc_notes.values()) if (n.points && new Date(n.created_at) >= t0) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
   const rotateKey = 'sc-rotate-indicators:' + owner
   const [rotateIndicators, setRotateIndicators] = useState(() => sessionStorage.getItem(rotateKey) === '1')
@@ -405,11 +407,16 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       const label = { grades: 'الدرجات', total: 'النقاط', coins: 'رصيد العملات' }[key]
       const sum = key === 'grades' ? barSum(s.id) : 0
       const fraction = barColMax ? Math.max(0, Math.min(1, sum / barColMax)) : 0
-      const value = key === 'grades' ? (barColMax ? `${fmt(sum)}/${fmt(barColMax)}` : '—') : fmt(pts.get(s.id) || 0)
+      const points = pts.get(s.id) || 0
+      const pointsFill = classPointsMax > 0 ? Math.max(0, Math.min(1, points / classPointsMax)) : 0
+      const pointsLevel = pointsFill < 1 / 3 ? 'low' : pointsFill < 2 / 3 ? 'middle' : 'high'
+      const value = key === 'grades' ? (barColMax ? `${fmt(sum)}/${fmt(barColMax)}` : '—') : fmt(points)
       return <div key={`${motionId}-${leaving ? 'out' : 'in'}`} data-metric-kind={kind}
         data-metric-layer={leaving ? 'out' : 'in'} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}
         className={`sc-metric-face sc-metric-${kind} ${leaving ? 'sc-metric-leave' : prior ? 'sc-metric-bump' : 'sc-metric-slide'}`}>
-        {key === 'coins' ? <QuickCoin student={s} deskStack /> : <div className="sc-metric-orb">
+        {key === 'coins' ? <QuickCoin student={s} deskStack /> : <div className="sc-metric-orb" data-points-level={key === 'total' ? pointsLevel : undefined}
+          style={key === 'total' ? { '--sc-points-fill': `${pointsFill * 100}%` } : undefined}>
+          {key === 'total' && <span className="sc-metric-points-liquid" aria-hidden="true" />}
           <span className="sc-metric-number" dir="ltr">{value}</span>
           {key === 'grades' && barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
         </div>}
@@ -424,7 +431,13 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <Photo s={s} size={big ? 42 : 36} show={photos} />
           {role && <span data-team-role title={role[1]} role="img" aria-label={role[1]} className="absolute bottom-[2px] end-[2px] grid place-items-center w-4 h-4 rounded-full bg-white text-brand-900 text-[10px] leading-none shadow ring-1 ring-slate-300">{<Ico n={{ leader: "crown", speaker: "mic", scribe: "edit", extra: "search" }[role[0]]} size="11" />}</span>}
         </button>
-        <button type="button" data-team-student-name title={s.full_name} onClick={e => { e.stopPropagation(); setStu(s) }} className="w-full min-w-0 text-center text-xs leading-tight font-extrabold [overflow-wrap:anywhere]">{dn(s.full_name)}</button>
+        <button type="button" data-team-student-name title={s.full_name}
+          aria-keyshortcuts={!rotateIndicators && !active && activeManual.length ? 'ArrowRight ArrowLeft' : undefined}
+          onKeyDown={e => {
+            if (rotateIndicators || active || !activeManual.length || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return
+            e.preventDefault(); e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(s.id, 1)
+            requestAnimationFrame(() => row?.querySelector('[data-labeled-indicators]')?.focus({ preventScroll: true }))
+          }} onClick={e => { e.stopPropagation(); setStu(s) }} className="w-full min-w-0 text-center text-xs leading-tight font-extrabold [overflow-wrap:anywhere]">{dn(s.full_name)}</button>
         {(s.info?.vip || icons[s.id] || absent(s) || (details && gOf.get(s.group_id) && mode === 'name')) && <span className="flex flex-wrap items-center justify-center gap-1 leading-tight">
           {s.info?.vip && <span className="vip-badge !text-[10px] !px-1 !py-0"><Ico n="crown" /> VIP</span>}
           {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2 h-2 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
@@ -437,13 +450,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         onKeyDown={e => {
           if (rotateIndicators || e.target !== e.currentTarget || !['ArrowUp', 'ArrowDown'].includes(e.key)) return
           e.preventDefault(); e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(s.id, e.key === 'ArrowUp' ? 1 : -1)
-          if (step === 1 && e.key === 'ArrowDown') requestAnimationFrame(() => row?.querySelector('[data-indicator-reveal]')?.focus({ preventScroll: true }))
+          if (step === 1 && e.key === 'ArrowDown') requestAnimationFrame(() => row?.querySelector('[data-team-student-name]')?.focus({ preventScroll: true }))
         }}>
         {prior && prior !== active && metric(prior, true)}{metric(active)}
       </div>}
-       {!rotateIndicators && activeManual.length > 0 && step === 0 && <div className="col-span-full flex justify-center mt-0.5">
-         <button type="button" data-indicator-reveal onClick={e => { e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(s.id, 1); if (!e.detail) requestAnimationFrame(() => row?.querySelector('[data-labeled-indicators]')?.focus({ preventScroll: true })) }} className="min-h-9 rounded-full border border-blue-100 bg-blue-50 px-3 text-[11px] font-bold text-blue-900">اسحب جانبيًا لكشف المؤشرات</button>
-       </div>}
        {s.info?.vip && <span className="vip-perks col-span-full flex flex-wrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
     </div>
     )
