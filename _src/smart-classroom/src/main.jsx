@@ -48,9 +48,9 @@ try {
         shown = true
         const d = document.createElement('button')
         d.textContent = '🔄 يوجد تحديث جديد، اضغط هنا للتحديث'
-        d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100% - 28px);z-index:99999;background:#1f6fc5;color:#fff;border:2px solid #fff;border-radius:999px;padding:9px 18px;font:700 13px Cairo,system-ui;box-shadow:0 8px 24px rgba(0,0,0,.35)'
+        d.style.cssText = 'display:block;width:100%;background:#1f6fc5;color:#fff;border:0;padding:8px 12px;font:700 13px Cairo,system-ui;cursor:pointer'
         d.onclick = () => location.reload()
-        document.body.appendChild(d)
+        document.body.prepend(d)
       }
     } catch {}
   }

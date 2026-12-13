@@ -11,7 +11,7 @@ import { Btn, Avatar, Segmented, Modal, inputCls } from '../components/ui'
 import IndicatorManager from '../components/IndicatorManager'
 import AddStudentsModal from '../components/AddStudentsModal'
 
-export default function ClassroomView({ cls, idx, data, openStudent }) {
+export default function ClassroomView({ cls, idx, data, openStudent, attendanceIntent, clearAttendanceIntent }) {
   const [layout, setLayoutS] = useState(() => localStorage.getItem('sc-seatlayout-' + cls.id) || 'groups')
   useEffect(() => { setLayoutS(localStorage.getItem('sc-seatlayout-' + cls.id) || 'groups') }, [cls.id])
   const setLayout = (l) => { setLayoutS(l); localStorage.setItem('sc-seatlayout-' + cls.id, l) }
@@ -73,6 +73,7 @@ export default function ClassroomView({ cls, idx, data, openStudent }) {
   }
   const resetGoff = () => { setGoff({}); localStorage.removeItem(goKey) }
   const [mode, setMode] = useState('open') // open | select | brush
+  useEffect(() => { if (attendanceIntent) { setMode('attend'); clearAttendanceIntent?.() } }, [attendanceIntent, clearAttendanceIntent])
   const [brush, setBrush] = useState(null) // indicator or 'clear'
   const [selected, setSelected] = useState(() => new Set())
   const [zoom, setZoom] = useState(() => +localStorage.getItem('sc-zoom') || 1)

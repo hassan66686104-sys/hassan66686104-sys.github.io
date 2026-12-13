@@ -76,7 +76,7 @@ export default function Auth() {
           <h1 className="text-4xl font-bold leading-snug mb-4">غرفة تحكّم تفاعلية لفصلك الدراسي</h1>
           <p className="text-brand-50/90 text-lg leading-relaxed">شاهد طلابك أمامك على مقاعدهم، تابع مهامهم ومؤشراتهم ودرجاتهم لحظة بلحظة، وتدخّل في الوقت المناسب.</p>
           <div className="grid grid-cols-3 gap-3 mt-10 max-w-md">
-            {['🪑 مقاعد تفاعلية', '🚦 مؤشرات ذكية', '📋 إدارة الصف', '📊 تقارير', '👥 مجموعات', '⚡ مزامنة فورية'].map((t) => (
+            {['🪑 مقاعد تفاعلية', '🚦 مؤشرات ذكية', '📋 يومك في الفصل', '📊 تقارير', '👥 مجموعات', '⚡ مزامنة فورية'].map((t) => (
               <div key={t} className="bg-white/10 rounded-xl px-3 py-2 text-sm backdrop-blur">{t}</div>
             ))}
           </div>

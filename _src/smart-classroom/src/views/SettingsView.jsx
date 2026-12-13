@@ -118,9 +118,13 @@ export default function SettingsView({ setTab, cls, idx }) {
         <Card icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>} color="#16a34a" title={T('مشاركة التطبيق', 'Share the app')} open={false}><ShareCard /></Card>
         <Card icon={<Ico n="sliders" />} color="#1f6fc5" title={T('الأصوات والمستوى', 'Sounds & volume')}><SoundCard /></Card>
         <Card icon={<Ico n="volume" />} color="#1f6fc5" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
+        <Card icon={<Ico n="chart" />} color="#0d5a73" title={T('تنبيهات لوحة اليوم', 'Today alerts')}>
+          <label className="flex items-center justify-between gap-3 px-4 py-3 text-sm">فرق تراجع الأداء (نقاط مئوية)<select className="rounded-lg border px-2 py-1" value={p.dayDrop || 15} onChange={e=>set({dayDrop:Number(e.target.value)})}>{[5,10,15,20,25,30].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+        </Card>
+        <nav className="flex flex-wrap gap-4 px-3 py-2 text-brand-800 font-bold text-sm"><a href="./privacy.html">سياسة الخصوصية</a><a href="./help.html">التواصل والمساعدة</a><a href="./about.html">عن الفصل الذكي</a></nav>
         <Card icon={<Ico n="user" />} color="#8b5cf6" title={T('عرض أسماء الطلاب', 'Student names')}>
           <Row icon="" title="">
-            <Chip on={nameMode() === 'short'} onClick={() => { localStorage.setItem('sc-namemode', 'short'); location.reload() }}>{T('الاسم الأول + العائلة', 'First + last')}</Chip>
+            <Chip on={nameMode() === 'short'} onClick={() => { localStorage.setItem('sc-namemode', 'short'); location.reload() }}>{T('الاسم الأول واسم العائلة فقط', 'First and last names only')}</Chip>
             <Chip on={nameMode() === 'full'} onClick={() => { localStorage.setItem('sc-namemode', 'full'); location.reload() }}>{T('الاسم الكامل', 'Full name')}</Chip>
           </Row>
         </Card>

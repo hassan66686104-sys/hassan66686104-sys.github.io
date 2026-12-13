@@ -561,3 +561,7 @@ body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
 .sc-team-sheet{border:1px solid #c7d8eb;padding-bottom:env(safe-area-inset-bottom)}
 .sc-team-sheet .sc-seat-tool-icon{flex:none}
 .sc-team-sheet button:focus-visible{outline:2px solid #1f6fc5;outline-offset:-2px}
+
+/* In projector mode only the whitelist portal can be seen or interacted with. */
+body.sc-projector-mode > :not([data-projector]) { display:none !important; }
+body.sc-projector-mode { overflow:hidden !important; }

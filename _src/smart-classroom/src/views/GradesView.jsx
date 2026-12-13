@@ -47,15 +47,30 @@ function ColColor({ id }) {
     </Field>
   )
 }
-export default function GradesView({ cls, idx, openStudent }) {
+export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIntent, onTask, onLinkTask }) {
   const [sort, setSort] = useState({ key: 'name', dir: 1 })
   const [colModal, setColModal] = useState(null)
   const [undoChip, setUndoChip] = useState(null)
   const [addCat, setAddCat] = useState('')
+  const [quick, setQuick] = useState(null)
+  const [taskPrompt, setTaskPrompt] = useState(null)
   const [colType, setColType] = useState(null) // column whose input-type chooser is open (double-tap its header)
   const [gtypes, setGtypes] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gtypes') || '{}') } catch { return {} } })
   const colTypeOf = (c) => gtypes[c.id] || (c.max_score === 1 ? 'yn' : 'score')
   const setColTypeOf = (id, t) => setGtypes((m) => { const nx = { ...m, [id]: t }; try { localStorage.setItem('sc-gtypes', JSON.stringify(nx)) } catch {} return nx })
+  useEffect(() => {
+    if (!gradeIntent || gradeIntent.classId !== cls.id) return
+    if (gradeIntent.task) {
+      const type = gradeIntent.task.description
+      let cat = ''
+      try { cat = ({ homework: 'الواجبات', practice: 'التدريبات', project: 'المشاريع' })[JSON.parse(type.slice(type.indexOf(':')+1)).type] || '' } catch {}
+      setColModal({ draft: true, name: gradeIntent.task.title, cat, max_score: 10, linkTask: gradeIntent.task })
+    } else {
+      const col = idx.columns.find(c => c.id === gradeIntent.columnId)
+      if (col) setQuick(col)
+    }
+    clearIntent()
+  }, [gradeIntent, cls.id, idx.columns, clearIntent])
   const onHeadTap = (c) => setColType(c) // single tap on a column title opens the input-type chooser (sorting lives inside it)
   const pctOf = (c, v) => (v == null ? '' : fmt(Math.round((Number(v) / Math.max(1e-9, Number(c.max_score))) * 1000) / 10))
   const savePct = (c, sid, raw, prev) => { if (raw === '') return saveGrade(c, sid, '', prev); const pp = Math.round(Number(raw)); if (isNaN(pp)) return; const score = Math.round(Math.max(0, Math.min(100, pp)) * Number(c.max_score)) / 100; saveGrade(c, sid, String(score), prev) }
@@ -63,7 +78,7 @@ export default function GradesView({ cls, idx, openStudent }) {
   const SUG = { 'سلوك': ['الأدوات', 'الانضباط', 'التأخر', 'الحضور', 'المشاركة', 'النظافة', 'الاحترام', 'التعاون'], 'تدريبات': ['تدريب الدرس', 'تدريب الكتاب', 'تدريب صفي', 'تدريب منزلي'], 'الواجبات': ['واجب اليوم', 'واجب الكتاب', 'واجب إضافي', 'واجب التسميع'], 'الاختبارات القصيرة': ['اختبار قصير ١', 'اختبار قصير ٢', 'اختبار الوحدة', 'اختبار شفهي'], 'الاختبارات': ['اختبار قصير', 'اختبار الوحدة', 'اختبار منتصف الفصل', 'اختبار نهاية الفصل'], 'الدرجات': ['واجب', 'مشاركة', 'اختبار قصير', 'مشروع', 'نشاط'] }
   const sugFor = (v) => SUG[v] || ['المشاركة', 'الواجب', 'النشاط', 'الاختبار', 'التقييم']
   const addSug = (cat, n) => { const have = new Set(idx.columns.map((c) => c.name)); const name = cat ? cat + '‖' + n : n; if (have.has(name)) { setSugOpen(false); return } setColModal({ draft: true, name: n, cat, max_score: 10 }); setSugOpen(false) }
-  const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 ? Math.min(v, ZMAX()) : 1 })
+  const [gz, setGzS] = useState(() => { const v = parseFloat(localStorage.getItem('sc-gzoom')); return v >= 0.5 ? Math.min(v, ZMAX()) : 1.08 })
   const gzRef = useRef(gz); gzRef.current = gz
   const setGz = (v) => { v = Math.max(0.5, Math.min(ZMAX(), Math.round(v * 100) / 100)); setGzS(v); localStorage.setItem('sc-gzoom', String(v)) }
   const boxRef = useRef(null), tblRef = useRef(null)
@@ -377,7 +392,7 @@ export default function GradesView({ cls, idx, openStudent }) {
         </Modal>
       })()}
       {colPick && <Modal open onClose={() => setColPick(null)} title={`لون العمود «${splitCat(colPick.name)[1]}»`} footer={<Btn onClick={() => setColPick(null)}>تم</Btn>}><ColColor id={colPick.id} /></Modal>}
-      {colType && <ColumnSheet c={colType} ci={idx.columns.findIndex((x) => x.id === colType.id)} rowsData={rowsData} cur={colTypeOf(colType)} onType={(v) => setColTypeOf(colType.id, v)} onSort={(dir) => { setSort({ key: colType.id, dir }); setColType(null) }} onClose={() => setColType(null)} setUndoChip={setUndoChip} cls={cls} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />}
+      {colType && <ColumnSheet onQuick={() => { setQuick(colType); setColType(null) }} c={colType} ci={idx.columns.findIndex((x) => x.id === colType.id)} rowsData={rowsData} cur={colTypeOf(colType)} onType={(v) => setColTypeOf(colType.id, v)} onSort={(dir) => { setSort({ key: colType.id, dir }); setColType(null) }} onClose={() => setColType(null)} setUndoChip={setUndoChip} cls={cls} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
         {view && <div className="py-2 border-t border-slate-100"><div className="text-xs font-bold text-slate-500 mb-1.5">لون «{view}»</div><div className="flex flex-wrap gap-2">{CC_PAL.map((c) => <button key={c} onClick={() => { const nx = { ...cmap, [view]: c }; setCmap(nx); localStorage.setItem('sc-gccol2-' + cls.id, JSON.stringify(nx)); ccSet('cat:' + view, c) }} className="w-9 h-9 rounded-full pressable" style={{ background: c, border: (ccm['cat:' + view] || catColor(view)) === c ? '4px solid #0f172a' : '3px solid #fff', boxShadow: '0 0 0 1px #cbd5e1' }} />)}</div></div>}
@@ -397,7 +412,12 @@ export default function GradesView({ cls, idx, openStudent }) {
 
       {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#1f6fc5' }}><Ico n="undo" /> تراجع · {undoChip}</button></div>}
 
-      <ColumnModal defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
+      {quick && <section className="fixed inset-0 z-[89] bg-white overflow-auto p-4 sm:p-8" aria-label="إدخال سريع" dir="rtl"><div className="max-w-3xl mx-auto">
+        <div className="sticky top-0 bg-white border-b mb-4 py-3 flex justify-between gap-2"><h2 className="text-xl font-extrabold text-brand-900">إدخال سريع: {splitCat(quick.name)[1]} (من {quick.max_score})</h2><Btn onClick={()=>setQuick(null)}>إغلاق</Btn></div>
+        {idx.students.map(s=>{const score=idx.grades.get(s.id)?.get(quick.id)?.score;return <label key={s.id} className="flex items-center justify-between gap-3 border-b py-2 font-bold">{s.full_name}<input type="number" className="text-xl border rounded-lg py-2 px-3 w-28" inputMode="decimal" aria-label={'درجة '+s.full_name} defaultValue={score??''} onBlur={e=>{const raw=e.target.value;if(raw!==''&&(!Number.isFinite(+raw)||+raw<0||+raw>+quick.max_score)){toast(`الدرجة يجب أن تكون من 0 إلى ${quick.max_score}`, 'error');e.target.value=score??'';return}saveGrade(quick,s.id,raw,score)}} onKeyDown={e=>{if(e.key==='Enter'){e.currentTarget.blur()}}}/></label>})}
+      </div></section>}
+      {taskPrompt && <Modal open title="ربط العمود بمهمة؟" onClose={() => setTaskPrompt(null)} footer={<><Btn onClick={() => setTaskPrompt(null)}>ليس الآن</Btn><Btn variant="primary" onClick={() => { onTask?.(cls, taskPrompt.c, taskPrompt.type); setTaskPrompt(null) }}>إنشاء مهمة مرتبطة</Btn></>}>العمود محفوظ. يمكنك إنشاء مهمة مرتبطة به، أو استخدامه وحده.</Modal>}
+      <ColumnModal onNewColumn={(c, v) => { if (!onTask) return; if (v?.linkTask) { onLinkTask?.(c, v.linkTask); return } const category = (c.name.split('‖')[0] || ''); const type = /واجب/.test(category) ? 'homework' : /تدريب/.test(category) ? 'practice' : /مشروع|مشاريع/.test(category) ? 'project' : null; if (type) setTaskPrompt({ c, type }) }} defaultCat={addCat || view} value={colModal} onClose={() => { setColModal(null); setAddCat('') }} cls={cls} count={idx.columns.length} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />
     </div>
   )
 }
@@ -434,7 +454,7 @@ function useRuleEditor(cls) {
   return { read: id => gradeRules(key, demo)[id], save: (id, rule) => saveGradeRule(key, demo, id, rule) }
 }
 
-function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '' }) {
+function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '', onNewColumn }) {
   const isNew = value === 'new' || value?.draft
   const ruleEditor = useRuleEditor(cls)
   const [f, setF] = useState(null)
@@ -448,7 +468,7 @@ function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '' })
     const col = isNew ? insert('sc_grade_columns', { ...v, classroom_id: cls.id, sort: count }) : value
     try { if (rule) ruleEditor.save(col.id, rule) } catch { toast('تعذر حفظ تحويل الرصيد على هذا الجهاز.', 'error'); if (isNew) { setF(null); onClose() }; return }
     if (!isNew) update('sc_grade_columns', value.id, v)
-    setF(null); onClose()
+    setF(null); onClose(); if (isNew && col) onNewColumn?.(col, value)
   }
   return (
     <Modal open onClose={() => { setF(null); onClose() }} title={isNew ? 'عمود تقييم جديد' : 'تعديل عمود التقييم'}
@@ -465,7 +485,7 @@ function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '' })
   )
 }
 
-function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChip, cls, cats = [] }) {
+function ColumnSheet({ onQuick, c, ci, rowsData, cur, onType, onSort, onClose, setUndoChip, cls, cats = [] }) {
   const [f, setF] = useState(null)
   const ruleEditor = useRuleEditor(cls)
   const [fillVal, setFillVal] = useState('')
@@ -515,6 +535,7 @@ function ColumnSheet({ c, ci, rowsData, cur, onType, onSort, onClose, setUndoChi
               </button>))}
           </div>
         </div>
+        <Btn variant="primary" onClick={onQuick}>إدخال سريع لهذا العمود</Btn>
         <div>{sec('فرز الطلاب حسب هذا العمود')}
           <div className="flex gap-2">
             <button onClick={() => onSort(-1)} className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600 pressable">▼ الأعلى أولاً</button>

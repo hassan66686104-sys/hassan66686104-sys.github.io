@@ -30,21 +30,28 @@ import Timetable, { TimetableIcon } from './components/Timetable'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
+import TaskBoard from './views/TaskBoard'
+import DayView from './views/DayView'
+import ProjectorView, { projectorModel } from './views/ProjectorView'
+import { todayISO } from './lib/utils'
+import { boardMeta, encodeBoardMeta } from './lib/taskBoard'
 import StudentsView from './views/StudentsView'
 const BoardView = lazy(() => import('./views/BoardView'))
 const ReportsView = lazy(() => import('./views/ReportsView'))
 const SendReportsView = lazy(() => import('./views/SendReportsView'))
 
+const taskBoardEnabled = import.meta.env.VITE_SC_TASK_BOARD === '1'
 const GROUPS = [
   { title: 'إدارة الصف', items: [
-    { key: 'classes', label: 'الصفحة الرئيسية', icon: '🏠' }, { key: 'teams', label: 'الفرق والنقاط', icon: '🏅' },
+    { key: 'classes', label: 'الصفحة الرئيسية', icon: '🏠' }, { key: 'classes-list', label: 'الفصول', icon: '🏠' }, { key: 'teams', label: 'الفرق والنقاط', icon: '🏅' },
     { key: 'class', label: 'جلسة الطلاب', icon: '🪑' }, { key: 'wheel', label: 'روليت', icon: '🎡' }, { key: 'contacts', label: 'الطلاب', icon: '👨‍🎓' },] },
   { title: 'التعليم والمتابعة', items: [
     { key: 'grades', label: 'الدرجات', icon: '🧮' },
+    ...(taskBoardEnabled ? [{ key: 'tasks', label: 'المهام', icon: '📋' }] : []),
     { key: 'reports', label: 'التقارير', icon: '📊' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
-const MICON = { wheel: 'm_wheel', classes: 'm_home', teams: 'm_teams', class: 'm_seat', contacts: 'm_stu', grades: 'm_grades', reports: 'm_reports', settings: 'm_set', data: 'm_data' }
+const MICON = { tasks: 'clipboard', wheel: 'm_wheel', classes: 'm_home', teams: 'm_teams', class: 'm_seat', contacts: 'm_stu', grades: 'm_grades', reports: 'm_reports', settings: 'm_set', data: 'm_data' }
 const TABS = [...GROUPS.flatMap((g) => g.items), { key: 'groups', label: 'إنشاء فرق', icon: '👥' }] // groups page: reached only from the Teams page
 
 function ClassManager({ classrooms, meta }) {
@@ -129,12 +136,33 @@ function AppInner() {
   useEffect(() => { if (tab !== 'board') lastTab.current = tab; else setBoardOn(true) }, [tab])
   const toggleBoard = () => setTab(tab === 'board' ? (lastTab.current || 'classes') : 'board')
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
+  const [gradeIntent, setGradeIntent] = useState(null)
+  const [projector, setProjector] = useState(false)
+  const [projectorPhotos, setProjectorPhotos] = useState(false)
+  const openProjector = () => { setProjectorPhotos(false); setProjector(true); try { document.documentElement.requestFullscreen?.().catch(() => {}) } catch {} }
+  const changeProjectorTeam = (id, delta) => {
+    const g = idx?.groups.find(x => x.id === id)
+    if (!g) return
+    update('sc_groups', id, { points: Math.max(0, (g.points || 0) + delta) })
+    if (delta > 0) {
+      const absent = new Set([...st.data.sc_attendance.values()].filter(a => a.day === todayISO() && a.status === 'absent').map(a => a.student_id))
+      idx.students.filter(x => x.group_id === id && !absent.has(x.id)).forEach(x => insert('sc_notes', { student_id: x.id, kind: 'participation', body: 'مشاركة صفية (نقاط الفريق)', points: delta }))
+    }
+  }
+
+  const [attendanceIntent, setAttendanceIntent] = useState(false)
+  const [taskSeed, setTaskSeed] = useState(null)
+  const openColumn = (classId, columnId) => { setClassId(classId); setGradeIntent({ classId, columnId }); setTab('grades') }
+  const startColumn = (task) => { setClassId(task.classroom_id); setGradeIntent({ classId: task.classroom_id, task }); setTab('grades') }
+  const startTask = (c, column, type) => { setTaskSeed({ classId: c.id, columnId: column.id, title: column.name.split('‖').at(-1), type }); setTab('tasks') }
+  const payOffGradeIntent = (col, task) => { const t = st.data.sc_tasks.get(task.id); const m = t && boardMeta(t); if (m && t.classroom_id === col.classroom_id) update('sc_tasks', t.id, { description: encodeBoardMeta({ ...m, columnId: col.id }) }) }
   const [timerOpen, setTimerOpen] = useState(false)
   const [ttOpen, setTtOpen] = useState(false)
   const [pendingAdd, setPendingAdd] = useState(null)
   const [gear, setGear] = useState(false)
   const [lpick, setLpick] = useState(false)
   const randomPick = () => { if (!cls) return; if (tab === 'teams') window.dispatchEvent(new Event('sc-inline-pick')); else setLpick(true) }
+  const goDay = (next, intent) => { if (next === 'tasks') setTaskSeed(null); if (intent === 'attendance') setAttendanceIntent(true); setTab(next) }
   const openWheel = () => { if (!cls) return; sessionStorage.setItem('sc-open-wheel', '1'); if (tab === 'teams') window.dispatchEvent(new Event('sc-open-wheel')); else setTab('teams') }
   const actRef = useRef({})
   useEffect(() => { const f = (e) => actRef.current[e.detail]?.(); window.addEventListener('sc-act', f); return () => window.removeEventListener('sc-act', f) }, [])
@@ -189,7 +217,7 @@ function AppInner() {
   const [clsMenu, setClsMenu] = useState(false) // top-bar class picker dropdown
   const [sbOpen, setSbOpen] = useState(false)
   const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { return !v }); else setMenu(true) }
-  useEffect(() => { const f = (e) => { const k = e.detail; if (k === 'menu') toggleMenu(); else if (k === 'cls') setClsMenu(true); else setTab(k) }; window.addEventListener('sc-nav', f); return () => window.removeEventListener('sc-nav', f) })
+  useEffect(() => { const f = (e) => { const k = e.detail; if (k === 'menu') toggleMenu(); else if (k === 'cls') setClsMenu(true); else if (k !== 'tasks' || taskBoardEnabled) setTab(k) }; window.addEventListener('sc-nav', f); return () => window.removeEventListener('sc-nav', f) })
   const [prefs] = usePrefs()
   const L = (x) => tr(prefs.lang, x)
   const LB = (a, e) => (prefs.lang === "en" ? e : a)
@@ -270,6 +298,7 @@ function AppInner() {
             <div className="flex-1 lg:hidden" /></>}
           {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" style={{ cursor: 'pointer' }} data-lb={LB("الجدول","Timetable")} aria-label="جدول الحصص"><TimetableIcon /></button>}
           {tab !== 'classes' && <button onClick={randomPick} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("قرعة","Random")} aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
+          {cls && <button onClick={openProjector} aria-label="وضع البروجكتر" data-lb="عرض" className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="eye" size="1.25rem"/></button>}
           {tab !== 'board' ? null : null}
           <button onClick={toggleBoard} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("السبورة","Board")} aria-label="السبورة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20l4-4 4 4" /></svg></button>
           {tab !== 'classes' && <button onClick={() => { if (!cls) return; if (tab === 'teams') window.dispatchEvent(new Event('sc-open-multi')); else { sessionStorage.setItem('sc-open-multi', '1'); setTab('teams') } }} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("التحدي","Speed")} aria-label="تحدي السرعة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></button>}
@@ -311,7 +340,7 @@ function AppInner() {
       )}
 
       <main className="flex-1 min-h-0">
-        {!cls && !['data', 'classes', 'settings', 'board'].includes(tab) ? (
+        {!cls && !['data', 'classes', 'classes-list', 'settings', 'board', 'tasks'].includes(tab) ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
             <div className="flex gap-2 justify-center">
@@ -322,11 +351,13 @@ function AppInner() {
         ) : (
           <>
             {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
-            {tab === 'classes' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
+            {tab === 'classes-list' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
+            {tab === 'classes' && <DayView {...props} owner={st.user?.id} demo={st.demo} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} random={randomPick} timer={() => setTimerOpen(true)} onNew={() => setClassModal('new')} project={openProjector} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
-            {tab === 'class' && <ClassroomView {...props} />}
+            {tab === 'class' && <ClassroomView {...props} attendanceIntent={attendanceIntent} clearAttendanceIntent={() => setAttendanceIntent(false)} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
-            {tab === 'grades' && <GradesView {...props} />}
+            {tab === 'grades' && <GradesView {...props} gradeIntent={gradeIntent} clearIntent={() => setGradeIntent(null)} onTask={taskBoardEnabled ? startTask : undefined} onLinkTask={taskBoardEnabled ? payOffGradeIntent : undefined} />}
+            {tab === 'tasks' && taskBoardEnabled && <TaskBoard {...props} key={taskSeed?.columnId || 'tasks'} classrooms={classrooms} openColumn={openColumn} startColumn={startColumn} taskSeed={taskSeed} />}
             {tab === 'groups' && <GroupsView {...props} onExit={() => setTab('teams')} />}
             {tab === 'reports' && <ReportsHub send={cls ? <SendReportsView {...props} /> : null}><Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense></ReportsHub>}
             {tab === 'settings' && <SettingsView setTab={setTab} cls={cls} idx={idx} />}
@@ -349,7 +380,7 @@ function AppInner() {
               <div key={g.title} className="pt-3 pb-1">
                 <div className="px-5 pb-1.5 text-xs font-extrabold text-brand-700">{L(g.title)}</div>
                 {g.items.map((t) => (
-                  <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else { window.dispatchEvent(new Event('sc-close-wheel')); setTab(t.key) } setMenu(false) }}
+                  <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else { if (t.key === 'tasks') setTaskSeed(null); window.dispatchEvent(new Event('sc-close-wheel')); setTab(t.key) } setMenu(false) }}
                     className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-brand-50 text-brand-900 font-extrabold border-e-4 border-brand-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
                     <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#1f6fc5' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
                 ))}
@@ -398,6 +429,7 @@ function AppInner() {
         </div>
       )}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
+      {projector && cls && <ProjectorView model={projectorModel(idx, cls, projectorPhotos)} close={() => setProjector(false)} addPoints={changeProjectorTeam} photos={projectorPhotos} setPhotos={setProjectorPhotos} />}
       <Tour />
       <Toasts toasts={st.toasts} />
     </div>
