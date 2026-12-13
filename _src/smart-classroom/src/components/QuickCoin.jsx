@@ -19,7 +19,7 @@ function CoinStack({ value, coinRef }) {
     <path d="M12.9 11.2c-.5-.5-1.2-.7-2-.7-2.8 0-3 2.8-.1 3.4 2.9.7 2.8 3.6-.1 3.6-.9 0-1.7-.3-2.3-.8m2.5-7.3v9.1" transform={count > 1 ? 'translate(.3 2)' : 'translate(4.3 0)'} fill="none" stroke="#754100" strokeWidth="1.35" strokeLinecap="round" />
   </svg>
 }
-export default function QuickCoin({ student, compact, stacked = false }) {
+export default function QuickCoin({ student, compact, stacked = false, metricCircle = false }) {
   const { user, demo, data } = useStore()
   const k = quickKey(user?.id, student.classroom_id, student.id, demo)
   const subscribe = useCallback(fn => subscribeQuick(k, fn), [k])
@@ -55,7 +55,7 @@ export default function QuickCoin({ student, compact, stacked = false }) {
     saving.current = true; setBusy(true); setError(false)
     try {
       const result = await changeQuick(k, demo, mode === 'deduct' ? -n : n * multiplier, credit)
-      const rect = coin.current?.getBoundingClientRect()
+      const rect = (coin.current || trigger.current)?.getBoundingClientRect()
       setMode(null); trigger.current?.focus({ preventScroll: true }); setUndoError(false)
       setFeedback({ ...result, label: mode === 'deduct' ? 'مخالفة' : category, delta: result.next - result.previous, x: rect ? rect.left + rect.width / 2 : innerWidth / 2, y: rect ? rect.top + rect.height / 2 : innerHeight / 2, at: Date.now() })
       try { mode === 'deduct' ? sfx.balanceDeduct() : sfx.balanceAdd() } catch {}
@@ -70,9 +70,9 @@ export default function QuickCoin({ student, compact, stacked = false }) {
     finally { saving.current = false; setBusy(false) }
   }
   return <>
-    <button ref={trigger} type="button" data-quick-coin={student.id} data-balance={value ?? ''} title={title} aria-label={title} aria-haspopup="dialog" className={'sc-quick-coin' + (compact ? ' sc-quick-coin-small' : '')} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setError(false); setMode('menu') }}>
-      {stacked ? <CoinStack value={value} coinRef={coin} /> : <svg ref={coin} aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a518" stroke="#ac6a08" strokeWidth="1.2"/><circle cx="12" cy="12" r="7.4" fill="#ffdf58" stroke="#f8c12b"/><path d="m12 6.4 1.65 3.35 3.7.54-2.68 2.6.64 3.68L12 14.83l-3.31 1.74.64-3.68-2.68-2.6 3.7-.54Z" fill="#a76007"/></svg>}
-      <span className="sc-quick-coin-value" aria-hidden="true">{value == null ? '…' : balanceFmt(value)}</span>
+    <button ref={trigger} type="button" data-quick-coin={student.id} data-balance={value ?? ''} title={title} aria-label={title} aria-haspopup="dialog" className={'sc-quick-coin' + (compact ? ' sc-quick-coin-small' : '') + (metricCircle ? ' sc-metric-orb' : '')} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setError(false); setMode('menu') }}>
+      {metricCircle ? null : stacked ? <CoinStack value={value} coinRef={coin} /> : <svg ref={coin} aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a518" stroke="#ac6a08" strokeWidth="1.2"/><circle cx="12" cy="12" r="7.4" fill="#ffdf58" stroke="#f8c12b"/><path d="m12 6.4 1.65 3.35 3.7.54-2.68 2.6.64 3.68L12 14.83l-3.31 1.74.64-3.68-2.68-2.6 3.7-.54Z" fill="#a76007"/></svg>}
+      <span className={metricCircle ? 'sc-metric-number' : 'sc-quick-coin-value'} dir="ltr" aria-hidden="true">{value == null ? '…' : balanceFmt(value)}</span>
     </button>
     {feedback && !mode && createPortal(<div key={feedback.at} dir="rtl" onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
       <div aria-hidden="true" className="sc-coin-effect" style={{ left: feedback.x, top: Math.max(44, feedback.y), '--coin-away': feedback.x > innerWidth / 2 ? '-1' : '1' }}>

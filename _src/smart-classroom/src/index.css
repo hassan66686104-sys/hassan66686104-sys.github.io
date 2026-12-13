@@ -674,26 +674,34 @@ body:has(.sc-app-dock) :is(.sc-action-toast, .sc-coin-undo, .sc-grade-undo) { bo
 body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 @media print { .sc-app-shell { padding:0 !important; } }
 
-.sc-metric-slide { animation: sc-indicator-enter 220ms ease-out both; --sc-metric-offset:-22%; }
-.sc-metric-back { --sc-metric-offset:22%; }
+/* The current metric remains centered; the previous one only exists as a motion layer. */
+.sc-metric-deck { display:grid; min-width:0; width:100%; justify-self:center; max-width:15rem; overflow:hidden; padding:2px; container-type:inline-size; }
+.sc-metric-deck[data-metric-swipe-gesture] { touch-action:none; }
+.sc-metric-face { grid-area:1/1; justify-self:center; width:max-content; max-width:100%; display:grid; justify-items:center; align-content:start; gap:.25rem; --sc-orb-size:clamp(54px,43cqi,74px); }
+.sc-metric-orb { box-sizing:border-box; width:var(--sc-orb-size); height:var(--sc-orb-size); border-radius:50%; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:6px; gap:4px; border:2px solid var(--metric-line); background:var(--metric-fill); color:var(--metric-ink); }
+.sc-metric-number { font-weight:900; font-variant-numeric:tabular-nums; font-size:clamp(11px,7.5cqi,15px); text-align:center; line-height:1.06; overflow-wrap:anywhere; max-width:100%; }
+.sc-metric-label { color:var(--metric-ink); font-size:11px; line-height:1.15; text-align:center; font-weight:800; }
+.sc-metric-grades { --metric-line:#5b9adc; --metric-fill:#e9f4ff; --metric-ink:#113763; }
+.sc-metric-points { --metric-line:#4a9e79; --metric-fill:#ecfff3; --metric-ink:#14543d; }
+.sc-metric-coins { --metric-line:#cc8d23; --metric-fill:#fff6ce; --metric-ink:#713e08; }
+.sc-metric-progress { width:80%; max-width:44px; height:4px; border-radius:999px; overflow:hidden; background:#12356424; }
+.sc-metric-progress > span { display:block; height:100%; border-radius:inherit; }
+.sc-metric-slide { animation:sc-indicator-enter 220ms ease-out both; --sc-metric-offset:-22%; }
 html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
-html[dir=ltr] .sc-metric-back { --sc-metric-offset:-22%; }
-@keyframes sc-indicator-enter { from { transform:translateX(var(--sc-metric-offset));opacity:0; } to { transform:none;opacity:1; } }
-@media (prefers-reduced-motion: reduce) { .sc-metric-slide { animation:none; } }
-
-/* A narrow gesture surface: the rest of the row keeps normal page scrolling. */
-.sc-metric-deck[data-metric-flip-gesture] { touch-action:none; }
-.sc-metric-paper { position:relative; isolation:isolate; }
-.sc-metric-paper::after {
-  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
-  border-radius:inherit; transform-origin:top center;
-  background:linear-gradient(172deg,#f8fbff 8%,#ebf4fd 64%,#c2d5ea 100%);
-  box-shadow:inset 0 -2px 2px #53769b55,0 8px 11px #1e3c6050;
-  animation:sc-paper-lift 1050ms cubic-bezier(.38,.18,.42,.98) both;
+@keyframes sc-indicator-enter { from { transform:translateX(var(--sc-metric-offset)); opacity:0; } to { transform:none; opacity:1; } }
+.sc-metric-bump { animation:sc-orb-arrive 1050ms linear both; }
+.sc-metric-leave { animation:sc-orb-pushed 1050ms linear both; pointer-events:none; }
+@keyframes sc-orb-arrive {
+  0% { transform:translateX(calc(-1 * max(100px, 57cqi))); opacity:0; }
+  26% { transform:translateX(calc(-1 * var(--sc-orb-size))); opacity:1; }
+  80%,100% { transform:translateX(0); opacity:1; }
 }
-@keyframes sc-paper-lift {
-  0% { transform:perspective(230px) rotateX(0deg);opacity:1; }
-  48% { transform:perspective(230px) rotateX(58deg);opacity:1; }
-  100% { transform:perspective(230px) rotateX(112deg);opacity:0; }
+@keyframes sc-orb-pushed {
+  0%,26% { transform:translateX(0); opacity:1; }
+  80% { transform:translateX(var(--sc-orb-size)); opacity:.9; }
+  100% { transform:translateX(max(110px, 65cqi)); opacity:0; visibility:hidden; }
 }
-@media (prefers-reduced-motion: reduce) { .sc-metric-paper::after { content:none; animation:none; } }
+@media (prefers-reduced-motion:reduce) {
+  .sc-metric-slide,.sc-metric-bump,.sc-metric-leave { animation:none; }
+  .sc-metric-leave { display:none; }
+}
