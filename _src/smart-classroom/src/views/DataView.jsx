@@ -4,7 +4,7 @@ import { supabase, checkSecurityAccount } from '../lib/supabase'
 import { TABLES, rows, getState, isDemoMode, reload, toast, bulkInsert, update } from '../lib/store'
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
 import { buildContactsLink } from '../lib/linkImport'
-import { createSampleClass, deleteDemoClasses, isDemo } from '../lib/sample'
+import { createSampleClass, deleteSampleClass, isDemo } from '../lib/sample'
 import { downloadBlob, todayISO, fmtDateTime, jewel, arN, AR_STUDENT, AR_POINT } from '../lib/utils'
 import { addStudents } from '../components/AddStudentsModal'
 import { Btn, inputCls, Modal } from '../components/ui'
@@ -102,17 +102,23 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
     if (error) return toast(error.message, 'error')
     setAudit(a)
   }
+  const sampleClass = classrooms.find(isDemo)
+  const sampleCount = sampleClass ? [...data.sc_students.values()].filter(s => s.classroom_id === sampleClass.id).length : 0
   const sample = () => {
+    if (sampleClass) {
+      if (!confirm(`إعادة ضبط «${sampleClass.name}»؟ عدد الطلاب المتأثرين: ${sampleCount}. سيُحذف هذا الصف التجريبي وتعديلاته ويُنشأ صف بديل. الفصول الأخرى لا تتأثر.`)) return
+      if (!deleteSampleClass(sampleClass.id)) return toast('لم يُحذف الصف: تعذّر التحقق منه', 'error')
+    }
     const c = createSampleClass()
     setClassId(c.id)
     toast('تم إنشاء الصف التجريبي. يمكنك إعادة ضبطه أو حذفه من هنا', 'success')
   }
   const delDemo = () => {
-    if (!confirm('حذف الصف التجريبي وكل بياناته؟ فصولك الحقيقية لا تتأثر.')) return
-    const n = deleteDemoClasses()
+    if (!sampleClass || !confirm(`حذف «${sampleClass.name}» وكل بياناته؟ عدد الطلاب المتأثرين: ${sampleCount}. الفصول الأخرى لا تتأثر.`)) return
+    if (!deleteSampleClass(sampleClass.id)) return toast('لم يُحذف الصف: تعذّر التحقق منه', 'error')
     const rest = rows('sc_classrooms').find((c) => !isDemo(c))
     if (rest) setClassId(rest.id)
-    toast(n ? 'تم حذف الصف التجريبي' : 'لا يوجد صف تجريبي', 'success')
+    toast('تم حذف الصف التجريبي', 'success')
   }
   const NEW_SITE = 'https://smartclassroom.online/'
   const onOldLink = /github\.io$/.test(location.hostname)
@@ -170,8 +176,8 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
         </Section>
 
         <Section icon="flask" color="#5b6fd6" k="sample" openKey={openKey} setOpenKey={setOpenKey} title="بيانات تجريبية" desc="فصل تجريبي منفصل لتجربة الميزات، لا يمس فصولك">
-          <button className={gb} style={{ background: jewel('#5b6fd6') }} onClick={sample}><Ico n="flask" /> {classrooms.some(isDemo) ? 'إعادة ضبط الصف التجريبي' : 'إنشاء صف تجريبي'}</button>
-          {classrooms.some(isDemo) && <button className={gb + ' mr-2'} style={{ background: jewel('#ef5f5a') }} onClick={delDemo}><Ico n="trash" /> حذف الصف التجريبي</button>}
+          <button className={gb} style={{ background: jewel('#5b6fd6') }} onClick={sample}><Ico n="flask" /> {sampleClass ? 'إعادة ضبط الصف التجريبي' : 'إنشاء صف تجريبي'}</button>
+          {sampleClass && <button className={gb + ' mr-2'} style={{ background: jewel('#ef5f5a') }} onClick={delDemo}><Ico n="trash" /> حذف الصف التجريبي</button>}
           <div className="text-xs text-slate-500 mt-2 leading-6">يحتوي: طلاب، فرق، درجات (تدريبات، واجبات، اختبار، مشروع، سلوك)، حضور، ملاحظات، مهام، أولياء أمور بأرقام وهمية (لا ترسل لأحد)، وطلاب VIP للشهادات.</div>
         </Section>
 

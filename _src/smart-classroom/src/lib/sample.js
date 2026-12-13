@@ -1,5 +1,5 @@
-import { insert, bulkInsert, rows, getState, update, remove } from './store'
-import { putDemoContacts, dropDemoContacts } from './contacts'
+import { insert, bulkInsert, rows, getState, update, remove, isDemoMode } from './store'
+import { putDemoContacts } from './contacts'
 import { todayISO } from './utils'
 import { avatarSVG } from './avatars'
 
@@ -8,22 +8,32 @@ const LAST = ['الكعبي', 'المري', 'الهاجري', 'العلي', 'ا�
 
 // Creates an optional demo classroom so the teacher can try every feature.
 export const DEMO_NAME = 'صف تجريبي DEMO'
-export const isDemo = (c) => !!c && /DEMO/.test(c.name || '')
-// removes every demo class (cascade deletes its students, grades, groups, notes, attendance) and the dummy parent numbers
-export function deleteDemoClasses() {
-  const list = rows('sc_classrooms').filter(isDemo)
-  list.forEach((c) => remove('sc_classrooms', c.id))
-  dropDemoContacts()
-  return list.length
+let offlineDemoClass = null
+const sampleKey = owner => `sc-created-sample-v1:${owner}`
+function storedSample(owner) { try { return localStorage.getItem(sampleKey(owner)) } catch { return null } }
+// Only an ID this client recorded on creation qualifies, never a name match.
+export const isDemo = (c) => {
+  const owner = getState().user?.id
+  return !!owner && c?.owner_id === owner && c.id === (isDemoMode() ? offlineDemoClass : storedSample(owner))
+}
+export function deleteSampleClass(id) {
+  const c = getState().data.sc_classrooms.get(id)
+  if (!isDemo(c)) return false
+  remove('sc_classrooms', id)
+  if (isDemoMode()) offlineDemoClass = null
+  else try { localStorage.removeItem(sampleKey(c.owner_id)) } catch {}
+  return true
 }
 export function createSampleClass(count = 16) {
-  deleteDemoClasses() // reset: never more than one demo class
-  const uid = getState().user.id
+  const existing = rows('sc_classrooms').find(isDemo)
+  if (existing) return existing
   const cls = insert('sc_classrooms', { name: DEMO_NAME, subject: 'التربية الإسلامية (تجريبي)', rows_count: 4, seats_per_row: 4, row_labels: ['النجوم', 'المبدعون', 'المستكشفون', 'الصقور'], sort: rows('sc_classrooms').length })
+  if (isDemoMode()) offlineDemoClass = cls.id
+  else try { localStorage.setItem(sampleKey(cls.owner_id), cls.id) } catch {}
   const inds = rows('sc_indicators').sort((a, b) => a.sort - b.sort)
   const groups = bulkInsert('sc_groups', ['النجوم', 'المبدعون', 'المستكشفون', 'الصقور'].map((name, i) => ({ classroom_id: cls.id, name, color: ['#0ea5e9', '#f97316', '#22c55e', '#a855f7'][i], points: Math.floor(Math.random() * 20), sort: i })))
   const students = bulkInsert('sc_students', Array.from({ length: count }, (_, i) => ({
-    classroom_id: cls.id, full_name: `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`, student_code: 'DEMO-' + String(i + 1).padStart(2, '0'), info: { vip: i < 3 },
+    classroom_id: cls.id, full_name: `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`, student_code: 'DEMO-' + cls.id + '-' + String(i + 1).padStart(2, '0'), info: { vip: i < 3 },
     seat_row: Math.floor(i / 4), seat_col: i % 4, group_id: groups[Math.floor(i / 4)].id, photo: avatarSVG(i),
     indicator_id: inds.length ? inds[[0, 1, 1, 0, 2, 1, 5, 0, 3, 1, 4, 6][i % 12] % inds.length].id : null,
   })))
