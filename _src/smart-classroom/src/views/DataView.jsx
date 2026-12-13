@@ -279,14 +279,20 @@ function EmailSettings({ user, buttonClass }) {
   const [requested, setRequested] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [finding, setFinding] = useState('')
   const nextEmail = email.trim().toLowerCase()
   const go = async (event) => {
     event.preventDefault()
     if (busy || requested) return
     if (nextEmail === user.email.toLowerCase()) return setError('اكتب بريدًا مختلفًا عن بريدك الحالي.')
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setFinding('')
     try {
-      const problem = await checkSecurityAccount(user)
+      const problem = await checkSecurityAccount(user, nextEmail)
+      if (problem === 'email-target' || problem === 'email-other') {
+        setConfirming(false)
+        setFinding(problem)
+        return
+      }
       if (problem) { setError(SECURITY_CHECK_MESSAGES[problem] + ' لم يُرسل طلب تغيير البريد.'); return }
       if (!confirming) { setConfirming(true); return }
       const { error: sendError } = await supabase.auth.updateUser({ email: nextEmail }, {
@@ -300,7 +306,7 @@ function EmailSettings({ user, buttonClass }) {
     } catch { setError(confirming ? 'تعذّر الاتصال بالخادم. لا تسجّل الخروج. تحقّق أولًا من بريدك قبل تكرار الطلب.' : 'تعذّر الاتصال بخادم تسجيل الدخول. لم يُرسل طلب تغيير البريد.') }
     finally { setBusy(false) }
   }
-  const close = () => { setOpen(false); setEmail(''); setConfirming(false); setRequested(false); setError('') }
+  const close = () => { setOpen(false); setEmail(''); setConfirming(false); setRequested(false); setError(''); setFinding('') }
   return <div className="mt-4 border-t border-slate-100 pt-3">
     {!open ? <button type="button" className={buttonClass} style={{ background: jewel('#1f6fc5') }} onClick={() => setOpen(true)}><Ico n="user" /> تغيير البريد</button> : (
       <form onSubmit={go} className="space-y-3 max-w-sm" aria-label="تغيير بريد الدخول">
@@ -310,10 +316,13 @@ function EmailSettings({ user, buttonClass }) {
           <input className={inputCls + ' mt-1'} type="email" dir="ltr" value={user.email} readOnly />
         </label>
         <label className="block text-sm font-bold text-slate-700">البريد الجديد
-          <input className={inputCls + ' mt-1'} type="email" dir="ltr" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setConfirming(false); setError('') }} required readOnly={confirming || requested} />
+          <input className={inputCls + ' mt-1'} type="email" dir="ltr" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setConfirming(false); setError(''); setFinding('') }} required readOnly={confirming || requested} />
         </label>
         {confirming && !requested && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">هل تريد طلب تأكيد تغيير بريد الدخول؟ لا تسجّل الخروج حتى يظهر البريد الجديد في الحساب وتجرب الدخول به.</p>}
         {requested && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">قُدّم الطلب. هذا لا يؤكد إرسال البريد أو تغييره. راجع الوارد والبريد غير المرغوب فيه في العنوانين. بعد التأكيد، حدّث صفحة «الحساب والأمان» دون تسجيل الخروج. إذا بقي العنوان القديم، لم يكتمل التغيير.</p>}
+        {finding && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">{finding === 'email-target'
+          ? 'البريد الذي أدخلته هو بريد هذا الحساب المسجّل على الخادم بالفعل. لم يُرسل طلب تغيير. لا تسجّل الخروج؛ البريد الظاهر في هذه الصفحة لم يتحدّث بعد.'
+          : 'البريد الذي أدخلته لا يطابق البريد المسجّل لهذا الحساب على الخادم. لم يُرسل طلب تغيير. اترك الجلسة مفتوحة.'}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex gap-2">
           {!requested && <Btn type="submit" variant="primary" disabled={busy}>{busy ? (confirming ? 'جارٍ تقديم الطلب…' : 'جارٍ فحص الجلسة…') : confirming ? 'طلب إرسال التأكيد' : 'فحص الجلسة ومراجعة التغيير'}</Btn>}

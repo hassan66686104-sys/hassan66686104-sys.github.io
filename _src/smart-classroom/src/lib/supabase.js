@@ -27,7 +27,7 @@ export async function verifySecuritySession(accessToken) {
   return { status: response.status, user }
 }
 
-export async function checkSecurityAccount(account) {
+export async function checkSecurityAccount(account, candidateEmail) {
   try {
     const { data, error } = await supabase.auth.getSession()
     if (error?.name === 'AuthRetryableFetchError') return 'network'
@@ -38,7 +38,11 @@ export async function checkSecurityAccount(account) {
       return [401, 403].includes(result.status) ? 'rejected' : 'network'
     }
     if (result.user.id !== account.id) return 'identity'
-    if (result.user.email.trim().toLowerCase() !== account.email?.trim().toLowerCase()) return 'email'
+    const normalized = result.user.email.trim().toLowerCase()
+    if (normalized !== account.email?.trim().toLowerCase()) {
+      if (!candidateEmail) return 'email'
+      return normalized === candidateEmail.trim().toLowerCase() ? 'email-target' : 'email-other'
+    }
     return null
   } catch { return 'network' }
 }
