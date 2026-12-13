@@ -22,7 +22,7 @@ export default function Auth() {
     const q = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\?/, ''))
     const err = q.get('error_description') || q.get('error')
     if (err) {
-      setMsg({ ok: false, text: 'تعذّر الدخول عبر Google: ' + decodeURIComponent(err.replace(/\+/g, ' ')) })
+      setMsg({ ok: false, text: q.get('error_code') === 'otp_expired' ? 'رابط الاستعادة منتهي أو استُخدم من قبل. اطلب رابطًا جديدًا من «نسيت كلمة المرور؟».' : 'تعذّر فتح رابط الدخول. جرّب تسجيل الدخول أو اطلب رابط استعادة جديدًا.' })
       try { history.replaceState(null, '', location.pathname) } catch { /* ignore */ }
     }
     const show = () => setBusy(false)
@@ -56,9 +56,9 @@ export default function Auth() {
         if (error) throw error
         if (!data.session) setMsg({ ok: true, text: 'تم إنشاء الحساب. افتح رسالة التفعيل المرسلة إلى بريدك ثم سجّل الدخول.' })
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] })
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname })
         if (error) throw error
-        setMsg({ ok: true, text: 'أرسلنا رابط استعادة كلمة المرور إلى بريدك.' })
+        setMsg({ ok: true, text: 'إذا كان البريد مرتبطًا بحساب، ستصلك رسالة الاستعادة. تحقق من البريد الوارد والرسائل غير المرغوب فيها.' })
       }
     } catch (err) {
       const m = err.message || ''

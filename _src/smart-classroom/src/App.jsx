@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, lazy, Suspense } from 'react'
 import { useStore, isDemoMode, exitDemo, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
-import { supabase } from './lib/supabase'
+import { supabase, clearRecovery, getRecoveryUser, subscribeRecovery } from './lib/supabase'
 import { classIndex, arN, AR_STUDENT } from './lib/utils'
 import { guardianFrom } from './lib/studentdata'
 import { createSampleClass, deleteDemoClasses, isDemo } from './lib/sample'
@@ -129,7 +129,6 @@ function AppInner() {
   useEffect(() => { if (tab !== 'board') lastTab.current = tab; else setBoardOn(true) }, [tab])
   const toggleBoard = () => setTab(tab === 'board' ? (lastTab.current || 'classes') : 'board')
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
-  const [recovery, setRecovery] = useState(false)
   const [timerOpen, setTimerOpen] = useState(false)
   const [ttOpen, setTtOpen] = useState(false)
   const [pendingAdd, setPendingAdd] = useState(null)
@@ -226,10 +225,6 @@ function AppInner() {
   }, [st.status])
   useEffect(() => { localStorage.setItem('sc-tab', tab) }, [tab])
   useEffect(() => { if (classId) localStorage.setItem('sc-class', classId) }, [classId])
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((e) => { if (e === 'PASSWORD_RECOVERY') setRecovery(true) })
-    return () => data.subscription.unsubscribe()
-  }, [])
 
   const classrooms = useMemo(() => [...st.data.sc_classrooms.values()].sort((a, b) => a.sort - b.sort || a.created_at.localeCompare(b.created_at)), [st.data.sc_classrooms])
   const cls = st.data.sc_classrooms.get(classId) || classrooms[0]
@@ -403,7 +398,6 @@ function AppInner() {
         </div>
       )}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
-      <RecoveryModal open={recovery} onClose={() => setRecovery(false)} />
       <Tour />
       <Toasts toasts={st.toasts} />
     </div>
@@ -475,21 +469,60 @@ function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms, 
   )
 }
 
-function RecoveryModal({ open, onClose }) {
-  const [pw, setPw] = useState('')
-  if (!open) return null
-  const save = async () => {
-    const { error } = await supabase.auth.updateUser({ password: pw })
-    if (error) alert(error.message); else { alert('تم تغيير كلمة المرور'); onClose() }
+function RecoveryScreen({ user }) {
+  const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+  const save = async (event) => {
+    event.preventDefault()
+    if (busy) return
+    if (password.length < 6) return setError('كلمة المرور يجب ألا تقل عن 6 أحرف.')
+    if (password !== confirmation) return setError('كلمتا المرور غير متطابقتين.')
+    setBusy(true); setError('')
+    try {
+      const { data, error: sessionError } = await supabase.auth.getUser()
+      if (sessionError || data.user?.id !== user.id || data.user.email !== user.email) {
+        setError('تعذّر التحقق من رابط الاستعادة. اطلب رابطًا جديدًا من صفحة الدخول.')
+        return
+      }
+      const { error: saveError } = await supabase.auth.updateUser({ password })
+      if (saveError) {
+        setError(saveError.code === 'weak_password' ? 'اختر كلمة مرور أقوى.' : saveError.code === 'same_password' ? 'اختر كلمة مختلفة عن كلمة المرور الحالية.' : 'تعذّر حفظ كلمة المرور. حاول مرة أخرى أو اطلب رابطًا جديدًا.')
+        return
+      }
+      setPassword(''); setConfirmation(''); setSaved(true)
+    } catch { setError('تعذّر الاتصال بالخادم. حاول مرة أخرى.') }
+    finally { setBusy(false) }
   }
-  return (
-    <Modal open onClose={onClose} title="تعيين كلمة مرور جديدة" footer={<Btn variant="primary" onClick={save} disabled={pw.length < 6}>حفظ</Btn>}>
-      <input type="password" dir="ltr" className={inputCls} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="كلمة المرور الجديدة" />
-    </Modal>
-  )
+  return <main className="min-h-[100dvh] grid place-items-center bg-slate-100 p-4" dir="rtl">
+    <section className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl">
+      <div className="mb-3 flex justify-center"><Logo size={58} /></div>
+      <h1 className="mb-2 text-xl font-bold text-slate-800">تعيين كلمة مرور جديدة</h1>
+      {saved ? <>
+        <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">تم حفظ كلمة المرور للحساب الحالي. يمكنك الدخول لاحقًا ببريدك وكلمة المرور الجديدة.</p>
+        <Btn variant="primary" onClick={clearRecovery}>متابعة إلى الفصل الذكي</Btn>
+      </> : <form onSubmit={save} className="space-y-3">
+        <p className="text-sm text-slate-600">عيّن كلمة مرور لحسابك الحالي دون إنشاء حساب جديد.</p>
+        <label className="block text-sm font-bold text-slate-700">البريد الإلكتروني
+          <input type="email" className={inputCls + ' mt-1'} dir="ltr" autoComplete="username" value={user.email || ''} readOnly />
+        </label>
+        <label className="block text-sm font-bold text-slate-700">كلمة المرور الجديدة
+          <input type="password" className={inputCls + ' mt-1'} dir="ltr" autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} minLength={6} required disabled={busy} />
+        </label>
+        <label className="block text-sm font-bold text-slate-700">تأكيد كلمة المرور الجديدة
+          <input type="password" className={inputCls + ' mt-1'} dir="ltr" autoComplete="new-password" value={confirmation} onChange={(e) => { setConfirmation(e.target.value); setError('') }} minLength={6} required disabled={busy} />
+        </label>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <Btn type="submit" variant="primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ كلمة المرور'}</Btn>
+      </form>}
+    </section>
+  </main>
 }
 
-
 export default function App() {
+  const recoveryUser = useSyncExternalStore(subscribeRecovery, getRecoveryUser)
+  if (recoveryUser) return <RecoveryScreen key={recoveryUser.id} user={recoveryUser} />
   return (<><AppInner /><BootSplash /></>)
 }
