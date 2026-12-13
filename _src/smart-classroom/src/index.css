@@ -597,3 +597,19 @@ body.th-vivid header .sc-hdr-scroll .sc-nav-row > button:nth-of-type(n)[data-lb]
 }
 
 header.hdr-up .sc-hdr-scroll { display:none; }
+
+/* Only the projector's own exit header stays in view, above its scrollable scenes. */
+.sc-projector-shell {
+  --sc-proj-gutter:12px;
+  --sc-proj-ios-top:0px;
+  padding-inline-start:max(var(--sc-proj-gutter), env(safe-area-inset-right, 0px));
+  padding-inline-end:max(var(--sc-proj-gutter), env(safe-area-inset-left, 0px));
+  padding-top:calc(max(var(--sc-proj-ios-top), env(safe-area-inset-top, 0px)) + 8px);
+}
+.sc-projector-scroll { padding-bottom:calc(var(--sc-proj-gutter) + env(safe-area-inset-bottom, 0px)); }
+@media (min-width:640px) { .sc-projector-shell { --sc-proj-gutter:24px; } }
+@supports (-webkit-touch-callout:none) {
+  @media (display-mode:standalone) and (orientation:portrait) {
+    .sc-projector-shell { --sc-proj-ios-top:54px; }
+  }
+}
