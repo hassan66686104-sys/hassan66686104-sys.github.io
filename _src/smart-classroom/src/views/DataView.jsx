@@ -1,6 +1,6 @@
 import { Ico } from '../components/Icon'
 import { useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { supabase, verifySecuritySession } from '../lib/supabase'
 import { TABLES, rows, getState, isDemoMode, reload, toast, bulkInsert, update } from '../lib/store'
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
 import { buildContactsLink } from '../lib/linkImport'
@@ -278,14 +278,28 @@ function EmailSettings({ user, buttonClass }) {
     event.preventDefault()
     if (busy || requested) return
     if (nextEmail === user.email.toLowerCase()) return setError('اكتب بريدًا مختلفًا عن بريدك الحالي.')
-    if (!confirming) { setError(''); setConfirming(true); return }
     setBusy(true); setError('')
     try {
-      const { data, error: sessionError } = await supabase.auth.getUser()
-      if (sessionError || data.user?.id !== user.id || data.user.email !== user.email) {
-        setError('تعذّر التحقق من حسابك الحالي. اتصل بالإنترنت وحدّث الصفحة دون تسجيل الخروج.')
+      const { data: saved, error: storageError } = await supabase.auth.getSession()
+      if (storageError?.name === 'AuthRetryableFetchError') {
+        setError('تعذّر الاتصال بخادم تسجيل الدخول. لم يُرسل طلب تغيير البريد.')
         return
       }
+      if (storageError || !saved.session?.access_token) {
+        setError('لا توجد جلسة دخول صالحة على الخادم. قد تكون الفصول الظاهرة محفوظة على الجهاز. لم يُرسل طلب تغيير البريد.')
+        return
+      }
+      const { user: verified, status } = await verifySecuritySession(saved.session.access_token)
+      if (!verified) {
+        const rejected = [401, 403].includes(status)
+        setError(rejected ? 'الخادم لم يقبل جلسة الدخول. لم يُرسل طلب تغيير البريد.' : 'تعذّر التحقق من الجلسة لدى الخادم. لم يُرسل طلب تغيير البريد.')
+        return
+      }
+      if (verified.id !== user.id || verified.email?.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
+        setError('الحساب المفتوح على الخادم لا يطابق الحساب الظاهر هنا. لم يُرسل طلب تغيير البريد.')
+        return
+      }
+      if (!confirming) { setConfirming(true); return }
       const { error: sendError } = await supabase.auth.updateUser({ email: nextEmail }, {
         emailRedirectTo: location.origin + location.pathname,
       })
@@ -294,7 +308,7 @@ function EmailSettings({ user, buttonClass }) {
         return
       }
       setRequested(true)
-    } catch { setError('تعذّر الاتصال بالخادم. لا تسجّل الخروج. تحقّق أولًا من بريدك قبل تكرار الطلب.') }
+    } catch { setError(confirming ? 'تعذّر الاتصال بالخادم. لا تسجّل الخروج. تحقّق أولًا من بريدك قبل تكرار الطلب.' : 'تعذّر الاتصال بخادم تسجيل الدخول. لم يُرسل طلب تغيير البريد.') }
     finally { setBusy(false) }
   }
   const close = () => { setOpen(false); setEmail(''); setConfirming(false); setRequested(false); setError('') }
@@ -313,7 +327,7 @@ function EmailSettings({ user, buttonClass }) {
         {requested && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">قُدّم الطلب. هذا لا يؤكد إرسال البريد أو تغييره. راجع الوارد والبريد غير المرغوب فيه في العنوانين. بعد التأكيد، حدّث صفحة «الحساب والأمان» دون تسجيل الخروج. إذا بقي العنوان القديم، لم يكتمل التغيير.</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <div className="flex gap-2">
-          {!requested && <Btn type="submit" variant="primary" disabled={busy}>{busy ? 'جارٍ تقديم الطلب…' : confirming ? 'طلب إرسال التأكيد' : 'مراجعة التغيير'}</Btn>}
+          {!requested && <Btn type="submit" variant="primary" disabled={busy}>{busy ? (confirming ? 'جارٍ تقديم الطلب…' : 'جارٍ فحص الجلسة…') : confirming ? 'طلب إرسال التأكيد' : 'فحص الجلسة ومراجعة التغيير'}</Btn>}
           <Btn type="button" disabled={busy} onClick={close}>{requested ? 'إغلاق' : 'إلغاء'}</Btn>
         </div>
       </form>

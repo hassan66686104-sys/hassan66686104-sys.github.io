@@ -10,6 +10,16 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   realtime: { params: { eventsPerSecond: 20 } },
 })
 
+// A read-only check for security settings. getUser() can clear stored login on
+// session_not_found; the Auth endpoint alone can verify without that side effect.
+export async function verifySecuritySession(accessToken) {
+  const response = await fetch(SUPABASE_URL + '/auth/v1/user', {
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` },
+    cache: 'no-store',
+  })
+  return { status: response.status, user: response.ok ? await response.json() : null }
+}
+
 // Subscribe at module load, before checking the deployed build or mounting React.
 // A recovery callback may finish before the first screen renders.
 let recoveryUser = null
