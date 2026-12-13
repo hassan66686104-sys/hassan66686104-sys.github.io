@@ -116,10 +116,31 @@ function AppInner() {
   const [hdrAuto, setHdrAuto] = useState(false)
   const tabRef = useRef(tab); tabRef.current = tab
   useEffect(() => { if (tab !== 'grades') setHdrAuto(false) }, [tab])
-  const toggleHdr = () => { if (hdrUp || hdrAuto) { setHdrAuto(false); setHdrUp(false); localStorage.setItem('sc-hdr-up', '0') } else { setHdrUp(true); localStorage.setItem('sc-hdr-up', '1') } }
+  const collapsedHdr = hdrUp || hdrAuto
+  const setHdrCollapsed = (next) => { setHdrAuto(false); setHdrUp(next); localStorage.setItem('sc-hdr-up', next ? '1' : '0') }
+  const hdrGrab = useRef(null), hdrIgnoreClick = useRef(false)
+  const hdrGrabDown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return
+    hdrIgnoreClick.current = false
+    hdrGrab.current = { id: e.pointerId, x: e.clientX, y: e.clientY, collapsed: collapsedHdr }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const hdrGrabUp = (e) => {
+    const g = hdrGrab.current
+    if (!g || g.id !== e.pointerId) return
+    hdrGrab.current = null
+    const dx = e.clientX - g.x, dy = e.clientY - g.y
+    if (Math.hypot(dx, dy) < 9) return
+    hdrIgnoreClick.current = true
+    if (Math.abs(dy) >= 24 && Math.abs(dy) > Math.abs(dx) * 1.35) {
+      if (g.collapsed && dy > 0) setHdrCollapsed(false)
+      if (!g.collapsed && dy < 0) setHdrCollapsed(true)
+    }
+  }
+
   useEffect(() => {
     let t; const arm = () => { clearTimeout(t); t = setTimeout(() => { if (tabRef.current === 'grades') setHdrAuto(true) }, 7000) }
-    const act = (e) => { if (e && e.type === 'pointerdown' && e.clientY < 70) setHdrAuto(false); arm() }
+    const act = (e) => { if (e && e.type === 'pointerdown' && e.clientY < 70 && !e.target.closest?.('.sc-hdr-grab')) setHdrAuto(false); arm() }
     arm(); const ev = ['pointerdown', 'keydown', 'scroll', 'wheel']
     ev.forEach((n) => window.addEventListener(n, act, { passive: true, capture: true }))
     return () => { clearTimeout(t); ev.forEach((n) => window.removeEventListener(n, act, { capture: true })) }
@@ -286,8 +307,8 @@ function AppInner() {
           <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#1f6fc5] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
-      <header data-tab={tab} className={'sticky top-0 z-30 no-print text-white' + ((hdrUp || hdrAuto) ? ' hdr-up' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
-        <nav className="sc-hdr-scroll" aria-label="التنقل العلوي">
+      <header data-tab={tab} className={'sticky top-0 z-30 no-print text-white' + (collapsedHdr ? ' hdr-up' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
+        <nav id="sc-top-nav" className="sc-hdr-scroll" aria-label="التنقل العلوي">
         <div className="sc-nav-row">
           <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" aria-expanded={menu} className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center"><Ico n="menu" size="26" /></button>
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("الرئيسية","Home")} aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
@@ -309,7 +330,13 @@ function AppInner() {
           )}
         </div>
         </nav>
-        <button onClick={toggleHdr} aria-label={(hdrUp || hdrAuto) ? 'إظهار الشريط' : 'إخفاء الشريط'} className="hdr-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: (hdrUp || hdrAuto) ? 'none' : 'rotate(180deg)' }}><path d="M6 9l6 6 6-6" /></svg></button>
+        <div className="sc-hdr-grip-row">
+          <button type="button" className="sc-hdr-grab" aria-expanded={!collapsedHdr} aria-controls="sc-top-nav"
+            onPointerDown={hdrGrabDown} onPointerUp={hdrGrabUp} onPointerCancel={() => { hdrGrab.current = null }}
+            onClick={(e) => { if (e.detail !== 0 && hdrIgnoreClick.current) { hdrIgnoreClick.current = false; return }; setHdrCollapsed(!collapsedHdr) }}>
+            <span className="sc-hdr-grab-label">{collapsedHdr ? LB('إظهار الشريط','Show toolbar') : LB('إخفاء الشريط','Hide toolbar')}</span>
+          </button>
+        </div>
         <LessonBar />
       </header>
       {clsMenu && (
