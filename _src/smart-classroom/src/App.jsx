@@ -18,7 +18,6 @@ import ListPicker from './components/ListPicker'
 import { usePrefs, setPrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
 import Logo from './components/Logo'
-import BootSplash from './components/BootSplash'
 import AddStudentsModal from './components/AddStudentsModal'
 import { takePendingRoster, takeBadRoster, takePendingPack, takeContactsMerged } from './lib/linkImport'
 import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
@@ -293,9 +292,8 @@ function AppInner() {
     if (n) toast(`تمت تعبئة اسم ولي الأمر لـ ${n} طالب` + (skip ? ` (${skip} بلا اسم عربي كامل)` : ''), 'success')
   }, [st.status, cls?.id, idx?.students.length])
 
-  if (st.status === 'loading') return <Splash />
+  if (st.status === 'loading' || st.status === 'syncing') return <span className="sc-boot-status" role="status">جارٍ فتح الفصل الذكي…</span>
   if (st.status === 'signed-out') return (<><Auth /><Toasts toasts={st.toasts} /></>)
-  if (st.status === 'syncing') return <Splash text="جارٍ تحميل بيانات فصولك..." />
   const props = { cls, idx, data: st.data, openStudent: setStudentId, setTab }
 
   actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
@@ -585,5 +583,5 @@ function RecoveryScreen({ user }) {
 export default function App() {
   const recoveryUser = useSyncExternalStore(subscribeRecovery, getRecoveryUser)
   if (recoveryUser) return <RecoveryScreen key={recoveryUser.id} user={recoveryUser} />
-  return (<><AppInner /><BootSplash /></>)
+  return <AppInner />
 }

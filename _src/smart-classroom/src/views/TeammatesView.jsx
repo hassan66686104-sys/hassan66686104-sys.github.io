@@ -57,8 +57,6 @@ export function ClassesView({ classrooms, data, classId, setClassId, setTab, onN
     f(); window.addEventListener('resize', f); const t = setTimeout(f, 300)
     return () => { window.removeEventListener('resize', f); clearTimeout(t) }
   }, [])
-  const [ready, setReady] = useState(() => !!window.__scSplashLeaving)
-  useEffect(() => { if (ready) return; const f = () => setReady(true); window.addEventListener('sc-splash-leave', f); const t = setTimeout(f, 6000); return () => { window.removeEventListener('sc-splash-leave', f); clearTimeout(t) } }, [ready])
   const CH = 64, GAP = 14
   const wide = true
   const TS = box.w >= 1000 ? 168 : box.w >= 700 ? 160 : Math.max(120, Math.min(160, Math.floor((box.w - 32 - 14) / 2)))
