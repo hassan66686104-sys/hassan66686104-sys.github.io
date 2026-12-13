@@ -678,6 +678,12 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-metric-deck { display:grid; min-width:0; width:100%; justify-self:center; max-width:15rem; overflow:hidden; padding:2px; container-type:inline-size; }
 .sc-metric-deck:focus-visible { outline:2px solid #1f6fc5; outline-offset:2px; border-radius:8px; }
 .sc-metric-deck[data-metric-swipe-gesture] { touch-action:none; }
+/* Teams rows only: same square crop for images, initials and award frames. */
+.team-row [data-team-student-photo],
+.team-row [data-team-student-photo] > :is(img,div) { border-radius:10px; }
+@media (min-width:1024px) {
+  .team-row [data-team-student-photo] > :is(img,div) { max-width:40px; max-height:40px; }
+}
 .sc-team-row-trio { grid-template-columns:minmax(0,1fr) minmax(0,2.55fr); }
 .sc-metric-deck.sc-metric-trio { grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; max-width:17rem; }
 .sc-metric-trio .sc-metric-face { grid-area:auto; --sc-orb-size:clamp(44px,calc((100cqi - 6px) / 3),76px); }
