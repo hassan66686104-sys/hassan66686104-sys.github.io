@@ -181,12 +181,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     if (!v.length) return
     vipShown.current = cls.id
     // short pause after the class page opens, then the ideal-student popup (about 2 s)
-    vipTimer.current = setTimeout(() => {
-      setSplash({ list: v, out: false })
-      if (!isMuted()) {
-        import('../lib/voice').then((m) => m.playVipFx()).then((ok) => { if (!ok) sfx.whoosh() }).catch(() => { try { sfx.whoosh() } catch {} })
-      }
-    }, 2000)
+    vipTimer.current = setTimeout(() => setSplash({ list: v, out: false }), 2000)
   }, [cls.id, idx.students.length])
   useEffect(() => () => clearTimeout(vipTimer.current), [])
   const hasSplash = !!splash
