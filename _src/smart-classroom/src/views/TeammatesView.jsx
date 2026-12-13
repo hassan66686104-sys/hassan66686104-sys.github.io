@@ -422,7 +422,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {key === 'total' && <span className="sc-metric-points-liquid" aria-hidden="true" />}
           {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
           <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{key === 'grades' && barColMax ? <><span className="sc-trio-grade-part"><span data-count-to={showTrio ? sum : undefined}>{fmt(sum)}</span>/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : showTrio && key === 'total' ? <span data-count-to={points}>{value}</span> : value}</span>
-          {key === 'grades' && barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
+          {key === 'grades' && barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span data-grade-fill style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
         </div>}
         {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
       </div>

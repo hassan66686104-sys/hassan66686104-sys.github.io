@@ -689,14 +689,7 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-metric-trio .sc-metric-number { font-size:clamp(11px,6cqi,15px); }
 .sc-metric-trio .sc-metric-orb { padding:3px; }
 .sc-trio-grade-part { display:inline-block; white-space:nowrap; }
-.sc-metric-trio .sc-metric-points-liquid { transition:height 110ms linear; }
-.sc-metric-trio [data-desk-coin-animated][data-motion-layers="0"] :is([data-coin-layer],.sc-desk-coin-glint),
-.sc-metric-trio [data-desk-coin-animated][data-motion-layers="1"] [data-coin-layer]:nth-of-type(n+2),
-.sc-metric-trio [data-desk-coin-animated][data-motion-layers="2"] [data-coin-layer]:nth-of-type(n+3),
-.sc-metric-trio [data-desk-coin-animated][data-motion-layers="3"] [data-coin-layer]:nth-of-type(n+4) { visibility:hidden; }
-.sc-metric-trio [data-desk-coin-animated][data-motion-layers="0"] > ellipse,
-.sc-metric-trio [data-desk-coin-animated]:is([data-desk-coin-stack="2"]:not([data-motion-layers="2"]),[data-desk-coin-stack="3"]:not([data-motion-layers="3"]),[data-desk-coin-stack="4"]:not([data-motion-layers="4"])) .sc-desk-coin-glint { visibility:hidden; }
-@media (prefers-reduced-motion:reduce) { .sc-metric-trio .sc-metric-points-liquid { transition:none; } }
+.sc-metric-trio [data-grade-fill] { transform-origin:left center; }
 
 /* Gloss on top of the indicator; text stays above the reflection. */
 .sc-metric-trio .sc-metric-orb,
