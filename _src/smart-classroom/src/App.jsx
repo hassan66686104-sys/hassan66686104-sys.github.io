@@ -26,7 +26,7 @@ import { applyRoster, renameClassesCanonical } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
-import Timetable, { TimetableIcon } from './components/Timetable'
+import Timetable from './components/Timetable'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
@@ -287,27 +287,28 @@ function AppInner() {
         </div>
       )}
       <header data-tab={tab} className={'sticky top-0 z-30 no-print text-white' + ((hdrUp || hdrAuto) ? ' hdr-up' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
-        <div className={'hdr-row hdr-center flex items-center lg:justify-center gap-2.5 sm:gap-3 px-2 sm:px-5 pt-2 pb-4' + ''}>
-          <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center">☰</button>
+        <nav className="sc-hdr-scroll" aria-label="التنقل العلوي">
+        <div className="sc-nav-row">
+          <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" aria-expanded={menu} className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center"><Ico n="menu" size="26" /></button>
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("الرئيسية","Home")} aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
-          {tab === 'classes' ? <div className="flex-1 lg:hidden" /> : <>
+          {tab !== 'classes' && <>
             <button onClick={() => setClsMenu(true)} data-lb={LB("الفصل","Class")} aria-label="اختيار الفصل" title={cls?.name || 'اختيار الفصل'} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="m_class" size="1.25rem" /></button>
             <button onClick={() => setTab('grades')} data-lb={LB("الدرجات","Grades")} aria-label="الدرجات" title="الدرجات" className={'pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'grades' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_grades" size="1.25rem" /></button>
             <button onClick={() => setTab('class')} data-lb={LB("الجلسة","Session")} aria-label="جلسة الطلاب" title="جلسة الطلاب" className={'pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'class' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_seat" size="1.25rem" /></button>
             <button onClick={() => setTab('teams')} data-lb={LB("الفرق","Teams")} aria-label="الفرق والنقاط" title="الفرق والنقاط" className={'pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center ' + (tab === 'teams' ? 'bg-white text-[#1f6fc5]' : 'bg-white text-[#1f6fc5]')}><Ico n="m_teams" size="1.25rem" /></button>
-            <div className="flex-1 lg:hidden" /></>}
-          {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" style={{ cursor: 'pointer' }} data-lb={LB("الجدول","Timetable")} aria-label="جدول الحصص"><TimetableIcon /></button>}
+          </>}
+          {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" style={{ cursor: 'pointer' }} data-lb={LB("الجدول","Timetable")} aria-label="جدول الحصص"><Ico n="calendar" size="26" /></button>}
           {tab !== 'classes' && <button onClick={randomPick} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("قرعة","Random")} aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
           {cls && <button onClick={openProjector} aria-label="وضع البروجكتر" data-lb="عرض" className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="eye" size="1.25rem"/></button>}
-          {tab !== 'board' ? null : null}
-          <button onClick={toggleBoard} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("السبورة","Board")} aria-label="السبورة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20l4-4 4 4" /></svg></button>
+          <button onClick={toggleBoard} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("السبورة","Board")} aria-label="السبورة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M7 9l3 3 4-4 3 3M12 16v4M8 20h8" /></svg></button>
           {tab !== 'classes' && <button onClick={() => { if (!cls) return; if (tab === 'teams') window.dispatchEvent(new Event('sc-open-multi')); else { sessionStorage.setItem('sc-open-multi', '1'); setTab('teams') } }} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("التحدي","Speed")} aria-label="تحدي السرعة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></button>}
           {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("المؤقت","Timer")} aria-label="المؤقت"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v3"/></svg></button>}
-          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white text-[#1f6fc5]')} data-lb={LB("الوقت","Time")} aria-label="شريط وقت الحصة"><Ico n="hourglass" size="1.25rem" /></button>}
+          {tab === 'classes' && <button onClick={() => patchLesson({ show: !lessonCfg.show })} className={'pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center ' + (lessonCfg.show ? 'bg-amber-300' : 'bg-white text-[#1f6fc5]')} data-lb={LB("الوقت","Time")} aria-label="شريط وقت الحصة" aria-pressed={lessonCfg.show}><Ico n="clock" size="26" /></button>}
           {(
-            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={(tab === 'teams' || tab === 'class') && cls ? L("الأدوات","Tools") : L("الإعدادات","Settings")} aria-label="الأدوات"><Ico n="m_set" size="1.25rem" /></button>
+            <button onClick={() => ((tab === 'teams' || tab === 'class') && cls ? window.dispatchEvent(new Event('sc-open-tools')) : setGear(true))} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={(tab === 'teams' || tab === 'class') && cls ? L("الأدوات","Tools") : L("الإعدادات","Settings")} aria-label="الأدوات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.5 3.5a5 5 0 0 0-6.4 6.4L3.7 20.3a1.4 1.4 0 0 0 2 2l10.4-10.4a5 5 0 0 0 6.4-6.4l-3.3 3.3-2-2z"/></svg></button>
           )}
         </div>
+        </nav>
         <button onClick={toggleHdr} aria-label={(hdrUp || hdrAuto) ? 'إظهار الشريط' : 'إخفاء الشريط'} className="hdr-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ transform: (hdrUp || hdrAuto) ? 'none' : 'rotate(180deg)' }}><path d="M6 9l6 6 6-6" /></svg></button>
         <LessonBar />
       </header>

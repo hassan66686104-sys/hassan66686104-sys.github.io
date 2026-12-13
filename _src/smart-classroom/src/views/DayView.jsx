@@ -5,7 +5,7 @@ import Logo from '../components/Logo'
 import { loadLesson, lessonState } from '../lib/lesson'
 import { todayISO } from '../lib/utils'
 import { boardMeta, columnProgress } from '../lib/taskBoard'
-const shortcuts=[['grades','m_grades','الدرجات','رصد ومتوسطات وتصدير','#1f6fc5'],['teams','m_teams','الفرق والنقاط','نقاط وترتيب الفرق','#9b6c08'],['reports','m_reports','التقارير','إتقان وحضور ومتابعة','#7c3aed'],['class','m_seat','جلسة الطلاب','مقاعد تفاعلية ومجموعات','#0d5a73']]
+const shortcuts=[['grades','m_grades','الدرجات','رصد ومتوسطات وتصدير','#1f6fc5'],['teams','trophy','الفرق والنقاط','نقاط وترتيب الفرق','#d5a10e'],['reports','m_reports','التقارير','إتقان وحضور ومتابعة','#7c3aed'],['class','m_seat','جلسة الطلاب','مقاعد تفاعلية ومجموعات','#106d81']]
 const localDate = (d) => {const copy=new Date(d);copy.setMinutes(copy.getMinutes()-copy.getTimezoneOffset());return copy.toISOString().slice(0,10)}
 export default function DayView({cls,idx,data,go,choose,openColumn,openStudent,project,random,timer,onNew,owner,demo,threshold,taskBoardEnabled}){
  const [now,setNow]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setNow(new Date()),30000);return()=>clearInterval(t)},[])
@@ -31,6 +31,12 @@ export default function DayView({cls,idx,data,go,choose,openColumn,openStudent,p
   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 my-4">{[['check','حضور اليوم',`${present}/${idx.students.length}`,()=>go('class','attendance')],...(taskBoardEnabled ? [['clipboard','واجبات اليوم',urgent.length,()=>go('tasks')],['m_grades','مهام لم تُرصد',unmarked.length,()=>unmarked[0]?openColumn(cls.id,unmarked[0].m.columnId):go('tasks')]] : []),['users','يحتاجون متابعة',people.size,()=>document.querySelector('#sc-day-attention')?.scrollIntoView({block:'start'})]].map(([ic,label,value,click])=><button key={label} onClick={click} className="bg-white rounded-2xl border p-3 text-start shadow-sm text-[#0b4767]"><Ico n={ic}/><b className="block text-2xl mt-1">{value}</b><span className="font-bold">{label}</span></button>)}</div>
   <section id="sc-day-attention" className="bg-white rounded-2xl border shadow-sm p-4 scroll-mt-28"><h2 className="text-xl font-extrabold text-[#0b4767] mb-2">يحتاج انتباهك</h2>{!alerts.some(a=>!hidden[a.id])&&<p className="text-slate-600">لا تنبيهات ظاهرة الآن.</p>}{alerts.filter(a=>!hidden[a.id]).map(a=><div className="flex flex-wrap items-center gap-2 py-2 border-t" key={a.id}><p className="flex-1 min-w-36">{a.text}</p><Btn onClick={a.fn}>{a.button}</Btn><Btn onClick={()=>dismiss(a.id)}>إخفاء لليوم</Btn></div>)}</section>
   <h2 className="text-xl font-extrabold text-[#0b4767] mt-5 mb-2">ابدأ بسرعة</h2><div className="flex flex-wrap gap-2">{[['جلسة الطلاب',()=>go('class')],['تسجيل الحضور',()=>go('class','attendance')],['رصد درجة',()=>go('grades')],['اختيار عشوائي',random],['المؤقت',timer],['وضع البروجكتر',project]].map(([label,fn])=><Btn key={label} onClick={fn}>{label}</Btn>)}</div>
-  <h2 className="text-xl font-extrabold text-[#0b4767] mt-6 mb-3">اختصارات الفصل</h2><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{shortcuts.map(([key,ic,label,desc,color])=><button key={key} onClick={()=>go(key)} className="rounded-2xl border shadow-sm bg-white py-4 px-2 text-center text-[#0b4767]"><span className="grid place-items-center w-12 h-12 rounded-2xl mx-auto mb-2 text-white" style={{background:color}}><Ico n={ic} size="26"/></span><b className="block">{label}</b><span className="text-sm text-slate-700">{desc}</span></button>)}</div>
+  <section aria-label="اختصارات الفصل" className="sc-class-shortcuts mt-6 rounded-3xl p-3 sm:p-4 lg:p-5">
+   <h2 className="text-2xl lg:text-3xl font-extrabold text-[#0b4767] mb-3">اختصارات الفصل</h2>
+   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">{shortcuts.map(([key,ic,label,desc,color])=><button key={key} onClick={()=>go(key)} className="sc-class-shortcut rounded-[22px] sm:rounded-[26px] border bg-white py-3 sm:py-4 lg:py-5 px-2 text-center text-[#0b4767]">
+    <span className="sc-class-shortcut-icon grid place-items-center w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-2xl mx-auto mb-2 text-white" style={{background:color}}><Ico n={ic} size="29"/></span>
+    <b className="block text-base lg:text-lg">{label}</b><span className="block mt-1 text-xs lg:text-sm text-slate-700">{desc}</span>
+   </button>)}</div>
+  </section>
  </section>
 }

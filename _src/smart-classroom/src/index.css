@@ -565,3 +565,35 @@ body.th-vivid header[data-tab="classes"] .hdr-row{gap:6px!important}
 /* In projector mode only the whitelist portal can be seen or interacted with. */
 body.sc-projector-mode > :not([data-projector]) { display:none !important; }
 body.sc-projector-mode { overflow:hidden !important; }
+
+.sc-class-shortcuts { background:#f0f6fa; }
+.sc-class-shortcut { border-color:#d2e5f0; box-shadow:0 10px 24px #0b47671a; }
+.sc-class-shortcut-icon { box-shadow:0 8px 15px #0b47672b; }
+
+.sc-hdr-scroll { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:#b4d5f6 transparent; }
+.sc-hdr-scroll .sc-nav-row { display:flex; align-items:stretch; width:max-content; min-width:100%; overflow:visible; gap:4px; padding:4px max(8px, env(safe-area-inset-left), env(safe-area-inset-right)) 8px; }
+header .sc-hdr-scroll .sc-nav-row > button,
+body.th-vivid header .sc-hdr-scroll .sc-nav-row > button:nth-of-type(n)[data-lb] {
+  flex:1 0 64px!important; width:auto!important; min-width:64px!important; height:64px!important;
+  display:flex!important; flex-direction:column; align-items:center; justify-content:center!important; gap:3px;
+  margin:0; padding:4px 6px!important; border:1px solid transparent!important; border-radius:17px!important;
+  background:transparent!important; color:white!important; box-shadow:none!important;
+}
+header .sc-hdr-scroll .sc-nav-row > button:is([aria-label="القائمة"],[aria-pressed="true"],:hover,:focus-visible),
+body.th-vivid header .sc-hdr-scroll .sc-nav-row > button:nth-of-type(n)[data-lb]:is([aria-label="القائمة"],[aria-pressed="true"],:hover,:focus-visible) { background:#ffffff26!important; }
+header .sc-hdr-scroll .sc-nav-row > button[data-lb]::after,
+body.th-vivid header .sc-hdr-scroll .sc-nav-row > button:nth-of-type(n)[data-lb]::after {
+  content:attr(data-lb); display:block!important; position:static!important; transform:none!important; margin:0!important; white-space:nowrap;
+  color:white!important; font-size:13px!important; font-weight:800; line-height:1.2;
+}
+header .sc-hdr-scroll .sc-nav-row > button > svg,
+body.th-vivid header .sc-hdr-scroll .sc-nav-row > button:nth-of-type(n)[data-lb] > svg {
+  width:27px!important; height:27px!important; min-height:27px; padding:0!important;
+  background:transparent!important; border-radius:0!important; color:white!important; box-shadow:none!important;
+}
+@media (min-width: 760px) {
+  header .sc-hdr-scroll .sc-nav-row > button,
+  body.th-vivid header .sc-hdr-scroll .sc-nav-row > button:nth-of-type(n)[data-lb] { min-width:72px!important; }
+}
+
+header.hdr-up .sc-hdr-scroll { display:none; }
