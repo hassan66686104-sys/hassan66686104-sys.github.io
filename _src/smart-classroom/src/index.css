@@ -621,3 +621,23 @@ header.hdr-up .sc-hdr-grip-row { height:26px; }
 .sc-hdr-grab-label { width:1px; height:1px; padding:0; overflow:hidden; position:absolute; clip-path:inset(50%); white-space:nowrap; }
 .sc-hdr-grab:focus-visible { outline:2px solid white; outline-offset:-2px; }
 .sc-hdr-grab:focus-visible .sc-hdr-grab-label { width:max-content; height:auto; overflow:visible; clip-path:none; inset:100% auto auto 50%; transform:translateX(-50%); padding:3px 8px; border-radius:6px; background:#123c73; font-size:13px; z-index:2; }
+
+/* Paint the iOS status area only while the regular navigation is present. */
+body:has(header[data-tab].sticky):not(.sc-projector-mode) {
+  --sc-normal-top-inset:env(safe-area-inset-top, 0px);
+}
+@media (orientation:portrait) {
+  html.sc-ios-installed body:has(header[data-tab].sticky):not(.sc-projector-mode) {
+    --sc-normal-top-inset:max(env(safe-area-inset-top, 0px), 48px);
+  }
+}
+body:has(header[data-tab].sticky):not(.sc-projector-mode) > #sc-status-backdrop {
+  height:var(--sc-normal-top-inset);
+  background:#1f6fc5;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+body:has(header[data-tab].sticky):not(.sc-projector-mode) header[data-tab].sticky {
+  padding-top:calc(var(--sc-normal-top-inset) + 8px);
+  background:#1f6fc5;
+}

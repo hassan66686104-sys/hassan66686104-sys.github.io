@@ -68,6 +68,7 @@ window.visualViewport?.addEventListener('resize', lockX)
 // iOS PWA cold start: env(safe-area-inset-*) can initialize stale/zero on notched devices (WebKit #191872).
 // Only then nudge viewport-fit to force recalculation; an unconditional toggle re-layouts a healthy page and shows as a launch jump.
 if (window.navigator.standalone) {
+  document.documentElement.classList.add('sc-ios-installed')
   setTimeout(() => {
     try {
       const probe = document.createElement('div')
