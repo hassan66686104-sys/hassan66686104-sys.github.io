@@ -331,32 +331,39 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     for (const s of all) { const r = pick.get(s.id) || null; setRole(s, r) }
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
-  const row = (s, big = true) => (
-    <div key={s.id} data-sid={s.id} role="group" onClick={() => setStu(s)} className={`w-full grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-2.5 px-3 py-3 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
-      <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span role="button" aria-label="+1" onClick={(e) => { e.stopPropagation(); addPoints(s, 1) }} className={'relative active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')} style={{ touchAction: 'manipulation', cursor: 'pointer' }}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
-      <span className="min-w-0 text-base font-extrabold">
-        <span className="flex items-center gap-1.5 min-w-0" dir="rtl"><button type="button" onClick={e => { e.stopPropagation(); setStu(s) }} className="truncate text-start font-inherit">{dn(s.full_name)}</button>
-        </span>
-      </span>
-      {nameIndicators.length > 0 && <div dir="rtl" data-labeled-indicators className="col-span-full grid gap-1.5" style={{gridTemplateColumns: `repeat(${nameIndicators.length}, minmax(0, 1fr))`}}>
+  const row = (s, big = true) => {
+    const role = ROLES.find(r => r[0] === s.info?.role)
+    return (
+    <div key={s.id} data-sid={s.id} role="group" onClick={() => setStu(s)} className={`w-full grid grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)] items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
+      <div data-team-student-identity className="min-w-0 flex flex-col items-center gap-1 text-center">
+        <button type="button" data-team-student-photo aria-label="+1" onClick={e => { e.stopPropagation(); addPoints(s, 1) }} className={'relative grid place-items-center active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')}>
+          <Photo s={s} size={big ? 42 : 36} show={photos} />
+          {role && <span data-team-role title={role[1]} role="img" aria-label={role[1]} className="absolute bottom-[2px] end-[2px] grid place-items-center w-4 h-4 rounded-full bg-white text-brand-900 text-[10px] leading-none shadow ring-1 ring-slate-300">{<Ico n={{ leader: "crown", speaker: "mic", scribe: "edit", extra: "search" }[role[0]]} size="11" />}</span>}
+        </button>
+        <button type="button" data-team-student-name title={s.full_name} onClick={e => { e.stopPropagation(); setStu(s) }} className="w-full min-w-0 text-center text-xs leading-tight font-extrabold [overflow-wrap:anywhere]">{dn(s.full_name)}</button>
+        {(s.info?.vip || icons[s.id] || absent(s) || (details && gOf.get(s.group_id) && mode === 'name')) && <span className="flex flex-wrap items-center justify-center gap-1 leading-tight">
+          {s.info?.vip && <span className="vip-badge !text-[10px] !px-1 !py-0"><Ico n="crown" /> VIP</span>}
+          {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2 h-2 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
+          {icons[s.id] && <span className="text-xs">{icons[s.id]}</span>}
+          {absent(s) && <span className="text-red-700 text-[10px] font-bold">غائب</span>}
+        </span>}
+      </div>
+      {nameIndicators.length > 0 && <div dir="rtl" data-labeled-indicators className="grid min-w-0 gap-1" style={{gridTemplateColumns: `repeat(${nameIndicators.length}, minmax(0, 1fr))`}}>
         {nameIndicators.includes('grades') && (() => {
           const sum = barSum(s.id), fraction = barColMax ? Math.max(0, Math.min(1, sum / barColMax)) : 0
           const value = barColMax ? `${fmt(sum)}/${fmt(barColMax)}` : '—'
-          return <span data-student-indicator="grades" title={PBAR.grades} className="flex flex-col items-center justify-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-1.5 py-1.5"><span className="text-xs font-bold text-blue-950">الدرجات</span>
+          return <span data-student-indicator="grades" title={PBAR.grades} className="flex flex-col items-center justify-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-0.5 py-1.5"><span className="text-xs font-bold text-blue-950">الدرجات</span>
             <span className="w-full max-w-[104px] h-1.5 rounded-full overflow-hidden bg-black/15" role={barColMax ? 'progressbar' : undefined} aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={barColMax ? 0 : undefined} aria-valuemax={barColMax || undefined} aria-valuenow={barColMax ? Math.max(0, Math.min(barColMax, sum)) : undefined}><span className="block h-full rounded-full" style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>
-            <span className="text-sm font-extrabold tabular-nums text-center whitespace-nowrap min-w-[38px]" dir="ltr">{value}</span>
+            <span className="text-xs font-extrabold tabular-nums text-center [overflow-wrap:anywhere] max-w-full" dir="ltr">{value}</span>
           </span>
         })()}
-        {nameIndicators.includes('total') && <span data-preview-metric="points" className="flex flex-col items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 p-1.5 text-emerald-950"><span className="text-xs font-bold">النقاط</span><span data-student-indicator="points" className="text-base font-extrabold tabular-nums" dir="ltr">{fmt(pts.get(s.id) || 0)}</span></span>}
-        {nameIndicators.includes('coins') && <span data-preview-metric="coins" className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-200 bg-amber-50 p-1.5 text-amber-950"><span className="text-[10px] whitespace-nowrap font-bold">رصيد العملات</span><QuickCoin student={s} compact stacked /></span>}
+        {nameIndicators.includes('total') && <span data-preview-metric="points" className="flex flex-col items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-0.5 py-1.5 text-emerald-950"><span className="text-xs font-bold">النقاط</span><span data-student-indicator="points" className="text-sm font-extrabold tabular-nums [overflow-wrap:anywhere] max-w-full" dir="ltr">{fmt(pts.get(s.id) || 0)}</span></span>}
+        {nameIndicators.includes('coins') && <span data-preview-metric="coins" className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-200 bg-amber-50 px-0.5 py-1.5 text-amber-950"><span className="text-[10px] leading-tight text-center font-bold">رصيد العملات</span><QuickCoin student={s} compact stacked /></span>}
        </div>}
-       {s.info?.vip && <span className="vip-perks col-span-full flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
-      {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0"><Ico n="crown" /> VIP</span>}
-      {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
-      {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
-      {absent(s) && <span className="text-red-600 text-xs">غائب</span>}
+       {s.info?.vip && <span className="vip-perks col-span-full flex flex-wrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
     </div>
-  )
+    )
+  }
   const shade = (hex, k) => { const h = (hex || '#94a3b8').replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, (c) => c + c) : h, 16); const f = (v) => Math.round(v * (1 - k)); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')' }
   const digits = (n) => String(Math.min(999, Math.max(0, n || 0))).padStart(3, '0').split('')
   const card = (g, list) => (
