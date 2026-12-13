@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Ico } from './Icon'
 import { shopItems, shopPriceValid } from '../lib/coinShop'
 import { redeemShop, shopHistory } from '../lib/quickBalance'
 const number = new Intl.NumberFormat('ar-QA').format
@@ -49,9 +50,13 @@ export default function CoinShop({ coinKey, demo, credit, value, pricesKey, auth
     </form> : <>
       {receipt && <p role="status" className="rounded-xl bg-emerald-50 p-2 text-sm font-bold text-emerald-900">خُصم {number(receipt.price)} · {receipt.label}. يمنح المعلم الامتياز يدويًا.</p>}
       <button className={quiet} onClick={() => { setDraft(Object.fromEntries(shopItems.map(item => [item.id, priceOf(item)]))); setError('') }}>تعديل الأسعار</button>
-      <ul className="space-y-2">{shopItems.map(item => {
+      <ul className="sc-shop-grid" aria-label="السلع المتاحة">{shopItems.map(item => {
         const price = priceOf(item), canBuy = value != null && value >= price
-        return <li key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 p-2"><div><strong className="block text-sm">{item.name}</strong><span className="text-xs text-slate-700">{item.description}</span></div><button className={primary + ' shrink-0'} disabled={!canBuy} aria-label={`${item.name}، ${number(price)} عملة${canBuy ? '' : '، الرصيد لا يكفي'}`} onClick={() => { setSelection({ item, price, id: crypto.randomUUID() }); setReceipt(null); setError('') }}>{number(price)} عملة</button></li>
+        return <li key={item.id} className="sc-shop-card" data-shop-item={item.id} data-shop-tone={item.tone}>
+          <div className="sc-shop-art" aria-hidden="true"><span className="sc-shop-icon"><Ico n={item.icon} size="31" /></span><span className="sc-shop-tag"><span className="sc-shop-coin" />{number(price)}</span></div>
+          <div className="sc-shop-details"><strong className="text-sm leading-tight">{item.name}</strong><span className="text-xs leading-snug text-slate-700">{item.description}</span></div>
+          <button className={primary + ' sc-shop-buy'} disabled={!canBuy} aria-label={`${item.name}، ${number(price)} عملة${canBuy ? '' : '، الرصيد لا يكفي'}`} onClick={() => { setSelection({ item, price, id: crypto.randomUUID() }); setReceipt(null); setError('') }}>{canBuy ? 'اختيار' : 'الرصيد لا يكفي'}</button>
+        </li>
       })}</ul>
       {ledger.length > 0 && <div><h5 className="text-sm font-extrabold">آخر الاستبدالات</h5><ul className="space-y-1 text-sm">{ledger.slice(0, 8).map(row => <li key={row.id}>{row.label} · {number(row.price)} عملة</li>)}</ul></div>}
     </>}
