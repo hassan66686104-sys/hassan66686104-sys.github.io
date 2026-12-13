@@ -371,7 +371,7 @@ function AppInner() {
             {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
             {tab === 'classes-list' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
             {tab === 'classes' && <DayView {...props} lang={prefs.lang} owner={st.user?.id} demo={st.demo} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} onNew={() => setClassModal('new')} />}
-            {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} owner={st.user?.id} />}
+            {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} owner={st.user?.id} demo={st.demo} />}
             {tab === 'class' && <ClassroomView {...props} attendanceIntent={attendanceIntent} clearAttendanceIntent={() => setAttendanceIntent(false)} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
             {tab === 'grades' && <GradesView {...props} gradeIntent={gradeIntent} clearIntent={() => setGradeIntent(null)} onTask={taskBoardEnabled ? startTask : undefined} onLinkTask={taskBoardEnabled ? payOffGradeIntent : undefined} />}

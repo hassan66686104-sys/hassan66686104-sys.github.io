@@ -1,9 +1,10 @@
 import { useTrioMotion } from '../lib/trioMotion'
 import QuickCoin from '../components/QuickCoin'
+import { classGradeCredit, gradeRuleKey, gradeRules, loadQuick, quickKey, quickValue, resetGradeRules, subscribeQuick } from '../lib/quickBalance'
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
 import { ROLES, roleRank } from '../lib/studentdata'
 import { Icon, Ico, emo, clsSvg } from '../components/Icon'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { insert, update, toast, undo, syncParticipation } from '../lib/store'
 import { setAttendance } from '../lib/actions'
 import { byName, todayISO, initials, jewel, dn, fmt, arN, AR_STUDENT, AR_POINT } from '../lib/utils'
@@ -164,7 +165,7 @@ function FitBox({ children, dep }) {
   }, [dep])
   return <div ref={ref} style={{ zoom: z }}>{children}</div>
 }
-export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classrooms, owner }) {
+export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classrooms, owner, demo }) {
   const ci = Math.max(0, classrooms.findIndex((c) => c.id === cls.id))
   const color = meta.get(cls, ci).color
   const [mode, setMode] = useState(() => localStorage.getItem('sc-tmode') || 'badges')
@@ -330,6 +331,30 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const barCols = idx.columns.filter((c) => !exCols.includes(c.id))
   const barColMax = barCols.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
   const barSum = (sid) => { const g = idx.grades.get(sid); let s = 0; if (g) for (const c of barCols) { const v = g.get(c.id)?.score; if (v != null && v !== '') s += Number(v) || 0 } return s }
+  const topGrade = idx.students.reduce((max, student) => Math.max(max, barSum(student.id)), 0)
+  const balanceKeys = useMemo(() => idx.students.map(student => quickKey(owner, cls.id, student.id, demo)), [idx.students, owner, cls.id, demo])
+  const balanceRuleKey = gradeRuleKey(owner, cls.id, demo)
+  const subscribeBalances = useCallback(fn => {
+    const stops = balanceKeys.map(key => subscribeQuick(key, fn))
+    return () => stops.forEach(stop => stop())
+  }, [balanceKeys])
+  const balanceSnapshot = useSyncExternalStore(subscribeBalances, () => balanceKeys.map(quickValue).join(','))
+  const rules = useSyncExternalStore(useCallback(fn => subscribeQuick(balanceRuleKey, fn), [balanceRuleKey]), () => gradeRules(balanceRuleKey, demo))
+  useEffect(() => {
+    if (!owner) return
+    for (const key of balanceKeys) if (quickValue(key) == null) loadQuick(key, demo).catch(() => {})
+    if (demo) return
+    const refresh = e => { if (e.key === 'sc-balance-grade-rules:' + balanceRuleKey) resetGradeRules(balanceRuleKey) }
+    window.addEventListener('storage', refresh)
+    return () => window.removeEventListener('storage', refresh)
+  }, [owner, balanceKeys, balanceRuleKey, demo])
+  const balanceRank = useMemo(() => {
+    const values = balanceSnapshot.split(',')
+    if (!idx.students.length || values.some(v => v === '')) return { max: 0, byId: new Map() }
+    const credits = classGradeCredit(data, cls.id, rules)
+    const byId = new Map(idx.students.map((student, index) => [student.id, Math.max(0, Number(values[index]) + (credits.get(student.id) || 0))]))
+    return { max: [...byId.values()].reduce((max, value) => Math.max(max, value), 0), byId }
+  }, [balanceSnapshot, idx.students, data, cls.id, rules])
   const emptyReveal = () => ({ step: 0, previous: 0, version: 0 })
   const [revealed, setRevealed] = useState(emptyReveal)
   useEffect(() => { setRevealed(emptyReveal()) }, [cls.id])
@@ -411,11 +436,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       const sum = key === 'grades' ? barSum(s.id) : 0
       const fraction = barColMax ? Math.max(0, Math.min(1, sum / barColMax)) : 0
       const points = pts.get(s.id) || 0
+      const leader = !leaving && (key === 'grades' ? topGrade > 0 && sum === topGrade : key === 'total' ? classPointsMax > 0 && points === classPointsMax : balanceRank.max > 0 && balanceRank.byId.get(s.id) === balanceRank.max)
       const pointsFill = classPointsMax > 0 ? Math.max(0, Math.min(1, points / classPointsMax)) : 0
       const pointsLevel = pointsFill < 1 / 3 ? 'low' : pointsFill < 2 / 3 ? 'middle' : 'high'
       const value = key === 'grades' ? (barColMax ? `${fmt(sum)}/${fmt(barColMax)}` : '—') : fmt(points)
       return <div key={showTrio ? kind : `${motionId}-${leaving ? 'out' : 'in'}`} data-metric-kind={kind}
-        data-metric-layer={leaving ? 'out' : 'in'} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}
+        data-metric-leader={leader || undefined} data-metric-layer={leaving ? 'out' : 'in'} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}
         className={`sc-metric-face sc-metric-${kind} ${leaving ? 'sc-metric-leave' : prior ? 'sc-metric-bump' : 'sc-metric-slide'}`}>
         {key === 'coins' ? <QuickCoin student={s} deskStack trioMotion={showTrio && animateTrio} /> : <div className="sc-metric-orb" data-points-level={key === 'total' ? pointsLevel : undefined} data-fill-to={key === 'total' ? pointsFill * 100 : undefined}
           style={key === 'total' ? { '--sc-points-fill': `${pointsFill * 100}%` } : undefined}>

@@ -762,3 +762,9 @@ html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
   56%,100% { transform:translateX(245%); opacity:0; }
 }
 @media (prefers-reduced-motion:reduce) { .sc-team-rank-fill[data-points-gt-zero]::after { animation:none; } }
+
+/* Pulse the leading circle, not its label or the layout around it. */
+@keyframes sc-team-leader-pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.045); } }
+@media (prefers-reduced-motion:no-preference) {
+  .sc-metric-face[data-metric-leader] > :is(.sc-metric-orb,.sc-desk-coin-button) { animation:sc-team-leader-pulse 1.55s ease-in-out infinite; }
+}
