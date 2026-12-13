@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import CoinShop from './CoinShop'
 import { createPortal } from 'react-dom'
-import { useStore } from '../lib/store'
+import { getState, useStore } from '../lib/store'
+import { supabase, verifySecuritySession } from '../lib/supabase'
 import { prepareSfx, sfx } from '../lib/sound'
 import { changeQuick, classGradeCredit, gradeRuleKey, gradeRules, loadQuick, quickKey, quickValue, resetGradeRules, subscribeQuick, undoQuick } from '../lib/quickBalance'
 
@@ -41,9 +43,24 @@ function DeskCoinStack({ value, coinRef, animated }) {
   </svg>
 }
 export default function QuickCoin({ student, compact, stacked = false, deskStack = false, trioMotion = false }) {
-  const { user, demo, data } = useStore()
+  const { status, user, demo, data } = useStore()
   const k = quickKey(user?.id, student.classroom_id, student.id, demo)
   const subscribe = useCallback(fn => subscribeQuick(k, fn), [k])
+  const canOpenShop = status === 'ready' && !!user?.id && (demo || data.sc_students.get(student.id)?.owner_id === user.id)
+  const approveShopAction = async () => {
+    const ownsStudent = () => {
+      const current = getState()
+      return current.status === 'ready' && current.user?.id === user?.id && !!user?.id && current.demo === demo && (demo || current.data.sc_students.get(student.id)?.owner_id === user.id)
+    }
+    if (!ownsStudent()) return false
+    if (demo) return true
+    try {
+      const { data: auth } = await supabase.auth.getSession()
+      if (!auth.session?.access_token) return false
+      const verified = await verifySecuritySession(auth.session.access_token)
+      return verified.user?.id === user.id && ownsStudent()
+    } catch { return false }
+  }
   const multiplier = (data.sc_students.get(student.id) || student).info?.vip ? 2 : 1
   const manual = useSyncExternalStore(subscribe, () => quickValue(k))
   const ruleKey = gradeRuleKey(user?.id, student.classroom_id, demo)
@@ -63,6 +80,7 @@ export default function QuickCoin({ student, compact, stacked = false, deskStack
   const saving = useRef(false), modal = useRef(null), trigger = useRef(null), coin = useRef(null)
   useEffect(() => { setMode(null); if (user?.id) loadQuick(k, demo).catch(() => {}) }, [k, demo, user?.id])
   useEffect(() => { if (mode) modal.current?.focus() }, [mode])
+  useEffect(() => { if (mode === 'shop' && !canOpenShop) setMode(null) }, [mode, canOpenShop])
   if (!user?.id) return null
   const title = `خيارات رصيد ${student.full_name} • ${value == null ? 'الرصيد قيد التحميل' : `الرصيد: ${fmt(value)}`}`
   const close = () => { if (!saving.current) { setMode(null); trigger.current?.focus() } }
@@ -104,8 +122,8 @@ export default function QuickCoin({ student, compact, stacked = false, deskStack
     </div>, document.body)}
     {mode && createPortal(<div dir="rtl" className="fixed inset-0 grid place-items-center p-3 bg-slate-900/70" style={{ zIndex: 151 }} onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) close() }} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close() } if (e.key === 'Tab') { const els = [...modal.current.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled])')]; if (!els.length) return; if (e.shiftKey && (document.activeElement === els[0] || document.activeElement === modal.current)) { e.preventDefault(); els.at(-1).focus() } else if (!e.shiftKey && document.activeElement === els.at(-1)) { e.preventDefault(); els[0].focus() } } }}>
       <div ref={modal} tabIndex={-1} role="dialog" aria-modal="true" aria-label="خيارات الرصيد" className="w-full max-w-sm max-h-[85dvh] overflow-auto rounded-3xl border-2 border-amber-400 bg-white p-4 shadow-2xl text-slate-900 space-y-3">
-        <div className="flex items-start justify-between gap-2"><div><h3 className="text-lg font-extrabold">رصيد {student.full_name}</h3><p className="text-sm text-blue-800">الرصيد الحالي: {value == null ? '…' : fmt(value)} نقطة</p></div><button type="button" disabled={busy} className="p-2" aria-label="إغلاق خيارات الرصيد" onClick={close}>✕</button></div>
-        {mode === 'menu' ? <div className="grid grid-cols-2 gap-2"><button className={button + ' bg-emerald-700 text-white'} type="button" onClick={() => choose('add')}>إعطاء نقاط</button><button className={button + ' bg-rose-700 text-white'} type="button" onClick={() => choose('deduct')}>تسجيل مخالفة</button></div> : <form className="space-y-3" onSubmit={confirm}>
+        <div className="flex items-start justify-between gap-2"><div><h3 className="text-lg font-extrabold">رصيد {student.full_name}</h3><p className="text-sm text-blue-800">الرصيد الحالي: {value == null ? '…' : fmt(value)} {mode === 'shop' ? 'عملة' : 'نقطة'}</p></div><button type="button" disabled={busy} className="p-2" aria-label="إغلاق خيارات الرصيد" onClick={close}>✕</button></div>
+        {mode === 'shop' && canOpenShop ? <CoinShop authorize={approveShopAction} coinKey={k} demo={demo} credit={credit} value={value} pricesKey={'sc-coin-shop-prices:' + user.id + ':' + student.classroom_id} onBack={() => { if (!saving.current) setMode('menu') }} onBusy={next => { saving.current = next; setBusy(next) }} /> : mode === 'menu' ? <div className="grid grid-cols-2 gap-2"><button className={button + ' bg-emerald-700 text-white'} type="button" onClick={() => choose('add')}>إعطاء نقاط</button><button className={button + ' bg-rose-700 text-white'} type="button" onClick={() => choose('deduct')}>تسجيل مخالفة</button>{canOpenShop && <button className={button + ' col-span-2 bg-blue-800 text-white'} type="button" onClick={() => choose('shop')}>متجر الامتيازات</button>}</div> : <form className="space-y-3" onSubmit={confirm}>
           <h4 className="font-bold">{mode === 'add' ? 'إعطاء نقاط' : 'خصم نقاط لمخالفة'}</h4>
           {mode === 'add' && <label className="block text-sm font-bold">فئة النقاط<select value={category} onChange={e => { const choice = categories.find(c => c[0] === e.target.value); setCategory(choice[0]); setAmount(choice[1]) }} className="block w-full rounded-lg border border-slate-300 p-2 mt-1">{categories.map(([name]) => <option key={name}>{name}</option>)}</select></label>}
           <label className="block text-sm font-bold">عدد النقاط<input required value={amount} onChange={e => setAmount(e.target.value)} type="number" inputMode="numeric" min="1" max="9999" step="1" className="block w-full rounded-lg border border-slate-300 p-2 mt-1" /></label>
