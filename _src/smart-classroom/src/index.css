@@ -684,13 +684,18 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-metric-grades { --metric-line:#5b9adc; --metric-fill:#e9f4ff; --metric-ink:#113763; }
 .sc-metric-points { --metric-line:#4a9e79; --metric-fill:#ecfff3; --metric-ink:#14543d; }
 .sc-metric-coins { --metric-line:#cc8d23; --metric-fill:#fff6ce; --metric-ink:#713e08; }
+.sc-desk-coin-button.sc-quick-coin { display:flex; flex-direction:column; width:var(--sc-orb-size); height:var(--sc-orb-size); gap:2px; padding:3px 0 0; justify-content:start; border-radius:12px; }
+.sc-desk-coin-button.sc-quick-coin .sc-desk-coin-stack { display:block; width:84%; height:auto; max-height:70%; }
+.sc-desk-coin-count { color:var(--metric-ink); }
+.sc-desk-coin-glint { animation:sc-desk-coin-shine 3s ease-in-out infinite; }
+@keyframes sc-desk-coin-shine { 0%,100% { opacity:.48; } 51% { opacity:1; } }
 .sc-metric-progress { width:80%; max-width:44px; height:4px; border-radius:999px; overflow:hidden; background:#12356424; }
 .sc-metric-progress > span { display:block; height:100%; border-radius:inherit; }
 .sc-metric-slide { animation:sc-indicator-enter 220ms ease-out both; --sc-metric-offset:-22%; }
 html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
 @keyframes sc-indicator-enter { from { transform:translateX(var(--sc-metric-offset)); opacity:0; } to { transform:none; opacity:1; } }
-.sc-metric-bump { animation:sc-orb-arrive 1050ms linear both; }
-.sc-metric-leave { animation:sc-orb-pushed 1050ms linear both; pointer-events:none; }
+.sc-metric-bump { animation:sc-orb-arrive 850ms linear both; }
+.sc-metric-leave { animation:sc-orb-pushed 850ms linear both; pointer-events:none; }
 @keyframes sc-orb-arrive {
   0% { transform:translateX(calc(-1 * max(100px, 57cqi))); opacity:0; }
   26% { transform:translateX(calc(-1 * var(--sc-orb-size))); opacity:1; }
@@ -702,6 +707,6 @@ html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
   100% { transform:translateX(max(110px, 65cqi)); opacity:0; visibility:hidden; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .sc-metric-slide,.sc-metric-bump,.sc-metric-leave { animation:none; }
+  .sc-metric-slide,.sc-metric-bump,.sc-metric-leave,.sc-desk-coin-glint { animation:none; }
   .sc-metric-leave { display:none; }
 }

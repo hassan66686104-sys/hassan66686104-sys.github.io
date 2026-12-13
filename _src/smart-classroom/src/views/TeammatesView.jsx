@@ -402,11 +402,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       return <div key={`${motionId}-${leaving ? 'out' : 'in'}`} data-metric-kind={kind}
         data-metric-layer={leaving ? 'out' : 'in'} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}
         className={`sc-metric-face sc-metric-${kind} ${leaving ? 'sc-metric-leave' : prior ? 'sc-metric-bump' : 'sc-metric-slide'}`}>
-        {key === 'coins' ? <QuickCoin student={s} metricCircle /> : <div className="sc-metric-orb">
+        {key === 'coins' ? <QuickCoin student={s} deskStack /> : <div className="sc-metric-orb">
           <span className="sc-metric-number" dir="ltr">{value}</span>
           {key === 'grades' && barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
         </div>}
-        <span className="sc-metric-label">{label}</span>
+        {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
       </div>
     }
     const role = ROLES.find(r => r[0] === s.info?.role)
