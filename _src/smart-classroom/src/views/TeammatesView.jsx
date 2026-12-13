@@ -270,8 +270,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const att = useMemo(() => { const day = todayISO(), m = new Map(); for (const a of data.sc_attendance.values()) if (a.day === day) m.set(a.student_id, a.status); return m }, [data.sc_attendance])
   const pts = useMemo(() => { const m = new Map(); for (const n of data.sc_notes.values()) if (n.points) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
   const todayPts = useMemo(() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const m = new Map(); for (const n of data.sc_notes.values()) if (n.points && new Date(n.created_at) >= t0) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
-  const [pbar, setPbar] = useState(() => { const v = localStorage.getItem('sc-pbar'); return v === 'today' ? 'total' : (v || 'grades') }) // grades | total | off (cumulative only, no daily reset)
-  const cyclePbar = () => { const n = { grades: 'total', total: 'off', today: 'total', off: 'grades' }[pbar]; setPbar(n); localStorage.setItem('sc-pbar', n) }
+  const [pbar, setPbar] = useState(() => { const v = localStorage.getItem('sc-pbar'); return v === 'today' ? 'total' : ['grades', 'total', 'coins', 'off'].includes(v) ? v : 'grades' })
+  const pickPbar = (v) => { setPbar(v); localStorage.setItem('sc-pbar', v) }
   const exKey = 'sc-pcols-' + cls.id
   const [exCols, setExCols] = useState(() => { try { return JSON.parse(localStorage.getItem(exKey) || '[]') } catch { return [] } })
   const toggleCol = (id) => { const n = exCols.includes(id) ? exCols.filter((x) => x !== id) : [...exCols, id]; setExCols(n); localStorage.setItem(exKey, JSON.stringify(n)) }
@@ -279,9 +279,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const barCols = idx.columns.filter((c) => !exCols.includes(c.id))
   const barColMax = barCols.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
   const barSum = (sid) => { const g = idx.grades.get(sid); let s = 0; if (g) for (const c of barCols) { const v = g.get(c.id)?.score; if (v != null && v !== '') s += Number(v) || 0 } return s }
-  const PBAR = { grades: 'مجموع الدرجات', total: 'مجموع النقاط (تراكمي)', today: 'مجموع النقاط (تراكمي)', off: 'مخفي' }
-  const barMap = pts
-  const barMax = useMemo(() => { let m = 10; for (const s of idx.students) m = Math.max(m, barMap.get(s.id) || 0); return m }, [barMap, idx.students])
+  const PBAR = { grades: 'مجموع الدرجات', coins: 'رصيد العملات', total: 'مجموع النقاط', off: 'إخفاء المؤشر' }
   const [top, setTop] = useState(null)
   // students with the most points today (ties are all shown)
   const topToday = () => { let best = 0, list = []; for (const s of idx.students) { const v = todayPts.get(s.id) || 0; if (v > best) { best = v; list = [s] } else if (v === best && v > 0) list.push(s) } return best > 0 ? { list, pts: best } : null }
@@ -328,21 +326,16 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     <div key={s.id} data-sid={s.id} role="group" onClick={() => setStu(s)} className={`w-full flex items-center gap-3 px-2.5 py-2 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <span className="shrink-0 flex flex-col items-center" style={{ minWidth: big ? 46 : 34 }}><span role="button" aria-label="+1" onClick={(e) => { e.stopPropagation(); addPoints(s, 1) }} className={'relative active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')} style={{ touchAction: 'manipulation', cursor: 'pointer' }}><Photo s={s} size={big ? 40 : 30} show={photos} /></span>{s.info?.role && <span className="mt-1 font-extrabold leading-none whitespace-nowrap text-brand-900" style={{ fontSize: 11 }}>{emo(ROLES.find((r) => r[0] === s.info.role)?.[2])} {ROLES.find((r) => r[0] === s.info.role)?.[3]}</span>}</span>
       <span className="flex-1 min-w-0 text-sm">
-        <span className="flex items-center gap-1.5 min-w-0"><button type="button" onClick={e => { e.stopPropagation(); setStu(s) }} className="truncate text-start font-inherit">{dn(s.full_name)}</button><QuickCoin student={s} compact />
+        <span className="flex items-center gap-1.5 min-w-0" dir="rtl"><button type="button" onClick={e => { e.stopPropagation(); setStu(s) }} className="truncate text-start font-inherit">{dn(s.full_name)}</button>
+          {pbar === 'coins' && <QuickCoin student={s} compact stacked />}
+          {pbar === 'grades' && <span data-student-indicator="grades" title={PBAR.grades} aria-label={`${PBAR.grades}: ${barColMax ? `${fmt(barSum(s.id))}/${fmt(barColMax)}` : '—'}`} className="text-[11px] font-extrabold whitespace-nowrap bg-blue-100 text-blue-950 rounded-md px-1.5 py-0.5 shrink-0" dir="ltr">{barColMax ? `${fmt(barSum(s.id))}/${fmt(barColMax)}` : '—'}</span>}
+          {pbar === 'total' && <span data-student-indicator="points" title={PBAR.total} aria-label={`${PBAR.total}: ${fmt(pts.get(s.id) || 0)}`} className="text-[11px] font-extrabold whitespace-nowrap bg-emerald-100 text-emerald-950 rounded-md px-1.5 py-0.5 shrink-0" dir="ltr">{fmt(pts.get(s.id) || 0)}</span>}
         </span>
-        {pbar !== 'off' && (() => {
-          const gs = idx.stats.get(s.id), isG = pbar === 'grades'
-          const colMax = barColMax
-          const frac = isG ? (colMax ? barSum(s.id) / colMax : 0) : (barMap.get(s.id) || 0) / barMax
-          const label = isG ? (colMax ? `${fmt(barSum(s.id))}/${fmt(colMax)}` : '—') : (barMap.get(s.id) || 0)
-          return <span className="flex items-center gap-1.5 mt-1" title={PBAR[pbar]}><span className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,.14)' }}><span className="block h-full rounded-full" style={{ width: Math.min(100, frac * 100) + '%', background: `hsl(${Math.round(Math.max(0, Math.min(1, frac)) * 120)} 78% 44%)`, transition: 'width .4s, background .4s' }} /></span><span className="text-[11px] font-bold tabular-nums text-center whitespace-nowrap" style={{ minWidth: isG ? 38 : 24 }}>{label}</span></span>
-        })()}
         {s.info?.vip && <span className="vip-perks flex flex-nowrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
       </span>
       {s.info?.vip && <span className="vip-badge !text-xs !px-2 !py-0.5 shrink-0"><Ico n="crown" /> VIP</span>}
       {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2.5 h-2.5 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
       {icons[s.id] && <span className="text-lg">{icons[s.id]}</span>}
-      {(details || pts.get(s.id) > 0) && pts.get(s.id) > 0 && <span className="text-xs font-bold rounded-full bg-black/10 px-1.5">{pts.get(s.id)}</span>}
       {absent(s) && <span className="text-red-600 text-xs">غائب</span>}
     </div>
   )
@@ -488,7 +481,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <Item icon="dice" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
               <Item icon="check" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
               <Item icon="trophy" text="الأكثر مشاركة اليوم" onClick={() => { setSheet(null); showTop(false) }} />
-              <Item icon="chart" text="مؤشر نقاط الطالب" onClick={cyclePbar} right={<span className="text-xs font-bold text-brand-700">{PBAR[pbar]}</span>} />
+              <div className="px-4 py-2" role="group" aria-label="ما يظهر بجانب اسم الطالب">
+                <div className="text-sm font-extrabold mb-1.5">ما يظهر بجانب اسم الطالب</div>
+                <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={pbar === value} onClick={() => pickPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${pbar === value ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>
+              </div>
               <Item icon="table" text="الأعمدة المحتسبة في المؤشر" onClick={() => setSheet('pcols')} right={<span className="text-xs font-bold text-brand-700">{barCols.length}/{idx.columns.length}</span>} />
               <Item icon="user" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
               <Item icon="image" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />

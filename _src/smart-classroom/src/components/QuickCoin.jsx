@@ -8,7 +8,18 @@ const fmt = new Intl.NumberFormat('ar-QA').format
 const balanceFmt = new Intl.NumberFormat('ar-QA-u-nu-latn').format
 const categories = [['سلوك', 5], ['مشاركة', 3], ['إجابة', 4], ['تعاون', 3], ['أخرى', 5]]
 const button = 'px-3 py-2 rounded-xl font-extrabold disabled:opacity-50'
-export default function QuickCoin({ student, compact }) {
+// The stack is illustrative; the companion text always gives the exact balance.
+const stackSize = (value) => value == null || value < 10 ? 1 : value < 25 ? 2 : value < 50 ? 3 : 4
+function CoinStack({ value, coinRef }) {
+  const count = stackSize(value)
+  return <svg ref={coinRef} data-coin-stack={count} aria-hidden="true" width="28" height="28" viewBox="0 0 30 28">
+    {Array.from({ length: count - 1 }, (_, i) => <circle key={i} cx={19 - i * 2.8} cy={11 + i * 0.5} r="8.1" fill="#e9a518" stroke="#905004" strokeWidth="1.1" />)}
+    <circle cx={count > 1 ? 11 : 15} cy={count > 1 ? 16 : 14} r="9" fill="#ffcd3c" stroke="#905004" strokeWidth="1.15" />
+    <circle cx={count > 1 ? 11 : 15} cy={count > 1 ? 16 : 14} r="7" fill="#ffe681" stroke="#efa61f" />
+    <path d="M12.9 11.2c-.5-.5-1.2-.7-2-.7-2.8 0-3 2.8-.1 3.4 2.9.7 2.8 3.6-.1 3.6-.9 0-1.7-.3-2.3-.8m2.5-7.3v9.1" transform={count > 1 ? 'translate(.3 2)' : 'translate(4.3 0)'} fill="none" stroke="#754100" strokeWidth="1.35" strokeLinecap="round" />
+  </svg>
+}
+export default function QuickCoin({ student, compact, stacked = false }) {
   const { user, demo, data } = useStore()
   const k = quickKey(user?.id, student.classroom_id, student.id, demo)
   const subscribe = useCallback(fn => subscribeQuick(k, fn), [k])
@@ -60,7 +71,7 @@ export default function QuickCoin({ student, compact }) {
   }
   return <>
     <button ref={trigger} type="button" data-quick-coin={student.id} data-balance={value ?? ''} title={title} aria-label={title} aria-haspopup="dialog" className={'sc-quick-coin' + (compact ? ' sc-quick-coin-small' : '')} onPointerDown={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); setError(false); setMode('menu') }}>
-      <svg ref={coin} aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a518" stroke="#ac6a08" strokeWidth="1.2"/><circle cx="12" cy="12" r="7.4" fill="#ffdf58" stroke="#f8c12b"/><path d="m12 6.4 1.65 3.35 3.7.54-2.68 2.6.64 3.68L12 14.83l-3.31 1.74.64-3.68-2.68-2.6 3.7-.54Z" fill="#a76007"/></svg>
+      {stacked ? <CoinStack value={value} coinRef={coin} /> : <svg ref={coin} aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e9a518" stroke="#ac6a08" strokeWidth="1.2"/><circle cx="12" cy="12" r="7.4" fill="#ffdf58" stroke="#f8c12b"/><path d="m12 6.4 1.65 3.35 3.7.54-2.68 2.6.64 3.68L12 14.83l-3.31 1.74.64-3.68-2.68-2.6 3.7-.54Z" fill="#a76007"/></svg>}
       <span className="sc-quick-coin-value" aria-hidden="true">{value == null ? '…' : balanceFmt(value)}</span>
     </button>
     {feedback && !mode && createPortal(<div key={feedback.at} dir="rtl" onPointerDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
