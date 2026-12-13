@@ -421,7 +421,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           style={key === 'total' ? { '--sc-points-fill': `${pointsFill * 100}%` } : undefined}>
           {key === 'total' && <span className="sc-metric-points-liquid" aria-hidden="true" />}
           {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
-          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{showTrio && key === 'grades' && barColMax ? <><span className="sc-trio-grade-part"><span data-count-to={sum}>{fmt(sum)}</span>/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : showTrio && key === 'total' ? <span data-count-to={points}>{value}</span> : value}</span>
+          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{key === 'grades' && barColMax ? <><span className="sc-trio-grade-part"><span data-count-to={showTrio ? sum : undefined}>{fmt(sum)}</span>/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : showTrio && key === 'total' ? <span data-count-to={points}>{value}</span> : value}</span>
           {key === 'grades' && barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
         </div>}
         {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
@@ -433,7 +433,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     <div key={s.id} data-sid={s.id} role="group" onPointerDown={e => swipeDown(e, s.id)} onPointerUp={e => swipeUp(e, s.id)} onPointerCancel={() => { swipeOrigin.current = null }} onClickCapture={e => { if (e.detail && performance.now() < suppressRowClick.current) { e.stopPropagation(); e.preventDefault() } }} onClick={() => setStu(s)} style={{ touchAction: 'pan-y pinch-zoom' }} className={`w-full grid ${trioOpen ? 'sc-team-row-trio' : active ? 'grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)]' : 'grid-cols-1 justify-items-center'} items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <div data-team-student-identity className={'min-w-0 flex flex-col items-center gap-1 text-center' + (!visible ? ' w-full max-w-[15rem]' : ' w-full')}>
         <button type="button" data-team-student-photo aria-label={s.info?.vip ? '+2' : '+1'} title={s.info?.vip ? 'إضافة نقطتين للطالب VIP' : 'إضافة نقطة للطالب'} onClick={e => { e.stopPropagation(); addPoints(s, 1, true) }} className={'relative grid place-items-center active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')}>
-          <Photo s={s} size={big ? 42 : 36} show={photos} />
+          <Photo s={s} size={big ? 46 : 40} show={photos} />
           {role && <span data-team-role title={role[1]} role="img" aria-label={role[1]} className="absolute bottom-[2px] end-[2px] grid place-items-center w-4 h-4 rounded-full bg-white text-brand-900 text-[10px] leading-none shadow ring-1 ring-slate-300">{<Ico n={{ leader: "crown", speaker: "mic", scribe: "edit", extra: "search" }[role[0]]} size="11" />}</span>}
         </button>
         <button type="button" data-team-student-name title={s.full_name}
@@ -442,7 +442,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             if (!canReveal || visible || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return
             e.preventDefault(); e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(1)
             requestAnimationFrame(() => row?.querySelector('[data-labeled-indicators]')?.focus({ preventScroll: true }))
-          }} onClick={e => { e.stopPropagation(); setStu(s) }} className="w-full min-w-0 text-center text-xs leading-tight font-extrabold [overflow-wrap:anywhere]">{dn(s.full_name)}</button>
+          }} onClick={e => { e.stopPropagation(); setStu(s) }} className="w-full min-w-0 text-center text-[13px] leading-tight font-extrabold [overflow-wrap:anywhere]">{dn(s.full_name)}</button>
         {(s.info?.vip || icons[s.id] || absent(s) || (details && gOf.get(s.group_id) && mode === 'name')) && <span className="flex flex-wrap items-center justify-center gap-1 leading-tight">
           {s.info?.vip && <span className="vip-badge !text-[10px] !px-1 !py-0"><Ico n="crown" /> VIP</span>}
           {details && gOf.get(s.group_id) && mode === 'name' && <span className="w-2 h-2 rounded-full" style={{ background: gOf.get(s.group_id).color }} />}
