@@ -132,14 +132,14 @@ function AppInner() {
     if (Math.hypot(dx, dy) < 9) return
     hdrIgnoreClick.current = true
     if (Math.abs(dy) >= 24 && Math.abs(dy) > Math.abs(dx) * 1.35) {
-      if (g.collapsed && dy > 0) setHdrCollapsed(false)
-      if (!g.collapsed && dy < 0) setHdrCollapsed(true)
+      if (g.collapsed && dy < 0) setHdrCollapsed(false)
+      if (!g.collapsed && dy > 0) setHdrCollapsed(true)
     }
   }
 
   useEffect(() => {
     let t; const arm = () => { clearTimeout(t); t = setTimeout(() => { if (tabRef.current === 'grades') setHdrAuto(true) }, 7000) }
-    const act = (e) => { if (e && e.type === 'pointerdown' && e.clientY < 70 && !e.target.closest?.('.sc-hdr-grab')) setHdrAuto(false); arm() }
+    const act = (e) => { if (e && e.type === 'pointerdown' && e.clientY >= window.innerHeight - 80 && !e.target.closest?.('.sc-hdr-grab')) setHdrAuto(false); arm() }
     arm(); const ev = ['pointerdown', 'keydown', 'scroll', 'wheel']
     ev.forEach((n) => window.addEventListener(n, act, { passive: true, capture: true }))
     return () => { clearTimeout(t); ev.forEach((n) => window.removeEventListener(n, act, { capture: true })) }
@@ -226,12 +226,20 @@ function AppInner() {
     window.visualViewport?.addEventListener('resize', later)
     return () => { tm.forEach(clearTimeout); window.removeEventListener('orientationchange', later); window.removeEventListener('resize', later); window.removeEventListener('pageshow', later); window.visualViewport?.removeEventListener('resize', later) }
   }, [])
-  // sticky rows inside pages sit right under the header, whatever its height (notch, lesson bar)
+  // Reserve dock space without covering the end of scrollable pages and tables.
+  const dockRef = useRef(null)
+  const demoRef = useRef(null)
   useEffect(() => {
-    const set = () => { const h = document.querySelector('header.sticky'); if (h) { const v = Math.round(h.getBoundingClientRect().height) + 'px'; if (document.documentElement.style.getPropertyValue('--hdr-h') !== v) document.documentElement.style.setProperty('--hdr-h', v) } }
-    set(); const t = setInterval(set, 400); window.addEventListener('resize', set)
-    return () => { clearInterval(t); window.removeEventListener('resize', set) }
-  }, [])
+    const dock = dockRef.current, demo = demoRef.current
+    if (!dock) return
+    const root = document.documentElement.style
+    const measure = () => {
+      const h = Math.ceil(dock.getBoundingClientRect().height), d = Math.ceil(demo?.getBoundingClientRect().height || 0)
+      if (h) { root.setProperty('--sc-dock-height', `${h}px`); root.setProperty('--sc-demo-height', `${d}px`); root.setProperty('--hdr-h', `${h + d}px`) }
+    }
+    const ro = new ResizeObserver(measure); ro.observe(dock, { box: 'border-box' }); if (demo) ro.observe(demo, { box: 'border-box' }); measure()
+    return () => { ro.disconnect(); ['--sc-dock-height', '--sc-demo-height', '--hdr-h'].forEach(k => root.removeProperty(k)) }
+  }, [st.status, st.demo])
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
   const [clsMenu, setClsMenu] = useState(false) // top-bar class picker dropdown
@@ -298,15 +306,15 @@ function AppInner() {
 
   actRef.current = { timer: () => setTimerOpen(true), mute: () => { setMuted(!muted); setMut(!muted); if (muted) sfx.chime() }, edit: () => cls && setClassModal(cls), new: () => setClassModal('new'), menu: () => setMenu(true) }
   return (
-    <div className={'min-h-full flex flex-col ' + ''}>
+    <div className="sc-app-shell min-h-full flex flex-col">
       {st.demo && (
-        <div className="no-print fixed bottom-0 inset-x-0 z-[60] flex items-center justify-between gap-2 px-3 py-2.5 text-white shadow-2xl" style={{ background: 'linear-gradient(135deg,#1f6fc5,#123c73)', paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}>
+        <div ref={demoRef} className="sc-demo-strip no-print fixed inset-x-0 z-[60] flex items-center justify-between gap-2 px-3 py-2.5 text-white shadow-2xl" style={{ background: 'linear-gradient(135deg,#1f6fc5,#123c73)' }}>
           <div className="text-xs sm:text-sm font-bold leading-snug">وضع تجريبي: بيانات وهمية ولا يُحفظ شيء.</div>
           <button onClick={exitDemo} className="pressable shrink-0 rounded-xl bg-white text-[#1f6fc5] font-extrabold px-4 py-2 text-sm" style={{ cursor: 'pointer', minHeight: 40 }}>إنشاء حساب / دخول</button>
         </div>
       )}
-      <header data-tab={tab} className={'sticky top-0 z-30 no-print text-white' + (collapsedHdr ? ' hdr-up' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
-        <nav onClickCapture={tab === 'classes' ? playHomeClick : undefined} id="sc-top-nav" className="sc-hdr-scroll" aria-label="التنقل العلوي">
+      <header ref={dockRef} data-tab={tab} className={'sc-app-dock z-30 no-print text-white' + (collapsedHdr ? ' hdr-up' : '')}>
+        <nav onClickCapture={tab === 'classes' ? playHomeClick : undefined} id="sc-top-nav" className="sc-hdr-scroll" aria-label={LB("التنقل السفلي", "Bottom navigation")}>
         <div className="sc-nav-row">
           <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" aria-expanded={menu} className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center"><Ico n="menu" size="26" /></button>
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("الرئيسية","Home")} aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}
@@ -318,7 +326,7 @@ function AppInner() {
           </>}
           {tab === 'classes' && <button onClick={() => setTtOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" style={{ cursor: 'pointer' }} data-lb={LB("الجدول","Timetable")} aria-label="جدول الحصص"><Ico n="calendar" size="26" /></button>}
           {tab !== 'classes' && <button onClick={randomPick} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("قرعة","Random")} aria-label="اختيار عشوائي"><Ico n="dice" size="1.25rem" /></button>}
-          {cls && <button onClick={openProjector} aria-label="وضع البروجكتر" data-lb="عرض" className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="eye" size="1.25rem"/></button>}
+          {cls && <button onClick={openProjector} aria-label={LB("وضع البروجكتر", "Projector mode")} data-lb={LB("عرض", "Present")} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]"><Ico n="eye" size="1.25rem"/></button>}
           <button onClick={toggleBoard} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("السبورة","Board")} aria-label="السبورة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M7 9l3 3 4-4 3 3M12 16v4M8 20h8" /></svg></button>
           {tab !== 'classes' && <button onClick={() => { if (!cls) return; if (tab === 'teams') window.dispatchEvent(new Event('sc-open-multi')); else { sessionStorage.setItem('sc-open-multi', '1'); setTab('teams') } }} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("التحدي","Speed")} aria-label="تحدي السرعة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg></button>}
           {tab !== 'classes' && <button onClick={() => setTimerOpen(true)} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl text-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("المؤقت","Timer")} aria-label="المؤقت"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v3"/></svg></button>}
@@ -340,7 +348,7 @@ function AppInner() {
       {clsMenu && (
         <div className="fixed inset-0 z-[75] no-print" onClick={() => setClsMenu(null)}>
           <div className="absolute inset-0 bg-black/40" />
-          <div className="pop-white pop-in absolute right-2 left-2 sm:right-4 sm:left-auto sm:w-80 rounded-3xl p-3 shadow-2xl" style={{ top: 'calc(var(--hdr-h, 56px) + 8px)', maxHeight: '70dvh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+          <div className="pop-white pop-in absolute right-2 left-2 sm:right-4 sm:left-auto sm:w-80 rounded-3xl p-3 shadow-2xl" style={{ bottom: 'calc(var(--hdr-h, 56px) + 8px)', maxHeight: 'min(70dvh, calc(100dvh - var(--hdr-h, 56px) - var(--sc-normal-top-inset, 0px) - 20px))', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-2 px-1">
               <div className="font-extrabold text-brand-900">الصفوف</div>
               <button onClick={() => setClsMenu(false)} aria-label="إغلاق" className="w-8 h-8 rounded-full grid place-items-center font-bold pressable" style={{ background: '#e1eef5', color: '#1a5499' }}>✕</button>
@@ -378,7 +386,7 @@ function AppInner() {
           <>
             {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
             {tab === 'classes-list' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
-            {tab === 'classes' && <DayView {...props} owner={st.user?.id} demo={st.demo} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} random={randomPick} timer={() => setTimerOpen(true)} onNew={() => setClassModal('new')} project={openProjector} />}
+            {tab === 'classes' && <DayView {...props} lang={prefs.lang} owner={st.user?.id} demo={st.demo} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} onNew={() => setClassModal('new')} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} />}
             {tab === 'class' && <ClassroomView {...props} attendanceIntent={attendanceIntent} clearAttendanceIntent={() => setAttendanceIntent(false)} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
@@ -393,9 +401,9 @@ function AppInner() {
       </main>
 
       {(
-        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'fixed inset-0 lg:top-[72px] z-[70] lg:z-[61] no-print'} style={{ bottom: -120, cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false); setSbOpen(false) }}>
+        <div className={(menu ? '' : sbOpen ? 'hidden lg:block ' : 'hidden ') + 'sc-drawer-shell fixed inset-x-0 z-[70] lg:z-[61] no-print'} style={{ cursor: 'pointer', touchAction: 'manipulation' }} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenu(false); setSbOpen(false) }}>
           <div data-scrim="1" className="absolute inset-0 bg-slate-900/25 lg:hidden" />
-          <aside style={{ background: '#fff', paddingBottom: 120 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-0 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto menu-slide" onClick={(e) => e.stopPropagation()}>
+          <aside style={{ background: '#fff', paddingBottom: 12 }} className="absolute top-0 bottom-0 right-0 w-[64%] max-w-[300px] min-w-[240px] lg:w-72 lg:top-0 text-slate-800 shadow-2xl lg:shadow-none lg:border-l lg:border-slate-200 overflow-y-auto menu-slide" onClick={(e) => e.stopPropagation()}>
             <div className="px-4 pb-3 text-white relative" style={{ background: '#1f6fc5', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
               <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">{prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>

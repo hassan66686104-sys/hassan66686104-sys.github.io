@@ -623,25 +623,20 @@ header.hdr-up .sc-hdr-grip-row { height:26px; }
 .sc-hdr-grab:focus-visible .sc-hdr-grab-label { width:max-content; height:auto; overflow:visible; clip-path:none; inset:100% auto auto 50%; transform:translateX(-50%); padding:3px 8px; border-radius:6px; background:#123c73; font-size:13px; z-index:2; }
 
 /* Paint the iOS status area only while the regular navigation is present. */
-body:has(header[data-tab].sticky):not(.sc-projector-mode) {
+body:has(.sc-app-dock):not(.sc-projector-mode) {
   --sc-normal-top-inset:env(safe-area-inset-top, 0px);
 }
 @media (orientation:portrait) {
-  html.sc-ios-installed body:has(header[data-tab].sticky):not(.sc-projector-mode) {
+  html.sc-ios-installed body:has(.sc-app-dock):not(.sc-projector-mode) {
     --sc-normal-top-inset:max(env(safe-area-inset-top, 0px), 48px);
   }
 }
-body:has(header[data-tab].sticky):not(.sc-projector-mode) > #sc-status-backdrop {
+body:has(.sc-app-dock):not(.sc-projector-mode) > #sc-status-backdrop {
   height:var(--sc-normal-top-inset);
   background:#1f6fc5;
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
 }
-body:has(header[data-tab].sticky):not(.sc-projector-mode) header[data-tab].sticky {
-  padding-top:calc(var(--sc-normal-top-inset) + 8px);
-  background:#1f6fc5;
-}
-
 /* Drawer icon plates match the home shortcuts; give white symbols enough contrast. */
 .menu-slide .sc-drawer-icon { box-shadow: 0 3px 5px rgba(15,40,90,.16); }
 body.th-vivid .menu-slide button .sc-drawer-icon { color: white !important; }
@@ -653,10 +648,28 @@ body.th-vivid .menu-slide .border-t button:nth-of-type(2) .sc-drawer-icon { back
 body.th-vivid .menu-slide .border-t button:nth-of-type(3) .sc-drawer-icon { background: #b91c1c !important; }
 
 /* Roulette retains its own controls, with the same blue/white toolbar as the main views. */
-.sc-wheel-bar { position:absolute; z-index:10; inset:0 0 auto; padding:calc(var(--sc-normal-top-inset, env(safe-area-inset-top, 0px)) + 6px) env(safe-area-inset-right, 0px) 6px env(safe-area-inset-left, 0px); background:#1f6fc5; border-bottom:1px solid #185da8; box-shadow:0 3px 14px rgba(18,60,115,.4); }
+.sc-wheel-bar { position:absolute; z-index:10; inset:auto 0 0; padding:6px env(safe-area-inset-right, 0px) calc(6px + var(--sc-dock-safe, env(safe-area-inset-bottom, 0px))) env(safe-area-inset-left, 0px); background:#1f6fc5; border-top:1px solid #185da8; box-shadow:0 -3px 14px rgba(18,60,115,.4); }
+.sc-wheel-body { padding-top:var(--sc-normal-top-inset, env(safe-area-inset-top, 0px)); padding-bottom:calc(70px + var(--sc-dock-safe, env(safe-area-inset-bottom, 0px))); }
+.sc-wheel-disc { width:min(76vw, 50dvh); }
+@media (max-height:460px) { .sc-wheel-disc { width:min(66vw, 43dvh); } }
 .sc-wheel-scroll { overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; touch-action:pan-x; }
 .sc-wheel-scroll::-webkit-scrollbar { display:none; }
 .sc-wheel-row { display:flex; width:max-content; min-width:100%; align-items:center; justify-content:space-around; gap:4px; padding-inline:6px; }
 .sc-wheel-action { background:transparent; min-width:56px; min-height:52px; padding:4px 5px; font-size:12px; font-weight:800; white-space:nowrap; color:#fff; }
 .sc-wheel-action:is(:first-child,:hover,:focus-visible) { background:#ffffff26; }
 .sc-wheel-action:focus-visible { outline:2px solid white; outline-offset:-2px; }
+
+/* Reserve the dock, and keep overlays and controls away from the home indicator. */
+.sc-app-shell { --sc-dock-safe:env(safe-area-inset-bottom, 0px); min-height:100dvh; padding-top:var(--sc-normal-top-inset, 0px); padding-bottom:var(--hdr-h, 70px); }
+.sc-app-shell > main { min-height:0; }
+.sc-app-dock { position:fixed; inset:auto 0 0; display:flex; flex-direction:column; background:#1f6fc5 !important; border-top:1.5px solid #185da8; box-shadow:0 -3px 14px rgba(18,60,115,.4); padding:4px env(safe-area-inset-right, 0px) calc(5px + var(--sc-dock-safe)) env(safe-area-inset-left, 0px); overflow-anchor:none; }
+.sc-app-dock .sc-hdr-grip-row { order:-1; }
+.sc-app-dock .sc-hdr-grab { top:0; bottom:-3px; }
+.sc-app-dock .sc-hdr-grab:focus-visible .sc-hdr-grab-label { inset:auto auto 100% 50%; }
+.sc-demo-strip { bottom:var(--sc-dock-height, 70px); }
+.sc-drawer-shell { top:0; bottom:0; }
+@media (min-width:1024px) { .sc-drawer-shell { top:var(--sc-normal-top-inset, 0px); bottom:var(--hdr-h, 70px); } }
+.sc-app-shell .sticky-under-header { top:var(--sc-normal-top-inset, 0px) !important; }
+body:has(.sc-app-dock) :is(.sc-action-toast, .sc-coin-undo, .sc-grade-undo) { bottom:calc(var(--hdr-h, 70px) + 10px); }
+body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
+@media print { .sc-app-shell { padding:0 !important; } }

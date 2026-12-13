@@ -242,7 +242,7 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
   }
   const onTE = () => { const k = lock.current; k.touching = false; clearTimeout(k.tm); k.tm = setTimeout(() => { k.on = false }, 450) }
   return (
-    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden w-full max-w-full min-w-0 sc-grades" style={{ height: 'calc(100dvh - var(--hdr-h, 4.2rem))', overscrollBehavior: 'none', background: '#fff' }}>
+    <div className="p-1.5 sm:p-4 flex flex-col gap-2 overflow-hidden w-full max-w-full min-w-0 sc-grades" style={{ height: 'calc(100dvh - var(--hdr-h, 4.2rem) - var(--sc-normal-top-inset, 0px))', overscrollBehavior: 'none', background: '#fff' }}>
       {!idx.columns.length && (
         <div className="glass-pane rounded-2xl p-4" style={{ background: '#1f6fc5' }}>
           <div className="text-sm text-slate-600 mb-2">أضف أعمدة المتابعة التي تحتاجها (بلا حد). اقتراحات سريعة:</div>
@@ -410,7 +410,7 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
       </Modal>
       {attCell && <CellAttach cell={attCell} onClose={() => setAttCell(null)} />}
 
-      {undoChip && <div className="fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#1f6fc5' }}><Ico n="undo" /> تراجع · {undoChip}</button></div>}
+      {undoChip && <div className="sc-grade-undo fixed bottom-4 inset-x-4 z-[80] flex justify-center no-print"><button onClick={() => { undo(); setUndoChip(null) }} className="glossy pressable rounded-full px-5 py-3 text-white font-bold shadow-xl" style={{ background: '#1f6fc5' }}><Ico n="undo" /> تراجع · {undoChip}</button></div>}
 
       {quick && <section className="fixed inset-0 z-[89] bg-white overflow-auto p-4 sm:p-8" aria-label="إدخال سريع" dir="rtl"><div className="max-w-3xl mx-auto">
         <div className="sticky top-0 bg-white border-b mb-4 py-3 flex justify-between gap-2"><h2 className="text-xl font-extrabold text-brand-900">إدخال سريع: {splitCat(quick.name)[1]} (من {quick.max_score})</h2><Btn onClick={()=>setQuick(null)}>إغلاق</Btn></div>

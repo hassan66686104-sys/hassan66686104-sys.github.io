@@ -654,8 +654,8 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   const bs = (c) => ({ background: c, boxShadow: '0 4px 0 rgba(0,0,0,.22)' })
   return (
     <Stage>
-      <div className="absolute inset-0 z-[7] flex flex-col items-center justify-center pb-2">
-        <div className="relative" style={{ width: 'min(76vw,60vh)' }}>
+      <div className="sc-wheel-body absolute inset-0 z-[7] flex flex-col items-center justify-center">
+        <div className="sc-wheel-disc relative">
           <div className="absolute left-1/2 -translate-x-1/2 -top-3 z-10 text-4xl text-red-600 drop-shadow" style={{ lineHeight: 1 }}>▼</div>
           <canvas ref={cv} width={720} height={720} onClick={spin} className="w-full h-auto cursor-pointer" />
           <div className={`mx-auto -mt-6 text-center pt-3 pb-1 text-amber-900/80 ${prefs.badgePos === 'top' ? '!absolute left-1/2 -translate-x-1/2 -top-10 !mt-0' : ''} ${{ sm: 'w-1/4 text-xs', md: 'w-1/3 text-sm', lg: 'w-1/2 text-lg font-bold' }[prefs.badgeSize] || 'w-1/3 text-sm'}`} style={{ background: 'linear-gradient(#c8924f,#a8713a)', clipPath: 'polygon(12% 0,88% 0,100% 100%,0 100%)' }}>{cls.name}</div>

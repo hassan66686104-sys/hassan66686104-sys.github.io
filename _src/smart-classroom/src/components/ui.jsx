@@ -140,7 +140,7 @@ export function Empty({ icon = '📭', title, children }) {
 
 export function Toasts({ toasts }) {
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 items-center pointer-events-none">
+    <div className="sc-action-toast fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 items-center pointer-events-none">
       {toasts.map((t) => (
         <div key={t.id} className={`pop-in px-4 py-2.5 rounded-xl shadow-lg text-sm text-white ${t.kind === 'error' ? 'bg-red-600' : t.kind === 'success' ? 'bg-emerald-600' : 'bg-slate-800'}`}>{t.msg}</div>
       ))}
