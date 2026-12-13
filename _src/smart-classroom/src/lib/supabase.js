@@ -17,7 +17,30 @@ export async function verifySecuritySession(accessToken) {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` },
     cache: 'no-store',
   })
-  return { status: response.status, user: response.ok ? await response.json() : null }
+  if (!response.ok) return { status: response.status, user: null }
+  const body = await response.json().catch(() => null)
+  // Match the SDK contract: a direct user or a response with a user field.
+  const user = body?.user ?? body
+  if (typeof user?.id !== 'string' || !user.id.trim() || typeof user?.email !== 'string' || !user.email.trim()) {
+    return { status: response.status, user: null, malformed: true }
+  }
+  return { status: response.status, user }
+}
+
+export async function checkSecurityAccount(account) {
+  try {
+    const { data, error } = await supabase.auth.getSession()
+    if (error?.name === 'AuthRetryableFetchError') return 'network'
+    if (error || !data.session?.access_token) return 'missing'
+    const result = await verifySecuritySession(data.session.access_token)
+    if (!result.user) {
+      if (result.malformed) return 'malformed'
+      return [401, 403].includes(result.status) ? 'rejected' : 'network'
+    }
+    if (result.user.id !== account.id) return 'identity'
+    if (result.user.email.trim().toLowerCase() !== account.email?.trim().toLowerCase()) return 'email'
+    return null
+  } catch { return 'network' }
 }
 
 // Subscribe at module load, before checking the deployed build or mounting React.

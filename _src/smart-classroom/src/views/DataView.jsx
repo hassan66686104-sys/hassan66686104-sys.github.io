@@ -1,6 +1,6 @@
 import { Ico } from '../components/Icon'
 import { useState } from 'react'
-import { supabase, verifySecuritySession } from '../lib/supabase'
+import { supabase, checkSecurityAccount } from '../lib/supabase'
 import { TABLES, rows, getState, isDemoMode, reload, toast, bulkInsert, update } from '../lib/store'
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
 import { buildContactsLink } from '../lib/linkImport'
@@ -211,6 +211,15 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
   )
 }
 
+const SECURITY_CHECK_MESSAGES = {
+  network: 'تعذّر الاتصال بخادم تسجيل الدخول.',
+  missing: 'لا توجد جلسة دخول صالحة على الخادم. قد تكون الفصول الظاهرة محفوظة على الجهاز.',
+  rejected: 'الخادم لم يقبل جلسة الدخول.',
+  malformed: 'لم تصل معلومات الحساب كاملة من الخادم.',
+  identity: 'معرّف الحساب على الخادم مختلف عن الحساب الظاهر هنا.',
+  email: 'الحساب نفسه، لكن البريد المسجّل على الخادم مختلف عن البريد الظاهر هنا.',
+}
+
 function PasswordSettings({ user, buttonClass }) {
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
@@ -227,11 +236,8 @@ function PasswordSettings({ user, buttonClass }) {
     if (password !== confirmPassword) return setError('كلمتا المرور غير متطابقتين.')
     setBusy(true); setError('')
     try {
-      const { data, error: sessionError } = await supabase.auth.getUser()
-      if (sessionError || data.user?.id !== user.id || data.user.email !== user.email) {
-        setError('تعذّر التحقق من حسابك. اتصل بالإنترنت وحدّث الصفحة ثم حاول مرة أخرى.')
-        return
-      }
+      const problem = await checkSecurityAccount(user)
+      if (problem) { setError(SECURITY_CHECK_MESSAGES[problem] + ' لم تتغيّر كلمة المرور.'); return }
       const { error: saveError } = await supabase.auth.updateUser({ password })
       if (saveError) {
         setError(saveError.code === 'weak_password' ? 'اختر كلمة مرور أقوى.' : saveError.code === 'same_password' ? 'اختر كلمة مختلفة عن كلمة المرور الحالية.' : 'تعذّر حفظ كلمة المرور. تأكّد من اتصالك وأعد المحاولة. إذا طلب الموقع التحقق مرة أخرى، ادخل بحساب Google نفسه.')
@@ -280,25 +286,8 @@ function EmailSettings({ user, buttonClass }) {
     if (nextEmail === user.email.toLowerCase()) return setError('اكتب بريدًا مختلفًا عن بريدك الحالي.')
     setBusy(true); setError('')
     try {
-      const { data: saved, error: storageError } = await supabase.auth.getSession()
-      if (storageError?.name === 'AuthRetryableFetchError') {
-        setError('تعذّر الاتصال بخادم تسجيل الدخول. لم يُرسل طلب تغيير البريد.')
-        return
-      }
-      if (storageError || !saved.session?.access_token) {
-        setError('لا توجد جلسة دخول صالحة على الخادم. قد تكون الفصول الظاهرة محفوظة على الجهاز. لم يُرسل طلب تغيير البريد.')
-        return
-      }
-      const { user: verified, status } = await verifySecuritySession(saved.session.access_token)
-      if (!verified) {
-        const rejected = [401, 403].includes(status)
-        setError(rejected ? 'الخادم لم يقبل جلسة الدخول. لم يُرسل طلب تغيير البريد.' : 'تعذّر التحقق من الجلسة لدى الخادم. لم يُرسل طلب تغيير البريد.')
-        return
-      }
-      if (verified.id !== user.id || verified.email?.trim().toLowerCase() !== user.email.trim().toLowerCase()) {
-        setError('الحساب المفتوح على الخادم لا يطابق الحساب الظاهر هنا. لم يُرسل طلب تغيير البريد.')
-        return
-      }
+      const problem = await checkSecurityAccount(user)
+      if (problem) { setError(SECURITY_CHECK_MESSAGES[problem] + ' لم يُرسل طلب تغيير البريد.'); return }
       if (!confirming) { setConfirming(true); return }
       const { error: sendError } = await supabase.auth.updateUser({ email: nextEmail }, {
         emailRedirectTo: location.origin + location.pathname,
