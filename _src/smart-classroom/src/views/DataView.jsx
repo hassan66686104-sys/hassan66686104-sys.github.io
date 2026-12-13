@@ -183,7 +183,8 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
 
         {!isDemoMode() && getState().user?.email && (
           <Section icon="user" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={getState().user.email}>
-            <PasswordSettings user={getState().user} buttonClass={gb} />
+            <PasswordSettings key={getState().user.email} user={getState().user} buttonClass={gb} />
+            <EmailSettings key={getState().user.id} user={getState().user} buttonClass={gb} />
           </Section>
         )}
       </div>
@@ -263,6 +264,61 @@ function PasswordSettings({ user, buttonClass }) {
       </form>
     )}
   </>)
+}
+
+function EmailSettings({ user, buttonClass }) {
+  const [open, setOpen] = useState(false)
+  const [email, setEmail] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [requested, setRequested] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const nextEmail = email.trim().toLowerCase()
+  const go = async (event) => {
+    event.preventDefault()
+    if (busy || requested) return
+    if (nextEmail === user.email.toLowerCase()) return setError('اكتب بريدًا مختلفًا عن بريدك الحالي.')
+    if (!confirming) { setError(''); setConfirming(true); return }
+    setBusy(true); setError('')
+    try {
+      const { data, error: sessionError } = await supabase.auth.getUser()
+      if (sessionError || data.user?.id !== user.id || data.user.email !== user.email) {
+        setError('تعذّر التحقق من حسابك الحالي. اتصل بالإنترنت وحدّث الصفحة دون تسجيل الخروج.')
+        return
+      }
+      const { error: sendError } = await supabase.auth.updateUser({ email: nextEmail }, {
+        emailRedirectTo: location.origin + location.pathname,
+      })
+      if (sendError) {
+        setError(sendError.code === 'email_address_not_authorized' ? 'لم يسمح مزوّد البريد بإرسال رسالة التأكيد. بريد الدخول الحالي لم يتغيّر.' : sendError.code === 'over_email_send_rate_limit' || sendError.code === 'over_request_rate_limit' ? 'طلبات التأكيد كثيرة الآن. انتظر قبل المحاولة مجددًا. بريد الدخول الحالي لم يتغيّر.' : 'تعذّر تقديم طلب تغيير البريد. تحقّق من الاتصال أو اطلب المساعدة. لا تسجّل الخروج.')
+        return
+      }
+      setRequested(true)
+    } catch { setError('تعذّر الاتصال بالخادم. لا تسجّل الخروج. تحقّق أولًا من بريدك قبل تكرار الطلب.') }
+    finally { setBusy(false) }
+  }
+  const close = () => { setOpen(false); setEmail(''); setConfirming(false); setRequested(false); setError('') }
+  return <div className="mt-4 border-t border-slate-100 pt-3">
+    {!open ? <button type="button" className={buttonClass} style={{ background: jewel('#1f6fc5') }} onClick={() => setOpen(true)}><Ico n="user" /> تغيير البريد</button> : (
+      <form onSubmit={go} className="space-y-3 max-w-sm" aria-label="تغيير بريد الدخول">
+        <h3 className="font-bold text-slate-800">تغيير بريد الدخول</h3>
+        <p className="text-sm text-slate-600">يبقى الحساب وفصوله كما هي. افتح البريد الجديد، وقد يُطلب منك تأكيد البريد الحالي أيضًا.</p>
+        <label className="block text-sm font-bold text-slate-700">البريد الحالي
+          <input className={inputCls + ' mt-1'} type="email" dir="ltr" value={user.email} readOnly />
+        </label>
+        <label className="block text-sm font-bold text-slate-700">البريد الجديد
+          <input className={inputCls + ' mt-1'} type="email" dir="ltr" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setConfirming(false); setError('') }} required readOnly={confirming || requested} />
+        </label>
+        {confirming && !requested && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">هل تريد طلب تأكيد تغيير بريد الدخول؟ لا تسجّل الخروج حتى يظهر البريد الجديد في الحساب وتجرب الدخول به.</p>}
+        {requested && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">قُدّم الطلب. هذا لا يؤكد إرسال البريد أو تغييره. راجع الوارد والبريد غير المرغوب فيه في العنوانين. بعد التأكيد، حدّث صفحة «الحساب والأمان» دون تسجيل الخروج. إذا بقي العنوان القديم، لم يكتمل التغيير.</p>}
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <div className="flex gap-2">
+          {!requested && <Btn type="submit" variant="primary" disabled={busy}>{busy ? 'جارٍ تقديم الطلب…' : confirming ? 'طلب إرسال التأكيد' : 'مراجعة التغيير'}</Btn>}
+          <Btn type="button" disabled={busy} onClick={close}>{requested ? 'إغلاق' : 'إلغاء'}</Btn>
+        </div>
+      </form>
+    )}
+  </div>
 }
 
 function Section({ icon, color, title, desc, k, openKey, setOpenKey, children }) {

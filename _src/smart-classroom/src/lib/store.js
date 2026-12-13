@@ -452,6 +452,10 @@ export function initAuth() {
   })
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && session?.user && session.user.id !== state.user?.id) startSession(session.user)
+    if ((event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') && session?.user?.id === state.user?.id && session?.user?.email !== state.user?.email) {
+      setState({ user: session.user })
+      try { localStorage.setItem('sc-lastuser', JSON.stringify({ id: session.user.id, email: session.user.email })) } catch { /* ignore */ }
+    }
     if (event === 'SIGNED_OUT') {
       if (channel) supabase.removeChannel(channel)
       channel = null
