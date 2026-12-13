@@ -8,7 +8,7 @@ export const getVol = () => { const v = parseFloat(localStorage.getItem('sc-vol'
 export const setVol = (v) => localStorage.setItem('sc-vol', String(Math.max(0, Math.min(1, v))))
 function ac() {
   if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch { return null } }
-  if (ctx.state === 'suspended') ctx.resume()
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {})
   return ctx
 }
 export const prepareSfx = () => { if (!isMuted()) ac() }
@@ -22,6 +22,12 @@ function tone(freq, start, dur, { type = 'sine', vol = 0.2, to } = {}) {
   const vv = Math.max(0.0002, vol * getVol() / 0.6)
   g.gain.setValueAtTime(vv, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02)
+}
+// The home toolbar and dashboard share one quiet activation click.
+export function playHomeClick(e) {
+  const control = e.target.closest?.('button:not(:disabled), a[href]')
+  if (!control || !e.currentTarget.contains(control) || control.getAttribute('aria-disabled') === 'true' || isMuted() || getVol() === 0) return
+  try { tone(1550, 0, 0.032, { type: 'triangle', vol: 0.075, to: 580 }) } catch { /* audio must never block the action */ }
 }
 export const sfx = {
   tap: () => { tone(1800, 0, 0.025, { type: 'square', vol: 0.14 }); tone(700, 0.012, 0.05, { type: 'triangle', vol: 0.2, to: 400 }) },

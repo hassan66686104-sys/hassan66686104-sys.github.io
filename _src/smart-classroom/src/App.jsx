@@ -12,7 +12,7 @@ import { patchLesson } from './lib/lesson'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
 import ClassTools from './components/ClassTools'
-import { isMuted, setMuted, sfx } from './lib/sound'
+import { isMuted, setMuted, sfx, playHomeClick } from './lib/sound'
 import SettingsView from './views/SettingsView'
 import ListPicker from './components/ListPicker'
 import { usePrefs, setPrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
@@ -306,7 +306,7 @@ function AppInner() {
         </div>
       )}
       <header data-tab={tab} className={'sticky top-0 z-30 no-print text-white' + (collapsedHdr ? ' hdr-up' : '')} style={{ background: "#1f6fc5", borderBottom: '1.5px solid #185da8', boxShadow: '0 3px 14px rgba(18,60,115,.4)' }}>
-        <nav id="sc-top-nav" className="sc-hdr-scroll" aria-label="التنقل العلوي">
+        <nav onClickCapture={tab === 'classes' ? playHomeClick : undefined} id="sc-top-nav" className="sc-hdr-scroll" aria-label="التنقل العلوي">
         <div className="sc-nav-row">
           <button onClick={toggleMenu} data-lb={LB("القائمة","Menu")} aria-label="القائمة" aria-expanded={menu} className="glossy pressable w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-xl sm:rounded-2xl bg-slate-100 text-slate-700 text-2xl grid place-items-center"><Ico n="menu" size="26" /></button>
           {tab !== 'classes' && <button onClick={() => setTab('classes')} className="pressable w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl grid place-items-center bg-white text-[#1f6fc5]" data-lb={LB("الرئيسية","Home")} aria-label="الرئيسية" title="الرئيسية"><Ico n="m_home" size="1.25rem" /></button>}

@@ -4,6 +4,7 @@ import { Ico } from '../components/Icon'
 import Logo from '../components/Logo'
 import { loadLesson, lessonState } from '../lib/lesson'
 import { todayISO } from '../lib/utils'
+import { playHomeClick } from '../lib/sound'
 import { boardMeta, columnProgress } from '../lib/taskBoard'
 const shortcuts=[['grades','m_grades','الدرجات','رصد ومتوسطات وتصدير','#1f6fc5'],['teams','trophy','الفرق والنقاط','نقاط وترتيب الفرق','#d5a10e'],['reports','m_reports','التقارير','إتقان وحضور ومتابعة','#7c3aed'],['class','m_seat','جلسة الطلاب','مقاعد تفاعلية ومجموعات','#106d81']]
 const localDate = (d) => {const copy=new Date(d);copy.setMinutes(copy.getMinutes()-copy.getTimezoneOffset());return copy.toISOString().slice(0,10)}
@@ -11,7 +12,7 @@ export default function DayView({cls,idx,data,go,choose,openColumn,openStudent,p
  const [now,setNow]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setNow(new Date()),30000);return()=>clearInterval(t)},[])
  const day=todayISO(), k=`sc-day-dismiss:${owner}:${cls?.id}:${day}`
  const [hidden,setHidden]=useState({}); useEffect(()=>{setHidden({});if(!demo)try{setHidden(JSON.parse(localStorage.getItem(k)||'{}'))}catch{}},[k,demo]);
- if(!cls||!idx)return <section className="max-w-xl mx-auto p-6"><div className="bg-white border rounded-3xl p-6"><h1 className="text-2xl font-bold text-[#0b4767]">ابدأ يومك في الفصل</h1><ol className="mt-4 mb-5 list-decimal list-inside space-y-2"><li>أنشئ فصلك الأول.</li><li>أضف الطلاب أو استوردهم من Excel.</li><li>ابدأ تسجيل الحضور ورصد الدرجات.</li></ol><Btn variant="primary" onClick={onNew}>إنشاء فصل</Btn></div></section>
+ if(!cls||!idx)return <section onClickCapture={playHomeClick} className="max-w-xl mx-auto p-6"><div className="bg-white border rounded-3xl p-6"><h1 className="text-2xl font-bold text-[#0b4767]">ابدأ يومك في الفصل</h1><ol className="mt-4 mb-5 list-decimal list-inside space-y-2"><li>أنشئ فصلك الأول.</li><li>أضف الطلاب أو استوردهم من Excel.</li><li>ابدأ تسجيل الحضور ورصد الدرجات.</li></ol><Btn variant="primary" onClick={onNew}>إنشاء فصل</Btn></div></section>
  const cfg=loadLesson(), ls=lessonState(cfg,now), per=ls?.period||ls?.next, ids=new Set(idx.students.map(s=>s.id));
  const dates=new Set();for(let n=0;n<18&&dates.size<7;n++){const d=new Date(now);d.setDate(d.getDate()-n);if(cfg.days.includes(d.getDay()))dates.add(localDate(d))}
  const att=[...data.sc_attendance.values()].filter(a=>ids.has(a.student_id));const todayAtt=att.filter(a=>a.day===day);const present=todayAtt.filter(a=>a.status==='present').length
@@ -26,7 +27,7 @@ export default function DayView({cls,idx,data,go,choose,openColumn,openStudent,p
  if(scores.length>=4){const avg=(a)=>a.reduce((n,x)=>n+x.v,0)/a.length;const dif=avg(scores)-avg(scores.slice(0,3));if(dif>=threshold)note('drop-',s,`متوسط آخر ثلاث درجات أقل من المتوسط العام بـ ${Math.round(dif)} نقطة مئوية.`,'افتح ملف الطالب',()=>openStudent(s.id));}
  const n=new Set(att.filter(a=>a.student_id===s.id&&a.status==='absent'&&dates.has(a.day)).map(a=>a.day)).size;if(n>=2)note('absent-',s,`غياب ${n} مرات خلال آخر سبعة أيام دراسية.`,'عرض الحضور',()=>go('class','attendance'))}
  const dismiss=id=>{const next={...hidden,[id]:true};setHidden(next);if(!demo)try{localStorage.setItem(k,JSON.stringify(next))}catch{}}
- return <section dir="rtl" className="max-w-6xl mx-auto p-4 sm:p-6 pb-24" aria-label="يومك في الفصل">
+ return <section onClickCapture={playHomeClick} dir="rtl" className="max-w-6xl mx-auto p-4 sm:p-6 pb-24" aria-label="يومك في الفصل">
   <div className="rounded-3xl p-4 sm:p-6 text-white bg-[#1f6fc5] flex items-center flex-wrap gap-4"><Logo size={56}/><div className="flex-1 min-w-44"><h1 className="text-3xl font-extrabold">يومك في الفصل</h1><p className="mt-1 font-bold">{cls.name}</p><p className="text-sm">{per ? `${ls.period?'الحصة الآن':'الحصة القادمة'}: ${per.n}${per.cls?' · '+per.cls:''} (${per.s} – ${per.e})` : 'لا حصة حالية أو قادمة اليوم'}</p></div><Btn onClick={choose}>تبديل الصف</Btn></div>
   <section aria-label="اختصارات الفصل" className="sc-class-shortcuts mt-4 rounded-3xl p-3 sm:p-4 lg:p-5">
    <h2 className="text-2xl lg:text-3xl font-extrabold text-[#0b4767] mb-3">اختصارات الفصل</h2>
