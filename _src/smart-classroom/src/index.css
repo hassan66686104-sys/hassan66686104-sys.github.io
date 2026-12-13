@@ -645,9 +645,9 @@ body:has(header[data-tab].sticky):not(.sc-projector-mode) header[data-tab].stick
 /* Drawer icon plates match the home shortcuts; give white symbols enough contrast. */
 .menu-slide .sc-drawer-icon { box-shadow: 0 3px 5px rgba(15,40,90,.16); }
 body.th-vivid .menu-slide button .sc-drawer-icon { color: white !important; }
-body.th-vivid .menu-slide button:nth-of-type(1) .sc-drawer-icon { background: #1f6fc5 !important; }
-body.th-vivid .menu-slide button:nth-of-type(2) .sc-drawer-icon { background: #15803d !important; }
-body.th-vivid .menu-slide button:nth-of-type(3) .sc-drawer-icon { background: #b45309 !important; }
-body.th-vivid .menu-slide button:nth-of-type(4) .sc-drawer-icon { background: #7c3aed !important; }
+body.th-vivid .menu-slide .sc-drawer-icon { background: #1f6fc5 !important; }
+body.th-vivid .menu-slide [data-drawer-key="data"] .sc-drawer-icon { background: #15803d !important; }
+body.th-vivid .menu-slide [data-drawer-key="wheel"] .sc-drawer-icon { background: #b45309 !important; }
+body.th-vivid .menu-slide [data-drawer-key="contacts"] .sc-drawer-icon { background: #7c3aed !important; }
 body.th-vivid .menu-slide .border-t button:nth-of-type(2) .sc-drawer-icon { background: #146b81 !important; }
 body.th-vivid .menu-slide .border-t button:nth-of-type(3) .sc-drawer-icon { background: #b91c1c !important; }

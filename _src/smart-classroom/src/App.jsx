@@ -402,11 +402,11 @@ function AppInner() {
               {cls && <div className="text-sm font-extrabold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>
               <div className="text-xs text-white font-bold mt-0.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
             </div>
-            {GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !['teams', 'class', 'grades', 'reports'].includes(i.key)) })).filter((g) => g.items.length).map((g) => (
+            {GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !['classes-list', 'teams', 'class', 'grades', 'reports'].includes(i.key)) })).filter((g) => g.items.length).map((g) => (
               <div key={g.title} className="pt-3 pb-1">
                 <div className="px-5 pb-1.5 text-xs font-extrabold text-brand-700">{L(g.title)}</div>
                 {g.items.map((t) => (
-                  <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else { if (t.key === 'tasks') setTaskSeed(null); window.dispatchEvent(new Event('sc-close-wheel')); setTab(t.key) } setMenu(false) }}
+                  <button key={t.key} data-drawer-key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else { if (t.key === 'tasks') setTaskSeed(null); window.dispatchEvent(new Event('sc-close-wheel')); setTab(t.key) } setMenu(false) }}
                     className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-brand-50 text-brand-900 font-extrabold border-e-4 border-brand-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
                     <span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#1f6fc5' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
                 ))}
