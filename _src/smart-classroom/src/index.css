@@ -412,12 +412,12 @@ body.th-vivid header .hdr-row>button:nth-of-type(2){background:linear-gradient(1
 body.th-vivid header .hdr-row>button:nth-of-type(8){background:linear-gradient(180deg,#e879f9,#c026d3)!important}
 /* v59 vivid: colored side menu */
 body.th-vivid aside>div:first-child{background:#1557a8!important;opacity:1!important}
-body.th-vivid aside button>span:first-child{background:#2563eb!important;color:#fff!important;box-shadow:0 3px 0 rgba(0,0,0,.2)}
-body.th-vivid aside button:nth-of-type(2)>span:first-child{background:#16a34a!important}
-body.th-vivid aside button:nth-of-type(3)>span:first-child{background:#ea7a1a!important}
-body.th-vivid aside button:nth-of-type(4)>span:first-child{background:#7c3aed!important}
-body.th-vivid aside button:nth-of-type(5)>span:first-child{background:#dc2638!important}
-body.th-vivid aside button:nth-of-type(6)>span:first-child{background:#0891b2!important}
+body.th-vivid aside button>span:first-child:not(.sc-drawer-icon){background:#2563eb!important;color:#fff!important;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+body.th-vivid aside button:nth-of-type(2)>span:first-child:not(.sc-drawer-icon){background:#16a34a!important}
+body.th-vivid aside button:nth-of-type(3)>span:first-child:not(.sc-drawer-icon){background:#ea7a1a!important}
+body.th-vivid aside button:nth-of-type(4)>span:first-child:not(.sc-drawer-icon){background:#7c3aed!important}
+body.th-vivid aside button:nth-of-type(5)>span:first-child:not(.sc-drawer-icon){background:#dc2638!important}
+body.th-vivid aside button:nth-of-type(6)>span:first-child:not(.sc-drawer-icon){background:#0891b2!important}
 body.th-vivid aside button svg{stroke:#fff}
 body.th-vivid aside>div:first-child button{background:rgba(255,255,255,.2)!important}
 /* v59b: vivid class rows, home tiles, gradient bg */
@@ -641,3 +641,13 @@ body:has(header[data-tab].sticky):not(.sc-projector-mode) header[data-tab].stick
   padding-top:calc(var(--sc-normal-top-inset) + 8px);
   background:#1f6fc5;
 }
+
+/* Drawer icon plates match the home shortcuts; give white symbols enough contrast. */
+.menu-slide .sc-drawer-icon { box-shadow: 0 3px 5px rgba(15,40,90,.16); }
+body.th-vivid .menu-slide button .sc-drawer-icon { color: white !important; }
+body.th-vivid .menu-slide button:nth-of-type(1) .sc-drawer-icon { background: #1f6fc5 !important; }
+body.th-vivid .menu-slide button:nth-of-type(2) .sc-drawer-icon { background: #15803d !important; }
+body.th-vivid .menu-slide button:nth-of-type(3) .sc-drawer-icon { background: #b45309 !important; }
+body.th-vivid .menu-slide button:nth-of-type(4) .sc-drawer-icon { background: #7c3aed !important; }
+body.th-vivid .menu-slide .border-t button:nth-of-type(2) .sc-drawer-icon { background: #146b81 !important; }
+body.th-vivid .menu-slide .border-t button:nth-of-type(3) .sc-drawer-icon { background: #b91c1c !important; }

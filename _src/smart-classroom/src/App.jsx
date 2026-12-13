@@ -51,7 +51,7 @@ const GROUPS = [
     { key: 'reports', label: 'التقارير', icon: '📊' }] },
   { title: 'النظام', items: [{ key: 'settings', label: 'الإعدادات', icon: '⚙️' }, { key: 'data', label: 'البيانات والنسخ', icon: '💾' }] },
 ]
-const MICON = { tasks: 'clipboard', wheel: 'm_wheel', classes: 'm_home', teams: 'm_teams', class: 'm_seat', contacts: 'm_stu', grades: 'm_grades', reports: 'm_reports', settings: 'm_set', data: 'm_data' }
+const MICON = { tasks: 'clipboard', wheel: 'm_wheel', classes: 'm_home', 'classes-list': 'm_class', teams: 'm_teams', class: 'm_seat', contacts: 'm_stu', grades: 'm_grades', reports: 'm_reports', settings: 'm_set', data: 'm_data' }
 const TABS = [...GROUPS.flatMap((g) => g.items), { key: 'groups', label: 'إنشاء فرق', icon: '👥' }] // groups page: reached only from the Teams page
 
 function ClassManager({ classrooms, meta }) {
@@ -410,14 +410,14 @@ function AppInner() {
                 {g.items.map((t) => (
                   <button key={t.key} onClick={() => { if (t.key === 'wheel') openWheel(); else { if (t.key === 'tasks') setTaskSeed(null); window.dispatchEvent(new Event('sc-close-wheel')); setTab(t.key) } setMenu(false) }}
                     className={`w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg ${tab === t.key ? 'bg-brand-50 text-brand-900 font-extrabold border-e-4 border-brand-600' : 'text-slate-800 font-semibold active:bg-slate-100'}`}>
-                    <span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#1f6fc5' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
+                    <span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-2xl" style={{ background: tab === t.key ? '#cfe6ee' : '#e8f1f4', color: '#1f6fc5' }}><Ico n={MICON[t.key]} size="1.5rem" /></span>{L(t.label)}</button>
                 ))}
               </div>
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
-              <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('sc-tour')) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span className="w-11 h-11 rounded-full grid place-items-center" style={{ background: '#e1eef5' }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f6fc5" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>دليل الاستخدام</button>
-              <button data-no-i18n onClick={() => { setMenu(false); setPrefs({ lang: prefs.lang === 'en' ? 'ar' : 'en' }) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span className="w-11 h-11 rounded-full grid place-items-center text-base font-black" style={{ background: '#e1eef5' }}>{prefs.lang === 'en' ? 'ع' : 'EN'}</span>{prefs.lang === 'en' ? 'العربية' : 'English'}</button>
-              <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span className="w-11 h-11 rounded-full grid place-items-center text-2xl" style={{ background: '#fdecec' }}><Ico n="m_out" size="1.5rem" /></span>{L('خروج')}</button>
+              <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('sc-tour')) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0" style={{ background: '#1f6fc5', color: '#fff' }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>دليل الاستخدام</button>
+              <button data-no-i18n onClick={() => { setMenu(false); setPrefs({ lang: prefs.lang === 'en' ? 'ar' : 'en' }) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-base font-black" style={{ background: '#146b81', color: '#fff' }}>{prefs.lang === 'en' ? 'ع' : 'EN'}</span>{prefs.lang === 'en' ? 'العربية' : 'English'}</button>
+              <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-2xl" style={{ background: '#b91c1c', color: '#fff' }}><Ico n="m_out" size="1.5rem" /></span>{L('خروج')}</button>
             </div>
           </aside>
         </div>
