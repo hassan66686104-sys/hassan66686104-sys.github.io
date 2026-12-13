@@ -273,7 +273,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const classPointsMax = useMemo(() => idx.students.reduce((max, student) => Math.max(max, pts.get(student.id) || 0), 0), [idx.students, pts])
   const todayPts = useMemo(() => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const m = new Map(); for (const n of data.sc_notes.values()) if (n.points && new Date(n.created_at) >= t0) m.set(n.student_id, (m.get(n.student_id) || 0) + n.points); return m }, [data.sc_notes])
   const rotateKey = 'sc-rotate-indicators:' + owner
-  const [rotateIndicators, setRotateIndicators] = useState(() => sessionStorage.getItem(rotateKey) === '1')
+  const trioKey = 'sc-trio-indicators:' + owner
+  const [showTrio, setShowTrio] = useState(() => sessionStorage.getItem(trioKey) === '1')
+  const [rotateIndicators, setRotateIndicators] = useState(() => !showTrio && sessionStorage.getItem(rotateKey) === '1')
   const [rotateIndex, setRotateIndex] = useState(0)
   const ROTATION_MS = 8000
   const rotationKeys = ['grades', 'total', 'coins']
@@ -284,11 +286,26 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }, [rotateIndicators])
   const toggleRotation = () => {
     const next = !rotateIndicators
-    if (next) sessionStorage.setItem(rotateKey, '1')
-    else sessionStorage.removeItem(rotateKey)
+    if (next) {
+      sessionStorage.setItem(rotateKey, '1')
+      sessionStorage.removeItem(trioKey)
+      setShowTrio(false)
+    } else sessionStorage.removeItem(rotateKey)
     setRotateIndex(0)
     if (next) setRevealed(emptyReveal())
     setRotateIndicators(next)
+    setSheet(null)
+  }
+  const toggleTrio = () => {
+    const next = !showTrio
+    if (next) {
+      sessionStorage.setItem(trioKey, '1')
+      sessionStorage.removeItem(rotateKey)
+      setRotateIndicators(false)
+      setRotateIndex(0)
+    } else sessionStorage.removeItem(trioKey)
+    setShowTrio(next)
+    setRevealed(emptyReveal())
     setSheet(null)
   }
   const displayKeys = ['grades', 'coins', 'total']
@@ -299,6 +316,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   })
   const pickPbar = (v) => {
     if (rotateIndicators) { sessionStorage.removeItem(rotateKey); setRotateIndicators(false); setRotateIndex(0) }
+    if (showTrio) { sessionStorage.removeItem(trioKey); setShowTrio(false) }
     setRevealed(emptyReveal())
     const next = v === 'off' ? [] : displayKeys.filter(k => k === v ? !nameIndicators.includes(k) : nameIndicators.includes(k))
     setNameIndicators(next)
@@ -317,20 +335,22 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const swipeOrigin = useRef(null)
   const suppressRowClick = useRef(0)
   const activeManual = rotationKeys.filter(k => nameIndicators.includes(k))
+  const canReveal = !rotateIndicators && (showTrio || activeManual.length > 0)
   const revealStep = (id, delta) => setRevealed(current => {
     const open = Object.hasOwn(current.rows, id)
     if (!open && delta > 0) return { ...current, rows: { ...current.rows, [id]: current.version } }
     if (!open) return current
-    if (delta < 0 && current.step === 1) {
+    if (delta < 0 && (showTrio || current.step === 1)) {
       const rows = { ...current.rows }; delete rows[id]
       return { ...current, rows }
     }
+    if (showTrio) return current
     const step = Math.max(1, Math.min(activeManual.length, current.step + delta))
     if (step === current.step) return current
     return { ...current, step, previous: current.step, version: current.version + 1 }
   })
   const swipeDown = (e, id) => {
-    if (rotateIndicators || !activeManual.length || !e.isPrimary || e.button !== 0) return
+    if (!canReveal || !e.isPrimary || e.button !== 0) return
     const card = e.target.closest('[data-metric-swipe-gesture]')
     if (card) try { e.target.setPointerCapture(e.pointerId) } catch {}
     swipeOrigin.current = { id, pid: e.pointerId, x: e.clientX, y: e.clientY, card: !!card }
@@ -340,7 +360,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     swipeOrigin.current = null
     if (!start || start.id !== id || start.pid !== e.pointerId) return
     const x = e.clientX - start.x, y = e.clientY - start.y
-    const step = Object.hasOwn(revealed.rows, id) ? revealed.step : 0
+    const open = Object.hasOwn(revealed.rows, id)
+    const step = open ? revealed.step : 0
     if (start.card && y <= -28 && Math.abs(y) > 1.35 * Math.abs(x) && step > 0 && step < activeManual.length) {
       suppressRowClick.current = performance.now() + 420
       revealStep(id, 1)
@@ -398,9 +419,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const row = (s, big = true) => {
     const open = Object.hasOwn(revealed.rows, s.id)
     const step = open ? Math.min(activeManual.length, revealed.step) : 0
-    const active = rotateIndicators ? (rotateIndex > 0 ? rotationKeys[(rotateIndex - 1) % rotationKeys.length] : null) : activeManual[step - 1]
-    const prior = rotateIndicators ? (rotateIndex > 1 ? rotationKeys[(rotateIndex - 2) % rotationKeys.length] : null) : (open && revealed.rows[s.id] < revealed.version ? activeManual[revealed.previous - 1] : null)
-    const canSwipe = !rotateIndicators && step > 0 && step < activeManual.length
+    const trioOpen = showTrio && open
+    const active = showTrio ? null : rotateIndicators ? (rotateIndex > 0 ? rotationKeys[(rotateIndex - 1) % rotationKeys.length] : null) : activeManual[step - 1]
+    const prior = showTrio ? null : rotateIndicators ? (rotateIndex > 1 ? rotationKeys[(rotateIndex - 2) % rotationKeys.length] : null) : (open && revealed.rows[s.id] < revealed.version ? activeManual[revealed.previous - 1] : null)
+    const canSwipe = !showTrio && !rotateIndicators && step > 0 && step < activeManual.length
     const motionId = rotateIndicators ? `r${rotateIndex}` : `m${revealed.version}`
     const metric = (key, leaving = false) => {
       const kind = key === 'total' ? 'points' : key
@@ -411,7 +433,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       const pointsFill = classPointsMax > 0 ? Math.max(0, Math.min(1, points / classPointsMax)) : 0
       const pointsLevel = pointsFill < 1 / 3 ? 'low' : pointsFill < 2 / 3 ? 'middle' : 'high'
       const value = key === 'grades' ? (barColMax ? `${fmt(sum)}/${fmt(barColMax)}` : '—') : fmt(points)
-      return <div key={`${motionId}-${leaving ? 'out' : 'in'}`} data-metric-kind={kind}
+      return <div key={showTrio ? kind : `${motionId}-${leaving ? 'out' : 'in'}`} data-metric-kind={kind}
         data-metric-layer={leaving ? 'out' : 'in'} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}
         className={`sc-metric-face sc-metric-${kind} ${leaving ? 'sc-metric-leave' : prior ? 'sc-metric-bump' : 'sc-metric-slide'}`}>
         {key === 'coins' ? <QuickCoin student={s} deskStack /> : <div className="sc-metric-orb" data-points-level={key === 'total' ? pointsLevel : undefined}
@@ -423,6 +445,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
       </div>
     }
+    const visible = trioOpen || !!active
     const role = ROLES.find(r => r[0] === s.info?.role)
     return (
     <div key={s.id} data-sid={s.id} role="group" onPointerDown={e => swipeDown(e, s.id)} onPointerUp={e => swipeUp(e, s.id)} onPointerCancel={() => { swipeOrigin.current = null }} onClickCapture={e => { if (e.detail && performance.now() < suppressRowClick.current) { e.stopPropagation(); e.preventDefault() } }} onClick={() => setStu(s)} style={{ touchAction: 'pan-y pinch-zoom' }} className={`w-full grid ${active ? 'grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)]' : 'grid-cols-1 justify-items-center'} items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
@@ -432,9 +455,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {role && <span data-team-role title={role[1]} role="img" aria-label={role[1]} className="absolute bottom-[2px] end-[2px] grid place-items-center w-4 h-4 rounded-full bg-white text-brand-900 text-[10px] leading-none shadow ring-1 ring-slate-300">{<Ico n={{ leader: "crown", speaker: "mic", scribe: "edit", extra: "search" }[role[0]]} size="11" />}</span>}
         </button>
         <button type="button" data-team-student-name title={s.full_name}
-          aria-keyshortcuts={!rotateIndicators && !active && activeManual.length ? 'ArrowRight ArrowLeft' : undefined}
+          aria-keyshortcuts={canReveal && !visible ? 'ArrowRight ArrowLeft' : undefined}
           onKeyDown={e => {
-            if (rotateIndicators || active || !activeManual.length || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return
+            if (!canReveal || visible || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return
             e.preventDefault(); e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(s.id, 1)
             requestAnimationFrame(() => row?.querySelector('[data-labeled-indicators]')?.focus({ preventScroll: true }))
           }} onClick={e => { e.stopPropagation(); setStu(s) }} className="w-full min-w-0 text-center text-xs leading-tight font-extrabold [overflow-wrap:anywhere]">{dn(s.full_name)}</button>
@@ -445,14 +468,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {absent(s) && <span className="text-red-700 text-[10px] font-bold">غائب</span>}
         </span>}
       </div>
-      {active && <div data-labeled-indicators data-metric-swipe-gesture={canSwipe ? '' : undefined} className="sc-metric-deck"
-        tabIndex={!rotateIndicators ? 0 : undefined} role="group" aria-label="مؤشر الطالب" aria-keyshortcuts={!rotateIndicators ? 'ArrowUp ArrowDown' : undefined}
+      {visible && <div data-labeled-indicators data-metric-swipe-gesture={canSwipe ? '' : undefined} className={'sc-metric-deck' + (trioOpen ? ' sc-metric-trio' : '')}
+        tabIndex={!rotateIndicators ? 0 : undefined} role="group" aria-label={trioOpen ? 'مؤشرات الطالب الثلاثة' : 'مؤشر الطالب'} aria-keyshortcuts={trioOpen ? 'ArrowDown' : !rotateIndicators ? 'ArrowUp ArrowDown' : undefined}
         onKeyDown={e => {
-          if (rotateIndicators || e.target !== e.currentTarget || !['ArrowUp', 'ArrowDown'].includes(e.key)) return
+          if (rotateIndicators || e.target !== e.currentTarget || !(trioOpen ? e.key === 'ArrowDown' : ['ArrowUp', 'ArrowDown'].includes(e.key))) return
           e.preventDefault(); e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(s.id, e.key === 'ArrowUp' ? 1 : -1)
-          if (step === 1 && e.key === 'ArrowDown') requestAnimationFrame(() => row?.querySelector('[data-team-student-name]')?.focus({ preventScroll: true }))
+          if ((trioOpen || step === 1) && e.key === 'ArrowDown') requestAnimationFrame(() => row?.querySelector('[data-team-student-name]')?.focus({ preventScroll: true }))
         }}>
-        {prior && prior !== active && metric(prior, true)}{metric(active)}
+        {trioOpen ? rotationKeys.map(key => metric(key)) : <>{prior && prior !== active && metric(prior, true)}{metric(active)}</>}
       </div>}
        {s.info?.vip && <span className="vip-perks col-span-full flex flex-wrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
     </div>
@@ -580,6 +603,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <span className="sc-seat-tool-icon"><Ico n="refresh" size="19" /></span>
               <span className="flex-1"><span className="block font-extrabold">تدوير المؤشرات</span><span className="block text-xs">الدرجات، ثم النقاط، ثم رصيد العملات. تتبدّل الدوائر كل ٨ ثوانٍ.</span></span>
               <Toggle on={rotateIndicators} />
+            </button>}
+            {sheet === 'view' && <button type="button" role="switch" aria-checked={showTrio} data-indicator-trio onClick={toggleTrio} className="w-full flex items-center gap-3 border-b border-blue-100 bg-blue-50 px-4 py-3 text-start text-blue-950">
+              <span className="sc-seat-tool-icon"><Ico n="grid" size="19" /></span>
+              <span className="flex-1"><span className="block font-extrabold">عرض المؤشرات الثلاثة معًا</span><span className="block text-xs">اسحب صف الطالب جانبيًا لإظهار الدرجات والنقاط والعملات جنبًا إلى جنب.</span></span>
+              <Toggle on={showTrio} />
             </button>}
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'pcols' && <>
