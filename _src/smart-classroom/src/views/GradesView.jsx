@@ -5,7 +5,7 @@ import { useMemo, useState, useEffect, useRef, Fragment } from 'react'
 import { insert, update, remove, toast, undo, useStore } from '../lib/store'
 import { fmt, level, fmtDate, todayISO, byName, jewel, dn, arN, AR_STUDENT } from '../lib/utils'
 import { gradeRows, exportGradesExcel, exportGradesPDF } from '../lib/exporters'
-import { saveGrade } from './StudentDrawer'
+import { saveGrade, saveTypedGrade } from './StudentDrawer'
 import CellAttach, { useAttachTick } from '../components/CellAttach'
 import { cellAttachments } from '../lib/attach'
 import { Btn, Modal, Field, inputCls, Avatar, Empty } from '../components/ui'
@@ -73,7 +73,7 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
   }, [gradeIntent, cls.id, idx.columns, clearIntent])
   const onHeadTap = (c) => setColType(c) // single tap on a column title opens the input-type chooser (sorting lives inside it)
   const pctOf = (c, v) => (v == null ? '' : fmt(Math.round((Number(v) / Math.max(1e-9, Number(c.max_score))) * 1000) / 10))
-  const savePct = (c, sid, raw, prev) => { if (raw === '') return saveGrade(c, sid, '', prev); const pp = Math.round(Number(raw)); if (isNaN(pp)) return; const score = Math.round(Math.max(0, Math.min(100, pp)) * Number(c.max_score)) / 100; saveGrade(c, sid, String(score), prev) }
+  const savePct = (c, sid, raw, prev) => { if (raw === '') return saveGrade(c, sid, '', prev); const n = Number(raw); if (!Number.isFinite(n) || n < 0 || n > 100) { toast('النسبة يجب أن تكون من 0 إلى 100', 'error'); return false }; const pp = Math.round(n); const score = Math.round(Math.max(0, Math.min(100, pp)) * Number(c.max_score)) / 100; saveGrade(c, sid, String(score), prev) }
   const [sugOpen, setSugOpen] = useState(false)
   const SUG = { 'سلوك': ['الأدوات', 'الانضباط', 'التأخر', 'الحضور', 'المشاركة', 'النظافة', 'الاحترام', 'التعاون'], 'تدريبات': ['تدريب الدرس', 'تدريب الكتاب', 'تدريب صفي', 'تدريب منزلي'], 'الواجبات': ['واجب اليوم', 'واجب الكتاب', 'واجب إضافي', 'واجب التسميع'], 'الاختبارات القصيرة': ['اختبار قصير ١', 'اختبار قصير ٢', 'اختبار الوحدة', 'اختبار شفهي'], 'الاختبارات': ['اختبار قصير', 'اختبار الوحدة', 'اختبار منتصف الفصل', 'اختبار نهاية الفصل'], 'الدرجات': ['واجب', 'مشاركة', 'اختبار قصير', 'مشروع', 'نشاط'] }
   const sugFor = (v) => SUG[v] || ['المشاركة', 'الواجب', 'النشاط', 'الاختبار', 'التقييم']
@@ -111,7 +111,7 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
       const n = idx.students.length; if (!n) return
       const th = tb.tHead ? tb.tHead.offsetHeight : 0, tf = tb.tFoot ? tb.tFoot.offsetHeight : 0
       const h = Math.floor((b.clientHeight - th - tf - 2) / n)
-      setRh(Math.max(18, Math.min(72, h)))
+      setRh(Math.max(34, Math.min(72, h)))
     }
     const id = setTimeout(run, 60), id2 = setTimeout(run, 600)
     window.addEventListener('resize', run)
@@ -134,11 +134,11 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
     const budget = Math.max(118, Math.min(300, Math.round(vw * 0.46)))
     let need = 0
     try {
-      const c = document.createElement('canvas').getContext('2d'); c.font = '700 13px Cairo, system-ui, sans-serif'
+      const c = document.createElement('canvas').getContext('2d'); c.font = '700 15px Cairo, system-ui, sans-serif'
       for (const st of idx.students) need = Math.max(need, c.measureText(dn(st.full_name)).width)
     } catch { need = 0 }
     const room = budget - 20 - 16 - 24 - 8 - 42 // padding + row number + avatar + gaps
-    const f = need * 1.06 > room && need > 0 ? Math.max(8, 13 * room / need * 0.94) : 13
+    const f = need * 1.06 > room && need > 0 ? Math.max(11, 15 * room / need * 0.94) : 15
     return { budget, f: Math.floor(f * 10) / 10 }
   }, [idx.students.length, idx.students.map((x) => x.full_name).join('|')])
   const [catMenu, setCatMenu] = useState(false)
@@ -310,17 +310,17 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
                 return (
                   <tr key={r.s.id} data-stu={r.s.id} style={rh ? { height: rh } : undefined}>
                                         <td className="px-2 py-0.5 border-t border-slate-100 sticky right-0 z-[15] name-cell min-w-[120px]" style={{ width: nameFit.budget, minWidth: nameFit.budget, maxWidth: nameFit.budget, paddingInlineEnd: 10, paddingInlineStart: 10, boxShadow: '-4px 0 6px -2px rgba(15,46,56,.18)', borderLeft: '2px solid #d4e2f2', '--ncol': view ? mixW(catColor(view), 0.16) : undefined }}>
-                      <div className="flex items-center gap-1"><button title={r.s.full_name} className="flex items-center gap-1 hover:text-brand-700 text-start w-full min-w-0 overflow-hidden" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight truncate" style={{ fontSize: Math.min(nameFit.f, rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) }}>{dn(r.s.full_name)}</span></button><QuickCoin student={r.s} compact /></div>
+                      <div className="flex items-center gap-1"><button title={r.s.full_name} className="flex items-center gap-1 hover:text-brand-700 text-start w-full min-w-0 overflow-hidden" onClick={() => openStudent(r.s.id)}><span className="text-[10px] text-slate-400 w-4 text-center shrink-0">{ri + 1}</span><Avatar student={r.s} size={rh ? Math.max(14, Math.min(30, rh - 8)) : 24} /><span className="font-bold leading-tight truncate" style={{ fontSize: Math.min(nameFit.f, rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15) }}>{dn(r.s.full_name)}</span></button><QuickCoin student={r.s} compact /></div>
                     </td>
                     {groups.map((g) => (<Fragment key={g.name}>{!g.shut && g.cols.map(({ c, ci }) => (
                       <td key={c.id} data-col={c.id} style={{ background: ccm[c.id] ? `linear-gradient(180deg,${mixW(ccm[c.id], 0.34)},${mixW(ccm[c.id], 0.2)})` : catColor(g.name) + '14' }} className="px-0.5 py-0.5 border-t border-slate-100 text-center">
-                        <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], mx = Number(c.max_score), full = v0 != null && Number(v0) >= mx - 1e-9, zero = v0 != null && !full && Number(v0) === 0, ch = rh ? Math.max(16, Math.min(34, rh - 6)) : 32, cf = rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13; const half = (x) => Math.round(x * 2) / 2;
+                        <div className="relative inline-block">{(() => { const it = colTypeOf(c), v0 = r.scores[ci], mx = Number(c.max_score), full = v0 != null && Number(v0) >= mx - 1e-9, zero = v0 != null && !full && Number(v0) === 0, ch = rh ? Math.max(16, Math.min(34, rh - 6)) : 32, cf = rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15; const half = (x) => Math.round(x * 2) / 2;
                           const pw = it === 'done' ? ['منجز', 'غير منجز'] : ['حاضر', 'غائب'], LV = [['ممتاز', 1], ['جيد', .75], ['مقبول', .5], ['ضعيف', .25]], LC = ['border-emerald-300 bg-emerald-50 text-emerald-600', 'border-sky-300 bg-sky-50 text-sky-600', 'border-amber-300 bg-amber-50 text-amber-700', 'border-red-300 bg-red-50 text-red-600'];
                           const curL = v0 == null ? -1 : LV.findIndex((x) => Math.abs(x[1] * mx - Number(v0)) <= 0.25), nxL = v0 == null || curL < 0 ? 0 : curL + 1;
                           const EMO = ['😀', '🙂', '😐', '🙁'], EF = [1, .75, .5, .25], curE = v0 == null ? -1 : EF.findIndex((f2) => Math.abs(f2 * mx - Number(v0)) <= 0.25), nxE = v0 == null || curE < 0 ? 0 : curE + 1;
                           const sv = v0 == null ? 0 : Math.round((Number(v0) / mx) * 5), ok5 = v0 != null && sv >= 1 && sv <= 5 && Math.abs((sv / 5) * mx - Number(v0)) <= 0.26, nv5 = v0 == null || !ok5 ? 1 : sv >= 5 ? 0 : sv + 1;
                           return it === 'yn' ? (
-                          <button key={c.id + ':yn:' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(c.max_score) : full ? '0' : zero ? '' : String(c.max_score), v0)} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: v0 != null && !full && !zero ? Math.max(9, (rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13) - 2) : rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : zero ? 'border-red-300 bg-red-50 text-red-600' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? '✔' : zero ? '✘' : fmt(Number(v0))}</button>
+                          <button key={c.id + ':yn:' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(c.max_score) : full ? '0' : zero ? '' : String(c.max_score), v0)} style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: v0 != null && !full && !zero ? Math.max(9, (rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15) - 2) : rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15 }} className={`pressable w-9 sm:w-12 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : zero ? 'border-red-300 bg-red-50 text-red-600' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? '✔' : zero ? '✘' : fmt(Number(v0))}</button>
                         ) : it === 'done' || it === 'att' ? (
                           <button key={c.id + ':' + it + ':' + v0} onClick={() => saveGrade(c, r.s.id, v0 == null ? String(mx) : full ? '0' : zero ? '' : String(mx), v0)} style={{ height: ch, fontSize: 9 }} className={`pressable w-14 sm:w-16 rounded-lg border font-black ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : full ? 'border-emerald-300 bg-emerald-50 text-emerald-600' : zero ? 'border-red-300 bg-red-50 text-red-600' : 'border-amber-300 bg-amber-50 text-amber-700'}`}>{v0 == null ? '·' : full ? pw[0] : zero ? pw[1] : fmt(Number(v0))}</button>
                         ) : it === 'lvl' ? (
@@ -332,13 +332,13 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
                         ) : it === 'emo' ? (
                           <button key={c.id + ':emo:' + v0} onClick={() => saveGrade(c, r.s.id, nxE > 3 ? '' : String(half(EF[nxE] * mx)), v0)} style={{ height: ch, fontSize: 15 }} className={`pressable w-9 sm:w-12 rounded-lg border ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : curE < 0 ? 'border-amber-300 bg-amber-50 text-amber-700 font-black text-[11px]' : 'border-slate-200 bg-white'}`}>{v0 == null ? '·' : curE < 0 ? fmt(Number(v0)) : EMO[curE]}</button>
                         ) : it === 'pct' ? (<input type="number" min="0" max="100" step="1" data-r={ri} data-c={ci} onKeyDown={onKey}
-                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
+                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={pctOf(c, v0)} key={c.id + ':pct:' + v0} placeholder="٪"
-                          onFocus={(e) => e.target.select()} onBlur={(e) => savePct(c, r.s.id, e.target.value, v0)} />
+                          onFocus={(e) => e.target.select()} onBlur={(e) => { if (savePct(c, r.s.id, e.target.value, v0) === false) e.target.value = pctOf(c, v0) }} />
                         ) : (<input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
-                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(9, Math.min(14, rh * 0.4)) : 13 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
+                          style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={v0 ?? ''} key={c.id + ':score:' + v0}
-                          onFocus={(e) => e.target.select()} onBlur={(e) => saveGrade(c, r.s.id, e.target.value, v0)} />) })()}
+                          onFocus={(e) => e.target.select()} onBlur={(e) => { if (!saveTypedGrade(c, r.s.id, e.target.value, v0)) e.target.value = v0 ?? '' }} />) })()}
                         {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" aria-label={n ? `المرفقات (${n})` : "مرفقات"} className={`absolute top-0 -left-1 inline-flex items-center gap-px leading-none rounded-full text-[10px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}><Ico n="clip" size="1em" />{n > 0 && <span>{n}</span>}</button> })()}</div>
                       </td>
                     ))}

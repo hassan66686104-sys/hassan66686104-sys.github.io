@@ -1,6 +1,7 @@
+import { dragA11y } from '../lib/dragA11y'
 import QuickCoin from '../components/QuickCoin'
 import { useMemo, useState } from 'react'
-import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from 'recharts'
 import { insert, update, remove, toast } from '../lib/store'
 import { fmt, level, byName, dn } from '../lib/utils'
@@ -14,7 +15,7 @@ export default function GroupsView({ cls, idx, openStudent, onExit }) {
   const [hist, setHist] = useState([])
   const [dragId, setDragId] = useState(null)
   const [auto, setAuto] = useState(false)
-  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }))
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }), useSensor(KeyboardSensor))
   const members = useMemo(() => {
     const m = new Map(idx.groups.map((g) => [g.id, []]))
     m.set(null, [])
@@ -57,7 +58,7 @@ export default function GroupsView({ cls, idx, openStudent, onExit }) {
         <Btn size="sm" variant="primary" onClick={addGroup}>＋ مجموعة</Btn>
         {onExit && <button type="button" onClick={onExit} aria-label="إغلاق" title="خروج من وضع التعديل" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-black text-white" style={{ background: '#dc2638' }}>✕</button>}
       </div>
-      <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
+      <DndContext accessibility={dragA11y(id => dn(idx.students.find(s => s.id === id)?.full_name) || 'الطالب', id => id === 'none' ? 'الطلاب بلا مجموعة' : (idx.groups.find(g => g.id === id)?.name || 'المجموعة'))} sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         {idx.groups.length === 0 ? <Empty icon="👥" title="لا توجد مجموعات">أنشئ مجموعات يدويًا أو وزّع الطلاب تلقائيًا.</Empty> : (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
             {perf.map((p, i) => <GroupCard key={p.g.id} p={p} rank={[...perf].sort((a, b) => b.g.points - a.g.points).findIndex((x) => x.g.id === p.g.id) + 1} list={members.get(p.g.id) || []} idx={idx} openStudent={openStudent} />)}
@@ -136,7 +137,7 @@ function Pool({ list, openStudent }) {
 function Chip({ s, leader, onOpen, overlay }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: s.id, disabled: overlay })
   return (
-    <div ref={overlay ? undefined : setNodeRef} {...(overlay ? {} : listeners)} {...(overlay ? {} : attributes)} onClick={() => onOpen?.(s.id)}
+    <div ref={overlay ? undefined : setNodeRef} {...(overlay ? {} : listeners)} {...(overlay ? {} : attributes)} aria-label={dn(s.full_name)} onClick={() => onOpen?.(s.id)}
       style={{ opacity: isDragging ? 0.3 : 1, touchAction: 'manipulation' }}
       className={`flex items-center gap-1.5 rounded-full pl-2.5 pr-0.5 py-0.5 text-xs cursor-grab border ${leader ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} ${overlay ? 'shadow-lg' : ''}`}>
       <Avatar student={s} size={22} />{leader && '👑'}{s.full_name.split(' ').slice(0, 2).join(' ')}{!overlay && <QuickCoin student={s} compact />}

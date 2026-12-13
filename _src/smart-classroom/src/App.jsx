@@ -374,8 +374,8 @@ function AppInner() {
             <div className="px-4 pb-3 text-white relative" style={{ background: '#1f6fc5', paddingTop: 'max(env(safe-area-inset-top), 14px)' }}>
               <button onClick={() => setMenu(false)} aria-label="إغلاق" className="lg:hidden absolute top-2 left-3 w-8 h-8 rounded-full grid place-items-center text-base font-bold bg-white/20 active:bg-white/30">✕</button>
               <div className="flex items-center gap-2 pe-10 lg:pe-0 min-w-0"><div className="text-lg font-extrabold whitespace-nowrap">{prefs.lang === 'en' ? 'Smart Classroom' : 'الفصل الذكي'}</div>
-              {cls && <div className="text-xs font-bold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>
-              <div className="text-[11px] text-white/85 mt-0.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
+              {cls && <div className="text-sm font-extrabold bg-white/20 rounded-lg px-2 py-0.5 truncate max-w-[40%]">{cls.name}</div>}</div>
+              <div className="text-xs text-white font-bold mt-0.5 truncate" dir="ltr" style={{ textAlign: 'right' }}>{st.user?.email}</div>
             </div>
             {GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !['teams', 'class', 'grades', 'reports'].includes(i.key)) })).filter((g) => g.items.length).map((g) => (
               <div key={g.title} className="pt-3 pb-1">
@@ -483,7 +483,8 @@ function ClassroomModal({ value, onClose, onCreated, onAddStudents, classrooms, 
     onClose()
   }
   const del = () => {
-    if (!confirm(`حذف الفصل «${value.name}» نهائيًا؟ سيُحذف معه كل الطلاب والمهام والدرجات، ولا يمكن التراجع عن الحذف.`)) return
+    const count = rows('sc_students').filter(s => s.classroom_id === value.id).length
+    if (!confirm(`حذف الفصل «${value.name}» نهائيًا؟ عدد الطلاب المتأثرين: ${count}. ستُحذف بياناتهم والمهام والدرجات.`)) return
     remove('sc_classrooms', value.id)
     onClose()
   }

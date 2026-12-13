@@ -1,8 +1,9 @@
+import { dragA11y } from '../lib/dragA11y'
 import { Ico } from '../components/Icon'
 import QuickCoin from '../components/QuickCoin'
 import { memo, useMemo, useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react'
 import { ROLES, roleRank } from '../lib/studentdata'
-import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, useDraggable, useDroppable } from '@dnd-kit/core'
 import { update, rows, toast, insert, undo } from '../lib/store'
 import { applyIndicator, setAttendance } from '../lib/actions'
 import { STATUS, fmt, level, byName, todayISO, esc, printHTML, resizeImage, fileToDataURL, dn, showLevels, arN, AR_STUDENT } from '../lib/utils'
@@ -148,7 +149,7 @@ export default function ClassroomView({ cls, idx, data, openStudent, attendanceI
   }, [data.sc_attendance])
   const attCount = useMemo(() => { let p = 0, a = 0; for (const s of idx.students) { const v = attMap.get(s.id); if (v === 'present') p++; else if (v === 'absent') a++ } return { p, a } }, [attMap, idx.students])
 
-  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }))
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }), useSensor(KeyboardSensor))
 
   const setZ = (z) => { const v = Math.round(Math.max(0.5, Math.min(1.8, z)) * 100) / 100; setZoom(v); localStorage.setItem('sc-zoom', v); localStorage.setItem('sc-zoomL-' + goKey, v) }
   useEffect(() => { const v = +localStorage.getItem('sc-zoomL-' + goKey); if (v) setZoom(v) }, [goKey])
@@ -510,7 +511,7 @@ export default function ClassroomView({ cls, idx, data, openStudent, attendanceI
       </div>
       {layout !== 'groups' && <div className="text-xs text-slate-500 ps-2">{['rows', 'horseshoe'].includes(layout) ? 'ترتيب تلقائي لكل الطلاب' : 'اسحب مقبض المجموعة لتحريكها'}</div>}
 
-      <DndContext sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
+      <DndContext accessibility={dragA11y(id => dn(idx.students.find(s => s.id === id)?.full_name) || 'الطالب', id => id === 'tray' ? 'منطقة الانتظار' : `المقعد ${Number(id.split(':')[2]) + 1} في الصف ${Number(id.split(':')[1]) + 1}`)} sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         <div ref={gridRef} className="room-teal rounded-2xl overflow-auto scroll-thin">
           <div className={(layout === 'groups' ? 'inline-block min-w-full' : 'block w-full') + ' p-3 sm:p-4'}>
             <Stage on={layout !== 'groups'} scaleRef={stageScale}>
@@ -697,7 +698,7 @@ const StudentSeat = memo(function StudentSeat({ s, w, zoom, ind, stat, group, ac
   const fs = Math.max(12, Math.round(14 * zoom))
   return (
     <div ref={overlay ? undefined : drag.setNodeRef} {...(overlay ? {} : drag.listeners)} {...(overlay ? {} : drag.attributes)}
-      onClick={() => onClick?.(s)}
+      aria-label={name} onClick={() => onClick?.(s)}
       style={{ width: w, opacity: drag.isDragging ? 0.3 : dim ? 0.25 : 1, borderColor: ind ? ind.color : undefined, touchAction: 'manipulation' }}
       className={`seat-c relative cursor-pointer select-none rounded-2xl flex flex-col items-center py-1 px-0.5 ${picked ? 'z-10' : ''} ${selected ? 'ring-4 ring-white bg-white/25' : ''} ${help ? 'pulse-ring' : ''}`}>
       {att && <span className={`absolute -bottom-2 left-1/2 -translate-x-1/2 z-10 rounded-full text-[11px] px-2 leading-5 text-white font-bold shadow ${att === 'present' ? 'bg-emerald-500' : att === 'absent' ? 'bg-rose-500' : 'bg-slate-400'}`}>{att === 'present' ? '✔ حاضر' : att === 'absent' ? '✖ غائب' : '؟'}</span>}

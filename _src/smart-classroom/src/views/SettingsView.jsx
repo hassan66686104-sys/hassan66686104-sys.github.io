@@ -124,9 +124,10 @@ export default function SettingsView({ setTab, cls, idx }) {
         <nav className="flex flex-wrap gap-4 px-3 py-2 text-brand-800 font-bold text-sm"><a href="./privacy.html">سياسة الخصوصية</a><a href="./help.html">التواصل والمساعدة</a><a href="./about.html">عن الفصل الذكي</a></nav>
         <Card icon={<Ico n="user" />} color="#8b5cf6" title={T('عرض أسماء الطلاب', 'Student names')}>
           <Row icon="" title="">
-            <Chip on={nameMode() === 'short'} onClick={() => { localStorage.setItem('sc-namemode', 'short'); location.reload() }}>{T('الاسم الأول واسم العائلة فقط', 'First and last names only')}</Chip>
+            <Chip on={nameMode() === 'short'} onClick={() => { localStorage.setItem('sc-namemode', 'short'); location.reload() }}>{T('الاسم المختصر (الأول والأخير)', 'Short name (first and last)')}</Chip>
             <Chip on={nameMode() === 'full'} onClick={() => { localStorage.setItem('sc-namemode', 'full'); location.reload() }}>{T('الاسم الكامل', 'Full name')}</Chip>
           </Row>
+          <p className="px-4 pb-3 text-sm text-slate-700">{T('الاسم المختصر يُخفي الأسماء الوسطى فقط، ويبقي الاسم الأخير. لا يغيّر الاسم المسجّل.', 'The short name hides middle names only and keeps the last name. It does not change the saved name.')}</p>
         </Card>
         <Card icon={<Ico n="chart" />} color="#3b82d6" title={T('إظهار مستوى الطلاب وتصنيفهم', 'Show student levels')}>
           <Row icon="" title="">

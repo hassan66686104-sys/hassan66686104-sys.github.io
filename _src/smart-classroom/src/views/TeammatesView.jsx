@@ -369,8 +369,8 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const cols = mode === 'small' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : mode === 'badges' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : 'grid-cols-1 max-w-2xl mx-auto'
   const groupsToShow = idx.groups
 
-  const Item = ({ icon, text, onClick, right }) => (
-    <button onClick={onClick} className="w-full flex items-center gap-3 px-4 py-3 border-b border-slate-100 text-start active:bg-slate-50">
+  const Item = ({ icon, text, onClick, right, danger }) => (
+    <button onClick={onClick} className={`w-full flex items-center gap-3 px-4 py-3 border-b border-slate-100 text-start active:bg-slate-50 ${danger ? 'text-red-800 font-bold' : ''}`}>
       <span className="sc-seat-tool-icon"><Ico n={icon} size="19" /></span><span className="flex-1">{text}</span>{right}
     </button>
   )
@@ -493,15 +493,18 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <div className="h-3 bg-slate-100" />
               <Item icon="dice" text="اختيار مجموعة عشوائية" onClick={() => { setSheet(null); setWheel('team') }} />
               <Item icon="dice" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
-              <Item icon="sparkles" text="مسح سجل الاختيار العشوائي" onClick={() => { saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
               <Item icon="check" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
-              <Item icon="x" text="مسح كل الأيقونات" onClick={() => { setIcons({}); lsSet('sc-sicons', {}); toast('تم مسح الأيقونات'); setSheet(null) }} />
-              <Item icon="table" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm('تصفير نقاط كل الفرق ومسح سجل الاختيار؟ (درجات الطلاب ونقاطهم المتراكمة تبقى كما هي)')) { const t = topToday(); idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null); if (t) showTop(true) } }} />
               <Item icon="trophy" text="الأكثر مشاركة اليوم" onClick={() => { setSheet(null); showTop(false) }} />
               <Item icon="chart" text="مؤشر نقاط الطالب" onClick={cyclePbar} right={<span className="text-xs font-bold text-brand-700">{PBAR[pbar]}</span>} />
               <Item icon="table" text="الأعمدة المحتسبة في المؤشر" onClick={() => setSheet('pcols')} right={<span className="text-xs font-bold text-brand-700">{barCols.length}/{idx.columns.length}</span>} />
               <Item icon="user" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
               <Item icon="image" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />
+              <section className="border-t-2 border-red-200 bg-red-50 mt-3" aria-label="المسح والتصفير">
+                <h3 className="px-4 pt-3 text-sm font-extrabold text-red-900">المسح والتصفير</h3>
+              <Item danger icon="sparkles" text="مسح سجل الاختيار العشوائي" onClick={() => { if (!confirm(`مسح سجل الاختيار في الفصل «${cls.name}»؟ عدد الطلاب في الفصل: ${idx.students.length}. لا تُحذف بياناتهم.`)) return; saveHist({ s: [], t: [] }); toast('تم مسح سجل الاختيار العشوائي') }} />
+              <Item danger icon="x" text="مسح كل الأيقونات" onClick={() => { if (!confirm('مسح كل الأيقونات المحفوظة على هذا الجهاز؟ يشمل هذا جميع الفصول على الجهاز ولا يحذف بيانات الطلاب.')) return; setIcons({}); lsSet('sc-sicons', {}); toast('تم مسح الأيقونات'); setSheet(null) }} />
+              <Item danger icon="table" text="مسح نقاط الفرق والسجل" onClick={() => { if (confirm(`تصفير نقاط الفرق ومسح سجل الاختيار في «${cls.name}»؟ عدد الطلاب في الفصل: ${idx.students.length}. تبقى درجات الطلاب ونقاطهم المتراكمة كما هي.`)) { const t = topToday(); idx.groups.forEach((g) => update('sc_groups', g.id, { points: 0 })); saveHist({ s: [], t: [] }); setSheet(null); if (t) showTop(true) } }} />
+              </section>
             </>}
           </div>
         </div>
@@ -546,7 +549,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <div className="p-3 space-y-2.5">
               <div className="grid grid-cols-5 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addTeam(tg, d)} className={`pressable h-12 rounded-2xl text-xl font-black ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}<button aria-label="نقاط عشوائية" onClick={() => spinPoints(tg)} className="pressable h-12 rounded-2xl text-xl font-black bg-amber-100 text-amber-800">🎲</button></div>
               <div className="grid grid-cols-2 gap-2">
-                <button className="pressable h-12 rounded-2xl border-2 border-slate-200 text-sm font-bold text-slate-700" onClick={() => update('sc_groups', team.id, { points: 0 })}>↺ تصفير النقاط</button>
+                <button className="pressable h-12 rounded-2xl border-2 border-red-200 bg-red-50 text-sm font-bold text-red-800" onClick={() => { const count=idx.students.filter(s=>s.group_id===team.id).length; if (confirm(`تصفير نقاط «${tg.name}» في «${cls.name}»؟ عدد أعضاء الفريق: ${count}. لا تتغيّر الدرجات أو النقاط الفردية.`)) update('sc_groups', team.id, { points: 0 }) }}>↺ تصفير النقاط</button>
                 <button className="pressable h-12 rounded-2xl border-2 border-indigo-200 bg-indigo-50 text-indigo-800 text-sm font-bold" onClick={() => { rolesFor(team.id); toast('🎭 تم توزيع الأدوار', 'success') }}>🎭 توزيع الأدوار</button>
               </div>
             </div>

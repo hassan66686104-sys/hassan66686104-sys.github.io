@@ -3,7 +3,7 @@ import QuickCoin from '../components/QuickCoin'
 import { useMemo, useState } from 'react'
 import { Sheet as ProfileSheet } from './StudentsView'
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { update, remove, insert, upsertBy, findBy } from '../lib/store'
+import { update, remove, insert, upsertBy, findBy, toast } from '../lib/store'
 import { applyIndicator, setAttendance, setTaskStatus } from '../lib/actions'
 import { showLevels, dn, classIndex, level, fmt, fmtDate, fmtDateTime, todayISO, resizeImage, fileToDataURL, byName, TASK_STATUSES, STATUS, ATTENDANCE, NOTE_KINDS } from '../lib/utils'
 import { Drawer, Avatar, Btn, inputCls, Progress, Segmented, Card } from '../components/ui'
@@ -179,7 +179,7 @@ function Grades({ s, idx, stat }) {
               <div className="text-[10px] text-slate-400 leading-none mt-0.5">{fmtDate(c.taken_on)}</div>
             </div>
             <input type="number" inputMode="decimal" min="0" max={c.max_score} step="0.5" placeholder="＋" className="w-16 h-10 text-center text-xl font-extrabold rounded-xl outline-none sf-input" style={{ border: `2px ${v == null ? 'dashed' : 'solid'} ${col}`, background: v == null ? col + '12' : undefined }} defaultValue={v ?? ''} key={c.id + String(v)}
-              onBlur={(e) => saveGrade(c, s.id, e.target.value, v)} />
+              onBlur={(e) => { if (!saveTypedGrade(c, s.id, e.target.value, v)) e.target.value = v ?? '' }} />
             <span className="text-base font-bold text-slate-400 w-8 shrink-0">/{fmt(c.max_score)}</span>
             <button onClick={() => setAtt({ col: c, stu: s })} title="مرفقات" className="me-2 shrink-0 rounded-full px-2 h-8 text-sm font-bold active:scale-95" style={{ background: n ? '#fbbf24' : '#f1f5f9', color: n ? '#451a03' : '#475569', border: '1px solid #cbd5e1' }}><Ico n="clip" />{n ? ' ' + n : ''}</button>
           </div>
@@ -188,6 +188,15 @@ function Grades({ s, idx, stat }) {
       {att && <CellAttach cell={att} onClose={() => setAtt(null)} />}
     </div>
   )
+}
+export function saveTypedGrade(col, studentId, raw, prev) {
+  const v = Number(raw)
+  if (raw !== '' && (!Number.isFinite(v) || v < 0 || v > Number(col.max_score))) {
+    toast(`الدرجة يجب أن تكون من 0 إلى ${col.max_score}`, 'error')
+    return false
+  }
+  saveGrade(col, studentId, raw, prev)
+  return true
 }
 export function saveGrade(col, studentId, raw, prev) {
   const v = raw === '' ? null : Math.max(0, Math.min(Number(col.max_score), Number(raw)))
