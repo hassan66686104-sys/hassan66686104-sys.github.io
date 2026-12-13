@@ -374,10 +374,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }, [sorted, idx.groups])
   const gOf = useMemo(() => new Map(idx.groups.map((g) => [g.id, g])), [idx.groups])
 
-  const addPoints = (s, d) => {
-    insert('sc_notes', { student_id: s.id, kind: d > 0 ? 'participation' : 'improve', body: d > 0 ? (d === 1 ? 'مشاركة صفية' : `نقاط تميّز (+${d})`) : 'خصم نقطة', points: d })
+  const addPoints = (s, d, direct = false) => {
+    const credit = direct && d === 1 && s.info?.vip ? 2 : d
+    insert('sc_notes', { student_id: s.id, kind: d > 0 ? 'participation' : 'improve', body: credit !== d ? 'مشاركة صفية (VIP +2)' : d > 0 ? (d === 1 ? 'مشاركة صفية' : `نقاط تميّز (+${d})`) : 'خصم نقطة', points: credit })
+    // A VIP bonus belongs to the student; the existing team scoring rule stays the same.
     const g = gOf.get(s.group_id); if (g) update('sc_groups', g.id, { points: Math.max(0, (g.points || 0) + d) })
-    playPoints(d)
+    playPoints(credit)
   }
   const addTeam = (g, d) => {
     update('sc_groups', g.id, { points: Math.max(0, (g.points || 0) + d) })
@@ -430,7 +432,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     return (
     <div key={s.id} data-sid={s.id} role="group" onPointerDown={e => swipeDown(e, s.id)} onPointerUp={e => swipeUp(e, s.id)} onPointerCancel={() => { swipeOrigin.current = null }} onClickCapture={e => { if (e.detail && performance.now() < suppressRowClick.current) { e.stopPropagation(); e.preventDefault() } }} onClick={() => setStu(s)} style={{ touchAction: 'pan-y pinch-zoom' }} className={`w-full grid ${trioOpen ? 'sc-team-row-trio' : active ? 'grid-cols-[minmax(0,1.14fr)_minmax(0,2.7fr)]' : 'grid-cols-1 justify-items-center'} items-center gap-x-1.5 gap-y-1 px-2 py-2.5 border-b border-slate-200 text-start team-row ${absent(s) ? 'absent-row' : ''} ${s.info?.vip ? 'vip-box' : ''}`}>
       <div data-team-student-identity className={'min-w-0 flex flex-col items-center gap-1 text-center' + (!visible ? ' w-full max-w-[15rem]' : ' w-full')}>
-        <button type="button" data-team-student-photo aria-label="+1" onClick={e => { e.stopPropagation(); addPoints(s, 1) }} className={'relative grid place-items-center active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')}>
+        <button type="button" data-team-student-photo aria-label={s.info?.vip ? '+2' : '+1'} title={s.info?.vip ? 'إضافة نقطتين للطالب VIP' : 'إضافة نقطة للطالب'} onClick={e => { e.stopPropagation(); addPoints(s, 1, true) }} className={'relative grid place-items-center active:scale-90 transition-transform ' + (s.info?.vip ? 'vip-av ' : '') + (s.info?.role === 'leader' ? 'leader-av' : '')}>
           <Photo s={s} size={big ? 42 : 36} show={photos} />
           {role && <span data-team-role title={role[1]} role="img" aria-label={role[1]} className="absolute bottom-[2px] end-[2px] grid place-items-center w-4 h-4 rounded-full bg-white text-brand-900 text-[10px] leading-none shadow ring-1 ring-slate-300">{<Ico n={{ leader: "crown", speaker: "mic", scribe: "edit", extra: "search" }[role[0]]} size="11" />}</span>}
         </button>
@@ -639,7 +641,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         <div className="fixed inset-0 z-50 bg-black/50 grid place-items-center p-4" onClick={() => setStu(null)}>
           <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3" onClick={() => { const id = stu.id; setStu(null); openStudent(id) }}><Photo s={stu} size={56} show={photos} /><div><div className="font-bold">{dn(stu.full_name)} <QuickCoin student={stu} compact /> <span className="text-xs text-brand-700">📂</span></div><div className="text-xs text-slate-500">{gOf.get(stu.group_id)?.name || 'بدون فريق'} · {arN(pts.get(stu.id), AR_POINT)}</div></div></div>
-            <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d}</button>)}</div>
+            <div className="grid grid-cols-4 gap-2">{[1, 2, 5, -1].map((d) => <button key={d} onClick={() => addPoints(stu, d, true)} className={`py-2 rounded-lg font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}`}>{d > 0 ? '+' : ''}{d === 1 && stu.info?.vip ? '2 VIP' : d}</button>)}</div>
             <button onClick={() => spinPoints(null, (v) => addPoints(stu, v))} className="mt-2 w-full py-2 rounded-lg font-bold bg-amber-100 text-amber-800 inline-flex items-center justify-center gap-2"><Ico n="dice" size="1.2rem" />{spin ? `+${spin.v}` : 'نقاط عشوائية'}</button>
             <button onClick={() => update('sc_students', stu.id, { info: { ...(stu.info || {}), vip: !stu.info?.vip } })} className={'w-full rounded-lg py-2 text-sm font-bold border-2 ' + (stu.info?.vip ? 'bg-amber-300 border-amber-500 text-amber-950' : 'border-amber-300 text-amber-800')}>{stu.info?.vip ? '⭐ VIP (إلغاء)' : '☆ تحديد كـ VIP'}</button>
             {stu.info?.vip && (
