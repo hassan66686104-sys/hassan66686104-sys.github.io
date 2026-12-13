@@ -651,3 +651,12 @@ body.th-vivid .menu-slide [data-drawer-key="wheel"] .sc-drawer-icon { background
 body.th-vivid .menu-slide [data-drawer-key="contacts"] .sc-drawer-icon { background: #7c3aed !important; }
 body.th-vivid .menu-slide .border-t button:nth-of-type(2) .sc-drawer-icon { background: #146b81 !important; }
 body.th-vivid .menu-slide .border-t button:nth-of-type(3) .sc-drawer-icon { background: #b91c1c !important; }
+
+/* Roulette retains its own controls, with the same blue/white toolbar as the main views. */
+.sc-wheel-bar { position:absolute; z-index:10; inset:0 0 auto; padding:calc(var(--sc-normal-top-inset, env(safe-area-inset-top, 0px)) + 6px) env(safe-area-inset-right, 0px) 6px env(safe-area-inset-left, 0px); background:#1f6fc5; border-bottom:1px solid #185da8; box-shadow:0 3px 14px rgba(18,60,115,.4); }
+.sc-wheel-scroll { overflow-x:auto; scrollbar-width:none; overscroll-behavior-inline:contain; touch-action:pan-x; }
+.sc-wheel-scroll::-webkit-scrollbar { display:none; }
+.sc-wheel-row { display:flex; width:max-content; min-width:100%; align-items:center; justify-content:space-around; gap:4px; padding-inline:6px; }
+.sc-wheel-action { background:transparent; min-width:56px; min-height:52px; padding:4px 5px; font-size:12px; font-weight:800; white-space:nowrap; color:#fff; }
+.sc-wheel-action:is(:first-child,:hover,:focus-visible) { background:#ffffff26; }
+.sc-wheel-action:focus-visible { outline:2px solid white; outline-offset:-2px; }

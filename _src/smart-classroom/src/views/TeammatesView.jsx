@@ -659,7 +659,7 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   }
 
   useEffect(() => { try { history.pushState({ scWheel: 1 }, '') } catch {} const pop = () => onClose(); const key = (e) => { if (e.key === 'Escape') onClose() }; window.addEventListener('popstate', pop); window.addEventListener('keydown', key); return () => { window.removeEventListener('popstate', pop); window.removeEventListener('keydown', key); try { if (history.state && history.state.scWheel) history.back() } catch {} } }, [])
-  const btn = 'w-[34px] h-[34px] shrink-0 rounded-full grid place-items-center text-white active:scale-95'
+  const btn = 'sc-wheel-action shrink-0 rounded-xl grid place-content-center justify-items-center gap-1 text-white active:scale-95'
   const bs = (c) => ({ background: c, boxShadow: '0 4px 0 rgba(0,0,0,.22)' })
   return (
     <Stage>
@@ -671,21 +671,24 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
         </div>
         <button onClick={spin} disabled={spinning} className="mt-3 rounded-full text-white font-extrabold px-8 py-3 disabled:opacity-60 inline-flex items-center gap-2" style={bs('#2563eb')}><Ico n="dice" size="1.3rem" />{spinning ? '...' : kind === 'team' ? 'لفّ لاختيار مجموعة' : 'لفّ لاختيار طالب'}</button>
       </div>
-      <div className="absolute top-3 left-3 right-3 z-10 flex flex-row flex-nowrap items-center justify-between gap-1 safe-top" dir="ltr">
-        <button className={btn} style={bs('#16a34a')} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب"><Ico n={kind === 'team' ? 'w_team' : 'w_stu'} size="1.15rem" /></button>
-        <button className={btn} style={bs('#ea7a1a')} onClick={() => setNames(!names)} title="إظهار الأسماء"><Ico n={names ? 'w_eye' : 'w_eyeoff'} size="1.15rem" /></button>
-        <button className={btn} style={bs('#7c3aed')} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت"><Ico n={snd ? 'w_vol' : 'w_mute'} size="1.15rem" /></button>
-        <button className={btn} style={bs('#2563eb')} onClick={() => setShowSet(true)} title="إعدادات العجلة"><Ico n="w_gear" size="1.15rem" /></button>
-        <button className={btn} style={bs('#16a34a')} onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title={`تصفير سجل الاختيار (${hist[key].length})`}><Ico n="w_ref" size="1.15rem" /></button>
-        {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
-        <div className="flex flex-row items-center gap-1" dir="rtl">
-          {[['menu', 'القائمة', '#64748b', 'menu'], ['classes', 'الرئيسية', '#2563eb', 'm_home'], ['cls', 'الفصل', '#16a34a', 'm_class'], ['grades', 'الدرجات', '#ea7a1a', 'm_grades'], ['teams', 'الفرق', '#7c3aed', 'm_teams']].map(([k, lb, c, ic]) => (
-            <button key={k} onClick={() => { if (k === 'teams') onClose(); else window.dispatchEvent(new CustomEvent('sc-nav', { detail: k })) }} aria-label={lb} className="shrink-0 active:scale-95">
-              <span className="w-[34px] h-[34px] rounded-full grid place-items-center text-white" style={{ background: c, boxShadow: '0 4px 0 rgba(0,0,0,.22)' }}>{ic === 'menu' ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg> : <Ico n={ic} size="1.15rem" />}</span>
-                          </button>
-          ))}
+      <nav className="sc-wheel-bar" aria-label="شريط الروليت">
+        <div className="sc-wheel-scroll" dir="rtl">
+          <div className="sc-wheel-row">
+            {[['menu', 'القائمة', 'menu'], ['classes', 'الرئيسية', 'm_home'], ['cls', 'الفصل', 'm_class'], ['grades', 'الدرجات', 'm_grades'], ['teams', 'الفرق', 'm_teams']].map(([k, lb, ic]) => (
+              <button key={k} onClick={() => { if (k === 'teams') onClose(); else window.dispatchEvent(new CustomEvent('sc-nav', { detail: k })) }} aria-label={lb} title={lb} className={btn}>
+                {ic === 'menu' ? <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg> : <Ico n={ic} size="26px" />}
+                <span aria-hidden="true">{lb}</span>
+              </button>
+            ))}
+            <button className={btn} onClick={() => { saveHist({ ...hist, [key]: [] }); toast('تم تصفير سجل الاختيار') }} title={`تصفير سجل الاختيار (${hist[key].length})`} aria-label={`تصفير سجل الاختيار (${hist[key].length})`}><Ico n="w_ref" size="26px" /><span aria-hidden="true">تصفير</span></button>
+            <button className={btn} onClick={() => setShowSet(true)} title="إعدادات العجلة" aria-label="إعدادات العجلة"><Ico n="w_gear" size="26px" /><span aria-hidden="true">الإعدادات</span></button>
+            <button className={btn} onClick={() => { const v = !snd; setSnd(v); setMuted(!v) }} title="الصوت" aria-label="الصوت" aria-pressed={snd}><Ico n={snd ? 'w_vol' : 'w_mute'} size="26px" /><span aria-hidden="true">الصوت</span></button>
+            <button className={btn} onClick={() => setNames(!names)} title="إظهار الأسماء" aria-label="إظهار الأسماء" aria-pressed={names}><Ico n={names ? 'w_eye' : 'w_eyeoff'} size="26px" /><span aria-hidden="true">الأسماء</span></button>
+            <button className={btn} onClick={() => setKind(kind === 'team' ? 'student' : 'team')} title="تبديل عجلة الفرق / الطلاب" aria-label="تبديل عجلة الفرق / الطلاب"><Ico n={kind === 'team' ? 'w_team' : 'w_stu'} size="26px" /><span aria-hidden="true">تبديل</span></button>
+          </div>
         </div>
-      </div>
+      </nav>
+      {showSet && <WheelSettings onClose={() => setShowSet(false)} />}
       {win && (
         <div className={`absolute inset-0 z-[30] bg-black/85 grid place-items-center p-4 fade-in ${leaving ? 'vip-out' : ''}`} onClick={() => closeWin()}>
           <Fireworks />
