@@ -18,6 +18,11 @@ const TABLE_NAMES = { sc_classrooms: 'فصل', sc_students: 'طالب', sc_group
 const ACTIONS = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' }
 
 export default function DataView({ cls, idx, data, classrooms, setClassId }) {
+  const account = getState().user
+  const [displayMatch, setDisplayMatch] = useState(null)
+  const shownAccount = displayMatch && account?.id === displayMatch.id && account.email === displayMatch.original
+    ? { ...account, email: displayMatch.verified }
+    : account
   const [preview, setPreview] = useState(null)
   const [showInd, setShowInd] = useState(false)
   const [audit, setAudit] = useState(null)
@@ -181,10 +186,17 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
           <button className={gb} style={{ background: jewel('#0ea5e9') }} onClick={loadAudit}>عرض آخر 300 تعديل</button>
         </Section>
 
-        {!isDemoMode() && getState().user?.email && (
-          <Section icon="user" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={getState().user.email}>
-            <PasswordSettings key={getState().user.email} user={getState().user} buttonClass={gb} />
-            <EmailSettings key={getState().user.id} user={getState().user} buttonClass={gb} />
+        {!isDemoMode() && shownAccount?.email && (
+          <Section icon="user" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={shownAccount.email}>
+            <PasswordSettings key={shownAccount.id + ':' + shownAccount.email} user={shownAccount} buttonClass={gb} />
+            <EmailSettings key={shownAccount.id} user={shownAccount} buttonClass={gb} onVerifiedDisplay={(verified) => {
+              const current = getState().user
+              if (current?.id === shownAccount.id && current.email === shownAccount.email) {
+                setDisplayMatch({ id: current.id, original: current.email, verified })
+                return true
+              }
+              return false
+            }} />
           </Section>
         )}
       </div>
@@ -272,7 +284,7 @@ function PasswordSettings({ user, buttonClass }) {
   </>)
 }
 
-function EmailSettings({ user, buttonClass }) {
+function EmailSettings({ user, buttonClass, onVerifiedDisplay }) {
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -290,7 +302,8 @@ function EmailSettings({ user, buttonClass }) {
       const problem = await checkSecurityAccount(user, nextEmail)
       if (problem === 'email-target' || problem === 'email-other') {
         setConfirming(false)
-        setFinding(problem)
+        const refreshed = problem === 'email-target' && !confirming && onVerifiedDisplay(nextEmail)
+        setFinding(refreshed ? 'display-updated' : problem)
         return
       }
       if (problem) { setError(SECURITY_CHECK_MESSAGES[problem] + ' لم يُرسل طلب تغيير البريد.'); return }
@@ -320,7 +333,9 @@ function EmailSettings({ user, buttonClass }) {
         </label>
         {confirming && !requested && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">هل تريد طلب تأكيد تغيير بريد الدخول؟ لا تسجّل الخروج حتى يظهر البريد الجديد في الحساب وتجرب الدخول به.</p>}
         {requested && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">قُدّم الطلب. هذا لا يؤكد إرسال البريد أو تغييره. راجع الوارد والبريد غير المرغوب فيه في العنوانين. بعد التأكيد، حدّث صفحة «الحساب والأمان» دون تسجيل الخروج. إذا بقي العنوان القديم، لم يكتمل التغيير.</p>}
-        {finding && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">{finding === 'email-target'
+        {finding && <p role="status" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-700">{finding === 'display-updated'
+          ? 'البريد الذي أدخلته مسجّل بالفعل لهذا الحساب. حدّثنا عرضه هنا فقط. لم نغيّر حسابك أو نرسل رسالة. لا تسجّل الخروج.'
+          : finding === 'email-target'
           ? 'البريد الذي أدخلته هو بريد هذا الحساب المسجّل على الخادم بالفعل. لم يُرسل طلب تغيير. لا تسجّل الخروج؛ البريد الظاهر في هذه الصفحة لم يتحدّث بعد.'
           : 'البريد الذي أدخلته لا يطابق البريد المسجّل لهذا الحساب على الخادم. لم يُرسل طلب تغيير. اترك الجلسة مفتوحة.'}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
