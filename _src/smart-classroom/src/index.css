@@ -680,3 +680,20 @@ html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
 html[dir=ltr] .sc-metric-back { --sc-metric-offset:-22%; }
 @keyframes sc-indicator-enter { from { transform:translateX(var(--sc-metric-offset));opacity:0; } to { transform:none;opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .sc-metric-slide { animation:none; } }
+
+/* A narrow gesture surface: the rest of the row keeps normal page scrolling. */
+.sc-metric-deck[data-metric-flip-gesture] { touch-action:none; }
+.sc-metric-paper { position:relative; isolation:isolate; }
+.sc-metric-paper::after {
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  border-radius:inherit; transform-origin:top center;
+  background:linear-gradient(172deg,#f8fbff 8%,#ebf4fd 64%,#c2d5ea 100%);
+  box-shadow:inset 0 -2px 2px #53769b55,0 8px 11px #1e3c6050;
+  animation:sc-paper-lift 1050ms cubic-bezier(.38,.18,.42,.98) both;
+}
+@keyframes sc-paper-lift {
+  0% { transform:perspective(230px) rotateX(0deg);opacity:1; }
+  48% { transform:perspective(230px) rotateX(58deg);opacity:1; }
+  100% { transform:perspective(230px) rotateX(112deg);opacity:0; }
+}
+@media (prefers-reduced-motion: reduce) { .sc-metric-paper::after { content:none; animation:none; } }

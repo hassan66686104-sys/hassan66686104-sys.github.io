@@ -317,17 +317,26 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const revealStep = (id, delta) => setRevealed(current => ({ ...current, [id]: { step: Math.max(0, Math.min(activeManual.length, (current[id]?.step || 0) + delta)), backward: delta < 0 } }))
   const swipeDown = (e, id) => {
     if (rotateIndicators || !activeManual.length || !e.isPrimary || e.button !== 0) return
-    swipeOrigin.current = { id, pid: e.pointerId, x: e.clientX, y: e.clientY }
+    const card = e.target.closest('[data-metric-flip-gesture]')
+    if (card) try { e.target.setPointerCapture(e.pointerId) } catch {}
+    swipeOrigin.current = { id, pid: e.pointerId, x: e.clientX, y: e.clientY, card: !!card }
   }
   const swipeUp = (e, id) => {
     const start = swipeOrigin.current
     swipeOrigin.current = null
     if (!start || start.id !== id || start.pid !== e.pointerId) return
     const x = e.clientX - start.x, y = e.clientY - start.y
+    const step = revealed[id]?.step || 0
+    if (start.card && y <= -28 && Math.abs(y) > 1.35 * Math.abs(x) && step > 0 && step < activeManual.length) {
+      suppressRowClick.current = performance.now() + 420
+      revealStep(id, 1)
+      return
+    }
     if (Math.abs(x) < 44 || Math.abs(x) < 1.4 * Math.abs(y)) return
     suppressRowClick.current = performance.now() + 420
     const forward = document.dir === 'ltr' ? x < 0 : x > 0
-    revealStep(id, forward ? 1 : -1)
+    if (!step && forward) revealStep(id, 1)
+    else if (step && !forward) revealStep(id, -1)
   }
   const PBAR = { grades: 'مجموع الدرجات', coins: 'رصيد العملات', total: 'مجموع النقاط', off: 'إخفاء المؤشر' }
   const [top, setTop] = useState(null)
@@ -376,7 +385,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     const step = Math.min(activeManual.length, revealed[s.id]?.step || 0)
     const backward = !rotateIndicators && revealed[s.id]?.backward
     const visibleIndicators = rotateIndicators ? (rotateIndex ? [rotationKeys[rotateIndex - 1]] : []) : (step ? [activeManual[step - 1]] : [])
-    const sliding = key => visibleIndicators.includes(key) ? `sc-metric-slide ${backward ? 'sc-metric-back' : ''}` : ''
+    const flipping = rotateIndicators || step > 1 || backward
+    const sliding = key => !visibleIndicators.includes(key) ? '' : flipping ? 'sc-metric-paper' : 'sc-metric-slide'
+    const canFlip = !rotateIndicators && step > 0 && step < activeManual.length
     const mountedIndicator = key => rotateIndicators || visibleIndicators.includes(key)
     const metricVisibility = key => visibleIndicators.includes(key) ? undefined : { display: 'none' }
     const role = ROLES.find(r => r[0] === s.info?.role)
@@ -395,7 +406,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {absent(s) && <span className="text-red-700 text-[10px] font-bold">غائب</span>}
         </span>}
       </div>
-      {visibleIndicators.length > 0 && <div dir="rtl" data-labeled-indicators className="grid min-w-0 gap-1 overflow-hidden rounded-lg" style={{gridTemplateColumns: `repeat(${visibleIndicators.length}, minmax(0, 1fr))`}}>
+      {visibleIndicators.length > 0 && <div dir="rtl" data-labeled-indicators data-metric-flip-gesture={canFlip ? '' : undefined} className="grid min-w-0 gap-1 overflow-hidden rounded-lg sc-metric-deck" style={{gridTemplateColumns: `repeat(${visibleIndicators.length}, minmax(0, 1fr))`}}>
         {mountedIndicator('grades') && (() => {
           const sum = barSum(s.id), fraction = barColMax ? Math.max(0, Math.min(1, sum / barColMax)) : 0
           const value = barColMax ? `${fmt(sum)}/${fmt(barColMax)}` : '—'
@@ -408,7 +419,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         {mountedIndicator('coins') && <span data-preview-metric="coins" style={metricVisibility('coins')} className={'flex flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-200 bg-amber-50 px-0.5 py-1.5 text-amber-950 ' + sliding('coins')}><span className="text-[10px] leading-tight text-center font-bold">رصيد العملات</span><QuickCoin student={s} compact stacked /></span>}
        </div>}
        {!rotateIndicators && activeManual.length > 0 && <div className="col-span-full flex justify-center gap-2 mt-0.5">
-         {step < activeManual.length && <button type="button" data-indicator-reveal onClick={e => { e.stopPropagation(); revealStep(s.id, 1) }} className="min-h-9 rounded-full border border-blue-100 bg-blue-50 px-3 text-[11px] font-bold text-blue-900">{step === 0 ? 'اسحب جانبيًا لكشف المؤشرات' : 'المؤشر التالي'}</button>}
+         {step < activeManual.length && <button type="button" data-indicator-reveal onClick={e => { e.stopPropagation(); revealStep(s.id, 1) }} className="min-h-9 rounded-full border border-blue-100 bg-blue-50 px-3 text-[11px] font-bold text-blue-900">{step === 0 ? 'اسحب جانبيًا لكشف المؤشرات' : 'اقلب للأعلى أو اضغط للتالي'}</button>}
          {step > 0 && <button type="button" data-indicator-prev onClick={e => { e.stopPropagation(); revealStep(s.id, -1) }} className="min-h-9 rounded-full px-3 text-[11px] font-bold text-blue-900">رجوع</button>}
        </div>}
        {s.info?.vip && <span className="vip-perks col-span-full flex flex-wrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
@@ -535,7 +546,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <div className="sc-seat-tools-head"><h2><Ico n={sheet === 'view' ? 'eye' : sheet === 'pcols' ? 'table' : 'w_gear'} /> {sheet === 'view' ? 'عرض الفرق' : sheet === 'pcols' ? 'أعمدة مؤشر الطالب' : 'أدوات الفرق'}</h2><button type="button" onClick={() => setSheet(null)} aria-label="إغلاق أدوات الفرق"><Ico n="x" /></button></div>
             {sheet === 'view' && <button type="button" role="switch" aria-checked={rotateIndicators} data-indicator-rotation onClick={toggleRotation} className="w-full flex items-center gap-3 border-b border-blue-100 bg-blue-50 px-4 py-3 text-start text-blue-950">
               <span className="sc-seat-tool-icon"><Ico n="refresh" size="19" /></span>
-              <span className="flex-1"><span className="block font-extrabold">تدوير المؤشرات</span><span className="block text-xs">الدرجات، ثم النقاط، ثم رصيد العملات. يتبدّل العرض كل ٨ ثوانٍ.</span></span>
+              <span className="flex-1"><span className="block font-extrabold">تدوير المؤشرات</span><span className="block text-xs">الدرجات، ثم النقاط، ثم رصيد العملات. تنقلب البطاقة للأعلى كل ٨ ثوانٍ.</span></span>
               <Toggle on={rotateIndicators} />
             </button>}
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
