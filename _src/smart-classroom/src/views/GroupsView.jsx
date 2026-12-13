@@ -61,7 +61,7 @@ export default function GroupsView({ cls, idx, openStudent, onExit }) {
       <DndContext accessibility={dragA11y(id => dn(idx.students.find(s => s.id === id)?.full_name) || 'الطالب', id => id === 'none' ? 'الطلاب بلا مجموعة' : (idx.groups.find(g => g.id === id)?.name || 'المجموعة'))} sensors={sensors} onDragStart={(e) => setDragId(e.active.id)} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         {idx.groups.length === 0 ? <Empty icon="👥" title="لا توجد مجموعات">أنشئ مجموعات يدويًا أو وزّع الطلاب تلقائيًا.</Empty> : (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {perf.map((p, i) => <GroupCard key={p.g.id} p={p} rank={[...perf].sort((a, b) => b.g.points - a.g.points).findIndex((x) => x.g.id === p.g.id) + 1} list={members.get(p.g.id) || []} idx={idx} openStudent={openStudent} />)}
+            {perf.map((p, i) => <GroupCard key={p.g.id} className={cls.name} p={p} rank={[...perf].sort((a, b) => b.g.points - a.g.points).findIndex((x) => x.g.id === p.g.id) + 1} list={members.get(p.g.id) || []} idx={idx} openStudent={openStudent} />)}
           </div>
         )}
         <Pool list={members.get(null)} openStudent={openStudent} />
@@ -82,7 +82,7 @@ export default function GroupsView({ cls, idx, openStudent, onExit }) {
   )
 }
 
-function GroupCard({ p, rank, list, idx, openStudent }) {
+function GroupCard({ className, p, rank, list, idx, openStudent }) {
   const { g } = p
   const { setNodeRef, isOver } = useDroppable({ id: g.id })
   const pts = (d) => { update('sc_groups', g.id, { points: (g.points || 0) + d }); playPoints(d) }
@@ -93,7 +93,6 @@ function GroupCard({ p, rank, list, idx, openStudent }) {
         <input type="color" value={g.color} onChange={(e) => update('sc_groups', g.id, { color: e.target.value })} className="w-7 h-7 rounded border-0 bg-transparent" />
         <input className="font-bold bg-transparent flex-1 min-w-0 focus:bg-white rounded px-1" defaultValue={g.name} key={g.name} onBlur={(e) => e.target.value.trim() && e.target.value !== g.name && update('sc_groups', g.id, { name: e.target.value.trim() })} />
         {rank <= 3 && g.points > 0 && <span title="الترتيب">{['🥇', '🥈', '🥉'][rank - 1]}</span>}
-        <button className="text-slate-400 hover:text-red-500 text-sm" onClick={() => confirm(`حذف «${g.name}»؟ يبقى الطلاب بدون مجموعة.`) && remove('sc_groups', g.id)}>🗑</button>
       </div>
       <div className="p-3 space-y-2">
         <div className="flex items-center gap-2">
@@ -118,6 +117,9 @@ function GroupCard({ p, rank, list, idx, openStudent }) {
         <div className="flex flex-wrap gap-1.5 min-h-[40px]">
           {list.map((s) => <Chip key={s.id} s={s} leader={g.leader_id === s.id} onOpen={openStudent} />)}
           {!list.length && <div className="text-xs text-slate-400 py-2">اسحب الطلاب إلى هنا</div>}
+        </div>
+        <div className="mt-3 border-t border-red-200 pt-2">
+          <Btn size="sm" variant="danger" data-delete-group onClick={() => confirm(`حذف المجموعة «${g.name}» من الفصل «${className}»؟ عدد الطلاب المتأثرين: ${list.length}. يبقى الطلاب وسجلاتهم، وتُحذف المجموعة ونقاطها.`) && remove('sc_groups', g.id)}>حذف المجموعة</Btn>
         </div>
       </div>
     </div>

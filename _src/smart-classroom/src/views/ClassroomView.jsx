@@ -222,7 +222,8 @@ export default function ClassroomView({ cls, idx, data, openStudent, attendanceI
   const deleteRow = (r) => {
     const n = idx.students.filter((s) => s.seat_row === r).length
     if (cls.rows_count <= 1) return
-    if (!confirm(n ? `في هذا الصف ${arN(n, AR_STUDENT)} سينتقلون إلى منطقة الانتظار. حذف الصف؟` : 'حذف هذا الصف؟')) return
+    const shifted = idx.students.filter(s => s.seat_row != null && s.seat_row > r).length
+    if (!confirm(`حذف صف المقاعد «${rowLabel(r)}» من الفصل «${cls.name}»؟ عدد الطلاب المتأثرين: ${n + shifted}. إلى الانتظار: ${n}؛ تتغيّر أرقام صفوفهم: ${shifted}. لا تُحذف سجلات الطلاب.`)) return
     for (const s of idx.students) {
       if (s.seat_row === r) update('sc_students', s.id, { seat_row: null, seat_col: null })
       else if (s.seat_row > r) update('sc_students', s.id, { seat_row: s.seat_row - 1 })
@@ -597,7 +598,7 @@ export default function ClassroomView({ cls, idx, data, openStudent, attendanceI
                     <button onClick={() => selectRow(r)} title="تحديد الصف" className="hover:text-brand-700 px-0.5"><Ico n="check" /></button>
                     <button onClick={() => moveRow(r, -1)} title="تحريك للأمام" className="hover:text-brand-700 px-0.5">▲</button>
                     <button onClick={() => moveRow(r, 1)} title="تحريك للخلف" className="hover:text-brand-700 px-0.5">▼</button>
-                    <button onClick={() => deleteRow(r)} title="حذف الصف" className="hover:text-red-600 px-0.5">✕</button>
+                    <button onClick={() => deleteRow(r)} title="حذف صف المقاعد" aria-label="حذف صف المقاعد" className="rounded border border-red-200 bg-red-50 px-1 text-red-800">✕</button>
                   </div>
                 </div>
                 <div className="flex gap-2">

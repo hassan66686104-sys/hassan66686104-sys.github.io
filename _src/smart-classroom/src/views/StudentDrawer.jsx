@@ -295,7 +295,12 @@ function Manage({ s, idx, classrooms, onClose }) {
     update('sc_students', s.id, { classroom_id: target, seat_row: null, seat_col: null, group_id: null })
     onClose()
   }
-  const del = () => { if (confirm(`حذف الطالب «${s.full_name}» وكل درجاته وسجلاته نهائيًا؟`)) { remove('sc_students', s.id); onClose() } }
+  const del = () => {
+    const label = classrooms.find(c => c.id === s.classroom_id)?.name
+    if (!confirm(`حذف الطالب «${s.full_name}»${label ? ` من الفصل «${label}»` : ''} نهائيًا؟ عدد الطلاب المتأثرين: 1. ستُحذف درجاته وسجلاته.`)) return
+    remove('sc_students', s.id)
+    onClose()
+  }
   return (
     <>
       <ProfileSheet embed s={s} idx={idx} />
