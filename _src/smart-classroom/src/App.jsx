@@ -158,8 +158,7 @@ function AppInner() {
   const [classModal, setClassModal] = useState(null) // null | 'new' | classroom
   const [gradeIntent, setGradeIntent] = useState(null)
   const [projector, setProjector] = useState(false)
-  const [projectorPhotos, setProjectorPhotos] = useState(false)
-  const openProjector = () => { setProjectorPhotos(false); setProjector(true); try { document.documentElement.requestFullscreen?.().catch(() => {}) } catch {} }
+  const openProjector = () => { setProjector(true); try { document.documentElement.requestFullscreen?.().catch(() => {}) } catch {} }
   const changeProjectorTeam = (id, delta) => {
     const g = idx?.groups.find(x => x.id === id)
     if (!g) return
@@ -463,7 +462,7 @@ function AppInner() {
         </div>
       )}
       {cls && <ClassTools open={tools} onClose={() => setTools(false)} cls={cls} idx={idx} data={st.data} />}
-      {projector && cls && <ProjectorView model={projectorModel(idx, cls, projectorPhotos)} close={() => setProjector(false)} addPoints={changeProjectorTeam} photos={projectorPhotos} setPhotos={setProjectorPhotos} />}
+      {projector && cls && <ProjectorView model={projectorModel(idx)} close={() => setProjector(false)} addPoints={changeProjectorTeam} />}
       <Tour />
       <Toasts toasts={st.toasts} />
     </div>
