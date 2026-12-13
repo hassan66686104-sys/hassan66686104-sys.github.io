@@ -464,7 +464,7 @@ export const EN_DICT = {
 "التنبيهات تعمل ✔️ سيصلك إشعار عند انتهاء كل قسم": "Alerts are working. You will get a notification when each section ends",
 "تعذّر حفظ تعديل:": "Could not save the edit:",
 "اسحب جانبيًا لكشف المؤشرات": "Swipe sideways to reveal indicators",
-"اسحب للأعلى أو اضغط للتالي": "Swipe up or tap for the next indicator",
+"مؤشر الطالب": "Student indicator",
 "المؤشر التالي": "Next indicator",
 "تدوير المؤشرات": "Rotate indicators",
 "الدرجات، ثم النقاط، ثم رصيد العملات. تتبدّل الدوائر كل ٨ ثوانٍ.": "Grades, points, then coin balance. Circles change every 8 seconds.",

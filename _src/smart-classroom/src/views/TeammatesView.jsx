@@ -285,7 +285,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     if (next) sessionStorage.setItem(rotateKey, '1')
     else sessionStorage.removeItem(rotateKey)
     setRotateIndex(0)
-    if (next) setRevealed({})
+    if (next) setRevealed(emptyReveal())
     setRotateIndicators(next)
     setSheet(null)
   }
@@ -297,7 +297,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   })
   const pickPbar = (v) => {
     if (rotateIndicators) { sessionStorage.removeItem(rotateKey); setRotateIndicators(false); setRotateIndex(0) }
-    setRevealed({})
+    setRevealed(emptyReveal())
     const next = v === 'off' ? [] : displayKeys.filter(k => k === v ? !nameIndicators.includes(k) : nameIndicators.includes(k))
     setNameIndicators(next)
     localStorage.setItem('sc-name-indicators-v1', JSON.stringify(next))
@@ -309,16 +309,23 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const barCols = idx.columns.filter((c) => !exCols.includes(c.id))
   const barColMax = barCols.reduce((a, c) => a + (Number(c.max_score) || 0), 0)
   const barSum = (sid) => { const g = idx.grades.get(sid); let s = 0; if (g) for (const c of barCols) { const v = g.get(c.id)?.score; if (v != null && v !== '') s += Number(v) || 0 } return s }
-  const [revealed, setRevealed] = useState({})
-  useEffect(() => { setRevealed({}) }, [cls.id])
+  const emptyReveal = () => ({ step: 1, previous: 0, version: 0, rows: {} })
+  const [revealed, setRevealed] = useState(emptyReveal)
+  useEffect(() => { setRevealed(emptyReveal()) }, [cls.id])
   const swipeOrigin = useRef(null)
   const suppressRowClick = useRef(0)
   const activeManual = rotationKeys.filter(k => nameIndicators.includes(k))
   const revealStep = (id, delta) => setRevealed(current => {
-    const previous = current[id]?.step || 0
-    const step = Math.max(0, Math.min(activeManual.length, previous + delta))
-    if (step === previous) return current
-    return { ...current, [id]: { step, previous, version: (current[id]?.version || 0) + 1 } }
+    const open = Object.hasOwn(current.rows, id)
+    if (!open && delta > 0) return { ...current, rows: { ...current.rows, [id]: current.version } }
+    if (!open) return current
+    if (delta < 0 && current.step === 1) {
+      const rows = { ...current.rows }; delete rows[id]
+      return { ...current, rows }
+    }
+    const step = Math.max(1, Math.min(activeManual.length, current.step + delta))
+    if (step === current.step) return current
+    return { ...current, step, previous: current.step, version: current.version + 1 }
   })
   const swipeDown = (e, id) => {
     if (rotateIndicators || !activeManual.length || !e.isPrimary || e.button !== 0) return
@@ -331,7 +338,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     swipeOrigin.current = null
     if (!start || start.id !== id || start.pid !== e.pointerId) return
     const x = e.clientX - start.x, y = e.clientY - start.y
-    const step = revealed[id]?.step || 0
+    const step = Object.hasOwn(revealed.rows, id) ? revealed.step : 0
     if (start.card && y <= -28 && Math.abs(y) > 1.35 * Math.abs(x) && step > 0 && step < activeManual.length) {
       suppressRowClick.current = performance.now() + 420
       revealStep(id, 1)
@@ -387,12 +394,12 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const rolesAll = () => { for (const g of idx.groups) rolesFor(g.id); toast('🎭 تم توزيع الأدوار عشوائيًا', 'success') }
   const row = (s, big = true) => {
-    const item = revealed[s.id]
-    const step = Math.min(activeManual.length, item?.step || 0)
+    const open = Object.hasOwn(revealed.rows, s.id)
+    const step = open ? Math.min(activeManual.length, revealed.step) : 0
     const active = rotateIndicators ? (rotateIndex > 0 ? rotationKeys[(rotateIndex - 1) % rotationKeys.length] : null) : activeManual[step - 1]
-    const prior = rotateIndicators ? (rotateIndex > 1 ? rotationKeys[(rotateIndex - 2) % rotationKeys.length] : null) : activeManual[(item?.previous || 0) - 1]
+    const prior = rotateIndicators ? (rotateIndex > 1 ? rotationKeys[(rotateIndex - 2) % rotationKeys.length] : null) : (open && revealed.rows[s.id] < revealed.version ? activeManual[revealed.previous - 1] : null)
     const canSwipe = !rotateIndicators && step > 0 && step < activeManual.length
-    const motionId = rotateIndicators ? `r${rotateIndex}` : `m${item?.version || 0}`
+    const motionId = rotateIndicators ? `r${rotateIndex}` : `m${revealed.version}`
     const metric = (key, leaving = false) => {
       const kind = key === 'total' ? 'points' : key
       const label = { grades: 'الدرجات', total: 'النقاط', coins: 'رصيد العملات' }[key]
@@ -425,12 +432,17 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {absent(s) && <span className="text-red-700 text-[10px] font-bold">غائب</span>}
         </span>}
       </div>
-      {active && <div data-labeled-indicators data-metric-swipe-gesture={canSwipe ? '' : undefined} className="sc-metric-deck">
+      {active && <div data-labeled-indicators data-metric-swipe-gesture={canSwipe ? '' : undefined} className="sc-metric-deck"
+        tabIndex={!rotateIndicators ? 0 : undefined} role="group" aria-label="مؤشر الطالب" aria-keyshortcuts={!rotateIndicators ? 'ArrowUp ArrowDown' : undefined}
+        onKeyDown={e => {
+          if (rotateIndicators || e.target !== e.currentTarget || !['ArrowUp', 'ArrowDown'].includes(e.key)) return
+          e.preventDefault(); e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(s.id, e.key === 'ArrowUp' ? 1 : -1)
+          if (step === 1 && e.key === 'ArrowDown') requestAnimationFrame(() => row?.querySelector('[data-indicator-reveal]')?.focus({ preventScroll: true }))
+        }}>
         {prior && prior !== active && metric(prior, true)}{metric(active)}
       </div>}
-       {!rotateIndicators && activeManual.length > 0 && <div className="col-span-full flex justify-center gap-2 mt-0.5">
-         {step < activeManual.length && <button type="button" data-indicator-reveal onClick={e => { e.stopPropagation(); revealStep(s.id, 1) }} className="min-h-9 rounded-full border border-blue-100 bg-blue-50 px-3 text-[11px] font-bold text-blue-900">{step === 0 ? 'اسحب جانبيًا لكشف المؤشرات' : 'اسحب للأعلى أو اضغط للتالي'}</button>}
-         {step > 0 && <button type="button" data-indicator-prev onClick={e => { e.stopPropagation(); revealStep(s.id, -1) }} className="min-h-9 rounded-full px-3 text-[11px] font-bold text-blue-900">رجوع</button>}
+       {!rotateIndicators && activeManual.length > 0 && step === 0 && <div className="col-span-full flex justify-center mt-0.5">
+         <button type="button" data-indicator-reveal onClick={e => { e.stopPropagation(); const row = e.currentTarget.closest('[data-sid]'); revealStep(s.id, 1); if (!e.detail) requestAnimationFrame(() => row?.querySelector('[data-labeled-indicators]')?.focus({ preventScroll: true })) }} className="min-h-9 rounded-full border border-blue-100 bg-blue-50 px-3 text-[11px] font-bold text-blue-900">اسحب جانبيًا لكشف المؤشرات</button>
        </div>}
        {s.info?.vip && <span className="vip-perks col-span-full flex flex-wrap gap-1 mt-1.5 text-[9px] font-extrabold leading-tight"><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>🍽️ أكل وشرب</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}>نقاط ×2</span><span className="rounded-full py-0.5 px-1.5 text-center whitespace-nowrap" style={{ background: 'rgba(255,255,255,.7)' }}><Ico n="seat" /> المقعد</span></span>}
     </div>

@@ -676,6 +676,7 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 
 /* The current metric remains centered; the previous one only exists as a motion layer. */
 .sc-metric-deck { display:grid; min-width:0; width:100%; justify-self:center; max-width:15rem; overflow:hidden; padding:2px; container-type:inline-size; }
+.sc-metric-deck:focus-visible { outline:2px solid #1f6fc5; outline-offset:2px; border-radius:8px; }
 .sc-metric-deck[data-metric-swipe-gesture] { touch-action:none; }
 .sc-metric-face { grid-area:1/1; justify-self:center; width:max-content; max-width:100%; display:grid; justify-items:center; align-content:start; gap:.25rem; --sc-orb-size:clamp(54px,43cqi,74px); }
 .sc-metric-orb { box-sizing:border-box; width:var(--sc-orb-size); height:var(--sc-orb-size); border-radius:50%; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:6px; gap:4px; border:2px solid var(--metric-line); background:var(--metric-fill); color:var(--metric-ink); }
