@@ -1,7 +1,7 @@
 import { Ico } from '../components/Icon'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { TABLES, rows, getState, reload, toast, bulkInsert, update } from '../lib/store'
+import { TABLES, rows, getState, isDemoMode, reload, toast, bulkInsert, update } from '../lib/store'
 import { exportStudentsExcel, readStudentsFile, exportGradesExcel } from '../lib/exporters'
 import { buildContactsLink } from '../lib/linkImport'
 import { createSampleClass, deleteDemoClasses, isDemo } from '../lib/sample'
@@ -116,12 +116,6 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
     if (!count) return toast('لا توجد أرقام أولياء أمور محفوظة على هذا الجهاز', 'error')
     if (confirm(`سيتم نقل ${count} بطاقة (أرقام أولياء الأمور) إلى الرابط الجديد. متابعة؟`)) location.href = link
   }
-  const changePw = async () => {
-    const pw = prompt('كلمة المرور الجديدة (6 أحرف على الأقل)')
-    if (!pw) return
-    const { error } = await supabase.auth.updateUser({ password: pw })
-    toast(error ? error.message : 'تم تغيير كلمة المرور', error ? 'error' : 'success')
-  }
 
   const gb = 'glossy pressable inline-flex items-center gap-1.5 rounded-xl text-white text-sm font-bold px-3.5 py-2 shadow'
   return (
@@ -187,10 +181,11 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
           <button className={gb} style={{ background: jewel('#0ea5e9') }} onClick={loadAudit}>عرض آخر 300 تعديل</button>
         </Section>
 
-        <Section icon="user" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={getState().user?.email || ''}>
-          <p className="text-xs text-slate-400 mb-3">بياناتك محمية: لا يستطيع أي زائر أو معلم آخر رؤيتها.</p>
-          <button className={gb} style={{ background: jewel('#334155') }} onClick={changePw}><Ico n="key" /> تغيير كلمة المرور</button>
-        </Section>
+        {!isDemoMode() && getState().user?.email && (
+          <Section icon="user" color="#334155" k="account" openKey={openKey} setOpenKey={setOpenKey} title="الحساب والأمان" desc={getState().user.email}>
+            <PasswordSettings user={getState().user} buttonClass={gb} />
+          </Section>
+        )}
       </div>
 
       <IndicatorManager open={showInd} onClose={() => setShowInd(false)} indicators={indicators} />
@@ -213,6 +208,61 @@ export default function DataView({ cls, idx, data, classrooms, setClassId }) {
       </Modal>
     </div>
   )
+}
+
+function PasswordSettings({ user, buttonClass }) {
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const toggle = (value) => {
+    setOpen(value); setPassword(''); setConfirmPassword(''); setError('')
+  }
+  const save = async (event) => {
+    event.preventDefault()
+    if (busy) return
+    if (password.length < 6) return setError('كلمة المرور يجب ألا تقل عن 6 أحرف.')
+    if (password !== confirmPassword) return setError('كلمتا المرور غير متطابقتين.')
+    setBusy(true); setError('')
+    try {
+      const { data, error: sessionError } = await supabase.auth.getUser()
+      if (sessionError || data.user?.id !== user.id || data.user.email !== user.email) {
+        setError('تعذّر التحقق من حسابك. اتصل بالإنترنت وحدّث الصفحة ثم حاول مرة أخرى.')
+        return
+      }
+      const { error: saveError } = await supabase.auth.updateUser({ password })
+      if (saveError) {
+        setError(saveError.code === 'weak_password' ? 'اختر كلمة مرور أقوى.' : saveError.code === 'same_password' ? 'اختر كلمة مختلفة عن كلمة المرور الحالية.' : 'تعذّر حفظ كلمة المرور. تأكّد من اتصالك وأعد المحاولة. إذا طلب الموقع التحقق مرة أخرى، ادخل بحساب Google نفسه.')
+        return
+      }
+      toggle(false)
+      toast('تم حفظ كلمة المرور. يمكنك الدخول بالبريد نفسه وكلمة المرور الجديدة.', 'success')
+    } catch {
+      setError('تعذّر الاتصال بالخادم. حاول مرة أخرى.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (<>
+    <p className="text-sm text-slate-600 mb-3">عيّن كلمة مرور لحسابك الحالي للدخول بالبريد الإلكتروني. لا تحتاج إلى حساب جديد.</p>
+    {!open ? <button type="button" className={buttonClass} style={{ background: jewel('#334155') }} onClick={() => toggle(true)}><Ico n="key" /> تعيين أو تغيير كلمة المرور</button> : (
+      <form onSubmit={save} className="space-y-3 max-w-sm" aria-label="تعيين كلمة مرور للحساب الحالي">
+        <label className="block text-sm font-bold text-slate-700">البريد الإلكتروني
+          <input className={inputCls + ' mt-1'} type="email" dir="ltr" autoComplete="username" value={user.email} readOnly />
+        </label>
+        <label className="block text-sm font-bold text-slate-700">كلمة المرور الجديدة
+          <input className={inputCls + ' mt-1'} type="password" dir="ltr" autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} required minLength={6} disabled={busy} />
+        </label>
+        <label className="block text-sm font-bold text-slate-700">تأكيد كلمة المرور الجديدة
+          <input className={inputCls + ' mt-1'} type="password" dir="ltr" autoComplete="new-password" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError('') }} required minLength={6} disabled={busy} />
+        </label>
+        <p className="text-xs text-slate-600">استخدم كلمة قوية لا تستعملها في أي حساب آخر.</p>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <div className="flex gap-2"><Btn type="submit" variant="primary" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ كلمة المرور'}</Btn><Btn type="button" disabled={busy} onClick={() => toggle(false)}>إلغاء</Btn></div>
+      </form>
+    )}
+  </>)
 }
 
 function Section({ icon, color, title, desc, k, openKey, setOpenKey, children }) {
