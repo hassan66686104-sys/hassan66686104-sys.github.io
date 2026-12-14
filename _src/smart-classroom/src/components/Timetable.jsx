@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, Btn } from './ui'
 import { supabase } from '../lib/supabase'
 import { isDemoMode } from '../lib/store'
-import { lessonState, loadLesson } from '../lib/lesson'
+import { lessonState, loadLesson, TIMETABLE_KEY as KEY, TIMETABLE_OWNER_KEY } from '../lib/lesson'
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']
 const PERIODS = 8
@@ -13,7 +13,6 @@ function classColor(index) {
   const light = Math.max(68, 87 - depth * 9)
   return { backgroundColor: `hsl(${hue} 78% ${light}%)`, borderColor: `hsl(${hue} 52% ${light - 22}%)`, color: `hsl(${hue} 50% 19%)` }
 }
-const KEY = 'sc-timetable-v1'
 const empty = () => DAYS.map(() => Array(PERIODS).fill(''))
 const readLocal = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v) && v.length === DAYS.length) return v } catch {} return null }
 
@@ -25,7 +24,7 @@ export function TimetableIcon({ size = 22 }) {
   )
 }
 
-export default function Timetable({ open, onClose, classNames = [] }) {
+export default function Timetable({ open, onClose, owner, classNames = [] }) {
   const [t, setT] = useState(() => readLocal() || empty())
   const [state, setState] = useState('')
   const [slot, setSlot] = useState(null)
@@ -46,7 +45,7 @@ export default function Timetable({ open, onClose, classNames = [] }) {
   const dismissPicker = () => { setSlot(null); requestAnimationFrame(() => selectedButton.current?.focus({ preventScroll: true })) }
   const close = () => { if (slot) dismissPicker(); else onClose() }
   const writeLocal = (next) => {
-    try { localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new Event('sc-timetable')); return true } catch { return false }
+    try { localStorage.setItem(KEY, JSON.stringify(next)); if (owner && !isDemoMode()) localStorage.setItem(TIMETABLE_OWNER_KEY, owner); else localStorage.removeItem(TIMETABLE_OWNER_KEY); window.dispatchEvent(new Event('sc-timetable')); return true } catch { return false }
   }
   const timer = useRef(null)
   const loaded = useRef(false)

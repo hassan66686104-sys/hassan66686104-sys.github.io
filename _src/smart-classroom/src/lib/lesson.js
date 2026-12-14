@@ -1,5 +1,15 @@
 // Lesson-time bar: school periods (bell schedule) + lesson sections. Everything is driven by the device clock, nothing to start.
 const KEY = 'sc-lesson-v1'
+export const TIMETABLE_KEY = 'sc-timetable-v1'
+export const TIMETABLE_OWNER_KEY = 'sc-timetable-owner'
+export const validTimetable = value => Array.isArray(value) && value.length === 5 && value.every(Array.isArray)
+export function readOwnedTimetable(owner) {
+  try {
+    if (!owner || localStorage.getItem(TIMETABLE_OWNER_KEY) !== owner) return null
+    const value = JSON.parse(localStorage.getItem(TIMETABLE_KEY))
+    return validTimetable(value) ? value : null
+  } catch { return null }
+}
 export const DEFAULT_SECTIONS = [
   { n: 'تمهيد', m: 5 },
   { n: 'الهدف الأول', m: 12 },
@@ -51,7 +61,7 @@ export function lessonState(cfg, now = new Date(), timetable) {
   const today = (cfg.days || []).includes(now.getDay())
   // timetable: periods registered for today (class name per period); when today has entries only those periods run
   let tt = null
-  try { const v = timetable ?? JSON.parse(localStorage.getItem('sc-timetable-v1')); const row = Array.isArray(v) ? v[now.getDay()] : null; if (Array.isArray(row) && row.some((x) => String(x || '').trim())) tt = row } catch {}
+  try { const v = timetable ?? JSON.parse(localStorage.getItem(TIMETABLE_KEY)); const row = Array.isArray(v) ? v[now.getDay()] : null; if (Array.isArray(row) && row.some((x) => String(x || '').trim())) tt = row } catch {}
   let periods = (cfg.periods || []).map((p, idx) => ({ ...p, idx })).filter((p) => toSec(p.s) != null && toSec(p.e) != null && toSec(p.e) > toSec(p.s)).sort((a, b) => toSec(a.s) - toSec(b.s))
   if (tt) periods = periods.filter((p) => String(tt[p.idx] || '').trim()).map((p) => ({ ...p, cls: String(tt[p.idx]).trim() }))
   if (!today) return { none: true, off: true }

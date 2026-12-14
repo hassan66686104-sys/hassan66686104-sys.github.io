@@ -8,7 +8,7 @@ import Timer from './components/Timer'
 import Tour from './components/Tour'
 import { Ico } from './components/Icon'
 import LessonBar, { useLesson } from './components/LessonBar'
-import { patchLesson } from './lib/lesson'
+import { lessonState, patchLesson, readOwnedTimetable, validTimetable } from './lib/lesson'
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
 import ClassTools from './components/ClassTools'
@@ -108,6 +108,9 @@ function ReportsHub({ children, send }) {
 function AppInner() {
   const st = useStore()
   const [tab, setTab] = useState('classes')
+  const launchChecked = useRef(null)
+  const skipTimedLaunch = useRef(!!location.hash)
+  const [timedLaunch, setTimedLaunch] = useState(null)
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
   const [studentId, setStudentId] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -256,9 +259,10 @@ function AppInner() {
     if (cm) toast(cm === 'bad' ? 'تعذّر نقل الأرقام، حاول من جديد من الرابط القديم' : `تم نقل أرقام أولياء الأمور: ${cm} بطاقة`, cm === 'bad' ? 'error' : 'success')
     if (takeBadRoster()) toast('رابط الاستيراد ناقص أو تالف (ربما قصّه واتساب). استخدم مربع اللصق في البيانات والنسخ', 'error')
     const pk = takePendingPack()
-    if (pk) { toast('جارٍ استيراد البيانات والصور…'); importPack(pk).then((r) => { toast(packMsg(r), 'success'); setTab('contacts') }).catch((e) => toast('تعذّر الاستيراد: ' + e.message, 'error')); return }
+    if (pk) { skipTimedLaunch.current = true; toast('جارٍ استيراد البيانات والصور…'); importPack(pk).then((r) => { toast(packMsg(r), 'success'); setTab('contacts') }).catch((e) => toast('تعذّر الاستيراد: ' + e.message, 'error')); return }
     const list = takePendingRoster()
     if (!list) return
+    skipTimedLaunch.current = true
     const r = applyRoster(list)
     toast(`تم الاستيراد: ${list.length} طالب (${r.added} جديد، ${r.updated} محدّث)، ${r.classes} فصل جديد`, 'success')
     setTab('contacts')
@@ -268,6 +272,34 @@ function AppInner() {
 
   const classrooms = useMemo(() => [...st.data.sc_classrooms.values()].sort((a, b) => a.sort - b.sort || a.created_at.localeCompare(b.created_at)), [st.data.sc_classrooms])
   const cls = st.data.sc_classrooms.get(classId) || classrooms[0]
+  const launchInputs = useRef(null)
+  launchInputs.current = { classrooms, user: st.user, lessonCfg, online: st.online }
+  const launchOwner = st.user?.id
+  const hasLaunchClasses = classrooms.length > 0
+  useEffect(() => {
+    const owner = launchOwner
+    if (st.status !== 'ready' || st.demo || !owner || !hasLaunchClasses || launchChecked.current === owner) return
+    launchChecked.current = owner
+    if (skipTimedLaunch.current || tabRef.current !== 'classes') return
+    let cancelled = false
+    const go = timetable => {
+      if (cancelled || !validTimetable(timetable) || tabRef.current !== 'classes') return
+      const { lessonCfg, classrooms } = launchInputs.current
+      const active = lessonState(lessonCfg, new Date(), timetable)?.period
+      if (!active?.cls) return
+      const matches = classrooms.filter(c => c.name.trim() === active.cls)
+      if (matches.length !== 1) return
+      setTimedLaunch({ owner, classId: matches[0].id, timetable })
+      setClassId(matches[0].id)
+      setTab('teams')
+    }
+    const saved = readOwnedTimetable(owner) || launchInputs.current.user?.user_metadata?.timetable
+    if (validTimetable(saved)) go(saved)
+    else if (launchInputs.current.online !== false) supabase.auth.getUser().then(({ data }) => { if (data?.user?.id === owner) go(data.user.user_metadata?.timetable) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [st.status, st.demo, launchOwner, hasLaunchClasses])
+  const launchTimetable = tab === 'teams' && timedLaunch?.owner === st.user?.id && timedLaunch?.classId === cls?.id ? timedLaunch.timetable : null
+
   useEffect(() => { if (pendingAdd && cls && cls.id === pendingAdd) { setPendingAdd(null); setTab("class"); setAddOpen(true) } }, [pendingAdd, cls])
   const idx = useMemo(() => (cls ? classIndex(st.data, cls.id) : null), [st.data, cls])
 
@@ -327,7 +359,7 @@ function AppInner() {
             <span className="sc-hdr-grab-label">{collapsedHdr ? LB('إظهار الشريط','Show toolbar') : LB('إخفاء الشريط','Hide toolbar')}</span>
           </button>
         </div>
-        <LessonBar />
+        <LessonBar launchTimetable={launchTimetable} />
       </header>
       {clsMenu && (
         <div className="fixed inset-0 z-[75] no-print" onClick={() => setClsMenu(null)}>
@@ -412,7 +444,7 @@ function AppInner() {
           </aside>
         </div>
       )}
-      <Timetable open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
+      <Timetable owner={st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} onAddStudents={(id) => { setClassId(id); setPendingAdd(id) }} classrooms={classrooms} meta={meta} />

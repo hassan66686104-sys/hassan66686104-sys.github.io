@@ -36,14 +36,20 @@ export function useLesson() {
   return cfg
 }
 
-export default function LessonBar() {
+export default function LessonBar({ launchTimetable = null }) {
   const cfg = useLesson()
   const [, setTick] = useState(0)
   const [alert, setAlert] = useState(null)
   const [edit, setEdit] = useState(false)
   const audio = useRef(null)
   useEffect(() => { const f = () => setEdit(true); window.addEventListener('sc-lesson-edit', f); return () => window.removeEventListener('sc-lesson-edit', f) }, [])
-  const st = cfg.show ? lessonState(cfg) : null
+  const st = cfg.show || launchTimetable ? lessonState(cfg, new Date(), launchTimetable) : null
+  const autoShow = !!launchTimetable && !!st?.period?.cls
+  useEffect(() => {
+    if (!launchTimetable || cfg.show) return
+    const timer = setInterval(() => setTick(x => x + 1), 1000)
+    return () => clearInterval(timer)
+  }, [launchTimetable, cfg.show])
   // off-app alerts (ntfy): top up the server queue whenever the app opens or the settings change
   useEffect(() => {
     if (!cfg.push?.on) return
@@ -57,7 +63,7 @@ export default function LessonBar() {
   useEffect(() => {
     if (!cfg.show) return
     const run = () => {
-      const now = new Date(), s = lessonState(cfg, now)
+      const now = new Date(), s = lessonState(cfg, now, launchTimetable)
       setTick((x) => x + 1)
       let fired = {}
       try { fired = JSON.parse(localStorage.getItem(FIRED) || '{}') } catch {}
@@ -85,7 +91,7 @@ export default function LessonBar() {
     const vis = () => { if (!document.hidden) run() }
     document.addEventListener('visibilitychange', vis)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis) }
-  }, [cfg])
+  }, [cfg, launchTimetable])
   useEffect(() => { if (alert) { const t = setTimeout(() => setAlert(null), Math.max(100, alert.until - Date.now())); return () => clearTimeout(t) } }, [alert])
 
   // experimental: silent looping audio so iOS/Android keep the page running with the screen off or another app in front
@@ -102,7 +108,7 @@ export default function LessonBar() {
     return () => window.removeEventListener('pointerdown', f)
   }, [cfg.show, cfg.bg])
 
-  if (!cfg.show) return edit ? createPortal(<LessonSettings onClose={() => setEdit(false)} />, document.body) : null
+  if (!cfg.show && !autoShow) return edit ? createPortal(<LessonSettings onClose={() => setEdit(false)} />, document.body) : null
   return (
     <>
       <div className="no-print px-3 sm:px-5 pb-2" style={{ direction: 'rtl' }}>

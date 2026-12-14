@@ -711,14 +711,14 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-metric-label { color:var(--metric-ink); font-size:11px; line-height:1.15; text-align:center; font-weight:800; }
 .sc-metric-grades { --metric-line:#5b9adc; --metric-fill:#e9f4ff; --metric-ink:#113763; }
 .sc-metric-points { --metric-line:#4a9e79; --metric-fill:#ecfff3; --metric-ink:#173846; }
-.sc-metric-points .sc-metric-orb { position:relative; isolation:isolate; overflow:hidden; background:#fff; }
+.sc-metric-points .sc-metric-orb { width:calc(var(--sc-orb-size) * .86); height:calc(var(--sc-orb-size) * .86); position:relative; isolation:isolate; overflow:hidden; background:#fff; }
 .sc-metric-points [data-points-level=low] { --metric-line:#bc4450; --points-liquid:#f29aa5; --metric-ink:#5a1722; }
 .sc-metric-points [data-points-level=middle] { --metric-line:#a67408; --points-liquid:#ffdc65; --metric-ink:#513500; }
 .sc-metric-points [data-points-level=high] { --metric-line:#268456; --points-liquid:#87dbaa; --metric-ink:#124b31; }
 .sc-metric-points-liquid { position:absolute; inset:auto 0 0; height:var(--sc-points-motion,var(--sc-points-fill)); background:var(--points-liquid); z-index:-1; pointer-events:none; }
 .sc-metric-coins { --metric-line:#cc8d23; --metric-fill:#fff6ce; --metric-ink:#713e08; }
 .sc-desk-coin-button.sc-quick-coin { display:flex; flex-direction:column; width:var(--sc-orb-size); height:var(--sc-orb-size); gap:2px; padding:3px 0 0; justify-content:start; border-radius:12px; }
-.sc-desk-coin-button.sc-quick-coin .sc-desk-coin-stack { display:block; width:84%; height:auto; max-height:70%; }
+.sc-desk-coin-button.sc-quick-coin .sc-desk-coin-stack { display:block; width:76%; height:auto; max-height:64%; }
 .sc-desk-coin-count { color:var(--metric-ink); }
 .sc-desk-coin-glint { animation:sc-desk-coin-shine 3s ease-in-out infinite; }
 .sc-coin-drop-sparkle { opacity:0; transform-box:fill-box; transform-origin:center; filter:drop-shadow(0 0 3px #fff8b8); }
