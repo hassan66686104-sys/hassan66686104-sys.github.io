@@ -5,7 +5,7 @@ import { isDemoMode } from '../lib/store'
 import { lessonState, loadLesson, TIMETABLE_KEY as KEY, TIMETABLE_OWNER_KEY } from '../lib/lesson'
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']
-const PERIODS = 8
+const PERIODS = 7
 const CLASS_HUES = [210, 150, 33, 280, 356, 184, 50, 240, 104, 317, 12, 198, 72, 261, 166]
 function classColor(index) {
   const hue = CLASS_HUES[index % CLASS_HUES.length]
@@ -98,7 +98,7 @@ export default function Timetable({ open, onClose, owner, classNames = [] }) {
         <div className="mt-2 flex gap-2">{t[slot.d]?.[slot.p] && <Btn variant="danger" onClick={() => set(slot.d, slot.p, '')}>إفراغ الخانة</Btn>}<Btn onClick={dismissPicker}>إلغاء</Btn></div>
       </section>}
       <div className="overflow-x-auto -mx-1">
-        <table className="text-center border-separate" style={{ borderSpacing: 3, minWidth: 8 * 78 + 70 }}>
+        <table className="text-center border-separate" style={{ borderSpacing: 3, minWidth: PERIODS * 78 + 70 }}>
           <thead><tr><th className="w-16" />{Array.from({ length: PERIODS }, (_, p) => { const pr = cfg.periods?.[p]; return <th key={p} className="text-xs font-extrabold py-1 rounded-lg text-white" style={{ background: '#1f6fc5', minWidth: 74 }}>الحصة {p + 1}{pr?.s ? <div className="font-semibold opacity-80" style={{ fontSize: 10 }} dir="ltr">{pr.s}-{pr.e}</div> : null}</th> })}</tr></thead>
           <tbody>
             {DAYS.map((dn, d) => (
