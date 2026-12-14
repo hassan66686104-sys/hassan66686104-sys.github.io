@@ -1,3 +1,4 @@
+import BoardQuickWheel from '../components/BoardQuickWheel'
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 
 function IOS_TOP() { return (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)) ? 'max(env(safe-area-inset-top), 48px)' : 'max(env(safe-area-inset-top), 8px)' }
@@ -45,7 +46,7 @@ const ic = {
   full: <><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></>,
 }
 
-export default function BoardView({ onBack, backLabel }) {
+export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam }) {
   const [items, setItems] = useState([{ id: 'wb', kind: 'board', name: 'سبورة' }])
   const [cur, setCur] = useState('wb')
   const [tool, setTool] = useState('pen') // pen | eraser | hand
@@ -216,6 +217,7 @@ export default function BoardView({ onBack, backLabel }) {
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
+        <BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} />
         {panel && (!full || tools) && (panel === 'paper' || tool !== 'hand') && <div data-board-panel={panel} dir="rtl" style={{ position: 'absolute', top: full ? toolbarHeight + 8 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: full ? 97 : 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center', ...(panel === 'paper' ? { width: 'min(96%, 820px)', gap: '7px 10px' } : {}), ...((full || panel === 'paper') ? { maxHeight: full ? `calc(100% - ${toolbarHeight + 16}px - env(safe-area-inset-bottom, 0px))` : 'calc(100% - 20px)', overflowY: 'auto', overscrollBehavior: 'contain', alignContent: 'start' } : {}), ...(full ? { maxWidth: 'min(96%, calc(100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 16px))' } : {}) }}>
           {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === item.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
           {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { setColor(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: color === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
