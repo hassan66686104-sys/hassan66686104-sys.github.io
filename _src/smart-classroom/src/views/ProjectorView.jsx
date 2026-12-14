@@ -6,7 +6,7 @@ import { sfx } from '../lib/sound'
 const SCENES=[['teams','الفرق والنقاط'],['timer','المؤقت']]
 // Keep display data limited to the two approved scenes.
 export function projectorModel(idx){
- return { teams:(idx?.groups||[]).map((g)=>({id:g.id,name:g.name,points:Math.max(0,Number(g.points)||0),color:/^#[\da-f]{6}$/i.test(g.color||'')?g.color:'#1f6fc5'})).sort((a,b)=>b.points-a.points) }
+ return { teams:(idx?.groups||[]).map((g, rosterIndex)=>({id:g.id,name:g.name,rosterIndex,points:Math.max(0,Number(g.points)||0),color:/^#[\da-f]{6}$/i.test(g.color||'')?g.color:'#1f6fc5'})).sort((a,b)=>b.points-a.points) }
 }
 export default function ProjectorView({model,close,addPoints}){
  const [scene,setScene]=useState('teams'),[controls,setControls]=useState(true),[deadline,setDeadline]=useState(null),[seconds,setSeconds]=useState(0),[sound,setSound]=useState(false);

@@ -1,3 +1,4 @@
+import BoardMagnifier from '../components/BoardMagnifier'
 import BoardQuickWheel from '../components/BoardQuickWheel'
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 
@@ -53,6 +54,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const [color, setColor] = useState('#2563eb')
   const [size, setSize] = useState(5)
   const [esize, setEsize] = useState(8)
+  const [lens, setLens] = useState(false)
   const [panel, setPanel] = useState(null)
   const pick = (t) => { if (t === 'paper') { setPanel(panel === 'paper' ? null : 'paper'); return }
     if (tool === t && (t === 'pen' || t === 'eraser')) setPanel(panel === t ? null : t); else { setTool(t); setPanel(t === 'hand' ? null : t) } }
@@ -79,6 +81,10 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const undo = useRef({}) // key -> [dataURL]
   const slideRef = useRef({ i: 0, n: 0 })
   const item = items.find((x) => x.id === cur) || items[0]
+  useEffect(() => { setLens(false) }, [cur, active, quickModel.classId])
+  const lensSupported = ['board','image','pptx'].includes(item.kind)
+  const closeLens = () => {setLens(false);requestAnimationFrame(() => wrap.current?.querySelector('[data-board-wheel-toggle]')?.focus())}
+  const openLens = () => { setPanel(null); setLens(true) }
   const key = () => item.id + ':' + (item.kind === 'pptx' ? slideRef.current.i : 0)
 
   useEffect(() => {
@@ -217,7 +223,8 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
-        <BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} />
+        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>
+        {lens && (lensSupported ? <BoardMagnifier stage={stage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">العدسة تعمل على السبورة والصور وعروض PowerPoint، ولا تعمل على هذا النوع من الملفات. <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
         {panel && (!full || tools) && (panel === 'paper' || tool !== 'hand') && <div data-board-panel={panel} dir="rtl" style={{ position: 'absolute', top: full ? toolbarHeight + 8 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: full ? 97 : 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center', ...(panel === 'paper' ? { width: 'min(96%, 820px)', gap: '7px 10px' } : {}), ...((full || panel === 'paper') ? { maxHeight: full ? `calc(100% - ${toolbarHeight + 16}px - env(safe-area-inset-bottom, 0px))` : 'calc(100% - 20px)', overflowY: 'auto', overscrollBehavior: 'contain', alignContent: 'start' } : {}), ...(full ? { maxWidth: 'min(96%, calc(100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 16px))' } : {}) }}>
           {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === item.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
           {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { setColor(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: color === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}

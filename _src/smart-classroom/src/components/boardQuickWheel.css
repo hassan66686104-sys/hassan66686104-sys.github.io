@@ -27,12 +27,33 @@
  .sc-bubbles-panel {background:transparent;color:#101d32;isolation:isolate}
 .sc-bubble-back,.sc-bubble-title {background:#f5f9fdec;color:#182c50;border:1px solid #bad2ea;box-shadow:0 2px 8px #182c5026}
 .sc-bubble {--bubble-hue:160;position:relative;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;text-align:center;line-height:1.12;color:#101a32;font-weight:900;text-shadow:0 0 3px #fff,0 1px 2px #fff;background:radial-gradient(ellipse at 30% 22%,#fff9,transparent 24%),radial-gradient(circle at 53% 56%,transparent 38%,hsl(var(--bubble-hue) 84% 66% / .13) 71%,hsl(var(--bubble-hue) 80% 58% / .42) 91%);border:2px solid hsl(var(--bubble-hue) 74% 52% / .58);box-shadow:0 2px 12px hsl(var(--bubble-hue) 54% 33% / .18),inset 0 0 10px #fff8;animation:bubble-arrive .58s cubic-bezier(.2,.8,.32,1.17) var(--bubble-delay,0ms) both}
- .sc-bubble [data-bubble-label] {display:block;width:76%;overflow-wrap:anywhere;white-space:normal;text-wrap:balance;color:#101e35;text-shadow:none}
-.sc-bubble [data-bubble-label] > span {background:#f8fbfc;padding:.035em .17em .08em;border-radius:.25em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
-.sc-bubble-winner [data-bubble-label] > span {background:#fff7e3;color:#251802;box-shadow:0 0 0 1px #efce84}
+.sc-bubble [data-bubble-label] {
+  display:block; width:80%; overflow-wrap:anywhere; white-space:normal; text-wrap:balance;
+  line-height:1.38; color:#101e35; background:transparent; text-shadow:none;
+  -webkit-text-stroke:.15em #f9fcff; paint-order:stroke fill;
+}
+.sc-bubble-winner [data-bubble-label] { color:#251802; -webkit-text-stroke-color:#fff7e3; }
+@supports not (paint-order:stroke fill) {
+  .sc-bubble [data-bubble-label] {-webkit-text-stroke:0; text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 2px #fff;}
+}
 .sc-bubble[data-pop=true]{animation:bubble-pop .16s ease-out both}
 [data-bubble-track][data-gone=true]{visibility:hidden}
-.sc-bubble-winner {--bubble-hue:37;width:min(85vw,38dvh,330px,90%);height:auto;aspect-ratio:1;max-height:90%;border-color:#d7a549;box-shadow:0 2px 24px #d3a4504d,inset 0 0 18px #ffecb568;animation:bubble-arrive .5s cubic-bezier(.19,1,.3,1) both}
+.sc-bubble-winner-area {display:flex;flex:1 1 0;min-width:0;min-height:0;align-items:center;justify-content:center;container-type:size;}
+.sc-bubble-winner {--bubble-hue:37;flex:none;padding:0;cursor:pointer;width:min(78vw,36dvh,320px);max-width:84%;height:auto;aspect-ratio:1;max-height:90%;border-color:#d7a549;box-shadow:0 2px 24px #d3a4504d,inset 0 0 18px #ffecb568;animation:bubble-arrive .5s cubic-bezier(.19,1,.3,1) both}
 @keyframes bubble-arrive {from{opacity:0;transform:scale(.36) translateY(12px)}to{opacity:1;transform:none}}
 @keyframes bubble-pop {45%{opacity:1;transform:scale(1.12);filter:brightness(1.25)}to{opacity:0;transform:scale(1.3);filter:brightness(1.45)}}
 @media (prefers-reduced-motion:reduce){.sc-bubble{animation:none}.sc-bubble[data-pop=true]{animation:none;opacity:.3}}
+
+@supports (width: 1cqi) { .sc-bubble-winner {width:min(82cqi,82cqb,320px);} }
+.sc-bubble-winner:focus-visible {outline:3px solid #1f5fa5;outline-offset:4px;}
+
+/* Match vivid Teams cards by roster order, even when the wheel sorts by points. */
+.sc-wheel-team-row {
+  --sc-team-accent:var(--sc-team-saved,#1f6fc5);
+  background:color-mix(in srgb,var(--sc-team-accent) 16%,white);
+  border:1px solid color-mix(in srgb,var(--sc-team-accent) 56%,white);
+  box-shadow:inset -3px 0 0 var(--sc-team-accent);
+  color:#102f55;
+}
+body.th-vivid .sc-wheel-team-row { --sc-team-accent:var(--sc-team-vivid,var(--sc-team-saved,#1f6fc5)); }
+.sc-wheel-team-row button { border-color:color-mix(in srgb,var(--sc-team-accent) 55%,white); }
