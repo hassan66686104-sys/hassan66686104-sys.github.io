@@ -88,7 +88,7 @@ export default function Timetable({ open, onClose, classNames = [] }) {
                 {Array.from({ length: PERIODS }, (_, p) => {
                   const name = t[d]?.[p] || ''
                   const running = !!current?.cls && now.getDay() === d && current.idx === p
-                  return <td key={p}><button type="button" data-tt-slot={`${d}:${p}`} aria-current={running ? 'time' : undefined} aria-expanded={slot?.d === d && slot?.p === p} aria-label={`${dn}، الحصة ${p + 1}، ${name || 'اختر صفًا'}`} onClick={e => { selectedButton.current = e.currentTarget; setSlot({ d, p }) }} className={`w-full min-h-[44px] rounded-lg border px-1 py-1.5 text-xs font-bold [overflow-wrap:anywhere] ${running ? 'border-emerald-600 bg-emerald-100 text-emerald-950' : name ? 'border-blue-200 bg-blue-50 text-blue-950' : 'border-slate-200 bg-white text-blue-700'}`}>{name || '＋ اختر صفًا'}{running && <span className="block text-[10px]">الآن</span>}</button></td>
+                  return <td key={p}><button type="button" data-tt-slot={`${d}:${p}`} aria-current={running ? 'time' : undefined} aria-expanded={slot?.d === d && slot?.p === p} aria-label={`${dn}، الحصة ${p + 1}، ${name || 'اختر صفًا'}`} onClick={e => { selectedButton.current = e.currentTarget; setSlot({ d, p }) }} className={`w-full min-h-[44px] rounded-lg border px-1 py-1.5 text-xs font-bold [overflow-wrap:anywhere] ${running ? 'border-emerald-600 bg-emerald-100 text-emerald-950' : name ? 'border-blue-200 bg-blue-50 text-blue-950' : 'border-slate-200 bg-white text-blue-700'}`}>{name}{running && <span className="block text-[10px]">الآن</span>}</button></td>
                 })}
               </tr>
             ))}
