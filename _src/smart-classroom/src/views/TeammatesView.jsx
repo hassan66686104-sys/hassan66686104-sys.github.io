@@ -483,12 +483,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           <span className="sc-metric-points-liquid" aria-hidden="true" />
           {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
           <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}><span data-count-to={animateTrio ? points : undefined}>{value}</span></span>
+          {showTrio && <span className="sc-metric-label">{label}</span>}
         </div> : <div className="sc-metric-flat">
           {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
           <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{barColMax ? <><span className="sc-trio-grade-part"><span data-count-to={animateTrio ? sum : undefined}>{fmt(sum)}</span>/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : value}</span>
           {barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span data-grade-fill={fraction * 100} style={{ '--sc-grade-fill': `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
+          {showTrio && <span className="sc-metric-label">{label}</span>}
         </div>}
-        {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
+        {!showTrio && key !== 'coins' && <span className="sc-metric-label">{label}</span>}
       </div>
     }
     const visible = trioOpen || !!active
