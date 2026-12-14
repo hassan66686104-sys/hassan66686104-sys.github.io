@@ -395,7 +395,7 @@ function AppInner() {
 
       <main className="flex-1 min-h-0">
         {!st.demo && launchOwner && <ClassReminder key={launchOwner} owner={launchOwner} cfg={lessonCfg} timetable={reminderSchedule?.owner === launchOwner ? reminderSchedule.timetable : null} />}
-        {!st.demo && launchOwner && <HomeTasks key={`home-tasks:${launchOwner}`} owner={launchOwner} lang={prefs.lang} home={tab === "classes"} />}
+        {!st.demo && launchOwner && <HomeTasks key={`home-tasks:${launchOwner}`} placement="alerts" owner={launchOwner} lang={prefs.lang} home={tab === "classes"} />}
         {!cls && !['data', 'classes', 'classes-list', 'settings', 'board', 'tasks'].includes(tab) ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
@@ -420,6 +420,7 @@ function AppInner() {
             {tab === 'data' && <DataView {...props} classrooms={classrooms} setClassId={setClassId} />}
           </>
         )}
+        {!st.demo && launchOwner && <HomeTasks key={`home-tasks-table:${launchOwner}`} placement="table" owner={launchOwner} lang={prefs.lang} home={tab === "classes"} />}
       </main>
 
       {(
