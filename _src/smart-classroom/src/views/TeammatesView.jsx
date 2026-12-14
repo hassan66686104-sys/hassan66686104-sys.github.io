@@ -304,7 +304,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     setIndicatorMode(next)
     setRotateIndex(0)
     setRevealed(emptyReveal())
-    setSheet(null)
+    if (!pendingPbar) setSheet(null)
   }
   const toggleRotation = () => chooseIndicatorMode(rotateIndicators ? 'manual' : 'rotate')
   const toggleTrio = () => chooseIndicatorMode(showTrio ? 'manual' : 'trio')
@@ -329,13 +329,16 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     setNameIndicators(scoped || readAllIndicators())
     setClassIndicatorsSaved(scoped !== null)
     setPendingPbar(null)
+    setSheet(current => current === 'indicator-scope' ? 'view' : current)
   }, [classIndicatorsKey])
   const requestPbar = (v) => {
-    const next = v === 'off' ? [] : displayKeys.filter(k => k === v ? !nameIndicators.includes(k) : nameIndicators.includes(k))
-    setPendingPbar(next)
+    const selected = pendingPbar ?? nameIndicators
+    const next = v === 'off' ? [] : displayKeys.filter(k => k === v ? !selected.includes(k) : selected.includes(k))
+    setPendingPbar(next.length === nameIndicators.length && next.every(k => nameIndicators.includes(k)) ? null : next)
   }
+  const finishPbar = () => setSheet(sheet === 'view' && pendingPbar ? 'indicator-scope' : null)
   const applyPbar = (scope) => {
-    if (scope === 'cancel') { setPendingPbar(null); return }
+    if (scope === 'cancel') { setPendingPbar(null); setSheet(null); return }
     const next = pendingPbar
     if (!next) return
     if (indicatorMode === 'manual') setRevealed(emptyReveal())
@@ -353,7 +356,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       setClassIndicatorsSaved(false)
     }
     setPendingPbar(null)
+    setSheet(null)
   }
+  const shownOptions = pendingPbar ?? nameIndicators
   const exKey = 'sc-pcols-' + cls.id
   const [exCols, setExCols] = useState(() => { try { return JSON.parse(localStorage.getItem(exKey) || '[]') } catch { return [] } })
   const toggleCol = (id) => { const n = exCols.includes(id) ? exCols.filter((x) => x !== id) : [...exCols, id]; setExCols(n); localStorage.setItem(exKey, JSON.stringify(n)) }
@@ -637,9 +642,9 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       {pmsg && <ParentMessage student={pmsg} onClose={() => setPmsg(null)} />}
       {cert && <CertificateModal student={cert} cls={cls?.name} onClose={() => setCert(null)} />}
       {sheet && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setSheet(null)}>
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={sheet === 'indicator-scope' ? undefined : finishPbar}>
           <div role="dialog" aria-label="أدوات الفرق" className="sc-team-sheet bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90dvh] overflow-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="sc-seat-tools-head"><h2><Ico n={sheet === 'view' ? 'eye' : sheet === 'pcols' ? 'table' : 'w_gear'} /> {sheet === 'view' ? 'عرض الفرق' : sheet === 'pcols' ? 'أعمدة مؤشر الطالب' : 'أدوات الفرق'}</h2><button type="button" onClick={() => setSheet(null)} aria-label="إغلاق أدوات الفرق"><Ico n="x" /></button></div>
+            <div className="sc-seat-tools-head"><h2><Ico n={sheet === 'view' ? 'eye' : sheet === 'pcols' ? 'table' : 'w_gear'} /> {sheet === 'indicator-scope' ? 'حفظ تغييرات المؤشرات' : sheet === 'view' ? 'عرض الفرق' : sheet === 'pcols' ? 'أعمدة مؤشر الطالب' : 'أدوات الفرق'}</h2><button type="button" onClick={sheet === 'indicator-scope' ? () => setSheet('view') : finishPbar} aria-label="إغلاق أدوات الفرق"><Ico n="x" /></button></div>
             {sheet === 'view' && <button type="button" role="switch" aria-checked={rotateIndicators} data-indicator-rotation onClick={toggleRotation} className="w-full flex items-center gap-3 border-b border-blue-100 bg-blue-50 px-4 py-3 text-start text-blue-950">
               <span className="sc-seat-tool-icon"><Ico n="refresh" size="19" /></span>
               <span className="flex-1"><span className="block font-extrabold">تدوير المؤشرات</span><span className="block text-xs">الدرجات، ثم النقاط، ثم رصيد العملات. تتبدّل الدوائر كل ٨ ثوانٍ.</span></span>
@@ -657,18 +662,19 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             </button>}
               {sheet === 'view' && <div className="px-4 py-2" role="group" aria-label="ما يظهر بجانب اسم الطالب">
                 <div className="text-sm font-extrabold mb-1.5">ما يظهر بجانب اسم الطالب</div>
-                <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)} onClick={() => requestPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${(value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)) ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>
+                <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={value === 'off' ? !shownOptions.length : shownOptions.includes(value)} onClick={() => requestPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${(value === 'off' ? !shownOptions.length : shownOptions.includes(value)) ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>
                 <div className="mt-1 text-[11px] font-bold text-slate-500">{classIndicatorsSaved ? 'محفوظ لهذا الفصل فقط' : 'يستخدم إعداد كل الفصول'}</div>
-                {pendingPbar && <div className="mt-2 rounded-xl border border-blue-200 bg-blue-50 p-2" role="group" aria-label="نطاق حفظ المؤشرات">
+                {pendingPbar && <button type="button" data-indicator-finish onClick={finishPbar} className="mt-2 min-h-[44px] w-full rounded-lg bg-[#1f6fc5] px-3 py-2 text-sm font-extrabold text-white">تم، احفظ تغييرات المؤشرات</button>}
+              </div>}
+              {sheet === 'indicator-scope' && pendingPbar && <div className="mt-2 rounded-xl border border-blue-200 bg-blue-50 p-2" role="group" aria-label="نطاق حفظ المؤشرات">
                   <div className="text-xs font-extrabold mb-1.5 text-blue-950">تطبيق التغيير على:</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <button type="button" data-indicator-scope="all" onClick={() => applyPbar('all')} className="rounded-lg py-2 px-1 text-sm font-extrabold bg-[#1f6fc5] text-white border border-blue-700">كل الفصول</button>
                     <button type="button" data-indicator-scope="class" onClick={() => applyPbar('class')} className="rounded-lg py-2 px-1 text-sm font-extrabold bg-white text-[#123c73] border border-blue-300">هذا الفصل فقط</button>
                   </div>
-                  <button type="button" data-indicator-scope="cancel" onClick={() => applyPbar('cancel')} className="mt-1.5 w-full rounded-lg py-1.5 text-xs font-bold text-slate-600">إلغاء</button>
+                  <div className="mt-2 flex gap-2"><button type="button" data-indicator-scope="back" onClick={() => setSheet('view')} className="min-h-[44px] flex-1 rounded-lg text-sm font-bold text-blue-800">رجوع للتعديل</button><button type="button" data-indicator-scope="cancel" onClick={() => applyPbar('cancel')} className="min-h-[44px] flex-1 rounded-lg text-sm font-bold text-slate-600">إلغاء التغييرات</button></div>
                 </div>}
-              </div>}
-            {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
+            {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); finishPbar() }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'pcols' && <>
               <div className="px-4 py-2 text-sm text-slate-600">اختر أعمدة الدرجات التي تُحتسب في مؤشر الطالب (المجموع والحد الأقصى).</div>
               <div className="flex gap-2 px-4 pb-2"><button className="flex-1 py-2 rounded-xl bg-sky-600 text-white text-sm font-bold" onClick={() => setAllCols(true)}>تحديد الكل</button><button className="flex-1 py-2 rounded-xl bg-slate-200 text-slate-700 text-sm font-bold" onClick={() => setAllCols(false)}>إلغاء الكل</button></div>
