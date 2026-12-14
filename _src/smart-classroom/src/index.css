@@ -661,6 +661,10 @@ body.th-vivid .menu-slide .border-t button:nth-of-type(3) .sc-drawer-icon { back
 
 /* Reserve the dock, and keep overlays and controls away from the home indicator. */
 .sc-app-shell { --sc-dock-safe:env(safe-area-inset-bottom, 0px); min-height:100dvh; padding-top:var(--sc-normal-top-inset, 0px); padding-bottom:var(--hdr-h, 70px); }
+/* On a laptop, give PowerPoint the full area above the measured navigation dock. */
+@media (min-width:800px) and (min-height:520px) and (orientation:landscape) {
+  .sc-board-shell[data-wide-slide=true] { --sc-board-work-height:calc(100dvh - var(--hdr-h, 70px) - var(--sc-normal-top-inset, 0px) - var(--tb, 0px) - 5px); }
+}
 .sc-app-shell > main { min-height:0; }
 .sc-app-dock { position:fixed; inset:auto 0 0; display:flex; flex-direction:column; background:#1f6fc5 !important; border-top:1.5px solid #185da8; box-shadow:0 -3px 14px rgba(18,60,115,.4); padding:4px env(safe-area-inset-right, 0px) calc(5px + var(--sc-dock-safe)) env(safe-area-inset-left, 0px); overflow-anchor:none; }
 .sc-app-dock .sc-hdr-grip-row { order:-1; }

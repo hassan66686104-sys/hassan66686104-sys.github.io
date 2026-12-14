@@ -186,7 +186,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   )
 
   return (
-    <div className="flex flex-col gap-2" style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'calc(100dvh - 185px)', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
+    <div className="sc-board-shell flex flex-col gap-2" data-wide-slide={!full && item.kind === 'pptx' ? 'true' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'var(--sc-board-work-height, calc(100dvh - 185px))', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
       <div ref={toolbar} className={"flex items-center gap-2 pb-1 shrink-0 " + (full ? "flex-wrap" : "overflow-x-auto")} style={full ? (tools ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(17,24,39,.94)', padding: `${TOP} calc(112px + env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px))` } : { display: 'none' }) : undefined}>
         {false && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
         {onBack && !full && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
@@ -204,13 +204,13 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </>}
       </div>
 
-      <div ref={wrap} dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative" style={full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }}>
+      <div ref={wrap} data-board-viewport dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative" style={full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }}>
         {full && <div style={{ position: 'absolute', top: TOP, right: 'max(10px, env(safe-area-inset-right, 0px))', zIndex: 96, display: 'flex', gap: 8 }}>
           <button onClick={toggleFull} aria-label="الرئيسية" style={{ width: 46, height: 46, borderRadius: 9999, background: 'rgba(37,99,235,.92)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />} /></button>
           <button onClick={() => { if (tools) setPanel(null); setTools(!tools) }} aria-label="أدوات الكتابة" style={{ width: 46, height: 46, borderRadius: 9999, background: tools ? '#ea7a1a' : 'rgba(0,0,0,.55)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={ic.pen} /></button>
         </div>}
         <div style={{ width: W * scale, height: H * scale }}>
-          <div ref={stage} style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+          <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
             {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
             {item.kind === 'video' && <video src={item.url} controls playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }} />}

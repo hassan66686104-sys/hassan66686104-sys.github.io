@@ -18,9 +18,23 @@ export default function BoardQuickWheel({ active, classId, className, students, 
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
   const clearPick = () => { motion.current.forEach(clearTimeout); motion.current = []; setDrawing(false) }
   const choose = id => { if (id === 'lens') { cue('select'); setOpen(false); onLens?.(); return }; if (view !== id) cue('select'); setView(id) }
-  const close = () => { cue('close'); setLeaving(true); closeTimer.current = setTimeout(() => { setOpen(false); setLeaving(false); requestAnimationFrame(() => toggle.current?.focus()) },reduce() ? 0 : 210) }
+  const close = (restoreFocus = true) => { if (closeTimer.current !== null) return; cue('close'); setLeaving(true); closeTimer.current = setTimeout(() => { closeTimer.current = null; setOpen(false); setLeaving(false); if (restoreFocus) requestAnimationFrame(() => toggle.current?.focus()) },reduce() ? 0 : 210) }
   const launch = () => { if (leaving) return; cue('open'); setOpen(true); requestAnimationFrame(() => collapse.current?.focus()) }
   useEffect(() => () => { clearTimeout(closeTimer.current); motion.current.forEach(clearTimeout) }, [])
+  const wheel = useRef(null)
+  useEffect(() => {
+    if (!open || !active || leaving) return
+    const outside = e => {
+      if (e.composedPath().includes(wheel.current)) return
+      // A click to dismiss the wheel must not leave a pen mark on the board.
+      if (e.target instanceof HTMLCanvasElement && e.target.closest('[data-board-stage]')) {
+        e.preventDefault(); e.stopPropagation()
+      }
+      close(false)
+    }
+    document.addEventListener('pointerdown', outside, true)
+    return () => document.removeEventListener('pointerdown', outside, true)
+  }, [open, active, leaving])
   const [result, setResult] = useState(''), [ends, setEnds] = useState(null), [now, setNow] = useState(Date.now)
   const [finished, setFinished] = useState(false)
   const last = useRef({}); const toggle = useRef(null); const announced = useRef(null)
@@ -53,7 +67,7 @@ export default function BoardQuickWheel({ active, classId, className, students, 
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   if (!active) return null
   if (bubbles && students.length) return <BoardBubbleDraw students={students} onClose={returnToWheel}/>
-  return <div data-board-wheel dir="rtl" className="absolute bottom-2 right-2 z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 md:bottom-4 md:right-4" onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
+  return <div ref={wheel} data-board-wheel dir="rtl" className="absolute bottom-2 right-2 z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 md:bottom-4 md:right-4" onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
     {open && <section id="sc-board-quick-panel" aria-label="أدوات السبورة السريعة" data-leaving={leaving ? 'true' : undefined} className="sc-wheel-layout flex max-w-full flex-wrap items-end gap-2 lg:flex-nowrap" dir="ltr">
       {view && <div key={view} dir="rtl" className="sc-wheel-card order-2 w-[17rem] max-w-full overflow-auto rounded-2xl border border-blue-200 bg-[#f3f8ff] p-2.5 text-[#123c73] shadow-xl lg:order-none" style={{maxHeight:'min(38dvh, 19rem)'}}>
       <p className="px-1 text-sm font-extrabold">{choices.find(c => c[0] === view)?.[1]}{className ? ` · ${className}` : ''}</p>
@@ -84,7 +98,7 @@ export default function BoardQuickWheel({ active, classId, className, students, 
           const angle = (-45 + i * 90) * Math.PI / 180
           return <button key={id} type="button" aria-label={label} aria-pressed={view === id} style={{left:`${50 + 29 * Math.cos(angle)}%`,top:`${50 + 29 * Math.sin(angle)}%`,translate:'-50% -50%'}} className="sc-wheel-sector-label absolute grid min-h-11 min-w-11 place-items-center content-center gap-0.5 rounded-xl px-1 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" onClick={() => choose(id)}><span aria-hidden="true" className="grid place-items-center"><Ico n={icon} size="clamp(18px, 3.4dvh, 34px)"/></span><span className="whitespace-nowrap text-[clamp(10px,1.82dvh,18px)] font-extrabold">{sectorNames[id]}</span></button>
         })}
-        <button ref={collapse} type="button" aria-label="تصغير الأدوات السريعة" onClick={close} className="sc-wheel-center absolute left-1/2 top-1/2 grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-3xl font-black text-white">−</button>
+        <button ref={collapse} type="button" aria-label="تصغير الأدوات السريعة" onClick={() => close()} className="sc-wheel-center absolute z-[2] left-1/2 top-1/2 grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-3xl font-black text-white">−</button>
       </div>
     </section>}
     {!open && <button ref={toggle} type="button" data-board-wheel-toggle onClick={launch} aria-expanded={open} aria-controls={open ? 'sc-board-quick-panel' : undefined} aria-label={open ? 'تصغير الأدوات السريعة' : 'فتح الأدوات السريعة'} className="sc-wheel-launch grid place-items-center rounded-full px-2 text-xl font-black text-white">{ends !== null ? <bdi className="text-sm tabular-nums">{time}</bdi> : <span aria-hidden="true" className="grid place-items-center"><svg width="29" height="29" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 14V3a11 11 0 0 1 9.53 16.5Z" fill="#b79cff"/><path d="M14 14 23.53 19.5a11 11 0 0 1-19.06 0Z" fill="#56e6c4"/><path d="M14 14 4.47 19.5A11 11 0 0 1 14 3Z" fill="#6dbdff"/><circle cx="14" cy="14" r="3.6" fill="white"/></svg></span>}</button>}
