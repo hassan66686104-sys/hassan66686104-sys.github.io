@@ -67,6 +67,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       .sc-boot-status { position: fixed; inset: auto auto max(1rem, env(safe-area-inset-bottom, 0px)) 50%; transform: translateX(-50%); padding: .4rem .8rem; border-radius: .75rem; background: #123c73; color: #fff; font: 600 .875rem system-ui; white-space: nowrap; opacity: 0; animation: sc-boot-visible 0s 750ms forwards; }
+      #sc-boot-retry { position: fixed; z-index: 2147483647; inset: auto 1rem calc(max(1rem, env(safe-area-inset-bottom, 0px)) + 3.5rem); margin-inline: auto; max-width: 24rem; border: 1px solid #b9d2ed; border-radius: 1rem; padding: .875rem; background: #fff; color: #123c73; text-align: center; font: 600 .9rem/1.6 system-ui; box-shadow: 0 4px 16px #123c7329 }
+      #sc-boot-retry p { margin: 0 0 .5rem }
+      #sc-boot-retry button { background: #123c73; color: #fff; border: 0; border-radius: .6rem; padding: .5rem 1rem; min-height: 44px; font: inherit; cursor: pointer }
       @keyframes sc-boot-visible { to { opacity: 1; } }
     </style>
     <title>الفصل الذكي | غرفة تحكّم تفاعلية للمعلم</title>
@@ -75,6 +78,22 @@
   <body>
     <div id="sc-status-backdrop" aria-hidden="true"></div>
     <div id="root"><span class="sc-boot-status" role="status">جارٍ فتح الفصل الذكي…</span></div>
+    <aside id="sc-boot-retry" hidden dir="rtl" aria-label="مساعدة في فتح التطبيق"><p role="status">استغرق فتح التطبيق وقتًا أطول من المعتاد. أعد المحاولة دون مسح بياناتك.</p><button type="button">إعادة المحاولة</button></aside>
+    <script>
+      (function () {
+        var root = document.getElementById('root');
+        var retry = document.getElementById('sc-boot-retry');
+        retry.querySelector('button').onclick = function () { location.reload(); };
+        setTimeout(function () {
+          function update() { retry.hidden = !!root.firstElementChild && !root.querySelector('.sc-boot-status'); }
+          update();
+          if (!retry.hidden) {
+            var observer = new MutationObserver(function () { update(); if (retry.hidden) observer.disconnect(); });
+            observer.observe(root, { childList: true, subtree: true });
+          }
+        }, 10000);
+      })();
+    </script>
     <noscript>يحتاج الفصل الذكي إلى JavaScript.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>

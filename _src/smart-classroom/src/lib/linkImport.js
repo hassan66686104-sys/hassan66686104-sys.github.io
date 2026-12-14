@@ -63,13 +63,21 @@ export const takeBadRoster = () => { const b = sessionStorage.getItem('sc-bad-ro
 
 // Stale-build guard: if the cached page is older than the one on the server, reload once.
 export async function ensureLatestBuild() {
+  const controller = new AbortController()
+  let timer
   try {
     const cur = [...document.scripts].map((x) => x.src).find((u) => /\/assets\/index-[^/]+\.js/.test(u))
     if (!cur || sessionStorage.getItem('sc-reloaded')) return
-    const html = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text()
+    const check = async () => {
+      const response = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store', signal: controller.signal })
+      return response.ok ? response.text() : ''
+    }
+    // A stalled network (or service-worker response) must not hold up sign-in.
+    const html = await Promise.race([check(), new Promise(resolve => { timer = setTimeout(() => { resolve(''); controller.abort() }, 2200) })])
     const m = /assets\/(index-[A-Za-z0-9_-]+\.js)/.exec(html)
     if (m && !cur.endsWith(m[1])) { sessionStorage.setItem('sc-reloaded', '1'); location.reload(); await new Promise(() => {}) }
   } catch { /* offline */ }
+  finally { clearTimeout(timer) }
 }
 
 export const takePendingPack = () => { const v = sessionStorage.getItem('sc-pending-pack'); sessionStorage.removeItem('sc-pending-pack'); if (!v) return null; const [name, key] = v.split('.'); return { name, key } }
