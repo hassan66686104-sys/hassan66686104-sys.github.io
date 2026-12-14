@@ -1,4 +1,4 @@
-import { useTrioMotion } from '../lib/trioMotion'
+import { useSystemReducedMotion, useTrioMotion } from '../lib/trioMotion'
 import QuickCoin from '../components/QuickCoin'
 import { classGradeCredit, gradeRuleKey, gradeRules, loadQuick, quickKey, quickValue, resetGradeRules, subscribeQuick } from '../lib/quickBalance'
 // "Classroom Teammates" style screens: class list, teams board, tools menu, stage wheel.
@@ -283,13 +283,19 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const showTrio = indicatorMode === 'trio'
   const displayRef = useRef(null)
   const motionKey = 'sc-trio-motion:' + owner
-  const [animateTrio, setAnimateTrio] = useState(() => lsGet(motionKey, true))
+  // Legacy true was indistinguishable from the default, which follows the device.
+  const [trioMotionChoice, setTrioMotionChoice] = useState(() => {
+    const saved = lsGet(motionKey, 'system')
+    return saved === 'on' || saved === 'off' ? saved : saved === false ? 'off' : 'system'
+  })
+  const reducedMotion = useSystemReducedMotion()
+  const animateTrio = trioMotionChoice === 'on' || (trioMotionChoice === 'system' && !reducedMotion)
   useTrioMotion(displayRef, animateTrio, cls.id)
-  const toggleTrioMotion = () => {
-    const next = !animateTrio
+  const chooseTrioMotion = (next) => {
     try { lsSet(motionKey, next) } catch {}
-    setAnimateTrio(next)
+    setTrioMotionChoice(next)
   }
+  const toggleTrioMotion = () => chooseTrioMotion(animateTrio ? 'off' : 'on')
   const rotateIndicators = indicatorMode === 'rotate'
   const [rotateIndex, setRotateIndex] = useState(0)
   const ROTATION_MS = 8000
@@ -659,9 +665,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             </button>}
             {sheet === 'view' && <button type="button" role="switch" aria-checked={animateTrio} data-indicator-motion onClick={toggleTrioMotion} className="w-full flex items-center gap-3 border-b border-blue-100 bg-blue-50 px-4 py-3 text-start text-blue-950">
               <span className="sc-seat-tool-icon"><Ico n="refresh" size="19" /></span>
-              <span className="flex-1"><span className="block font-extrabold">حركة المؤشرات</span><span className="block text-xs">أوقف الحركة لعرض القيم ثابتة.</span></span>
+              <span className="flex-1"><span className="block font-extrabold">حركة المؤشرات</span><span className="block text-xs">{reducedMotion && trioMotionChoice === 'system' ? 'تقليل الحركة مفعّل على الجهاز. يمكنك تشغيل الحركة لهذه المؤشرات فقط.' : 'أوقف الحركة لعرض القيم ثابتة.'}</span></span>
               <Toggle on={animateTrio} />
             </button>}
+            {sheet === 'view' && trioMotionChoice !== 'system' && <button type="button" data-indicator-motion-system onClick={() => chooseTrioMotion('system')} className="w-full border-b border-blue-100 bg-blue-50 px-4 py-2 text-start text-xs font-bold text-blue-900">استخدم إعداد الحركة في الجهاز</button>}
               {sheet === 'view' && <div className="px-4 py-2" role="group" aria-label="ما يظهر بجانب اسم الطالب">
                 <div className="text-sm font-extrabold mb-1.5">ما يظهر بجانب اسم الطالب</div>
                 <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={value === 'off' ? !shownOptions.length : shownOptions.includes(value)} onClick={() => requestPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${(value === 'off' ? !shownOptions.length : shownOptions.includes(value)) ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>

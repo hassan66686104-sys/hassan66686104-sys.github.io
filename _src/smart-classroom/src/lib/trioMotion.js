@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { fmt } from './utils'
 
 export const TRIO_RISE_MS = 4600
@@ -16,12 +16,20 @@ export const trioProgress = elapsed => {
   return 0
 }
 
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+const getReducedMotion = () => window.matchMedia(reducedMotionQuery).matches
+const subscribeReducedMotion = listener => {
+  const media = window.matchMedia(reducedMotionQuery)
+  media.addEventListener('change', listener)
+  return () => media.removeEventListener('change', listener)
+}
+export const useSystemReducedMotion = () => useSyncExternalStore(subscribeReducedMotion, getReducedMotion)
+
 // One animation clock for visible indicator rows; the stored values stay unchanged.
 export function useTrioMotion(ref, enabled, classroomId) {
   useEffect(() => {
     const panel = ref.current
     if (!panel || !enabled) return
-    const media = matchMedia('(prefers-reduced-motion: reduce)')
     const active = new Set(), known = new Map()
     let frame = null, base = 0, progress = 1, phase = TRIO_RISE_MS, scan
     const measure = deck => ({
@@ -90,19 +98,18 @@ export function useTrioMotion(ref, enabled, classroomId) {
     const sync = () => {
       if (frame !== null) cancelAnimationFrame(frame)
       frame = null
-      if (media.matches || document.hidden) { reset(); return }
+      if (document.hidden) { reset(); return }
       base = performance.now(); progress = 1; phase = 0
       tick(base)
     }
     observe()
     updates.observe(panel, { subtree:true, childList:true, attributes:true, attributeFilter:['data-count-to','data-fill-to','data-grade-fill','data-desk-coin-stack'] })
     document.addEventListener('visibilitychange', sync)
-    media.addEventListener('change', sync)
     sync()
     return () => {
       if (frame !== null) cancelAnimationFrame(frame)
       clearTimeout(scan); updates.disconnect(); io?.disconnect(); reset()
-      document.removeEventListener('visibilitychange', sync); media.removeEventListener('change', sync)
+      document.removeEventListener('visibilitychange', sync)
     }
   }, [ref, enabled, classroomId])
 }
