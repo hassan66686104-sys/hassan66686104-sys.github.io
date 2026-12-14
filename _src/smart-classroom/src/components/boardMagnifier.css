@@ -1,11 +1,13 @@
-.sc-board-lens-layer{position:absolute;inset:0;z-index:94;direction:ltr;touch-action:none;overflow:hidden;cursor:crosshair}
-.sc-board-lens{position:absolute;top:0;left:0;width:clamp(106px,19vw,218px);height:auto;aspect-ratio:1;border-radius:50%;outline:none;cursor:grab;will-change:transform}
-.sc-board-lens:active{cursor:grabbing}.sc-board-lens:focus-visible{outline:3px solid #2563eb;outline-offset:4px}
+.sc-board-lens-layer{position:absolute;inset:0;z-index:94;direction:ltr;touch-action:none;overflow:hidden;cursor:default}
+.sc-board-lens{position:absolute;top:0;left:0;width:clamp(106px,19vw,218px);height:auto;aspect-ratio:1;border-radius:50%;outline:none;cursor:default;will-change:transform}
+.sc-board-lens-handle:active{cursor:grabbing}.sc-board-lens:focus-visible{outline:3px solid #2563eb;outline-offset:4px}
 .sc-board-lens-glass{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:50%;background:#e5e7eb;box-shadow:0 4px 14px #05162c61;pointer-events:none}
 .sc-board-lens-glass::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 4px #1d2c44,inset 0 0 0 6px #d6ae67;}
-.sc-board-lens-handle{position:absolute;z-index:0;left:80%;top:77%;width:38%;height:15%;border-radius:6px 14px 14px 6px;transform:rotate(47deg);transform-origin:0 50%;border:2px solid #18273d;background:linear-gradient(180deg,#587196,#233653 67%,#18273d);box-shadow:inset 8px 0 #c19a58,0 3px 6px #0a1b34a1;pointer-events:none}
+.sc-board-lens-handle{position:absolute;z-index:0;left:80%;top:77%;width:38%;height:15%;border-radius:6px 14px 14px 6px;transform:rotate(47deg);transform-origin:0 50%;border:2px solid #18273d;background:linear-gradient(180deg,#587196,#233653 67%,#18273d);box-shadow:inset 8px 0 #c19a58,0 3px 6px #0a1b34a1;cursor:grab;touch-action:none}
 .sc-board-lens[data-handle-left=true] .sc-board-lens-handle{left:20%;transform:rotate(133deg)}
 .sc-board-lens[data-handle-up=true] .sc-board-lens-handle{top:17%;transform:rotate(-47deg)}
 .sc-board-lens[data-handle-up=true][data-handle-left=true] .sc-board-lens-handle{transform:rotate(-133deg)}
 .sc-board-lens-tip,.sc-board-lens-off{position:absolute;z-index:2;direction:rtl;background:#f7fbff;border:1px solid #bbd2ed;color:#14365e;font-weight:800;border-radius:18px;padding:.5rem .7rem;box-shadow:0 2px 8px #0a32582b;font-size:clamp(11px,2.7vw,15px)}
 .sc-board-lens-tip{top:8px;left:8px;pointer-events:none}.sc-board-lens-off{bottom:8px;right:8px;min-height:44px;cursor:pointer}
+
+.sc-board-lens-handle::after{content:"";position:absolute;inset:-12px -5px;border-radius:20px;}
