@@ -67,7 +67,7 @@ export default function HomeTasks({ owner, home, lang, placement = 'alerts' }) {
   }
   const alert = due.length > 0 && dismissed !== dueKey
   if (table ? !home : (home || !alert)) return null
-  return <section data-no-i18n data-home-tasks dir={en ? 'ltr' : 'rtl'} aria-label={text('جدول مهامي', 'My tasks')} className="mx-4 mt-4 rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 sm:mx-6 sm:p-4">
+  return <section data-no-i18n data-home-tasks dir={en ? 'ltr' : 'rtl'} aria-label={text('جدول مهامي', 'My tasks')} className={'mt-4 rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 sm:p-4' + (table ? '' : ' mx-4 sm:mx-6')}>
     {alert && <div data-home-task-alert role="status" className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
       <span className="min-w-0 break-words">{text('مهام مستحقة:', 'Tasks due:')} {due.map(task => task.title).join(en ? ', ' : '، ')}</span><button type="button" className="min-h-[44px] min-w-[44px] rounded-lg border border-amber-300" onClick={() => setDismissed(dueKey)} aria-label={text('إخفاء تنبيه المهام', 'Dismiss task alert')}>×</button>
     </div>}
