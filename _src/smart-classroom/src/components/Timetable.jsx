@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, Btn } from './ui'
 import { supabase } from '../lib/supabase'
 import { isDemoMode } from '../lib/store'
-import { loadLesson } from '../lib/lesson'
+import { lessonState, loadLesson } from '../lib/lesson'
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']
 const PERIODS = 8
@@ -21,41 +21,75 @@ export function TimetableIcon({ size = 22 }) {
 export default function Timetable({ open, onClose, classNames = [] }) {
   const [t, setT] = useState(() => readLocal() || empty())
   const [state, setState] = useState('')
+  const [slot, setSlot] = useState(null)
+  const [now, setNow] = useState(() => new Date())
+  const selectedButton = useRef(null)
+  const picker = useRef(null)
+  const edits = useRef(0)
+  useEffect(() => {
+    if (!open) { setSlot(null); return }
+    const update = () => setNow(new Date())
+    update()
+    const clock = setInterval(update, 1000)
+    document.addEventListener('visibilitychange', update)
+    window.addEventListener('sc-lesson', update)
+    return () => { clearInterval(clock); document.removeEventListener('visibilitychange', update); window.removeEventListener('sc-lesson', update) }
+  }, [open])
+  useEffect(() => { if (slot) { picker.current?.focus(); picker.current?.scrollIntoView({ block: 'nearest' }) } }, [slot])
+  const dismissPicker = () => { setSlot(null); requestAnimationFrame(() => selectedButton.current?.focus({ preventScroll: true })) }
+  const close = () => { if (slot) dismissPicker(); else onClose() }
+  const writeLocal = (next) => {
+    try { localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new Event('sc-timetable')); return true } catch { return false }
+  }
   const timer = useRef(null)
   const loaded = useRef(false)
   useEffect(() => {
     if (!open || loaded.current || isDemoMode()) return
     loaded.current = true
+    const revision = edits.current
     supabase.auth.getUser().then(({ data }) => {
       const v = data?.user?.user_metadata?.timetable
-      if (Array.isArray(v) && v.length === DAYS.length) { setT(v); try { localStorage.setItem(KEY, JSON.stringify(v)) } catch {} }
+      if (edits.current === revision && Array.isArray(v) && v.length === DAYS.length && v.every(Array.isArray)) { setT(v); writeLocal(v) }
     }).catch(() => {})
   }, [open])
   const save = (next) => {
-    try { localStorage.setItem(KEY, JSON.stringify(next)) } catch {}
-    if (isDemoMode()) { setState('تجريبي: لا يُحفظ في حسابك'); return }
+    const revision = ++edits.current
+    const localOK = writeLocal(next)
+    if (isDemoMode()) { setState(localOK ? 'تجريبي: لا يُحفظ في حسابك' : 'تعذّر الحفظ على الجهاز'); return }
+    const failed = localOK ? 'تعذّر الحفظ في الحساب (محفوظ على الجهاز)' : 'تعذّر حفظ الجدول'
     setState('جارٍ الحفظ…')
     clearTimeout(timer.current)
     timer.current = setTimeout(async () => {
-      try { const { error } = await supabase.auth.updateUser({ data: { timetable: next } }); setState(error ? 'تعذّر الحفظ في الحساب (محفوظ على الجهاز)' : 'تم الحفظ في حسابك') } catch { setState('تعذّر الحفظ في الحساب (محفوظ على الجهاز)') }
+      try { const { error } = await supabase.auth.updateUser({ data: { timetable: next } }); if (edits.current === revision) setState(error ? failed : 'تم الحفظ في حسابك') } catch { if (edits.current === revision) setState(failed) }
     }, 700)
   }
-  const set = (d, p, v) => { const next = t.map((r) => r.slice()); next[d][p] = v; setT(next); save(next) }
+  const set = (d, p, v) => { const next = t.map((r) => Array.from({ length: Math.max(PERIODS, r?.length || 0) }, (_, i) => r?.[i] || '')); next[d][p] = v; setT(next); save(next); dismissPicker() }
   const clear = () => { if (!confirm('مسح كل الجدول؟')) return; const e = empty(); setT(e); save(e) }
   if (!open) return null
+  const cfg = loadLesson()
+  const current = lessonState(cfg, now, t)?.period
+  const pickedPeriod = slot && cfg.periods?.[slot.p]
+  const range = pr => pr?.s && pr?.e ? <bdi dir="ltr">{pr.s}–{pr.e}</bdi> : null
   return (
-    <Modal open onClose={onClose} title="جدول الحصص" footer={<><span className="text-xs text-slate-500 ml-auto">{state}</span><Btn variant="danger" onClick={clear}>مسح</Btn><Btn variant="primary" onClick={onClose}>تم</Btn></>}>
-      <datalist id="tt-classes">{classNames.map((n) => <option key={n} value={n} />)}</datalist>
+    <Modal open onClose={close} wide title="جدول الحصص" footer={<><span className="text-xs text-slate-500 ml-auto">{state}</span><Btn variant="danger" onClick={clear}>مسح</Btn><Btn variant="primary" onClick={onClose}>تم</Btn></>}>
+      {current?.cls && <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-950" data-tt-current role="status"><strong>الحصة الآن</strong><span>· {DAYS[now.getDay()]} · {current.n || `الحصة ${current.idx + 1}`}</span><strong>{current.cls}</strong><span className="whitespace-nowrap">{range(current)}</span></div>}
+      {slot && <section ref={picker} tabIndex={-1} aria-label="اختيار الصف" className="mb-3 rounded-xl border border-blue-200 bg-blue-50 p-3" data-tt-picker>
+        <h4 className="text-sm font-extrabold text-blue-950">{DAYS[slot.d]} · الحصة {slot.p + 1} {range(pickedPeriod) || <span className="text-slate-600">(لم يُضبط وقتها)</span>}</h4>
+        {classNames.length ? <div className="mt-2 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">{[...new Set(classNames)].map(name => <button key={name} type="button" data-tt-class onClick={() => set(slot.d, slot.p, name)} className="min-h-[44px] break-words rounded-lg border border-blue-200 bg-white px-2 py-1.5 text-sm font-bold text-blue-900">{name}</button>)}</div> : <p className="mt-2 text-sm text-slate-700">لا توجد صفوف للاختيار.</p>}
+        <div className="mt-2 flex gap-2">{t[slot.d]?.[slot.p] && <Btn variant="danger" onClick={() => set(slot.d, slot.p, '')}>إفراغ الخانة</Btn>}<Btn onClick={dismissPicker}>إلغاء</Btn></div>
+      </section>}
       <div className="overflow-x-auto -mx-1">
         <table className="text-center border-separate" style={{ borderSpacing: 3, minWidth: 8 * 78 + 70 }}>
-          <thead><tr><th className="w-16" />{Array.from({ length: PERIODS }, (_, p) => { const pr = loadLesson().periods?.[p]; return <th key={p} className="text-xs font-extrabold py-1 rounded-lg text-white" style={{ background: '#1f6fc5', minWidth: 74 }}>الحصة {p + 1}{pr?.s ? <div className="font-semibold opacity-80" style={{ fontSize: 10 }} dir="ltr">{pr.s}-{pr.e}</div> : null}</th> })}</tr></thead>
+          <thead><tr><th className="w-16" />{Array.from({ length: PERIODS }, (_, p) => { const pr = cfg.periods?.[p]; return <th key={p} className="text-xs font-extrabold py-1 rounded-lg text-white" style={{ background: '#1f6fc5', minWidth: 74 }}>الحصة {p + 1}{pr?.s ? <div className="font-semibold opacity-80" style={{ fontSize: 10 }} dir="ltr">{pr.s}-{pr.e}</div> : null}</th> })}</tr></thead>
           <tbody>
             {DAYS.map((dn, d) => (
               <tr key={d}>
                 <td className="text-xs font-extrabold rounded-lg px-1 py-2 sticky right-0" style={{ background: '#e1eef5', color: '#1a5499' }}>{dn}</td>
-                {Array.from({ length: PERIODS }, (_, p) => (
-                  <td key={p}><input list="tt-classes" value={t[d][p] || ''} onChange={(e) => set(d, p, e.target.value)} className="w-full rounded-lg border border-slate-200 px-1 py-2.5 text-xs text-center font-bold outline-none focus:border-brand-500" style={{ background: t[d][p] ? '#e1eef5' : '#fff', minWidth: 0 }} /></td>
-                ))}
+                {Array.from({ length: PERIODS }, (_, p) => {
+                  const name = t[d]?.[p] || ''
+                  const running = !!current?.cls && now.getDay() === d && current.idx === p
+                  return <td key={p}><button type="button" data-tt-slot={`${d}:${p}`} aria-current={running ? 'time' : undefined} aria-expanded={slot?.d === d && slot?.p === p} aria-label={`${dn}، الحصة ${p + 1}، ${name || 'اختر صفًا'}`} onClick={e => { selectedButton.current = e.currentTarget; setSlot({ d, p }) }} className={`w-full min-h-[44px] rounded-lg border px-1 py-1.5 text-xs font-bold [overflow-wrap:anywhere] ${running ? 'border-emerald-600 bg-emerald-100 text-emerald-950' : name ? 'border-blue-200 bg-blue-50 text-blue-950' : 'border-slate-200 bg-white text-blue-700'}`}>{name || '＋ اختر صفًا'}{running && <span className="block text-[10px]">الآن</span>}</button></td>
+                })}
               </tr>
             ))}
           </tbody>

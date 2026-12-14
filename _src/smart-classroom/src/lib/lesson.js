@@ -46,12 +46,12 @@ export function layout(period, sections) {
 }
 
 // state at time `now` (Date): { period, el, L, left, secs, cur } | { next } | null
-export function lessonState(cfg, now = new Date()) {
+export function lessonState(cfg, now = new Date(), timetable) {
   const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()
   const today = (cfg.days || []).includes(now.getDay())
   // timetable: periods registered for today (class name per period); when today has entries only those periods run
   let tt = null
-  try { const v = JSON.parse(localStorage.getItem('sc-timetable-v1')); const row = Array.isArray(v) ? v[now.getDay()] : null; if (Array.isArray(row) && row.some((x) => String(x || '').trim())) tt = row } catch {}
+  try { const v = timetable ?? JSON.parse(localStorage.getItem('sc-timetable-v1')); const row = Array.isArray(v) ? v[now.getDay()] : null; if (Array.isArray(row) && row.some((x) => String(x || '').trim())) tt = row } catch {}
   let periods = (cfg.periods || []).map((p, idx) => ({ ...p, idx })).filter((p) => toSec(p.s) != null && toSec(p.e) != null && toSec(p.e) > toSec(p.s)).sort((a, b) => toSec(a.s) - toSec(b.s))
   if (tt) periods = periods.filter((p) => String(tt[p.idx] || '').trim()).map((p) => ({ ...p, cls: String(tt[p.idx]).trim() }))
   if (!today) return { none: true, off: true }

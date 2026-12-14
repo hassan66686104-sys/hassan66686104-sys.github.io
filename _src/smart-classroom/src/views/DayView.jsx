@@ -15,7 +15,7 @@ const shortcuts = [
 const localDate = (d) => {const copy=new Date(d);copy.setMinutes(copy.getMinutes()-copy.getTimezoneOffset());return copy.toISOString().slice(0,10)}
 export default function DayView({lang,cls,idx,data,go,choose,openColumn,openStudent,onNew,owner,demo,threshold,taskBoardEnabled}){
  const en = lang === 'en', t = (ar, english) => en ? english : ar, dir = en ? 'ltr' : 'rtl'
- const [now,setNow]=useState(new Date());useEffect(()=>{const t=setInterval(()=>setNow(new Date()),30000);return()=>clearInterval(t)},[])
+ const [now,setNow]=useState(new Date());useEffect(()=>{const refresh=()=>setNow(new Date());const t=setInterval(refresh,30000);window.addEventListener('sc-timetable',refresh);return()=>{clearInterval(t);window.removeEventListener('sc-timetable',refresh)}},[])
  const day=todayISO(), k=`sc-day-dismiss:${owner}:${cls?.id}:${day}`
  const [hidden,setHidden]=useState({}); useEffect(()=>{setHidden({});if(!demo)try{setHidden(JSON.parse(localStorage.getItem(k)||'{}'))}catch{}},[k,demo]);
  if(!cls||!idx)return <section data-no-i18n dir={dir} onClickCapture={playHomeClick} className="max-w-xl mx-auto p-6"><div className="bg-white border rounded-3xl p-6"><h1 className="text-2xl font-bold text-[#0b4767]">{t("ابدأ يومك في الفصل", "Start your classroom day")}</h1><ol className="mt-4 mb-5 list-decimal list-inside space-y-2"><li>{t("أنشئ فصلك الأول.", "Create your first class.")}</li><li>{t("أضف الطلاب أو استوردهم من Excel.", "Add students or import them from Excel.")}</li><li>{t("ابدأ تسجيل الحضور ورصد الدرجات.", "Start taking attendance and entering grades.")}</li></ol><Btn variant="primary" onClick={onNew}>{t("إنشاء فصل", "Create class")}</Btn></div></section>
