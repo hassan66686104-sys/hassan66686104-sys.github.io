@@ -3,15 +3,13 @@ import { fmt } from './utils'
 
 export const TRIO_RISE_MS = 4600
 export const TRIO_HOLD_MS = 4200
-export const TRIO_FALL_MS = 3500
 const ZERO_HOLD_MS = 500
 const coinFmt = new Intl.NumberFormat('ar-QA-u-nu-latn').format
 const ease = t => t * t * (3 - 2 * t)
 export const trioProgress = elapsed => {
-  const t = Math.max(0, elapsed) % (TRIO_RISE_MS + TRIO_HOLD_MS + TRIO_FALL_MS + ZERO_HOLD_MS)
+  const t = Math.max(0, elapsed) % (TRIO_RISE_MS + TRIO_HOLD_MS + ZERO_HOLD_MS)
   if (t < TRIO_RISE_MS) return ease(t / TRIO_RISE_MS)
   if (t < TRIO_RISE_MS + TRIO_HOLD_MS) return 1
-  if (t < TRIO_RISE_MS + TRIO_HOLD_MS + TRIO_FALL_MS) return 1 - ease((t - TRIO_RISE_MS - TRIO_HOLD_MS) / TRIO_FALL_MS)
   return 0
 }
 
