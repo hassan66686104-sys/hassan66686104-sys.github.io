@@ -6,6 +6,13 @@ import { lessonState, loadLesson } from '../lib/lesson'
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']
 const PERIODS = 8
+const CLASS_HUES = [210, 150, 33, 280, 356, 184, 50, 240, 104, 317, 12, 198, 72, 261, 166]
+function classColor(index) {
+  const hue = CLASS_HUES[index % CLASS_HUES.length]
+  const depth = Math.floor(index / CLASS_HUES.length)
+  const light = Math.max(68, 87 - depth * 9)
+  return { backgroundColor: `hsl(${hue} 78% ${light}%)`, borderColor: `hsl(${hue} 52% ${light - 22}%)`, color: `hsl(${hue} 50% 19%)` }
+}
 const KEY = 'sc-timetable-v1'
 const empty = () => DAYS.map(() => Array(PERIODS).fill(''))
 const readLocal = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v) && v.length === DAYS.length) return v } catch {} return null }
@@ -66,6 +73,8 @@ export default function Timetable({ open, onClose, classNames = [] }) {
   const set = (d, p, v) => { const next = t.map((r) => Array.from({ length: Math.max(PERIODS, r?.length || 0) }, (_, i) => r?.[i] || '')); next[d][p] = v; setT(next); save(next); dismissPicker() }
   const clear = () => { if (!confirm('مسح كل الجدول؟')) return; const e = empty(); setT(e); save(e) }
   if (!open) return null
+  const names = [...new Set([...classNames, ...t.flat().filter(name => typeof name === 'string' && name.trim())])].sort((a, b) => a.localeCompare(b, 'ar'))
+  const colors = new Map(names.map((name, index) => [name, classColor(index)]))
   const cfg = loadLesson()
   const current = lessonState(cfg, now, t)?.period
   const pickedPeriod = slot && cfg.periods?.[slot.p]
@@ -75,7 +84,7 @@ export default function Timetable({ open, onClose, classNames = [] }) {
       {current?.cls && <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-950" data-tt-current role="status"><strong>الحصة الآن</strong><span>· {DAYS[now.getDay()]} · {current.n || `الحصة ${current.idx + 1}`}</span><strong>{current.cls}</strong><span className="whitespace-nowrap">{range(current)}</span></div>}
       {slot && <section ref={picker} tabIndex={-1} aria-label="اختيار الصف" className="mb-3 rounded-xl border border-blue-200 bg-blue-50 p-3" data-tt-picker>
         <h4 className="text-sm font-extrabold text-blue-950">{DAYS[slot.d]} · الحصة {slot.p + 1} {range(pickedPeriod) || <span className="text-slate-600">(لم يُضبط وقتها)</span>}</h4>
-        {classNames.length ? <div className="mt-2 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">{[...new Set(classNames)].map(name => <button key={name} type="button" data-tt-class onClick={() => set(slot.d, slot.p, name)} className="min-h-[44px] break-words rounded-lg border border-blue-200 bg-white px-2 py-1.5 text-sm font-bold text-blue-900">{name}</button>)}</div> : <p className="mt-2 text-sm text-slate-700">لا توجد صفوف للاختيار.</p>}
+        {classNames.length ? <div className="mt-2 grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">{[...new Set(classNames)].map(name => <button key={name} type="button" data-tt-class style={colors.get(name)} onClick={() => set(slot.d, slot.p, name)} className="min-h-[44px] break-words rounded-lg border border-blue-200 bg-white px-2 py-1.5 text-sm font-bold text-blue-900">{name}</button>)}</div> : <p className="mt-2 text-sm text-slate-700">لا توجد صفوف للاختيار.</p>}
         <div className="mt-2 flex gap-2">{t[slot.d]?.[slot.p] && <Btn variant="danger" onClick={() => set(slot.d, slot.p, '')}>إفراغ الخانة</Btn>}<Btn onClick={dismissPicker}>إلغاء</Btn></div>
       </section>}
       <div className="overflow-x-auto -mx-1">
@@ -88,7 +97,7 @@ export default function Timetable({ open, onClose, classNames = [] }) {
                 {Array.from({ length: PERIODS }, (_, p) => {
                   const name = t[d]?.[p] || ''
                   const running = !!current?.cls && now.getDay() === d && current.idx === p
-                  return <td key={p}><button type="button" data-tt-slot={`${d}:${p}`} aria-current={running ? 'time' : undefined} aria-expanded={slot?.d === d && slot?.p === p} aria-label={`${dn}، الحصة ${p + 1}، ${name || 'اختر صفًا'}`} onClick={e => { selectedButton.current = e.currentTarget; setSlot({ d, p }) }} className={`w-full min-h-[44px] rounded-lg border px-1 py-1.5 text-xs font-bold [overflow-wrap:anywhere] ${running ? 'border-emerald-600 bg-emerald-100 text-emerald-950' : name ? 'border-blue-200 bg-blue-50 text-blue-950' : 'border-slate-200 bg-white text-blue-700'}`}>{name}{running && <span className="block text-[10px]">الآن</span>}</button></td>
+                  return <td key={p}><button type="button" data-tt-slot={`${d}:${p}`} style={name ? colors.get(name) : undefined} aria-current={running ? 'time' : undefined} aria-expanded={slot?.d === d && slot?.p === p} aria-label={`${dn}، الحصة ${p + 1}، ${name || 'اختر صفًا'}`} onClick={e => { selectedButton.current = e.currentTarget; setSlot({ d, p }) }} className={`w-full min-h-[44px] rounded-lg border px-1 py-1.5 text-xs font-bold [overflow-wrap:anywhere] ${running ? 'ring-2 ring-inset ring-emerald-800' : ''} ${name ? 'border-blue-200' : 'border-slate-200 bg-white'}`}>{name}{running && <span className="block text-[10px]">الآن</span>}</button></td>
                 })}
               </tr>
             ))}
