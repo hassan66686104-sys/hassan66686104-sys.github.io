@@ -36,6 +36,20 @@ export function saveLesson(v) {
 }
 export const patchLesson = (p) => saveLesson({ ...loadLesson(), ...p })
 const toSec = (hhmm) => { const [h, m] = String(hhmm || '').split(':').map(Number); return Number.isFinite(h) && Number.isFinite(m) ? h * 3600 + m * 60 : null }
+export function preClassReminder(cfg, timetable, now = new Date()) {
+  if (!validTimetable(timetable)) return null
+  const day = now.getDay()
+  if (!(cfg.days || []).includes(day)) return null
+  const sec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()
+  const validTime = t => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t || '')
+  return (cfg.periods || []).flatMap((p, idx) => {
+    const cls = timetable[day]?.[idx]
+    if (typeof cls !== 'string' || !cls.trim() || !validTime(p.s) || !validTime(p.e)) return []
+    const start = toSec(p.s), left = start - sec
+    if (toSec(p.e) <= start || left <= 0 || left > 15 * 60) return []
+    return [{ cls: cls.trim(), s: p.s, e: p.e, left, idx, start }]
+  }).sort((a, b) => a.start - b.start)[0] || null
+}
 export const fmtClock = (sec) => { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60; return `${m}:${String(s).padStart(2, '0')}` }
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 

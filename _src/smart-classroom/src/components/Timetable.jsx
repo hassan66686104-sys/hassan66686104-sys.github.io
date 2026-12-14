@@ -27,6 +27,12 @@ export function TimetableIcon({ size = 22 }) {
 export default function Timetable({ open, onClose, owner, classNames = [] }) {
   const [t, setT] = useState(() => readLocal() || empty())
   const [state, setState] = useState('')
+  const [noticePermission, setNoticePermission] = useState('')
+  useEffect(() => { if (open) setNoticePermission(('Notification' in window && 'serviceWorker' in navigator) ? Notification.permission : 'unsupported') }, [open])
+  const allowNotices = async () => {
+    try { setNoticePermission(await Notification.requestPermission()); window.dispatchEvent(new Event('sc-preclass-permission')) }
+    catch { setNoticePermission('unsupported') }
+  }
   const [slot, setSlot] = useState(null)
   const [now, setNow] = useState(() => new Date())
   const selectedButton = useRef(null)
@@ -80,6 +86,11 @@ export default function Timetable({ open, onClose, owner, classNames = [] }) {
   const range = pr => pr?.s && pr?.e ? <bdi dir="ltr">{pr.s}–{pr.e}</bdi> : null
   return (
     <Modal open onClose={close} wide title="جدول الحصص" footer={<><span className="text-xs text-slate-500 ml-auto">{state}</span><Btn variant="danger" onClick={clear}>مسح</Btn><Btn variant="primary" onClick={onClose}>تم</Btn></>}>
+      {!isDemoMode() && <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
+        <span>تنبيه قبل الحصة بـ١٥ دقيقة أثناء تشغيل التطبيق.</span>
+        {noticePermission === 'default' && <Btn size="sm" onClick={allowNotices}>تفعيل إشعار الجهاز</Btn>}
+        {noticePermission === 'granted' && <strong>إشعارات الجهاز مفعّلة</strong>}
+      </div>}
       {current?.cls && <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-950" data-tt-current role="status"><strong>الحصة الآن</strong><span>· {DAYS[now.getDay()]} · {current.n || `الحصة ${current.idx + 1}`}</span><strong>{current.cls}</strong><span className="whitespace-nowrap">{range(current)}</span></div>}
       {slot && <section ref={picker} tabIndex={-1} aria-label="اختيار الصف" className="mb-3 rounded-xl border border-blue-200 bg-blue-50 p-3" data-tt-picker>
         <h4 className="text-sm font-extrabold text-blue-950">{DAYS[slot.d]} · الحصة {slot.p + 1} {range(pickedPeriod) || <span className="text-slate-600">(لم يُضبط وقتها)</span>}</h4>

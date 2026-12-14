@@ -26,6 +26,7 @@ import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
 import Timetable from './components/Timetable'
+import ClassReminder from './components/ClassReminder'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
@@ -111,6 +112,7 @@ function AppInner() {
   const launchChecked = useRef(null)
   const skipTimedLaunch = useRef(!!location.hash)
   const [timedLaunch, setTimedLaunch] = useState(null)
+  const [reminderSchedule, setReminderSchedule] = useState(null)
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
   const [studentId, setStudentId] = useState(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -280,10 +282,11 @@ function AppInner() {
     const owner = launchOwner
     if (st.status !== 'ready' || st.demo || !owner || !hasLaunchClasses || launchChecked.current === owner) return
     launchChecked.current = owner
-    if (skipTimedLaunch.current || tabRef.current !== 'classes') return
     let cancelled = false
     const go = timetable => {
-      if (cancelled || !validTimetable(timetable) || tabRef.current !== 'classes') return
+      if (cancelled || !validTimetable(timetable)) return
+      setReminderSchedule({ owner, timetable })
+      if (skipTimedLaunch.current || tabRef.current !== 'classes') return
       const { lessonCfg, classrooms } = launchInputs.current
       const active = lessonState(lessonCfg, new Date(), timetable)?.period
       if (!active?.cls) return
@@ -390,6 +393,7 @@ function AppInner() {
       )}
 
       <main className="flex-1 min-h-0">
+        {!st.demo && launchOwner && <ClassReminder key={launchOwner} owner={launchOwner} cfg={lessonCfg} timetable={reminderSchedule?.owner === launchOwner ? reminderSchedule.timetable : null} />}
         {!cls && !['data', 'classes', 'classes-list', 'settings', 'board', 'tasks'].includes(tab) ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
