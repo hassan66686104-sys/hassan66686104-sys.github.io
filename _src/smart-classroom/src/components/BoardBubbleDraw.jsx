@@ -22,7 +22,7 @@ export default function BoardBubbleDraw({ students, onClose }) {
   const popWinner = () => {
     if (winnerClock.current !== null) return
     setWinnerPopping(true); cue('bubble', 7)
-    winnerClock.current = setTimeout(onClose, run.reduce ? 90 : 180)
+    winnerClock.current = setTimeout(onClose, run.reduce ? 90 : 360)
   }
   const winner = run.order.at(-1)
   const done = removed === run.order.length - 1
@@ -33,8 +33,8 @@ export default function BoardBubbleDraw({ students, onClose }) {
     const next = () => {
       if (step >= run.order.length - 1) { cue('result'); return }
       setPopping(run.order[step].id); cue('bubble', step % 9)
-      const wait = run.reduce ? 90 : Math.max(175, Math.min(380, 5200 / run.order.length))
-      clock = setTimeout(() => { setRemoved(++step); setPopping(null); clock = setTimeout(next, run.reduce ? 20 : 46) }, wait)
+      const wait = run.reduce ? 90 : Math.max(340, Math.min(510, 10300 / run.order.length))
+      clock = setTimeout(() => { setRemoved(++step); setPopping(null); clock = setTimeout(next, run.reduce ? 20 : Math.max(90, Math.min(220, 3200 / run.order.length))) }, wait)
     }
     clock = setTimeout(next, run.reduce ? 300 : 1450)
     return () => clearTimeout(clock)
