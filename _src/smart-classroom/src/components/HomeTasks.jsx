@@ -41,7 +41,7 @@ export default function HomeTasks({ owner, home, lang, placement = 'alerts' }) {
   const [draft, setDraft] = useState(blank)
   const [error, setError] = useState('')
   const [now, setNow] = useState(Date.now)
-  const [dismissed, setDismissed] = useState('')
+  const [reminder, setReminder] = useState({ key: '', start: 0, dismissedCycle: -1 })
   const weekday = new Intl.DateTimeFormat(en ? 'en' : 'ar-QA', { weekday: 'long' })
   useEffect(() => {
     const tick = () => setNow(Date.now())
@@ -54,6 +54,11 @@ export default function HomeTasks({ owner, home, lang, placement = 'alerts' }) {
   const sorted = [...tasks].filter(task => validDate(task.date, task.time)).sort((a, b) => Number(a.done) - Number(b.done) || taskDate(a) - taskDate(b))
   const due = sorted.filter(task => !task.done && taskDate(task).getTime() <= now)
   const dueKey = due.map(task => task.id).join(',')
+  // Restart only when the due set changes. Hiding or dismissing a banner never
+  // completes its tasks, and repeating the banner never repeats device pushes.
+  useEffect(() => {
+    setReminder({ key: dueKey, start: Date.now(), dismissedCycle: -1 })
+  }, [dueKey])
   useEffect(() => {
     if (table || !dueKey || !('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return
     let available = true
@@ -83,11 +88,15 @@ export default function HomeTasks({ owner, home, lang, placement = 'alerts' }) {
     const cls = classOptions.find(c => c.id === draft.classId)
     if (save([...tasks, { ...draft, title, className: cls?.name || '', id: crypto.randomUUID(), done: false }])) { setDraft(blank); setForm(false); setNow(Date.now()) }
   }
-  const alert = due.length > 0 && dismissed !== dueKey
+  const complete = id => save(tasks.map(task => task.id === id ? { ...task, done: true } : task))
+  const elapsed = Math.max(0, now - reminder.start)
+  const cycle = Math.floor(elapsed / 60000)
+  const alert = due.length > 0 && (reminder.key !== dueKey || (elapsed % 60000 < 10000 && reminder.dismissedCycle !== cycle))
   if (table ? !home : (home || !alert)) return null
   return <section data-no-i18n data-home-tasks dir={en ? 'ltr' : 'rtl'} aria-label={text('جدول مهامي', 'My tasks')} className={'mt-4 rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 sm:p-4' + (table ? '' : ' mx-4 sm:mx-6')}>
-    {alert && <div data-home-task-alert role="status" className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
-      <span className="min-w-0 break-words">{text('مهام مستحقة:', 'Tasks due:')} {due.map(task => task.title).join(en ? ', ' : '، ')}</span><button type="button" className="min-h-[44px] min-w-[44px] rounded-lg border border-amber-300" onClick={() => setDismissed(dueKey)} aria-label={text('إخفاء تنبيه المهام', 'Dismiss task alert')}>×</button>
+    {alert && <div data-home-task-alert className="mb-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-950">
+      <div className="flex items-center justify-between gap-2"><span role="status">{text('مهام مستحقة', 'Tasks due')}</span><button type="button" className="min-h-[44px] min-w-[44px] rounded-lg border border-amber-300" onClick={() => setReminder(x => ({ ...x, dismissedCycle: cycle }))} aria-label={text('إخفاء تنبيه المهام', 'Dismiss task alert')}>×</button></div>
+      <ul>{due.map(task => <li key={task.id} className="flex items-center justify-between gap-2 border-t border-amber-200 py-1"><span className="min-w-0 break-words">{task.title}</span><button type="button" data-task-alert-complete className="min-h-[44px] shrink-0 rounded-lg border border-amber-300 bg-white px-2" aria-label={text(`منجز: ${task.title}`, `Complete: ${task.title}`)} onClick={() => complete(task.id)}>{text('منجز', 'Complete')}</button></li>)}</ul>
     </div>}
     {home && <>
       <div className="flex items-center justify-between gap-2"><h2 className="text-xl font-extrabold text-[#0b4767]">{text('جدول مهامي', 'My tasks')}</h2><button type="button" data-task-compose className="min-h-[44px] rounded-lg bg-[#1f6fc5] px-3 text-sm font-bold text-white" onClick={() => setForm(x => !x)}>{form ? text('إغلاق', 'Close') : text('إضافة مهمة', 'Add task')}</button></div>
@@ -101,7 +110,7 @@ export default function HomeTasks({ owner, home, lang, placement = 'alerts' }) {
         <button className="min-h-[44px] rounded-lg bg-[#0b4767] px-3 text-sm font-bold text-white">{text('حفظ المهمة', 'Save task')}</button>
       </form>}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-      {sorted.length ? <div className="mt-2 overflow-x-auto"><table className="w-full table-fixed text-start text-sm"><thead className="bg-slate-50 text-xs text-slate-700"><tr><th className="w-[41%] px-1 py-2 text-start">{text('المهمة', 'Task')}</th><th className="w-[32%] px-1 py-2 text-start">{text('الموعد', 'When')}</th><th className="px-1 py-2 text-start">{text('الحالة', 'Status')}</th></tr></thead><tbody>{sorted.map(task => { const isDue = !task.done && taskDate(task).getTime() <= now; const color = taskColor(task.color); return <tr key={task.id} data-home-task-row data-task-state={task.done ? 'done' : isDue ? 'due' : 'upcoming'} className={'border-t ' + (!color && isDue ? 'bg-amber-50 text-amber-950' : '')} style={color ? { backgroundColor: color[3] } : undefined}><td className="break-words px-1 py-2 font-bold" style={color ? { boxShadow: `inset ${en ? '3px' : '-3px'} 0 ${color[4]}` } : undefined}>{task.title}<span data-task-class-label className="block text-xs font-normal text-slate-500">{task.classId && task.className ? task.className : text('كل الصفوف', 'All classes')}</span><TaskColor text={text} value={task.color} title={task.title} onChange={color => save(tasks.map(x => x.id === task.id ? { ...x, color } : x))} /></td><td className="px-1 py-2 text-xs"><span>{weekday.format(taskDate(task))}</span><bdi dir="ltr" className="block">{task.date}</bdi><bdi dir="ltr" className="block">{task.time}</bdi></td><td className="px-1 py-2 text-xs">{task.done ? text('مكتملة', 'Done') : <><strong className={isDue ? 'inline-block rounded bg-amber-100 px-1 text-amber-950' : ''}>{isDue ? text('مستحقة الآن', 'Due now') : text('قادمة', 'Upcoming')}</strong><button type="button" data-task-complete className="mt-1 block rounded-md border bg-white px-2 py-1.5" onClick={() => save(tasks.map(x => x.id === task.id ? { ...x, done: true } : x))}>{text('إنجاز', 'Complete')}</button></>}</td></tr> })}</tbody></table></div> : <p className="mt-2 text-sm text-slate-600">{text('لا توجد مهام مجدولة.', 'No scheduled tasks.')}</p>}
+      {sorted.length ? <div className="mt-2 overflow-x-auto"><table className="w-full table-fixed text-start text-sm"><thead className="bg-slate-50 text-xs text-slate-700"><tr><th className="w-[41%] px-1 py-2 text-start">{text('المهمة', 'Task')}</th><th className="w-[32%] px-1 py-2 text-start">{text('الموعد', 'When')}</th><th className="px-1 py-2 text-start">{text('الحالة', 'Status')}</th></tr></thead><tbody>{sorted.map(task => { const isDue = !task.done && taskDate(task).getTime() <= now; const color = taskColor(task.color); return <tr key={task.id} data-home-task-row data-task-state={task.done ? 'done' : isDue ? 'due' : 'upcoming'} className={'border-t ' + (!color && isDue ? 'bg-amber-50 text-amber-950' : '')} style={color ? { backgroundColor: color[3] } : undefined}><td className="break-words px-1 py-2 font-bold" style={color ? { boxShadow: `inset ${en ? '3px' : '-3px'} 0 ${color[4]}` } : undefined}>{task.title}<span data-task-class-label className="block text-xs font-normal text-slate-500">{task.classId && task.className ? task.className : text('كل الصفوف', 'All classes')}</span><TaskColor text={text} value={task.color} title={task.title} onChange={color => save(tasks.map(x => x.id === task.id ? { ...x, color } : x))} /></td><td className="px-1 py-2 text-xs"><span>{weekday.format(taskDate(task))}</span><bdi dir="ltr" className="block">{task.date}</bdi><bdi dir="ltr" className="block">{task.time}</bdi></td><td className="px-1 py-2 text-xs">{task.done ? text('مكتملة', 'Done') : <><strong className={isDue ? 'inline-block rounded bg-amber-100 px-1 text-amber-950' : ''}>{isDue ? text('مستحقة الآن', 'Due now') : text('قادمة', 'Upcoming')}</strong><button type="button" data-task-complete className="mt-1 block rounded-md border bg-white px-2 py-1.5" onClick={() => complete(task.id)}>{text('منجز', 'Complete')}</button></>}</td></tr> })}</tbody></table></div> : <p className="mt-2 text-sm text-slate-600">{text('لا توجد مهام مجدولة.', 'No scheduled tasks.')}</p>}
       <p className="mt-2 text-[11px] text-slate-600">{text('الحفظ في هذا المتصفح. التنبيه أثناء تشغيل التطبيق.', 'Saved in this browser. Alerts while the app is running.')}</p>
     </>}
   </section>
