@@ -37,6 +37,7 @@ function DeskCoinStack({ value, coinRef, animated }) {
       <ellipse cx="32" cy={y} rx="26" ry="9" fill={`url(#${id}-gold)`} stroke="#8c4c08" strokeWidth="1.05" />
       <ellipse cx="32" cy={y} rx="21.5" ry="6.3" fill="none" stroke="#ecb039" strokeWidth=".85" />
       {animated && <text className="sc-animated-coin-mark" x="32" y={y + 4} textAnchor="middle" fontSize="12" fontWeight="900" fill="#793d09">$</text>}
+      {animated && <path className="sc-coin-drop-sparkle" data-coin-sparkle={i} d={`M50 ${y - 9}l1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2z`} fill="#fffce5" />}
     </g> })}
     {!animated && <text x="32" y={top + 4} textAnchor="middle" fontSize="12" fontWeight="900" fill="#793d09">$</text>}
     <path className="sc-desk-coin-glint" d={`M50 ${top-9}l1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2z`} fill="#fffce5" />

@@ -309,20 +309,53 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const toggleRotation = () => chooseIndicatorMode(rotateIndicators ? 'manual' : 'rotate')
   const toggleTrio = () => chooseIndicatorMode(showTrio ? 'manual' : 'trio')
   const displayKeys = ['grades', 'coins', 'total']
-  const [nameIndicators, setNameIndicators] = useState(() => {
-    try { const saved = JSON.parse(localStorage.getItem('sc-name-indicators-v1')); if (Array.isArray(saved)) return ['grades', 'coins', 'total'].filter(k => saved.includes(k)) } catch {}
+  const indicatorOwner = owner || 'local'
+  const allIndicatorsKey = 'sc-name-indicators-v1'
+  const classIndicatorsKey = `sc-name-indicators-v1:${indicatorOwner}:${cls.id}`
+  const indicatorOverridesKey = `sc-name-indicator-overrides:${indicatorOwner}`
+  const cleanIndicators = (value) => Array.isArray(value) ? displayKeys.filter(k => value.includes(k)) : null
+  const readAllIndicators = () => {
+    const saved = cleanIndicators(lsGet(allIndicatorsKey, null))
+    if (saved) return saved
     const legacy = localStorage.getItem('sc-pbar')
     return legacy === 'off' ? [] : legacy === 'today' || legacy === 'total' ? ['total'] : legacy === 'coins' ? ['coins'] : legacy === 'grades' ? ['grades'] : ['grades', 'total', 'coins']
-  })
-  const pickPbar = (v) => {
+  }
+  const readClassIndicators = () => cleanIndicators(lsGet(classIndicatorsKey, null))
+  const [nameIndicators, setNameIndicators] = useState(() => readClassIndicators() || readAllIndicators())
+  const [classIndicatorsSaved, setClassIndicatorsSaved] = useState(() => readClassIndicators() !== null)
+  const [pendingPbar, setPendingPbar] = useState(null)
+  useEffect(() => {
+    const scoped = readClassIndicators()
+    setNameIndicators(scoped || readAllIndicators())
+    setClassIndicatorsSaved(scoped !== null)
+    setPendingPbar(null)
+  }, [classIndicatorsKey])
+  const requestPbar = (v) => {
+    const next = v === 'off' ? [] : displayKeys.filter(k => k === v ? !nameIndicators.includes(k) : nameIndicators.includes(k))
+    setPendingPbar(next)
+  }
+  const applyPbar = (scope) => {
+    if (scope === 'cancel') { setPendingPbar(null); return }
+    const next = pendingPbar
+    if (!next) return
     if (indicatorMode !== 'manual') {
       try { lsSet(indicatorModeKey, 'manual') } catch {}
       setIndicatorMode('manual'); setRotateIndex(0)
     }
     setRevealed(emptyReveal())
-    const next = v === 'off' ? [] : displayKeys.filter(k => k === v ? !nameIndicators.includes(k) : nameIndicators.includes(k))
     setNameIndicators(next)
-    localStorage.setItem('sc-name-indicators-v1', JSON.stringify(next))
+    if (scope === 'class') {
+      localStorage.setItem(classIndicatorsKey, JSON.stringify(next))
+      const overrides = new Set(lsGet(indicatorOverridesKey, [])); overrides.add(cls.id); lsSet(indicatorOverridesKey, [...overrides])
+      setClassIndicatorsSaved(true)
+    } else {
+      localStorage.setItem(allIndicatorsKey, JSON.stringify(next))
+      localStorage.removeItem(classIndicatorsKey)
+      for (const id of lsGet(indicatorOverridesKey, [])) localStorage.removeItem(`sc-name-indicators-v1:${indicatorOwner}:${id}`)
+      lsSet(indicatorOverridesKey, [])
+      setClassIndicatorsSaved(false)
+    }
+    setPendingPbar(null)
   }
   const exKey = 'sc-pcols-' + cls.id
   const [exCols, setExCols] = useState(() => { try { return JSON.parse(localStorage.getItem(exKey) || '[]') } catch { return [] } })
@@ -443,14 +476,14 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       return <div key={showTrio ? kind : `${motionId}-${leaving ? 'out' : 'in'}`} data-metric-kind={kind}
         data-metric-leader={leader || undefined} data-metric-layer={leaving ? 'out' : 'in'} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}
         className={`sc-metric-face sc-metric-${kind} ${leaving ? 'sc-metric-leave' : prior ? 'sc-metric-bump' : 'sc-metric-slide'}`}>
-        {key === 'coins' ? <QuickCoin student={s} deskStack /> : key === 'total' ? <div className="sc-metric-orb" data-points-level={pointsLevel} data-fill-to={pointsFill * 100}
+        {key === 'coins' ? <QuickCoin student={s} deskStack trioMotion={showTrio && animateTrio} /> : key === 'total' ? <div className="sc-metric-orb" data-points-level={pointsLevel} data-fill-to={pointsFill * 100}
           style={{ '--sc-points-fill': `${pointsFill * 100}%` }}>
           <span className="sc-metric-points-liquid" aria-hidden="true" />
           {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
-          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{value}</span>
+          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}><span data-count-to={showTrio ? points : undefined}>{value}</span></span>
         </div> : <div className="sc-metric-flat">
           {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
-          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{barColMax ? <><span className="sc-trio-grade-part">{fmt(sum)}/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : value}</span>
+          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{barColMax ? <><span className="sc-trio-grade-part"><span data-count-to={showTrio ? sum : undefined}>{fmt(sum)}</span>/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : value}</span>
           {barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span data-grade-fill style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
         </div>}
         {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
@@ -626,7 +659,16 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             </button>}
               {sheet === 'view' && <div className="px-4 py-2" role="group" aria-label="ما يظهر بجانب اسم الطالب">
                 <div className="text-sm font-extrabold mb-1.5">ما يظهر بجانب اسم الطالب</div>
-                <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)} onClick={() => pickPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${(value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)) ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>
+                <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)} onClick={() => requestPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${(value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)) ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>
+                <div className="mt-1 text-[11px] font-bold text-slate-500">{classIndicatorsSaved ? 'محفوظ لهذا الفصل فقط' : 'يستخدم إعداد كل الفصول'}</div>
+                {pendingPbar && <div className="mt-2 rounded-xl border border-blue-200 bg-blue-50 p-2" role="group" aria-label="نطاق حفظ المؤشرات">
+                  <div className="text-xs font-extrabold mb-1.5 text-blue-950">تطبيق التغيير على:</div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button type="button" data-indicator-scope="all" onClick={() => applyPbar('all')} className="rounded-lg py-2 px-1 text-sm font-extrabold bg-[#1f6fc5] text-white border border-blue-700">كل الفصول</button>
+                    <button type="button" data-indicator-scope="class" onClick={() => applyPbar('class')} className="rounded-lg py-2 px-1 text-sm font-extrabold bg-white text-[#123c73] border border-blue-300">هذا الفصل فقط</button>
+                  </div>
+                  <button type="button" data-indicator-scope="cancel" onClick={() => applyPbar('cancel')} className="mt-1.5 w-full rounded-lg py-1.5 text-xs font-bold text-slate-600">إلغاء</button>
+                </div>}
               </div>}
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'pcols' && <>

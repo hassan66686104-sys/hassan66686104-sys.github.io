@@ -722,6 +722,7 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-desk-coin-button.sc-quick-coin .sc-desk-coin-stack { display:block; width:84%; height:auto; max-height:70%; }
 .sc-desk-coin-count { color:var(--metric-ink); }
 .sc-desk-coin-glint { animation:sc-desk-coin-shine 3s ease-in-out infinite; }
+.sc-coin-drop-sparkle { opacity:0; transform-box:fill-box; transform-origin:center; filter:drop-shadow(0 0 3px #fff8b8); }
 @keyframes sc-desk-coin-shine { 0%,100% { opacity:.48; } 51% { opacity:1; } }
 .sc-metric-progress { width:80%; max-width:44px; height:4px; border-radius:999px; overflow:hidden; background:#12356424; }
 .sc-metric-progress > span { display:block; height:100%; border-radius:inherit; }
