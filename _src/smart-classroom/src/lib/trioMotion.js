@@ -40,7 +40,7 @@ export function useTrioMotion(ref, enabled, classroomId) {
         if (el.firstChild?.nodeType === 3 && el.firstChild.nodeValue !== next) el.firstChild.nodeValue = next
       }
       if (row.points) row.points.style.setProperty('--sc-points-motion', `${Number(row.points.dataset.fillTo) * value}%`)
-      if (row.grade) row.grade.style.transform = `scaleX(${value})`
+      if (row.grade) row.grade.style.setProperty('--sc-grade-motion', `${Number(row.grade.dataset.gradeFill) * value}%`)
       const coinElapsed = at < TRIO_RISE_MS ? at : value === 1 ? TRIO_RISE_MS : 0
       for (const [index, layer] of row.coins.entries()) {
         const starts = index * (COIN_DROP_MS + COIN_GAP_MS)
@@ -95,7 +95,7 @@ export function useTrioMotion(ref, enabled, classroomId) {
       tick(base)
     }
     observe()
-    updates.observe(panel, { subtree:true, childList:true, attributes:true, attributeFilter:['data-count-to','data-fill-to','data-desk-coin-stack'] })
+    updates.observe(panel, { subtree:true, childList:true, attributes:true, attributeFilter:['data-count-to','data-fill-to','data-grade-fill','data-desk-coin-stack'] })
     document.addEventListener('visibilitychange', sync)
     media.addEventListener('change', sync)
     sync()
