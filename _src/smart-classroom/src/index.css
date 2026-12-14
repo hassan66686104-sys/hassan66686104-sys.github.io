@@ -689,28 +689,25 @@ body:has(.sc-wheel-bar) .sc-app-dock { visibility:hidden; }
 .sc-metric-trio .sc-metric-number { font-size:clamp(11px,6cqi,15px); }
 .sc-metric-trio .sc-metric-orb { padding:3px; }
 .sc-trio-grade-part { display:inline-block; white-space:nowrap; }
-.sc-metric-trio [data-grade-fill] { transform-origin:left center; }
+.sc-metric-trio [data-grade-fill] { transform-origin:right center; }
 
-/* Gloss on top of the indicator; text stays above the reflection. */
-.sc-metric-trio .sc-metric-orb,
-.sc-metric-trio .sc-desk-coin-button.sc-quick-coin {
+/* Only the points indicator keeps a circular liquid fill; grades and coins sit flat. */
+.sc-metric-trio .sc-metric-points .sc-metric-orb {
   position:relative; isolation:isolate; overflow:hidden; border-radius:50%;
-  border:1.5px solid var(--metric-line);
+  border:1.5px solid var(--metric-line); background:radial-gradient(circle at 34% 22%, #fff, #f8fcff 62%, #deebf8);
   box-shadow:inset 0 1px 4px #ffffffef, inset 0 -4px 8px #315f8326, 0 2px 4px #21436424;
 }
-.sc-metric-trio .sc-metric-grades .sc-metric-orb { background:radial-gradient(circle at 34% 22%, #fff 0%, #ecf8ff 42%, #c2dff6 100%); }
-.sc-metric-trio .sc-metric-points .sc-metric-orb { background:radial-gradient(circle at 34% 22%, #fff, #f8fcff 62%, #deebf8); }
 .sc-metric-trio .sc-metric-points-liquid { z-index:-2; background:linear-gradient(180deg, var(--points-liquid), color-mix(in srgb,var(--points-liquid),var(--metric-line) 18%)); }
-.sc-metric-trio .sc-desk-coin-button.sc-quick-coin { justify-content:center; gap:0; padding:0; background:radial-gradient(circle at 34% 22%, #fffef9 0%, #fff6dc 62%, #f8df9f 100%); }
-.sc-metric-trio .sc-desk-coin-stack { max-height:56%; }
-.sc-metric-trio .sc-metric-orb::before,
-.sc-metric-trio .sc-desk-coin-button::before {
+.sc-metric-trio .sc-metric-points .sc-metric-orb::before {
   content:''; position:absolute; z-index:-1; width:73%; height:28%; inset:7% auto auto 13%;
   border-radius:50%; transform:rotate(-17deg); background:linear-gradient(180deg,#fffffff5,#ffffff21); pointer-events:none;
 }
+.sc-metric-trio .sc-desk-coin-button.sc-quick-coin { justify-content:center; gap:0; padding:0; overflow:visible; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.sc-metric-trio .sc-desk-coin-stack { width:52px; height:43px; max-height:none; }
 
 .sc-metric-face { grid-area:1/1; justify-self:center; width:max-content; max-width:100%; display:grid; justify-items:center; align-content:start; gap:.25rem; --sc-orb-size:clamp(54px,43cqi,74px); }
 .sc-metric-orb { box-sizing:border-box; width:var(--sc-orb-size); height:var(--sc-orb-size); border-radius:50%; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:6px; gap:4px; border:2px solid var(--metric-line); background:var(--metric-fill); color:var(--metric-ink); }
+.sc-metric-flat { box-sizing:border-box; width:100%; min-width:var(--sc-orb-size); max-width:100%; min-height:calc(var(--sc-orb-size) * .78); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:3px 1px; gap:5px; color:var(--metric-ink); }
 .sc-metric-number { font-weight:900; font-variant-numeric:tabular-nums; font-size:clamp(11px,7.5cqi,15px); text-align:center; line-height:1.06; overflow-wrap:anywhere; max-width:100%; }
 .sc-metric-label { color:var(--metric-ink); font-size:11px; line-height:1.15; text-align:center; font-weight:800; }
 .sc-metric-grades { --metric-line:#5b9adc; --metric-fill:#e9f4ff; --metric-ink:#113763; }
@@ -763,10 +760,10 @@ html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
 }
 @media (prefers-reduced-motion:reduce) { .sc-team-rank-fill[data-points-gt-zero]::after { animation:none; } }
 
-/* Pulse the leading circle, not its label or the layout around it. */
+/* Pulse the leading indicator, not its label or the layout around it. */
 @keyframes sc-team-leader-pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.045); } }
 @media (prefers-reduced-motion:no-preference) {
-  .sc-metric-face[data-metric-leader] > :is(.sc-metric-orb,.sc-desk-coin-button) { animation:sc-team-leader-pulse 1.55s ease-in-out infinite; }
+  .sc-metric-face[data-metric-leader] > :is(.sc-metric-orb,.sc-metric-flat,.sc-desk-coin-button) { animation:sc-team-leader-pulse 1.55s ease-in-out infinite; }
 }
 
 /* Classroom shop catalog, with the price marked on each illustration. */

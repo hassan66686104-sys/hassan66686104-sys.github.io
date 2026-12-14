@@ -1,10 +1,7 @@
 import { useEffect } from 'react'
-import { fmt } from './utils'
-
 export const TRIO_RISE_MS = 4600
 export const TRIO_HOLD_MS = 4200
 const ZERO_HOLD_MS = 500
-const coinFmt = new Intl.NumberFormat('ar-QA-u-nu-latn').format
 const ease = t => t * t * (3 - 2 * t)
 export const trioProgress = elapsed => {
   const t = Math.max(0, elapsed) % (TRIO_RISE_MS + TRIO_HOLD_MS + ZERO_HOLD_MS)
@@ -22,27 +19,13 @@ export function useTrioMotion(ref, enabled, classroomId) {
     const active = new Set(), known = new Map()
     let frame = null, base = 0, progress = 1, scan
     const measure = deck => ({
-      counters: [...deck.querySelectorAll('[data-count-to]')].map(el => [el, Number(el.dataset.countTo), el.dataset.countKind === 'coin' ? coinFmt : fmt]),
       points: deck.querySelector('[data-points-level]'),
       grade: deck.querySelector('[data-grade-fill]'),
-      coins: [...deck.querySelectorAll('[data-coin-layer]')],
-      coinDetails: [...deck.querySelectorAll('[data-desk-coin-stack] > ellipse, [data-desk-coin-stack] > .sc-desk-coin-glint')],
     })
     const paint = (row, value) => {
       if (!row) return
-      for (const [el, target, format] of row.counters) {
-        const current = value === 1 ? target : Math.trunc(target * value)
-        const next = format(current)
-        if (el.firstChild?.nodeType === 3 && el.firstChild.nodeValue !== next) el.firstChild.nodeValue = next
-      }
       if (row.points) row.points.style.setProperty('--sc-points-motion', `${Number(row.points.dataset.fillTo) * value}%`)
       if (row.grade) row.grade.style.transform = `scaleX(${value})`
-      for (const [index, layer] of row.coins.entries()) {
-        const visible = Math.max(0, Math.min(1, value * row.coins.length - index))
-        layer.style.opacity = visible
-        layer.style.transform = `translateY(${(1 - visible) * 4}px)`
-      }
-      if (row.coins.length) for (const detail of row.coinDetails) detail.style.visibility = value === 1 ? '' : 'hidden'
     }
     const reset = () => { for (const row of known.values()) paint(row, 1) }
     const tick = now => {
@@ -81,7 +64,7 @@ export function useTrioMotion(ref, enabled, classroomId) {
       tick(base)
     }
     observe()
-    updates.observe(panel, { subtree:true, childList:true, attributes:true, attributeFilter:['data-count-to','data-fill-to','data-desk-coin-stack'] })
+    updates.observe(panel, { subtree:true, childList:true, attributes:true, attributeFilter:['data-fill-to'] })
     document.addEventListener('visibilitychange', sync)
     media.addEventListener('change', sync)
     sync()

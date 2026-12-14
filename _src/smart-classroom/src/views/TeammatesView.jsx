@@ -443,12 +443,15 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       return <div key={showTrio ? kind : `${motionId}-${leaving ? 'out' : 'in'}`} data-metric-kind={kind}
         data-metric-leader={leader || undefined} data-metric-layer={leaving ? 'out' : 'in'} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}
         className={`sc-metric-face sc-metric-${kind} ${leaving ? 'sc-metric-leave' : prior ? 'sc-metric-bump' : 'sc-metric-slide'}`}>
-        {key === 'coins' ? <QuickCoin student={s} deskStack trioMotion={showTrio && animateTrio} /> : <div className="sc-metric-orb" data-points-level={key === 'total' ? pointsLevel : undefined} data-fill-to={key === 'total' ? pointsFill * 100 : undefined}
-          style={key === 'total' ? { '--sc-points-fill': `${pointsFill * 100}%` } : undefined}>
-          {key === 'total' && <span className="sc-metric-points-liquid" aria-hidden="true" />}
+        {key === 'coins' ? <QuickCoin student={s} deskStack /> : key === 'total' ? <div className="sc-metric-orb" data-points-level={pointsLevel} data-fill-to={pointsFill * 100}
+          style={{ '--sc-points-fill': `${pointsFill * 100}%` }}>
+          <span className="sc-metric-points-liquid" aria-hidden="true" />
           {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
-          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{key === 'grades' && barColMax ? <><span className="sc-trio-grade-part"><span data-count-to={showTrio ? sum : undefined}>{fmt(sum)}</span>/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : showTrio && key === 'total' ? <span data-count-to={points}>{value}</span> : value}</span>
-          {key === 'grades' && barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span data-grade-fill style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
+          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{value}</span>
+        </div> : <div className="sc-metric-flat">
+          {showTrio && <span className="sr-only" dir="ltr">{value}</span>}
+          <span className="sc-metric-number" dir="ltr" aria-hidden={showTrio || undefined}>{barColMax ? <><span className="sc-trio-grade-part">{fmt(sum)}/</span><wbr /><span className="sc-trio-grade-part">{fmt(barColMax)}</span></> : value}</span>
+          {barColMax > 0 && <span className="sc-metric-progress" role="progressbar" aria-label={`${PBAR.grades}: ${s.full_name}`} aria-valuemin={0} aria-valuemax={barColMax} aria-valuenow={Math.max(0, Math.min(barColMax, sum))}><span data-grade-fill style={{ width: `${fraction * 100}%`, background: `hsl(${Math.round(fraction * 120)} 78% 44%)` }} /></span>}
         </div>}
         {key !== 'coins' && <span className="sc-metric-label">{label}</span>}
       </div>
@@ -621,6 +624,10 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <span className="flex-1"><span className="block font-extrabold">حركة المؤشرات الثلاثة</span><span className="block text-xs">أوقف الحركة لعرض القيم ثابتة.</span></span>
               <Toggle on={animateTrio} />
             </button>}
+              {sheet === 'view' && <div className="px-4 py-2" role="group" aria-label="ما يظهر بجانب اسم الطالب">
+                <div className="text-sm font-extrabold mb-1.5">ما يظهر بجانب اسم الطالب</div>
+                <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)} onClick={() => pickPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${(value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)) ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>
+              </div>}
             {sheet === 'view' && MODES.map(([k, t, ic]) => <Item key={k} icon={ic} text={t} onClick={() => { setM(k); setSheet(null) }} right={mode === k && <span className="text-sky-600 text-xl">✓</span>} />)}
             {sheet === 'pcols' && <>
               <div className="px-4 py-2 text-sm text-slate-600">اختر أعمدة الدرجات التي تُحتسب في مؤشر الطالب (المجموع والحد الأقصى).</div>
@@ -645,10 +652,6 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
               <Item icon="dice" text="اختيار طالب عشوائي" onClick={() => { setSheet(null); setWheel('student') }} />
               <Item icon="check" text="الكل حاضر" onClick={() => { setAttendance(idx.students.map((s) => s.id), 'present'); toast('تم تحضير الجميع'); setSheet(null) }} />
               <Item icon="trophy" text="الأكثر مشاركة اليوم" onClick={() => { setSheet(null); showTop(false) }} />
-              <div className="px-4 py-2" role="group" aria-label="ما يظهر بجانب اسم الطالب">
-                <div className="text-sm font-extrabold mb-1.5">ما يظهر بجانب اسم الطالب</div>
-                <div className="grid grid-cols-2 gap-1.5">{Object.entries(PBAR).map(([value, label]) => <button key={value} type="button" data-indicator-option={value} aria-pressed={value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)} onClick={() => pickPbar(value)} className={`rounded-lg py-2 px-1 text-sm font-bold border ${(value === 'off' ? !nameIndicators.length : nameIndicators.includes(value)) ? 'bg-[#1f6fc5] text-white border-blue-700' : 'bg-white text-[#123c73] border-blue-200'}`}>{label}</button>)}</div>
-              </div>
               <Item icon="table" text="الأعمدة المحتسبة في المؤشر" onClick={() => setSheet('pcols')} right={<span className="text-xs font-bold text-brand-700">{barCols.length}/{idx.columns.length}</span>} />
               <Item icon="user" text="إظهار تفاصيل الطالب" onClick={() => { const v = !details; setDetails(v); localStorage.setItem('sc-tdetails', v ? '1' : '0') }} right={<Toggle on={details} />} />
               <Item icon="image" text="إظهار صور الطلاب" onClick={() => { const v = !photos; setPhotos(v); localStorage.setItem('sc-tphotos', v ? '1' : '0') }} right={<Toggle on={photos} />} />
