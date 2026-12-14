@@ -29,6 +29,20 @@ export function playHomeClick(e) {
   if (!control || !e.currentTarget.contains(control) || control.getAttribute('aria-disabled') === 'true' || isMuted() || getVol() === 0) return
   try { tone(1550, 0, 0.032, { type: 'triangle', vol: 0.075, to: 580 }) } catch { /* audio must never block the action */ }
 }
+// Original short cues for the whiteboard wheel. Follow the app mute and volume.
+export function boardWheelCue(kind, step = 0) {
+  if (isMuted() || getVol() === 0) return
+  const t = (f, at, dur, vol, to) => tone(f, at, dur, { type: 'triangle', vol, to })
+  if (kind === 'open') { t(166,0,.14,.20,490); t(630,.074,.10,.12,890); t(1090,.13,.14,.10) }
+  if (kind === 'close') { t(650,0,.13,.15,185); t(260,.075,.07,.09,145) }
+  if (kind === 'select') { t(420,0,.06,.15,790); t(1130,.04,.085,.09) }
+  if (kind === 'bubble') { t(285 + step * 31,0,.077,.23,135 + step * 15); t(1050 + step * 41,.01,.055,.09,480); }
+  if (kind === 'tick') { t(480 + step * 28,0,.047,.12,340 + step * 16) }
+  if (kind === 'result' || kind === 'add') { t(700,0,.11,.17); t(1020,.065,.19,.14); t(1640,.105,.18,.065) }
+  if (kind === 'subtract') { t(365,0,.089,.16,254); t(270,.071,.13,.14,155) }
+  if (kind === 'timer') { t(825,0,.075,.15); t(1210,.077,.095,.13) }
+  if (kind === 'finish') { t(1040,0,.20,.19); t(780,.23,.19,.16); t(1040,.46,.26,.19) }
+}
 export const sfx = {
   tap: () => { tone(1800, 0, 0.025, { type: 'square', vol: 0.14 }); tone(700, 0.012, 0.05, { type: 'triangle', vol: 0.2, to: 400 }) },
   tick: (i = 0) => tone(500 + (i % 8) * 40, 0, 0.06, { type: 'square', vol: 0.08 }),
