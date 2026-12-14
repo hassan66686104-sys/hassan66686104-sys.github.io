@@ -27,6 +27,7 @@ import ClassroomView from './views/ClassroomView'
 import StudentDrawer from './views/StudentDrawer'
 import Timetable from './components/Timetable'
 import ClassReminder from './components/ClassReminder'
+import HomeTasks from './components/HomeTasks'
 import GradesView from './views/GradesView'
 import GroupsView from './views/GroupsView'
 import DataView from './views/DataView'
@@ -394,6 +395,7 @@ function AppInner() {
 
       <main className="flex-1 min-h-0">
         {!st.demo && launchOwner && <ClassReminder key={launchOwner} owner={launchOwner} cfg={lessonCfg} timetable={reminderSchedule?.owner === launchOwner ? reminderSchedule.timetable : null} />}
+        {!st.demo && launchOwner && <HomeTasks key={`home-tasks:${launchOwner}`} owner={launchOwner} lang={prefs.lang} home={tab === "classes"} />}
         {!cls && !['data', 'classes', 'classes-list', 'settings', 'board', 'tasks'].includes(tab) ? (
           <Empty icon="🏫" title="ابدأ بإنشاء فصلك الأول">
             <p className="mb-4">أنشئ فصلًا ثم أضف طلابك أو استوردهم من Excel، أو جرّب البيانات التجريبية من صفحة الإعدادات.</p>
