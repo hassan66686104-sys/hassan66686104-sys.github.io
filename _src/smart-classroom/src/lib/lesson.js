@@ -3,12 +3,21 @@ const KEY = 'sc-lesson-v1'
 export const TIMETABLE_KEY = 'sc-timetable-v1'
 export const TIMETABLE_OWNER_KEY = 'sc-timetable-owner'
 export const validTimetable = value => Array.isArray(value) && value.length === 5 && value.every(Array.isArray)
+const ownedTimetableKey = owner => `${TIMETABLE_KEY}:${owner}`
 export function readOwnedTimetable(owner) {
   try {
-    if (!owner || localStorage.getItem(TIMETABLE_OWNER_KEY) !== owner) return null
-    const value = JSON.parse(localStorage.getItem(TIMETABLE_KEY))
-    return validTimetable(value) ? value : null
+    if (!owner) return null
+    const saved = JSON.parse(localStorage.getItem(ownedTimetableKey(owner)) || 'null')
+    if (validTimetable(saved)) return saved
+    // Keep existing tagged schedules available to their original account only.
+    if (localStorage.getItem(TIMETABLE_OWNER_KEY) !== owner) return null
+    const legacy = JSON.parse(localStorage.getItem(TIMETABLE_KEY) || 'null')
+    return validTimetable(legacy) ? legacy : null
   } catch { return null }
+}
+export function writeOwnedTimetable(owner, value) {
+  if (!owner || !validTimetable(value)) return false
+  try { localStorage.setItem(ownedTimetableKey(owner), JSON.stringify(value)); window.dispatchEvent(new Event('sc-timetable')); return true } catch { return false }
 }
 export const DEFAULT_SECTIONS = [
   { n: 'تمهيد', m: 5 },
@@ -75,7 +84,7 @@ export function lessonState(cfg, now = new Date(), timetable) {
   const today = (cfg.days || []).includes(now.getDay())
   // timetable: periods registered for today (class name per period); when today has entries only those periods run
   let tt = null
-  try { const v = timetable ?? JSON.parse(localStorage.getItem(TIMETABLE_KEY)); const row = Array.isArray(v) ? v[now.getDay()] : null; if (Array.isArray(row) && row.some((x) => String(x || '').trim())) tt = row } catch {}
+  try { const row = Array.isArray(timetable) ? timetable[now.getDay()] : null; if (Array.isArray(row) && row.some((x) => String(x || '').trim())) tt = row } catch {}
   let periods = (cfg.periods || []).map((p, idx) => ({ ...p, idx })).filter((p) => toSec(p.s) != null && toSec(p.e) != null && toSec(p.e) > toSec(p.s)).sort((a, b) => toSec(a.s) - toSec(b.s))
   if (tt) periods = periods.filter((p) => String(tt[p.idx] || '').trim()).map((p) => ({ ...p, cls: String(tt[p.idx]).trim() }))
   if (!today) return { none: true, off: true }

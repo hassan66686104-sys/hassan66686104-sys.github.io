@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, Btn } from './ui'
 import { supabase } from '../lib/supabase'
 import { isDemoMode } from '../lib/store'
-import { lessonState, loadLesson, TIMETABLE_KEY as KEY, TIMETABLE_OWNER_KEY } from '../lib/lesson'
+import { lessonState, loadLesson, readOwnedTimetable, writeOwnedTimetable, validTimetable } from '../lib/lesson'
 
 const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']
 const PERIODS = 7
@@ -14,7 +14,6 @@ function classColor(index) {
   return { backgroundColor: `hsl(${hue} 78% ${light}%)`, borderColor: `hsl(${hue} 52% ${light - 22}%)`, color: `hsl(${hue} 50% 19%)` }
 }
 const empty = () => DAYS.map(() => Array(PERIODS).fill(''))
-const readLocal = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(v) && v.length === DAYS.length) return v } catch {} return null }
 
 export function TimetableIcon({ size = 22 }) {
   return (
@@ -25,7 +24,7 @@ export function TimetableIcon({ size = 22 }) {
 }
 
 export default function Timetable({ open, onClose, owner, classNames = [] }) {
-  const [t, setT] = useState(() => readLocal() || empty())
+  const [t, setT] = useState(() => readOwnedTimetable(owner) || empty())
   const [state, setState] = useState('')
   const [noticePermission, setNoticePermission] = useState('')
   useEffect(() => { if (open) setNoticePermission(('Notification' in window && 'serviceWorker' in navigator) ? Notification.permission : 'unsupported') }, [open])
@@ -50,29 +49,34 @@ export default function Timetable({ open, onClose, owner, classNames = [] }) {
   useEffect(() => { if (slot) { picker.current?.focus(); picker.current?.scrollIntoView({ block: 'nearest' }) } }, [slot])
   const dismissPicker = () => { setSlot(null); requestAnimationFrame(() => selectedButton.current?.focus({ preventScroll: true })) }
   const close = () => { if (slot) dismissPicker(); else onClose() }
-  const writeLocal = (next) => {
-    try { localStorage.setItem(KEY, JSON.stringify(next)); if (owner && !isDemoMode()) localStorage.setItem(TIMETABLE_OWNER_KEY, owner); else localStorage.removeItem(TIMETABLE_OWNER_KEY); window.dispatchEvent(new Event('sc-timetable')); return true } catch { return false }
-  }
   const timer = useRef(null)
   const loaded = useRef(false)
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; clearTimeout(timer.current) } }, [])
   useEffect(() => {
-    if (!open || loaded.current || isDemoMode()) return
+    if (!open || !owner || loaded.current || isDemoMode()) return
     loaded.current = true
+    if (readOwnedTimetable(owner)) return
     const revision = edits.current
     supabase.auth.getUser().then(({ data }) => {
       const v = data?.user?.user_metadata?.timetable
-      if (edits.current === revision && Array.isArray(v) && v.length === DAYS.length && v.every(Array.isArray)) { setT(v); writeLocal(v) }
+      if (mounted.current && data?.user?.id === owner && edits.current === revision && validTimetable(v)) { setT(v); writeOwnedTimetable(owner, v) }
     }).catch(() => {})
-  }, [open])
+  }, [open, owner])
   const save = (next) => {
     const revision = ++edits.current
-    const localOK = writeLocal(next)
-    if (isDemoMode()) { setState(localOK ? 'تجريبي: لا يُحفظ في حسابك' : 'تعذّر الحفظ على الجهاز'); return }
+    if (!owner || isDemoMode()) { setState('تجريبي: لا يُحفظ في حسابك'); return }
+    const localOK = writeOwnedTimetable(owner, next)
     const failed = localOK ? 'تعذّر الحفظ في الحساب (محفوظ على الجهاز)' : 'تعذّر حفظ الجدول'
     setState('جارٍ الحفظ…')
     clearTimeout(timer.current)
     timer.current = setTimeout(async () => {
-      try { const { error } = await supabase.auth.updateUser({ data: { timetable: next } }); if (edits.current === revision) setState(error ? failed : 'تم الحفظ في حسابك') } catch { if (edits.current === revision) setState(failed) }
+      try {
+        const { data } = await supabase.auth.getSession()
+        if (!mounted.current || edits.current !== revision || data?.session?.user?.id !== owner) return
+        const { error } = await supabase.auth.updateUser({ data: { timetable: next } })
+        if (mounted.current && edits.current === revision) setState(error ? failed : 'تم الحفظ في حسابك')
+      } catch { if (mounted.current && edits.current === revision) setState(failed) }
     }, 700)
   }
   const set = (d, p, v) => { const next = t.map((r) => Array.from({ length: Math.max(PERIODS, r?.length || 0) }, (_, i) => r?.[i] || '')); next[d][p] = v; setT(next); save(next); dismissPicker() }

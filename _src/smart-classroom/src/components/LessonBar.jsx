@@ -4,7 +4,7 @@ import { Ico } from './Icon'
 import { Modal, Btn } from './ui'
 import { sfx, isMuted } from '../lib/sound'
 import { newTopic, syncPush, cancelAll, testPush, pushStatus } from '../lib/push'
-import { DEFAULT_PERIODS, loadLesson, saveLesson, lessonState, passedBoundaries, fmtClock, DEFAULT_SECTIONS, dayKey } from '../lib/lesson'
+import { DEFAULT_PERIODS, loadLesson, saveLesson, lessonState, passedBoundaries, fmtClock, DEFAULT_SECTIONS, dayKey, readOwnedTimetable } from '../lib/lesson'
 
 const COLS = ['#0ea5e9', '#f59e0b', '#22c55e', '#a855f7', '#ef4444', '#14b8a6', '#ec4899', '#6366f1']
 const DAYS = [['0', 'الأحد'], ['1', 'الاثنين'], ['2', 'الثلاثاء'], ['3', 'الأربعاء'], ['4', 'الخميس'], ['5', 'الجمعة'], ['6', 'السبت']]
@@ -36,14 +36,14 @@ export function useLesson() {
   return cfg
 }
 
-export default function LessonBar({ launchTimetable = null }) {
+export default function LessonBar({ owner, timetable, launchTimetable = null }) {
   const cfg = useLesson()
   const [, setTick] = useState(0)
   const [alert, setAlert] = useState(null)
   const [edit, setEdit] = useState(false)
   const audio = useRef(null)
   useEffect(() => { const f = () => setEdit(true); window.addEventListener('sc-lesson-edit', f); return () => window.removeEventListener('sc-lesson-edit', f) }, [])
-  const st = cfg.show || launchTimetable ? lessonState(cfg, new Date(), launchTimetable) : null
+  const st = cfg.show || launchTimetable ? lessonState(cfg, new Date(), readOwnedTimetable(owner) || launchTimetable || timetable) : null
   const autoShow = !!launchTimetable && !!st?.period?.cls
   useEffect(() => {
     if (!launchTimetable || cfg.show) return
@@ -63,7 +63,7 @@ export default function LessonBar({ launchTimetable = null }) {
   useEffect(() => {
     if (!cfg.show) return
     const run = () => {
-      const now = new Date(), s = lessonState(cfg, now, launchTimetable)
+      const now = new Date(), s = lessonState(cfg, now, readOwnedTimetable(owner) || launchTimetable || timetable)
       setTick((x) => x + 1)
       let fired = {}
       try { fired = JSON.parse(localStorage.getItem(FIRED) || '{}') } catch {}
@@ -91,7 +91,7 @@ export default function LessonBar({ launchTimetable = null }) {
     const vis = () => { if (!document.hidden) run() }
     document.addEventListener('visibilitychange', vis)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis) }
-  }, [cfg, launchTimetable])
+  }, [cfg, launchTimetable, timetable, owner])
   useEffect(() => { if (alert) { const t = setTimeout(() => setAlert(null), Math.max(100, alert.until - Date.now())); return () => clearTimeout(t) } }, [alert])
 
   // experimental: silent looping audio so iOS/Android keep the page running with the screen off or another app in front

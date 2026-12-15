@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Btn } from '../components/ui'
 import { Ico } from '../components/Icon'
 import Logo from '../components/Logo'
-import { loadLesson, lessonState } from '../lib/lesson'
+import { loadLesson, lessonState, readOwnedTimetable, validTimetable } from '../lib/lesson'
 import { todayISO } from '../lib/utils'
 import { playHomeClick } from '../lib/sound'
 import { boardMeta, columnProgress } from '../lib/taskBoard'
@@ -13,13 +13,14 @@ const shortcuts = [
   ['class', 'm_seat', 'جلسة الطلاب', 'Seating', 'مقاعد تفاعلية ومجموعات', 'Interactive seating and groups', '#106d81'],
 ]
 const localDate = (d) => {const copy=new Date(d);copy.setMinutes(copy.getMinutes()-copy.getTimezoneOffset());return copy.toISOString().slice(0,10)}
-export default function DayView({lang,cls,idx,data,go,choose,openColumn,openStudent,onNew,owner,demo,threshold,taskBoardEnabled,homeTasks}){
+export default function DayView({lang,cls,idx,data,go,choose,openColumn,openStudent,onNew,owner,demo,timetable,threshold,taskBoardEnabled,homeTasks}){
  const en = lang === 'en', t = (ar, english) => en ? english : ar, dir = en ? 'ltr' : 'rtl'
  const [now,setNow]=useState(new Date());useEffect(()=>{const refresh=()=>setNow(new Date());const t=setInterval(refresh,30000);window.addEventListener('sc-timetable',refresh);return()=>{clearInterval(t);window.removeEventListener('sc-timetable',refresh)}},[])
  const day=todayISO(), k=`sc-day-dismiss:${owner}:${cls?.id}:${day}`
  const [hidden,setHidden]=useState({}); useEffect(()=>{setHidden({});if(!demo)try{setHidden(JSON.parse(localStorage.getItem(k)||'{}'))}catch{}},[k,demo]);
  if(!cls||!idx)return <section data-no-i18n dir={dir} onClickCapture={playHomeClick} className="max-w-xl mx-auto p-6 pb-24"><div className="bg-white border rounded-3xl p-6"><h1 className="text-2xl font-bold text-[#0b4767]">{t("ابدأ يومك في الفصل", "Start your classroom day")}</h1><ol className="mt-4 mb-5 list-decimal list-inside space-y-2"><li>{t("أنشئ فصلك الأول.", "Create your first class.")}</li><li>{t("أضف الطلاب أو استوردهم من Excel.", "Add students or import them from Excel.")}</li><li>{t("ابدأ تسجيل الحضور ورصد الدرجات.", "Start taking attendance and entering grades.")}</li></ol><Btn variant="primary" onClick={onNew}>{t("إنشاء فصل", "Create class")}</Btn></div>{homeTasks}</section>
- const cfg=loadLesson(), ls=lessonState(cfg,now), per=ls?.period||ls?.next, ids=new Set(idx.students.map(s=>s.id));
+ const schedule = !demo && owner ? readOwnedTimetable(owner) || timetable : null;
+ const cfg=loadLesson(), ls=validTimetable(schedule) && schedule[now.getDay()]?.some(name=>typeof name==='string'&&name.trim()) ? lessonState(cfg,now,schedule) : null, per=ls?.period||ls?.next, ids=new Set(idx.students.map(s=>s.id));
  const dates=new Set();for(let n=0;n<18&&dates.size<7;n++){const d=new Date(now);d.setDate(d.getDate()-n);if(cfg.days.includes(d.getDay()))dates.add(localDate(d))}
  const att=[...data.sc_attendance.values()].filter(a=>ids.has(a.student_id));const todayAtt=att.filter(a=>a.day===day);const present=todayAtt.filter(a=>a.status==='present').length
  const taskInfo=(taskBoardEnabled ? idx.tasks : []).map(t=>({t,m:boardMeta(t)})).filter(x=>x.m), urgent=taskInfo.filter(({t,m})=>!m.done&&t.due_at?.slice(0,10)===day&&m.type==='homework')

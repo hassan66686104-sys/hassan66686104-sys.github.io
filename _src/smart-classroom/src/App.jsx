@@ -363,7 +363,7 @@ function AppInner() {
             <span className="sc-hdr-grab-label">{collapsedHdr ? LB('إظهار الشريط','Show toolbar') : LB('إخفاء الشريط','Hide toolbar')}</span>
           </button>
         </div>
-        <LessonBar launchTimetable={launchTimetable} />
+        <LessonBar owner={st.demo ? null : launchOwner} launchTimetable={launchTimetable} timetable={reminderSchedule?.owner === launchOwner ? reminderSchedule?.timetable : null} />
       </header>
       {clsMenu && (
         <div className="fixed inset-0 z-[75] no-print" onClick={() => setClsMenu(null)}>
@@ -408,7 +408,7 @@ function AppInner() {
           <>
             {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView active={tab === 'board'} quickModel={{classId: cls?.id, className: cls?.name, teams: projectorModel(idx).teams, students: (idx?.students || []).map(({id,full_name}) => ({id, name: full_name}))}} changeTeam={changeProjectorTeam} onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
             {tab === 'classes-list' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
-            {tab === 'classes' && <DayView {...props} lang={prefs.lang} owner={st.user?.id} demo={st.demo} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} onNew={() => setClassModal('new')} homeTasks={!st.demo && launchOwner && <HomeTasks key={`home-tasks-table:${launchOwner}`} placement="table" owner={launchOwner} lang={prefs.lang} home />} />}
+            {tab === 'classes' && <DayView {...props} lang={prefs.lang} owner={st.user?.id} demo={st.demo} timetable={reminderSchedule?.owner === launchOwner ? reminderSchedule?.timetable : null} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} onNew={() => setClassModal('new')} homeTasks={!st.demo && launchOwner && <HomeTasks key={`home-tasks-table:${launchOwner}`} placement="table" owner={launchOwner} lang={prefs.lang} home />} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} owner={st.user?.id} demo={st.demo} />}
             {tab === 'class' && <ClassroomView {...props} attendanceIntent={attendanceIntent} clearAttendanceIntent={() => setAttendanceIntent(false)} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
@@ -450,7 +450,7 @@ function AppInner() {
           </aside>
         </div>
       )}
-      <Timetable owner={st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
+      <Timetable key={st.demo ? "demo" : st.user?.id || "signed-out"} owner={st.demo ? null : st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} onAddStudents={(id) => { setClassId(id); setPendingAdd(id) }} classrooms={classrooms} meta={meta} />
