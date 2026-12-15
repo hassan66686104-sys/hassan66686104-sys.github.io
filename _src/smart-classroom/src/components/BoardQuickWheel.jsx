@@ -36,7 +36,9 @@ export default function BoardQuickWheel({ active, classId, className, students, 
     return () => document.removeEventListener('pointerdown', outside, true)
   }, [open, active, leaving])
   const [result, setResult] = useState(''), [ends, setEnds] = useState(null), [now, setNow] = useState(Date.now)
-  const [finished, setFinished] = useState(false)
+  const [finished, setFinished] = useState(false), [duration, setDuration] = useState(0)
+  const timerBack = useRef(null)
+  const showTools = () => { setView(''); requestAnimationFrame(() => wheel.current?.querySelector('[aria-label="مؤقت سريع"]')?.focus()) }
   const last = useRef({}); const toggle = useRef(null); const announced = useRef(null)
   useEffect(() => {
     clearPick(); setBubbles(false); setView(''); setResult(''); last.current = {}
@@ -61,15 +63,24 @@ export default function BoardQuickWheel({ active, classId, className, students, 
     motion.current = offsets.map((ms,i) => setTimeout(() => { setResult(list[(i + list.findIndex(x=>x.id===chosen.id) + 1) % list.length].name); cue('tick',i) },ms))
     motion.current.push(setTimeout(done,720))
   }
-  const reset = () => { cue('close'); setEnds(null); setFinished(false) }
-  const start = seconds => { cue('timer'); const t = Date.now(); setNow(t); setFinished(false); setEnds(t + seconds * 1000) }
+  const reset = () => { cue('close'); setEnds(null); setFinished(false); setDuration(0) }
+  const start = seconds => { cue('timer'); const t = Date.now(); setNow(t); setDuration(seconds); setFinished(false); setEnds(t + seconds * 1000) }
   const seconds = ends === null ? 0 : Math.max(0, Math.ceil((ends - now) / 1000))
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+  const fill = finished ? 100 : ends !== null && duration > 0 ? Math.max(0, Math.min(100, 100 * (1 - (ends - now) / (duration * 1000)))) : 0
+  const timerView = view === 'timer'
+  useEffect(() => { if (open && timerView) timerBack.current?.focus({preventScroll:true}) }, [open, timerView])
   if (!active) return null
   if (bubbles && students.length) return <BoardBubbleDraw students={students} onClose={returnToWheel}/>
   return <div ref={wheel} data-board-wheel dir="rtl" className="absolute bottom-2 right-2 z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 md:bottom-4 md:right-4" onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
     {open && <section id="sc-board-quick-panel" aria-label="أدوات السبورة السريعة" data-leaving={leaving ? 'true' : undefined} className="sc-wheel-layout flex max-w-full flex-wrap items-end gap-2" dir="rtl">
       <div data-board-wheel-radial className="sc-wheel-disk relative shrink-0">
+        {timerView ? <div className="sc-wheel-water-clock" data-board-water-clock data-fill={fill.toFixed(2)} data-running={ends !== null ? 'true' : undefined} data-full={finished ? 'true' : undefined} style={{'--sc-water-level':`${fill}%`}}>
+          <div className="sc-wheel-water-track" aria-hidden="true">
+            <div className="sc-wheel-water-body"><svg className="sc-wheel-water-wave" viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 7 Q25 0 50 7 T100 7 T150 7 T200 7 V14 H0Z" fill="currentColor"/></svg></div>
+          </div>
+          <div className="sc-wheel-water-time" role="timer" aria-label="الوقت المتبقي"><bdi data-board-timer>{time}</bdi>{finished && <span role="status">انتهى الوقت</span>}</div>
+        </div> : <>
         <svg aria-hidden="true" viewBox="0 0 240 240" className="absolute inset-0 h-full w-full drop-shadow-lg">
           <defs>
             <radialGradient id="sc-wheel-rim" cx="34%" cy="18%" r="85%"><stop stopColor="#395278"/><stop offset=".55" stopColor="#233451"/><stop offset="1" stopColor="#111b30"/></radialGradient>
@@ -92,7 +103,8 @@ export default function BoardQuickWheel({ active, classId, className, students, 
           const angle = (-45 + i * 90) * Math.PI / 180
           return <button key={id} type="button" aria-label={label} aria-pressed={view === id} style={{left:`${50 + 29 * Math.cos(angle)}%`,top:`${50 + 29 * Math.sin(angle)}%`,translate:'-50% -50%'}} className="sc-wheel-sector-label absolute grid min-h-11 min-w-11 place-items-center content-center gap-0.5 rounded-xl px-1 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white" onClick={() => choose(id)}><span aria-hidden="true" className="grid place-items-center"><Ico n={icon} size="clamp(18px, 3.4dvh, 34px)"/></span><span className="whitespace-nowrap text-[clamp(10px,1.82dvh,18px)] font-extrabold">{sectorNames[id]}</span></button>
         })}
-        <button ref={collapse} type="button" aria-label="تصغير الأدوات السريعة" onClick={() => close()} className="sc-wheel-center absolute z-[2] left-1/2 top-1/2 grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-3xl font-black text-white">−</button>
+        </>}
+        <button ref={collapse} type="button" aria-label="تصغير الأدوات السريعة" onClick={() => close()} className={"sc-wheel-center absolute z-[2] left-1/2 grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-black text-white " + (timerView ? "sc-wheel-water-collapse top-[76%] text-xl" : "top-1/2 text-3xl")}>−</button>
       </div>
       {view === 'pick' && <div dir="rtl" className="sc-wheel-draw" data-board-quick-draw role="group" aria-label={`قرعة سريعة${className ? ` · ${className}` : ''}`} style={{'--sc-draw-color':drawColor}}>
         <div className="sc-wheel-draw-choices">
@@ -110,9 +122,15 @@ export default function BoardQuickWheel({ active, classId, className, students, 
           </div>
         </li>)}</ul> : <p className="sc-wheel-side-note">لا فرق في الصف الحالي.</p>}
       </div>}
-      {view === 'timer' && <div dir="rtl" className="sc-wheel-draw sc-wheel-side-group sc-wheel-timer" data-board-quick-timer role="group" aria-label="مؤقت سريع" style={{'--sc-draw-color':sectorColor('timer')}}>
-        <div className="sc-wheel-timer-status"><bdi data-board-timer className="tabular-nums">{time}</bdi>{finished && <p role="status">انتهى الوقت</p>}{(ends !== null || finished) && <button type="button" className="sc-wheel-timer-stop" onClick={reset} aria-label="إيقاف المؤقت">إيقاف</button>}</div>
-        <div className="sc-wheel-draw-choices sc-wheel-timer-choices">{presets.map(([n, label]) => <button key={n} type="button" className="sc-wheel-draw-choice" onClick={() => start(n)}>{label}</button>)}</div>
+      {timerView && <div dir="rtl" className="sc-wheel-water-tools" data-board-quick-timer role="group" aria-label="ضبط المؤقت">
+        <label htmlFor="sc-wheel-duration">مدة المؤقت</label>
+        <select id="sc-wheel-duration" value={duration || ''} onChange={e => e.target.value && start(Number(e.target.value))}>
+          <option value="">اختر المدة</option>{presets.map(([n, label]) => <option key={n} value={n}>{label}</option>)}
+        </select>
+        <div className="sc-wheel-water-actions">
+          <button ref={timerBack} type="button" onClick={showTools}>رجوع للأدوات</button>
+          {(ends !== null || finished) && <button type="button" onClick={reset} aria-label="إيقاف المؤقت">إيقاف</button>}
+        </div>
       </div>}
     </section>}
     {!open && <button ref={toggle} type="button" data-board-wheel-toggle onClick={launch} aria-expanded={open} aria-controls={open ? 'sc-board-quick-panel' : undefined} aria-label={open ? 'تصغير الأدوات السريعة' : 'فتح الأدوات السريعة'} className="sc-wheel-launch grid place-items-center rounded-full px-2 text-xl font-black text-white">{ends !== null ? <bdi className="text-sm tabular-nums">{time}</bdi> : <span aria-hidden="true" className="grid place-items-center"><svg width="29" height="29" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 14V3a11 11 0 0 1 9.53 16.5Z" fill="#b79cff"/><path d="M14 14 23.53 19.5a11 11 0 0 1-19.06 0Z" fill="#56e6c4"/><path d="M14 14 4.47 19.5A11 11 0 0 1 14 3Z" fill="#6dbdff"/><circle cx="14" cy="14" r="3.6" fill="white"/></svg></span>}</button>}

@@ -35,22 +35,31 @@
 .sc-wheel-team-circle:nth-child(2) { --sc-draw-x:0px; }
 .sc-wheel-team-name { max-width:86px; max-height:2.2em; overflow:hidden; text-wrap:balance; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.1; font-size:.72rem; }
 .sc-wheel-team-actions { display:flex; gap:2px; }
-.sc-wheel-team-actions button, .sc-wheel-timer-stop { min-width:44px; min-height:44px; display:grid; place-items:center; border-radius:50%; font-weight:900; }
+.sc-wheel-team-actions button { min-width:44px; min-height:44px; display:grid; place-items:center; border-radius:50%; font-weight:900; }
 .sc-wheel-team-actions button > bdi { min-width:24px; min-height:24px; display:grid; place-items:center; border-radius:50%; background:#fff; color:#06483e; text-shadow:none; }
 .sc-wheel-team-actions button:disabled { opacity:.55; }
 .sc-wheel-side-group:has(.sc-wheel-team-circles) { --sc-draw-size:106px; }
-.sc-wheel-timer { --sc-draw-size:clamp(56px,16dvh,76px); }
-.sc-wheel-timer-status { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; margin-bottom:4px; color:#293466; font-weight:900; }
-.sc-wheel-timer-status bdi { background:#f4f4ff; border-radius:999px; padding:2px 10px; font-size:1.12rem; }
-.sc-wheel-timer-stop { padding:3px; background:var(--sc-draw-color); color:#fff; font-size:.72rem; }
-.sc-wheel-timer-choices .sc-wheel-draw-choice:nth-child(3) { --sc-draw-x:calc(var(--sc-draw-size)*2.83 + 16px); animation-delay:.075s; }
-.sc-wheel-timer-choices .sc-wheel-draw-choice:nth-child(4) { --sc-draw-x:calc(var(--sc-draw-size)*3.83 + 24px); animation-delay:.1s; }
 @media (max-width:599px) and (orientation:portrait) {
   [data-board-quick-teams] { --sc-draw-x:0px; --sc-draw-y:-55%; transform-origin:top right; }
-  .sc-wheel-timer { --sc-draw-size:64px; }
-  .sc-wheel-timer-choices { flex-wrap:wrap; }
-  .sc-wheel-timer-choices .sc-wheel-draw-choice:nth-child(n) { --sc-draw-x:0px; --sc-draw-y:-95%; }
 }
+/* Use the big wheel itself as a clear round vessel; the clock stays fixed. */
+.sc-wheel-water-clock { position:absolute; inset:1%; isolation:isolate; border-radius:50%; background:linear-gradient(150deg,#39547b,#101b34); border:1px solid #f2cb9d; }
+.sc-wheel-water-track { position:absolute; inset:6%; overflow:hidden; border-radius:50%; border:2px solid #e6f6ff; background:radial-gradient(circle at 29% 22%,#fff 0%,#e5f4ff 58%,#c0dcf1 100%); box-shadow:inset 0 0 16px #12437936; }
+.sc-wheel-water-body { position:absolute; inset:0; transform:translateY(calc(100% - var(--sc-water-level,0%))); background:linear-gradient(180deg,#43bde9 0%,#0879b4 55%,#15529a 100%); transition:transform .24s linear; }
+.sc-wheel-water-wave { position:absolute; bottom:100%; left:0; width:200%; height:clamp(6px,6%,14px); margin-bottom:-1px; color:#43bde9; opacity:0; }
+.sc-wheel-water-clock[data-running=true] .sc-wheel-water-wave { opacity:1; animation:sc-wheel-water-surface 2.2s linear infinite; }
+@keyframes sc-wheel-water-surface { to { transform:translateX(-50%); } }
+.sc-wheel-water-time { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; color:#fff; pointer-events:none; }
+.sc-wheel-water-time bdi { padding:.08em .28em .12em; line-height:1; background:#0c284de8; border-radius:.35em; font:900 clamp(30px,8dvh,64px)/1.05 system-ui,sans-serif; font-variant-numeric:tabular-nums; box-shadow:0 2px 7px #0c284d45; }
+.sc-wheel-water-time span[role=status] { position:absolute; top:22%; width:100%; text-align:center; color:#fff; font-weight:850; font-size:clamp(10px,2.4dvh,16px); text-shadow:0 1px 4px #0a284b; }
+.sc-wheel-center.sc-wheel-water-collapse { width:20%; height:20%; background:#163955e8; }
+.sc-wheel-water-tools { align-self:center; display:grid; justify-items:stretch; gap:4px; width:184px; max-width:100%; color:#143660; }
+.sc-wheel-water-tools label { font-size:.83rem; font-weight:850; }
+.sc-wheel-water-tools select { width:100%; min-height:44px; padding:4px 8px; border:1px solid #97b7de; border-radius:10px; background:#f4f9ff; color:inherit; font-weight:850; }
+.sc-wheel-water-actions { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:3px 12px; }
+.sc-wheel-water-actions button { min-height:44px; padding-inline:4px; color:#174575; font-size:.8rem; font-weight:850; text-decoration:underline; text-underline-offset:.15em; }
+.sc-wheel-water-tools :is(button,select):focus-visible { outline:2px solid #1f56aa; outline-offset:1px; }
+@media (prefers-reduced-motion:reduce) { .sc-wheel-water-wave,.sc-wheel-water-clock[data-running=true] .sc-wheel-water-wave { animation:none; } .sc-wheel-water-body { transition:none; } }
 .sc-wheel-segment { cursor:pointer; transition:filter .18s ease; }
 .sc-wheel-segment:hover,.sc-wheel-segment[data-selected=true] { filter:brightness(1.19) saturate(1.22); }
 .sc-wheel-sector-label { text-shadow:0 2px 5px #071c46c9; pointer-events:auto; transition:transform .18s ease; }
