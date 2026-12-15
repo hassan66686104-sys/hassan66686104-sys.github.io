@@ -4,11 +4,11 @@ import './boardQuickWheel.css'
 import BoardBubbleDraw from './BoardBubbleDraw'
 import { Ico } from './Icon'
 
-const choices = [['pick', 'قرعة سريعة', 'dice', '#a45229'], ['teams', 'الفرق', 'trophy', '#08766a'], ['timer', 'مؤقت سريع', 'clock', '#4e5e9c'], ['lens', 'العدسة', 'search', '#633f87']]
-const teamCardColors = ['#2563eb', '#16a34a', '#ea7a1a', '#7c3aed', '#dc2638']
+const drawColor = '#a45229'
+const choices = [['pick', 'قرعة سريعة', 'dice', drawColor], ['teams', 'الفرق', 'trophy', '#08766a'], ['timer', 'مؤقت سريع', 'clock', '#4e5e9c'], ['lens', 'العدسة', 'search', '#633f87']]
 const sectorNames = {pick:'القرعة',teams:'الفرق',timer:'المؤقت',lens:'العدسة'}
 const presets = [[30, '٣٠ ثانية'], [60, 'دقيقة'], [180, '٣ دقائق'], [300, '٥ دقائق']]
-const quickBtn = 'min-h-11 rounded-xl border border-blue-200 bg-white px-2 py-1.5 font-bold text-[#154781]'
+const sectorColor = id => choices.find(choice => choice[0] === id)?.[3]
 export default function BoardQuickWheel({ active, classId, className, students, teams, addPoints, onLens }) {
   const [open, setOpen] = useState(false), [leaving, setLeaving] = useState(false), [view, setView] = useState('')
   const [bubbles, setBubbles] = useState(false)
@@ -94,11 +94,25 @@ export default function BoardQuickWheel({ active, classId, className, students, 
         })}
         <button ref={collapse} type="button" aria-label="تصغير الأدوات السريعة" onClick={() => close()} className="sc-wheel-center absolute z-[2] left-1/2 top-1/2 grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-3xl font-black text-white">−</button>
       </div>
-      {view && <div key={view} dir="rtl" className="sc-wheel-card w-[17rem] max-w-full overflow-auto rounded-2xl border border-blue-200 bg-[#f3f8ff] p-2.5 text-[#123c73] shadow-xl" style={{maxHeight:'min(38dvh, 19rem)'}}>
-      <p className="px-1 text-sm font-extrabold">{choices.find(c => c[0] === view)?.[1]}{className ? ` · ${className}` : ''}</p>
-      {view === 'pick' && <div className="mt-2"><div className="grid grid-cols-2 gap-1"><button type="button" disabled={drawing || !students.length} className={quickBtn+' disabled:opacity-50'} onClick={() => { setOpen(false); setBubbles(true) }}>اختر طالبًا</button><button type="button" disabled={drawing || !teams.length} className={quickBtn+' disabled:opacity-50'} onClick={() => pick('team', teams)}>اختر فريقًا</button></div><output data-board-pick aria-live={drawing ? 'off' : 'polite'} data-spinning={drawing ? 'true' : undefined} className="sc-wheel-result mt-2 block break-words text-center font-extrabold">{result || (!students.length && !teams.length ? 'لا طلاب أو فرق في الصف الحالي.' : '')}</output></div>}
-      {view === 'teams' && <ul className="mt-2 grid gap-1" aria-label="نقاط الفرق">{teams.length ? teams.map(g => <li key={g.id} data-board-team-row className="sc-wheel-team-row flex items-center gap-1 rounded-xl p-1.5" style={{'--sc-team-saved':g.color,'--sc-team-vivid':teamCardColors[g.rosterIndex % teamCardColors.length]}}><b className="min-w-0 flex-1 break-words text-sm">{g.name}</b><bdi data-board-team-points className="px-1 tabular-nums">{g.points}</bdi><button type="button" className={quickBtn+' min-w-11'} aria-label={`أضف نقطة إلى ${g.name}`} onClick={() => { addPoints(g.id, 1); cue('add') }}><bdi>+1</bdi></button><button type="button" className={quickBtn+' min-w-11 disabled:opacity-50'} disabled={!g.points} aria-label={`اخصم نقطة من ${g.name}`} onClick={() => { addPoints(g.id, -1); cue('subtract') }}><bdi>−1</bdi></button></li>) : <li className="px-1 text-sm">لا فرق في الصف الحالي.</li>}</ul>}
-      {view === 'timer' && <div className="mt-2 text-center"><bdi data-board-timer className="block text-3xl font-black tabular-nums">{time}</bdi>{finished && <p role="status" className="font-bold">انتهى الوقت</p>}<div className="mt-2 grid grid-cols-2 gap-1">{presets.map(([n, label]) => <button key={n} type="button" className={quickBtn} onClick={() => start(n)}>{label}</button>)}</div>{(ends !== null || finished) && <button type="button" className={'mt-1 '+quickBtn} onClick={reset}>إيقاف المؤقت</button>}</div>}
+      {view === 'pick' && <div dir="rtl" className="sc-wheel-draw" data-board-quick-draw role="group" aria-label={`قرعة سريعة${className ? ` · ${className}` : ''}`} style={{'--sc-draw-color':drawColor}}>
+        <div className="sc-wheel-draw-choices">
+          <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !students.length} onClick={() => { setOpen(false); setBubbles(true) }}><Ico n="m_class" size="1.18em" aria-hidden="true"/><span>اختر طالبًا</span></button>
+          <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !teams.length} onClick={() => pick('team', teams)}><Ico n="trophy" size="1.18em" aria-hidden="true"/><span>اختر فريقًا</span></button>
+        </div>
+        <output data-board-pick aria-live={drawing ? 'off' : 'polite'} data-spinning={drawing ? 'true' : undefined} className="sc-wheel-result block break-words text-center font-extrabold">{result || (!students.length && !teams.length ? 'لا طلاب أو فرق في الصف الحالي.' : '')}</output>
+      </div>}
+      {view === 'teams' && <div dir="rtl" className="sc-wheel-draw sc-wheel-side-group" data-board-quick-teams style={{'--sc-draw-color':sectorColor('teams')}}>
+        {teams.length ? <ul className="sc-wheel-team-circles" aria-label="نقاط الفرق">{teams.map(g => <li key={g.id} data-board-team-row className="sc-wheel-draw-choice sc-wheel-team-circle">
+          <b className="sc-wheel-team-name" title={g.name}>{g.name}</b><bdi data-board-team-points className="tabular-nums">{g.points}</bdi>
+          <div className="sc-wheel-team-actions">
+            <button type="button" aria-label={`أضف نقطة إلى ${g.name}`} onClick={() => { addPoints(g.id, 1); cue('add') }}><bdi>+1</bdi></button>
+            <button type="button" disabled={!g.points} aria-label={`اخصم نقطة من ${g.name}`} onClick={() => { addPoints(g.id, -1); cue('subtract') }}><bdi>−1</bdi></button>
+          </div>
+        </li>)}</ul> : <p className="sc-wheel-side-note">لا فرق في الصف الحالي.</p>}
+      </div>}
+      {view === 'timer' && <div dir="rtl" className="sc-wheel-draw sc-wheel-side-group sc-wheel-timer" data-board-quick-timer role="group" aria-label="مؤقت سريع" style={{'--sc-draw-color':sectorColor('timer')}}>
+        <div className="sc-wheel-timer-status"><bdi data-board-timer className="tabular-nums">{time}</bdi>{finished && <p role="status">انتهى الوقت</p>}{(ends !== null || finished) && <button type="button" className="sc-wheel-timer-stop" onClick={reset} aria-label="إيقاف المؤقت">إيقاف</button>}</div>
+        <div className="sc-wheel-draw-choices sc-wheel-timer-choices">{presets.map(([n, label]) => <button key={n} type="button" className="sc-wheel-draw-choice" onClick={() => start(n)}>{label}</button>)}</div>
       </div>}
     </section>}
     {!open && <button ref={toggle} type="button" data-board-wheel-toggle onClick={launch} aria-expanded={open} aria-controls={open ? 'sc-board-quick-panel' : undefined} aria-label={open ? 'تصغير الأدوات السريعة' : 'فتح الأدوات السريعة'} className="sc-wheel-launch grid place-items-center rounded-full px-2 text-xl font-black text-white">{ends !== null ? <bdi className="text-sm tabular-nums">{time}</bdi> : <span aria-hidden="true" className="grid place-items-center"><svg width="29" height="29" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 14V3a11 11 0 0 1 9.53 16.5Z" fill="#b79cff"/><path d="M14 14 23.53 19.5a11 11 0 0 1-19.06 0Z" fill="#56e6c4"/><path d="M14 14 4.47 19.5A11 11 0 0 1 14 3Z" fill="#6dbdff"/><circle cx="14" cy="14" r="3.6" fill="white"/></svg></span>}</button>}
