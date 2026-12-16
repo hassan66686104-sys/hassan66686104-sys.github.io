@@ -654,11 +654,11 @@ body.th-vivid .menu-slide .border-t button:nth-of-type(3) .sc-drawer-icon { back
 .sc-board-top-gap { flex:0 0 auto; height:clamp(14px, 4dvh, 40px); margin-top:-8px; }
 .sc-board-shell[data-wide-slide=true] .sc-board-top-gap { height:14px; }
 .sc-board-bottom-gap { flex:0 0 auto; height:0; }
-.sc-board-height-grip { position:relative; flex:0 0 12px; margin-block:-6px; cursor:ns-resize; touch-action:none; user-select:none; z-index:1; border-radius:2px; }
+.sc-board-height-grip { position:relative; flex:0 0 14px; margin-block:0; cursor:ns-resize; touch-action:none; user-select:none; z-index:1; border-radius:2px; }
 .sc-board-height-grip::before { content:''; position:absolute; top:50%; inset-inline:0; height:2px; margin-top:-1px; border-radius:1px; background:#2563eb; }
-.sc-board-height-grip:is(:hover,:focus-visible)::before { height:4px; margin-top:-2px; background:#1748a8; }
+.sc-board-height-grip:is(:hover,:focus-visible)::before { height:3px; margin-top:-1.5px; background:#1748a8; }
 .sc-board-height-grip:focus-visible { outline:2px solid #1e40af; outline-offset:1px; }
-@media (pointer:coarse) { .sc-board-height-grip { flex-basis:24px; } }
+@media (pointer:coarse) { .sc-board-height-grip { flex-basis:26px; } }
 /* On a laptop, give PowerPoint the full area above the measured navigation dock. */
 @media (min-width:800px) and (min-height:520px) and (orientation:landscape) {
   .sc-board-shell[data-wide-slide=true] { --sc-board-work-height:calc(100dvh - var(--hdr-h, 70px) - var(--sc-normal-top-inset, 0px) - var(--tb, 0px) - 5px); }
