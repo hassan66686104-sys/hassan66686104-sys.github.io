@@ -188,6 +188,54 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const [siteOpen, setSiteOpen] = useState(false)
   const siteUrl = useRef(null)
   const dragRef = useRef(null)
+  const shellRef = useRef(null), shellDrag = useRef(null), topGapEl = useRef(null)
+  const [topGap, setTopGap] = useState(null)
+  const [boardMeasure, setBoardMeasure] = useState({ min: 110, max: 640, actual: 0, maxGap: 0, gap: 0 })
+  const boardBounds = useCallback(() => {
+    if (!wrap.current?.clientHeight || !topGapEl.current) return null
+    const actual = Math.round(wrap.current.getBoundingClientRect().height)
+    const gap = Math.round(topGapEl.current.getBoundingClientRect().height)
+    const max = actual + gap, min = Math.min(max, split ? 174 : 125)
+    return { actual, gap, max, min, maxGap: max - min }
+  }, [split])
+  useLayoutEffect(() => {
+    if (full || !active || !shellRef.current) return
+    const update = () => {
+      const current = boardBounds()
+      if (!current) return
+      setBoardMeasure(old => old.actual === current.actual && old.gap === current.gap && old.min === current.min ? old : current)
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    if (wrap.current) ro.observe(wrap.current)
+    if (topGapEl.current) ro.observe(topGapEl.current)
+    return () => { ro.disconnect(); shellDrag.current = null }
+  }, [active, full, boardBounds])
+  const resizeTop = (gap, bounds = boardBounds()) => {
+    if (bounds) setTopGap(Math.round(Math.max(0, Math.min(bounds.maxGap, gap))))
+  }
+  const beginShellResize = e => {
+    if (e.button !== 0 || !e.isPrimary) return
+    const bounds = boardBounds()
+    if (!bounds) return
+    e.preventDefault(); e.stopPropagation()
+    if (e.pointerType === 'mouse') e.currentTarget.focus({ preventScroll: true })
+    e.currentTarget.setPointerCapture(e.pointerId)
+    shellDrag.current = { id: e.pointerId, y: e.clientY, start: bounds.gap, bounds }
+  }
+  const moveShellResize = e => {
+    const drag = shellDrag.current
+    if (!drag || drag.id !== e.pointerId) return
+    e.preventDefault(); e.stopPropagation()
+    if (Math.abs(e.clientY - drag.y) > 1) resizeTop(drag.start + e.clientY - drag.y, drag.bounds)
+  }
+  const endShellResize = e => { if (shellDrag.current?.id === e.pointerId) shellDrag.current = null }
+  const keyShellResize = e => {
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault(); e.stopPropagation()
+    const b = boardBounds()
+    if (b) resizeTop(e.key === 'Home' ? b.maxGap : e.key === 'End' ? 0 : b.gap + (e.key === 'ArrowUp' ? -24 : 24), b)
+  }
   const [toolbarHeight, setToolbarHeight] = useState(0)
   const toolbar = useRef(null)
   useLayoutEffect(() => {
@@ -331,7 +379,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   )
 
   return (
-    <div className="sc-board-shell flex flex-col gap-2" data-wide-slide={!full && !split && item.kind === 'pptx' ? 'true' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'var(--sc-board-work-height, calc(100dvh - 185px))', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
+    <div ref={shellRef} className="sc-board-shell flex flex-col gap-2" data-wide-slide={!full && !split && item.kind === 'pptx' ? 'true' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'var(--sc-board-work-height, calc(100dvh - 125px))', maxHeight: 'max(195px, calc(100dvh - var(--hdr-h, 70px) - var(--sc-normal-top-inset, 0px) - var(--tb, 0px) - 5px))', minHeight: 'min(360px, max(195px, calc(100dvh - var(--hdr-h, 70px) - 5px)))', padding: '6px 6px 0' }} dir="rtl">
       <div ref={toolbar} className={"flex items-center gap-2 pb-1 shrink-0 " + (full ? "flex-wrap" : "overflow-x-auto")} style={full ? (tools ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(17,24,39,.94)', padding: `${TOP} calc(112px + env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px))` } : { display: 'none' }) : undefined}>
         {false && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
         {onBack && !full && <button onClick={onBack} aria-label={'رجوع' + (backLabel ? ' إلى ' + backLabel : '')} title={'رجوع' + (backLabel ? ' إلى ' + backLabel : '')} className="pressable shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full grid place-items-center text-white" style={{ background: 'linear-gradient(160deg,#22c55e,#16a34a)', boxShadow: '0 3px 10px rgba(22,163,74,.32), inset 0 1px 0 rgba(255,255,255,.4)' }}><I d={ic.x} s={20} /></button>}
@@ -349,6 +397,15 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
           <Tb onClick={() => navGo(1)} label="التالية"><I d={ic.next} /></Tb>
         </>}
       </div>
+
+      {!full && <>
+        <div aria-hidden="true" ref={topGapEl} className="sc-board-top-gap" style={topGap===null ? undefined : {height:Math.min(topGap,boardMeasure.maxGap)}} />
+        <div data-board-height-grip className="sc-board-height-grip" role="separator" tabIndex={0}
+          aria-label="الخط الأزرق أعلى السبورة. اسحب لأعلى للتكبير ولأسفل للتصغير" title="اسحب لأعلى للتكبير ولأسفل للتصغير"
+          aria-orientation="horizontal" aria-valuemin={boardMeasure.min} aria-valuemax={boardMeasure.max} aria-valuenow={Math.max(boardMeasure.min,boardMeasure.actual)}
+          onPointerDown={beginShellResize} onPointerMove={moveShellResize} onPointerUp={endShellResize} onPointerCancel={endShellResize} onLostPointerCapture={endShellResize} onKeyDown={keyShellResize}
+          onDoubleClick={() => setTopGap(null)}><span aria-hidden="true">↕</span></div>
+      </>}
 
       <div ref={wrap} data-board-viewport dir="ltr" className={split ? "flex-1 min-h-0 rounded-2xl overflow-hidden relative flex" : "flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative"} style={{ ...(full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }), ...(split ? { flexDirection: layoutDir === 'row' ? 'row' : 'column' } : {}) }}>
         {split && <>
