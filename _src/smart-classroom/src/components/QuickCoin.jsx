@@ -1,3 +1,4 @@
+import { coinSync } from '../lib/coinSync'
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import CoinShop from './CoinShop'
 import { createPortal } from 'react-dom'
@@ -100,7 +101,7 @@ export default function QuickCoin({ student, compact, stacked = false, deskStack
       setFeedback({ ...result, label: mode === 'deduct' ? 'مخالفة' : category, delta: result.next - result.previous, x: rect ? rect.left + rect.width / 2 : innerWidth / 2, y: rect ? rect.top + rect.height / 2 : innerHeight / 2, at: Date.now() })
       try { mode === 'deduct' ? sfx.balanceDeduct() : sfx.balanceAdd() } catch {}
     }
-    catch { setError(true) }
+    catch (e) { setError(e?.message === 'coin-event-unconfirmed' || e?.message === 'coin-event-needs-review' ? 'unconfirmed' : true) }
     finally { saving.current = false; setBusy(false) }
   }
   const revert = async () => {
@@ -130,7 +131,8 @@ export default function QuickCoin({ student, compact, stacked = false, deskStack
           <label className="block text-sm font-bold">عدد النقاط<input required value={amount} onChange={e => setAmount(e.target.value)} type="number" inputMode="numeric" min="1" max="9999" step="1" className="block w-full rounded-lg border border-slate-300 p-2 mt-1" /></label>
           {mode === 'add' && multiplier === 2 && <p className="text-sm font-bold text-amber-900">VIP ×٢: سيُضاف {fmt((Number(amount) || 0) * 2)} نقطة.</p>}
           {mode === 'deduct' && <p className="text-sm text-slate-700">الخصم لا ينزل الرصيد تحت الصفر.</p>}
-          {error && <p className="text-sm font-bold text-rose-800" role="alert">لم تُحفظ النقاط على هذا الجهاز. حاول مجددًا.</p>}
+          {error && <p className="text-sm font-bold text-rose-800" role="alert">{error==='unconfirmed'?'لم يتأكد حفظ العملية. تحقق منها قبل إضافة أو خصم رصيد جديد.':'تعذّر حفظ الرصيد. تحقق من الاتصال وحالة المزامنة.'}</p>}
+          {error==='unconfirmed' && <button type="button" disabled={busy} className={button+' bg-blue-800 text-white'} onClick={async()=>{if (saving.current || coinSync.get().owner!==user.id) return; saving.current=true;setBusy(true);try{await coinSync.refresh();await coinSync.retry(student.id);setMode(null);setError(false)}catch{setError('unconfirmed')}finally{saving.current=false;setBusy(false)}}}>تحقق من العملية المعلقة</button>}
           <div className="flex gap-2"><button disabled={busy} type="submit" className={button + (mode === 'add' ? ' bg-emerald-700 text-white' : ' bg-rose-700 text-white')}>تأكيد {mode === 'add' ? 'الإضافة' : 'الخصم'}</button><button disabled={busy} type="button" className={button + ' bg-slate-100 text-slate-900'} onClick={() => setMode('menu')}>رجوع</button></div>
         </form>}
       </div>

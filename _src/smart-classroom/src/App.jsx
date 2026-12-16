@@ -1,3 +1,5 @@
+import { connectCoinSync } from './lib/coinSync'
+import { bindCloudGradeColumns } from './lib/quickBalance'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, lazy, Suspense } from 'react'
 import { useStore, isDemoMode, exitDemo, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
 import { supabase, clearRecovery, getRecoveryUser, subscribeRecovery } from './lib/supabase'
@@ -110,6 +112,9 @@ function ReportsHub({ children, send }) {
 
 function AppInner() {
   const st = useStore()
+  const coinOwner = st.demo ? null : st.user?.id || null
+  useEffect(() => connectCoinSync(coinOwner), [coinOwner])
+  useEffect(() => bindCloudGradeColumns(st.data.sc_grade_columns.values()), [st.data.sc_grade_columns])
   const [tab, setTab] = useState('classes')
   const launchChecked = useRef(null)
   const skipTimedLaunch = useRef(!!location.hash)

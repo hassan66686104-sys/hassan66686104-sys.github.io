@@ -1,3 +1,4 @@
+import CoinSyncSettings from '../components/CoinSyncSettings'
 import { Ico } from '../components/Icon'
 import { useState, useEffect } from 'react'
 import { nameMode, showLevels } from '../lib/utils'
@@ -116,6 +117,7 @@ export default function SettingsView({ setTab, cls, idx }) {
       <div className="max-w-xl mx-auto p-3 sm:p-5 space-y-3">
         <div className="text-center font-extrabold text-lg" style={{ color: "#1a5499" }}><Ico n="w_gear" /> {T('الإعدادات', 'Settings')}</div>
         <Card icon={<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>} color="#16a34a" title={T('مشاركة التطبيق', 'Share the app')} open={false}><ShareCard /></Card>
+        <Card icon={<Ico n="refresh" />} color="#1f6fc5" title={T('مزامنة رصيد العملات', 'Coin balance sync')} open={false}><CoinSyncSettings /></Card>
         <Card icon={<Ico n="sliders" />} color="#1f6fc5" title={T('الأصوات والمستوى', 'Sounds & volume')}><SoundCard /></Card>
         <Card icon={<Ico n="volume" />} color="#1f6fc5" title={T('صوت اختيار الطالب', 'Student voice')}><div className="px-3 py-2"><VoiceCard /></div></Card>
         <Card icon={<Ico n="chart" />} color="#0d5a73" title={T('تنبيهات لوحة اليوم', 'Today alerts')}>

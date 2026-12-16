@@ -459,13 +459,13 @@ function ColumnModal({ value, onClose, cls, count, cats = [], defaultCat = '', o
   const [f, setF] = useState(null)
   if (!value) { if (f) setF(null); return null }
   const cur = f || (isNew ? { cat: value.cat ?? defaultCat, name: value.name || '', max_score: value.max_score || 10, taken_on: todayISO() } : { cat: splitCat(value.name)[0], name: splitCat(value.name)[1], max_score: value.max_score, taken_on: value.taken_on, rule: ruleEditor.read(value.id) })
-  const save = () => {
+  const save = async () => {
     if (!cur.name.trim() || !(+cur.max_score > 0)) return
     const v = { name: (cur.cat?.trim() ? cur.cat.trim().replace(/‖/g, '') + '‖' : '') + cur.name.trim().replace(/‖/g, ''), max_score: +cur.max_score, taken_on: cur.taken_on || todayISO() }
     let rule
     try { rule = cleanRule(cur.rule) } catch { toast('تحقق من النسب والنقاط، ولا تكرر النسبة.', 'error'); return }
     const col = isNew ? insert('sc_grade_columns', { ...v, classroom_id: cls.id, sort: count }) : value
-    try { if (rule) ruleEditor.save(col.id, rule) } catch { toast('تعذر حفظ تحويل الرصيد على هذا الجهاز.', 'error'); if (isNew) { setF(null); onClose() }; return }
+    try { if (rule) await ruleEditor.save(col.id, rule) } catch { toast('تعذّر حفظ تحويل الرصيد. تحقق من الاتصال ثم جرّب من تعديل العمود.', 'error'); if (isNew) { setF(null); onClose() }; return }
     if (!isNew) update('sc_grade_columns', value.id, v)
     setF(null); onClose(); if (isNew && col) onNewColumn?.(col, value)
   }
@@ -512,11 +512,11 @@ function ColumnSheet({ onQuick, c, ci, rowsData, cur, onType, onSort, onClose, s
     ['emo', 'إيموجي', 'من الدرجة الكاملة إلى ربع الدرجة'],
   ]
   const ef = f || { cat: splitCat(c.name)[0], name: splitCat(c.name)[1], max_score: c.max_score, taken_on: c.taken_on, rule: ruleEditor.read(c.id) }
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (!ef.name.trim() || !(+ef.max_score > 0)) return
     let rule
     try { rule = cleanRule(ef.rule) } catch { toast('تحقق من النسب والنقاط، ولا تكرر النسبة.', 'error'); return }
-    try { if (rule) ruleEditor.save(c.id, rule) } catch { toast('تعذر حفظ تحويل الرصيد على هذا الجهاز.', 'error'); return }
+    try { if (rule) await ruleEditor.save(c.id, rule) } catch { toast('تعذّر حفظ تحويل الرصيد. تحقق من الاتصال ثم جرّب من تعديل العمود.', 'error'); return }
     update('sc_grade_columns', c.id, { name: (ef.cat?.trim() ? ef.cat.trim().replace(/‖/g, '') + '‖' : '') + ef.name.trim().replace(/‖/g, ''), max_score: +ef.max_score, taken_on: ef.taken_on || todayISO() })
     setF(null); toast('تم حفظ تعديلات العمود', 'success')
   }

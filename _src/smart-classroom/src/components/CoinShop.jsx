@@ -1,3 +1,4 @@
+import { coinSync } from '../lib/coinSync'
 import { useEffect, useRef, useState } from 'react'
 import { Ico } from './Icon'
 import { shopItems, shopPriceValid } from '../lib/coinShop'
@@ -32,12 +33,12 @@ export default function CoinShop({ coinKey, demo, credit, value, pricesKey, auth
       if (!await authorize()) { setError('يلزم اتصال وحساب صاحب الفصل لتأكيد الخصم.'); return }
       const row = await redeemShop(coinKey, demo, selection.item.id, selection.price, credit, selection.id)
       setLedger(prev => [row, ...prev.filter(x => x.id !== row.id)]); setReceipt(row); setSelection(null)
-    } catch (err) { setError(err.message === 'insufficient' ? 'الرصيد الحالي لا يكفي. لم تُخصم أي عملة.' : 'تعذّر إتمام الاستبدال. لم يُحفظ الخصم.') }
+    } catch (err) { setError(err.message === 'insufficient' ? 'الرصيد الحالي لا يكفي. لم تُخصم أي عملة.' : err.message === 'coin-event-unconfirmed' || err.message === 'coin-event-needs-review' ? 'لم يتأكد تسجيل الخصم. أعد تأكيد نفس الطلب فقط، ولا تبدأ استبدالًا جديدًا.' : 'تعذّر تأكيد الاستبدال. تحقق من الاتصال.') }
     finally { saving.current = false; setBusy(false); onBusy(false) }
   }
   return <section className="space-y-3" aria-label="متجر الامتيازات">
     <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-base font-extrabold">متجر الامتيازات</h4><button className={quiet} onClick={onBack} disabled={busy}>رجوع للرصيد</button></div>
-    <p className="text-sm text-slate-700">امتيازات صفّية بعد موافقة المعلم. الاستبدال لا يغيّر السجل أو الصلاحيات تلقائيًا. الأسعار والسجل على هذا الجهاز.</p>
+    <p className="text-sm text-slate-700">امتيازات صفّية بعد موافقة المعلم. الاستبدال لا يغيّر السجل أو الصلاحيات تلقائيًا. {coinSync.get().mode==='active'?'الأسعار على هذا الجهاز. الأرصدة والخصومات الجديدة مشتركة على الحساب.':'الأسعار والسجل على هذا الجهاز.'}</p>
     {error && <p role="alert" className="text-sm font-bold text-rose-800">{error}</p>}
     {draft ? <form className="space-y-2" onSubmit={savePrices}>
       <h5 className="font-bold">تعديل الأسعار</h5>
