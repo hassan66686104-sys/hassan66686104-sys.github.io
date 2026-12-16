@@ -1,3 +1,5 @@
+import { addBoardItems, closeBoardItem, loadBoardWorkspace, saveBoardLayout } from '../lib/boardStorage'
+import { toast } from '../lib/store'
 import BoardMagnifier from '../components/BoardMagnifier'
 import BoardQuickWheel from '../components/BoardQuickWheel'
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
@@ -23,7 +25,17 @@ const W = 1280, H = 720
 const COLORS = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#ffffff']
 // Uploaded HTML (blob:) runs in an opaque origin: scripts work but cannot reach the app session, storage or parent.
 // Remote sites stay on their own origin; the sandbox blocks them from navigating our top window.
-const siteSandbox = (u) => (u.startsWith('blob:') ? 'allow-scripts' : 'allow-scripts allow-same-origin allow-forms allow-popups')
+const siteSandbox = (u) => (u.startsWith('blob:') || new URL(u).origin === location.origin ? 'allow-scripts' : 'allow-scripts allow-same-origin allow-forms allow-popups')
+const BOARD = {id:'wb',kind:'board',name:'سبورة'}
+const mediaTool = kind => ['video','pdf','audio','pptx','site'].includes(kind) ? 'hand' : 'pen'
+const boardItemId = () => crypto.randomUUID()
+function runtimeBoardItem(row, urls) {
+  if (!row.blob || row.kind==='pptx') return row
+  const url=URL.createObjectURL(row.blob)
+  urls.set(row.id,url)
+  return {...row,url}
+}
+
 const kindOf = (f) => {
   const n = (f.name || '').toLowerCase(), t = f.type || ''
   if (n.endsWith('.pptx')) return 'pptx'
@@ -57,7 +69,7 @@ const ic = {
 
 // One pane of a split board: its own scaled stage, annotation canvas and pptx renderer.
 // Annotations stay in the shared store keyed by item id, so marks made in single view show here and back.
-function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store, undoRef, focused, onFocus, registerApi, slideReport }) {
+function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store, undoRef, focused, onFocus, registerApi, slideReport, resumeSlide }) {
   const wrapP = useRef(null), stage = useRef(null), cv = useRef(null), ppt = useRef(null), pptHost = useRef(null)
   const [scale, setScale] = useState(1)
   const [slide, setSlide] = useState({ i: 0, n: 0 })
@@ -81,17 +93,21 @@ function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store
     host.innerHTML = ''
     setBusy('جارٍ تحميل العرض…')
     import('pptx-preview').then(async ({ init }) => {
+      const bytes = await item.blob.arrayBuffer()
+      if (dead) return
       const p = init(host, { width: W, height: H, mode: 'slide' })
       ppt.current = p
-      await p.preview(item.buf)
+      await p.preview(bytes)
       if (dead) return
-      slideRef.current = { i: p.currentIndex ?? 0, n: p.slideCount }
+      const cursor = Math.min(Math.max(0,p.slideCount-1), resumeSlide || 0)
+      if (cursor) { try { p.renderSingleSlide(cursor) } catch {} }
+      slideRef.current = { i: p.currentIndex ?? cursor, n: p.slideCount }
       setSlide({ ...slideRef.current }); setBusy(''); loadCv()
-    }).catch((e) => { setBusy('تعذّر فتح العرض: ' + (e.message || '')) })
+    }).catch((e) => { if (!dead) setBusy('تعذّر فتح العرض: ' + (e.message || '')) })
     return () => { dead = true; try { ppt.current?.destroy() } catch {}; ppt.current = null }
   }, [item.id])
   useEffect(() => { loadCv() }, [item.id, loadCv])
-  useEffect(() => { slideReport(pid, slide) }, [slide])
+  useEffect(() => { slideReport(pid, slide, item.id) }, [slide])
   const go = (d) => {
     const p = ppt.current; if (!p) return
     saveCv()
@@ -161,8 +177,8 @@ function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store
   )
 }
 
-export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam }) {
-  const [items, setItems] = useState([{ id: 'wb', kind: 'board', name: 'سبورة' }])
+export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam, storageOwner }) {
+  const [items, setItems] = useState([BOARD])
   const [cur, setCur] = useState('wb')
   const [tool, setTool] = useState('pen') // pen | eraser | hand
   const [color, setColor] = useState('#2563eb')
@@ -184,57 +200,79 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const paneApi = useRef({})
   const [slideMap, setSlideMap] = useState({ a: { i: 0, n: 0 }, b: { i: 0, n: 0 } })
   const registerApi = (pid, api) => { paneApi.current[pid] = api }
-  const slideReport = (pid, s) => setSlideMap((m) => (m[pid] === s ? m : { ...m, [pid]: s }))
+  const positions = useRef({}), [positionChange,setPositionChange] = useState(0)
+  const rememberSlide = (pid,id,slide) => {
+    const key=pid+':'+id
+    if (positions.current[key]===slide) return
+    positions.current={...positions.current,[key]:slide}; setPositionChange(n=>n+1)
+  }
+  const slideReport = (pid, s, id) => {
+    setSlideMap(m=>m[pid]===s?m:{...m,[pid]:s})
+    if (s.n>0) rememberSlide(pid,id,s.i)
+  }
+  const urls = useRef(new Map()), alive = useRef(false), changing = useRef(false)
+  const [workspace,setWorkspace] = useState(storageOwner?'loading':'session')
+  const [savingItems,setSavingItems] = useState(false)
+  const canEditItems = !savingItems && (workspace==='ready'||workspace==='session')
+
   const [siteOpen, setSiteOpen] = useState(false)
   const siteUrl = useRef(null)
   const dragRef = useRef(null)
-  const shellRef = useRef(null), shellDrag = useRef(null), topGapEl = useRef(null)
+  const shellRef = useRef(null), shellDrag = useRef(null), topGapEl = useRef(null), bottomGapEl = useRef(null)
   const [topGap, setTopGap] = useState(null)
-  const [boardMeasure, setBoardMeasure] = useState({ min: 110, max: 640, actual: 0, maxGap: 0, gap: 0 })
+  const [bottomGap, setBottomGap] = useState(null)
+  const [boardMeasure, setBoardMeasure] = useState({ min: 110, max: 640, actual: 0, maxGap: 0, top: 0, bottom: 0 })
   const boardBounds = useCallback(() => {
-    if (!wrap.current?.clientHeight || !topGapEl.current) return null
+    if (!wrap.current?.clientHeight || !topGapEl.current || !bottomGapEl.current) return null
     const actual = Math.round(wrap.current.getBoundingClientRect().height)
-    const gap = Math.round(topGapEl.current.getBoundingClientRect().height)
-    const max = actual + gap, min = Math.min(max, split ? 174 : 125)
-    return { actual, gap, max, min, maxGap: max - min }
+    const top = Math.round(topGapEl.current.getBoundingClientRect().height)
+    const bottom = Math.round(bottomGapEl.current.getBoundingClientRect().height)
+    const max = actual + top + bottom, min = Math.min(max, split ? 174 : 125)
+    return { actual, top, bottom, max, min, maxGap: max - min }
   }, [split])
   useLayoutEffect(() => {
     if (full || !active || !shellRef.current) return
     const update = () => {
       const current = boardBounds()
       if (!current) return
-      setBoardMeasure(old => old.actual === current.actual && old.gap === current.gap && old.min === current.min ? old : current)
+      setBoardMeasure(old => old.actual === current.actual && old.top === current.top && old.bottom === current.bottom ? old : current)
     }
     update()
     const ro = new ResizeObserver(update)
     if (wrap.current) ro.observe(wrap.current)
     if (topGapEl.current) ro.observe(topGapEl.current)
+    if (bottomGapEl.current) ro.observe(bottomGapEl.current)
     return () => { ro.disconnect(); shellDrag.current = null }
   }, [active, full, boardBounds])
-  const resizeTop = (gap, bounds = boardBounds()) => {
-    if (bounds) setTopGap(Math.round(Math.max(0, Math.min(bounds.maxGap, gap))))
+  const resizeEdge = (edge, gap, bounds = boardBounds()) => {
+    if (!bounds) return
+    const other = edge === 'top' ? bounds.bottom : bounds.top
+    const value = Math.round(Math.max(0, Math.min(bounds.maxGap - other, gap)))
+    if (edge === 'top') setTopGap(value); else setBottomGap(value)
   }
-  const beginShellResize = e => {
+  const beginShellResize = edge => e => {
     if (e.button !== 0 || !e.isPrimary) return
     const bounds = boardBounds()
     if (!bounds) return
     e.preventDefault(); e.stopPropagation()
     if (e.pointerType === 'mouse') e.currentTarget.focus({ preventScroll: true })
     e.currentTarget.setPointerCapture(e.pointerId)
-    shellDrag.current = { id: e.pointerId, y: e.clientY, start: bounds.gap, bounds }
+    shellDrag.current = { id: e.pointerId, y: e.clientY, edge, start: edge === 'top' ? bounds.top : bounds.bottom, bounds }
   }
   const moveShellResize = e => {
     const drag = shellDrag.current
     if (!drag || drag.id !== e.pointerId) return
     e.preventDefault(); e.stopPropagation()
-    if (Math.abs(e.clientY - drag.y) > 1) resizeTop(drag.start + e.clientY - drag.y, drag.bounds)
+    if (Math.abs(e.clientY - drag.y) > 1) resizeEdge(drag.edge, drag.start + e.clientY - drag.y, drag.bounds)
   }
   const endShellResize = e => { if (shellDrag.current?.id === e.pointerId) shellDrag.current = null }
-  const keyShellResize = e => {
+  const keyShellResize = edge => e => {
     if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
     e.preventDefault(); e.stopPropagation()
     const b = boardBounds()
-    if (b) resizeTop(e.key === 'Home' ? b.maxGap : e.key === 'End' ? 0 : b.gap + (e.key === 'ArrowUp' ? -24 : 24), b)
+    if (!b) return
+    const gap = edge === 'top' ? b.top : b.bottom, other = edge === 'top' ? b.bottom : b.top
+    resizeEdge(edge, e.key === 'Home' ? b.maxGap - other : e.key === 'End' ? 0 : gap + (e.key === 'ArrowUp' ? -24 : 24), b)
   }
   const [toolbarHeight, setToolbarHeight] = useState(0)
   const toolbar = useRef(null)
@@ -264,15 +302,55 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const openLens = () => { setPanel(null); setLens(true) }
   const navGo = (d) => { if (split) paneApi.current[focusPane]?.go(d); else go(d) }
   const navInfo = split ? { kind: focusItem.kind, ...slideMap[focusPane] } : { kind: item.kind, ...slide }
+  const currentLayout = () => ({cur,cur2,split,layoutDir,ratio,focusPane,tool,topGap,positions:positions.current})
+  useEffect(() => {
+    let cancelled=false
+    alive.current=true
+    if (storageOwner) loadBoardWorkspace(storageOwner).then(({items:rows,layout})=>{
+      if (cancelled) return
+      const prepared=rows.map(row=>runtimeBoardItem(row,urls.current))
+      const ids=new Set(['wb',...prepared.map(row=>row.id)])
+      const restore = id=>ids.has(id)?id:'wb'
+      const first=restore(layout.cur), second=restore(layout.cur2)
+      positions.current=layout.positions && typeof layout.positions==='object' ? layout.positions : {}
+      setItems([BOARD,...prepared]); setCur(first);setCur2(second)
+      setSplit(layout.split===true);setLayoutDir(layout.layoutDir==='column'?'column':layout.layoutDir==='col'?'col':'row')
+      if (typeof layout.ratio==='number') setRatio(Math.min(.78,Math.max(.22,layout.ratio)))
+      if (layout.focusPane==='b') setFocusPane('b')
+      if (['pen','eraser','hand'].includes(layout.tool)) setTool(layout.tool)
+      if (Number.isFinite(layout.topGap)) setTopGap(Math.max(0,layout.topGap))
+      setWorkspace('ready')
+    }).catch(()=>{if(!cancelled){setWorkspace('unavailable');toast('تعذّر فتح الملفات المحفوظة على هذا الجهاز. أعد فتح التطبيق للمحاولة دون مسح البيانات.','error')}})
+    return ()=>{cancelled=true;alive.current=false;for(const url of urls.current.values()) URL.revokeObjectURL(url);urls.current.clear()}
+  }, [storageOwner])
+  useEffect(() => {
+    if (workspace!=='ready' || !storageOwner || savingItems) return
+    saveBoardLayout(storageOwner,currentLayout()).catch(()=>{})
+  }, [storageOwner,workspace,savingItems,cur,cur2,split,layoutDir,ratio,focusPane,tool,topGap,positionChange])
+  const openBoardItems = async entries => {
+    if (!canEditItems || changing.current || !entries.length) return
+    changing.current=true; setSavingItems(true)
+    const target=split&&focusPane==='b'?'cur2':'cur', choice=entries[0].id, nextTool=mediaTool(entries[0].kind)
+    try {
+      if (storageOwner) await addBoardItems(storageOwner,entries,{...currentLayout(),[target]:choice,tool:nextTool})
+      if (!alive.current) return
+      const prepared=entries.map(row=>runtimeBoardItem(row,urls.current))
+      saveCv();setItems(prev=>[...prev,...prepared]);if(target==='cur2')setCur2(choice);else setCur(choice);setTool(nextTool);setSiteOpen(false)
+    } catch (error) {
+      if (alive.current) toast(error?.name==='QuotaExceededError'?'لا توجد مساحة كافية لحفظ هذه الملفات. لم تُحذف العروض الموجودة.':'تعذّر حفظ العرض على هذا الجهاز. لم تُحذف العروض الموجودة.','error')
+    } finally { changing.current=false;if(alive.current)setSavingItems(false) }
+  }
   const addSite = () => {
-    const raw = (siteUrl.current?.value || '').trim(); if (!raw) return
-    const url = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw
-    let name = url
-    try { name = new URL(url).hostname || url } catch { setSiteOpen(false); return }
-    const id = 'i' + Date.now() + Math.random().toString(36).slice(2, 6)
-    saveCv(); setItems((a) => [...a, { id, kind: 'site', name, url }])
-    if (split && focusPane === 'b') setCur2(id); else setCur(id)
-    setTool('hand'); setSiteOpen(false)
+    const raw=(siteUrl.current?.value||'').trim();if(!raw)return
+    if (/^(file:|[a-z]:[\\/]|\\\\|\/)/i.test(raw)) {
+      toast('هذا ملف على جهازك. افتحه من «إضافة ملف» واختر ملف HTML، بدل لصق مساره هنا.','error'); return
+    }
+    const candidate=/^https?:\/\//i.test(raw)?raw:'https://'+raw
+    try {
+      const url=new URL(candidate)
+      if (!['http:','https:'].includes(url.protocol)||url.username||url.password) throw new Error()
+      openBoardItems([{id:boardItemId(),kind:'site',url:url.href,name:url.hostname,created:Date.now()}])
+    } catch { toast('أدخل رابط موقع صالحًا.','error') }
   }
   const key = () => item.id + ':' + (item.kind === 'pptx' ? slideRef.current.i : 0)
 
@@ -293,31 +371,34 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
 
   // pptx render
   useEffect(() => {
+    if (split) return
     if (item.kind !== 'pptx') { slideRef.current = { i: 0, n: 0 }; setSlide({ i: 0, n: 0 }); return }
     let dead = false
     const host = pptHost.current; if (!host) return
     host.innerHTML = ''
     setBusy('جارٍ تحميل العرض…')
     import('pptx-preview').then(async ({ init }) => {
+      const bytes = await item.blob.arrayBuffer()
+      if (dead) return
       const p = init(host, { width: W, height: H, mode: 'slide' })
       ppt.current = p
-      await p.preview(item.buf)
+      await p.preview(bytes)
       if (dead) return
-      const start = item.at || 0
+      const start = Math.min(Math.max(0,p.slideCount-1), positions.current['single:'+item.id] || 0)
       if (start > 0) { try { p.renderSingleSlide(start) } catch {} }
       slideRef.current = { i: p.currentIndex ?? start, n: p.slideCount }
       setSlide({ ...slideRef.current }); setBusy(''); loadCv()
-    }).catch((e) => { setBusy('تعذّر فتح العرض: ' + (e.message || '')) })
+    }).catch((e) => { if (!dead) setBusy('تعذّر فتح العرض: ' + (e.message || '')) })
     return () => { dead = true; try { ppt.current?.destroy() } catch {}; ppt.current = null }
-  }, [cur])
-  useEffect(() => { loadCv() }, [cur, loadCv])
+  }, [cur, split])
+  useEffect(() => { loadCv() }, [cur, loadCv, split])
 
   const go = (d) => {
     const p = ppt.current; if (!p) return
     saveCv()
     try { d > 0 ? p.renderNextSlide() : p.renderPreSlide() } catch {}
     slideRef.current = { i: p.currentIndex, n: p.slideCount }; setSlide({ ...slideRef.current })
-    setItems((a) => a.map((x) => (x.id === cur ? { ...x, at: p.currentIndex } : x)))
+    rememberSlide('single',cur,p.currentIndex)
     loadCv()
   }
   const switchTo = (id) => { saveCv(); if (split) { if (focusPane === 'a') setCur(id); else setCur2(id) } else setCur(id) }
@@ -330,16 +411,20 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   })
 
-  const addFiles = async (fl) => {
-    const add = []
-    for (const f of fl) {
-      const kind = kindOf(f), id = 'i' + Date.now() + Math.random().toString(36).slice(2, 6)
-      if (kind === 'pptx') add.push({ id, kind, name: f.name, buf: await f.arrayBuffer() })
-      else add.push({ id, kind, name: f.name, url: URL.createObjectURL(f), type: f.type })
-    }
-    if (add.length) { saveCv(); setItems((a) => [...a, ...add]); if (split && focusPane === 'b') setCur2(add[0].id); else setCur(add[0].id); setTool(add[0].kind === 'video' || add[0].kind === 'pdf' || add[0].kind === 'audio' || add[0].kind === 'pptx' || add[0].kind === 'site' ? 'hand' : 'pen') }
+  const addFiles = files => openBoardItems(files.map((f,i)=>({id:boardItemId(),kind:kindOf(f),name:f.name,blob:f,created:Date.now()+i})))
+  const remove = async id => {
+    if (!canEditItems || changing.current || id==='wb') return
+    changing.current=true;setSavingItems(true)
+    const next={...currentLayout(),cur:cur===id?'wb':cur,cur2:cur2===id?'wb':cur2,
+      positions:Object.fromEntries(Object.entries(positions.current).filter(([key])=>!key.endsWith(':'+id)))}
+    try {
+      if(storageOwner) await closeBoardItem(storageOwner,id,next)
+      if(!alive.current) return
+      saveCv();setItems(a=>a.filter(x=>x.id!==id));setCur(next.cur);setCur2(next.cur2);positions.current=next.positions
+      const url=urls.current.get(id);if(url){URL.revokeObjectURL(url);urls.current.delete(id)}
+    } catch { if(alive.current)toast('تعذّر إغلاق العرض على هذا الجهاز. ما زال محفوظًا.','error') }
+    finally {changing.current=false;if(alive.current)setSavingItems(false)}
   }
-  const remove = (id) => { saveCv(); setItems((a) => a.filter((x) => x.id !== id)); if (cur === id) setCur('wb'); if (cur2 === id) setCur2('wb') }
 
   // drawing
   const drawing = useRef(null)
@@ -399,17 +484,17 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
       </div>
 
       {!full && <>
-        <div aria-hidden="true" ref={topGapEl} className="sc-board-top-gap" style={topGap===null ? undefined : {height:Math.min(topGap,boardMeasure.maxGap)}} />
-        <div data-board-height-grip className="sc-board-height-grip" role="separator" tabIndex={0}
+        <div aria-hidden="true" ref={topGapEl} className="sc-board-top-gap" style={topGap===null ? undefined : {height:Math.min(topGap,boardMeasure.maxGap-boardMeasure.bottom)}} />
+        <div data-board-height-grip="top" className="sc-board-height-grip" role="separator" tabIndex={0}
           aria-label="الخط الأزرق أعلى السبورة. اسحب لأعلى للتكبير ولأسفل للتصغير" title="اسحب لأعلى للتكبير ولأسفل للتصغير"
           aria-orientation="horizontal" aria-valuemin={boardMeasure.min} aria-valuemax={boardMeasure.max} aria-valuenow={Math.max(boardMeasure.min,boardMeasure.actual)}
-          onPointerDown={beginShellResize} onPointerMove={moveShellResize} onPointerUp={endShellResize} onPointerCancel={endShellResize} onLostPointerCapture={endShellResize} onKeyDown={keyShellResize}
-          onDoubleClick={() => setTopGap(null)}><span aria-hidden="true">↕</span></div>
+          onPointerDown={beginShellResize('top')} onPointerMove={moveShellResize} onPointerUp={endShellResize} onPointerCancel={endShellResize} onLostPointerCapture={endShellResize} onKeyDown={keyShellResize('top')}
+          onDoubleClick={() => setTopGap(null)} />
       </>}
 
       <div ref={wrap} data-board-viewport dir="ltr" className={split ? "flex-1 min-h-0 rounded-2xl overflow-hidden relative flex" : "flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative"} style={{ ...(full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }), ...(split ? { flexDirection: layoutDir === 'row' ? 'row' : 'column' } : {}) }}>
         {split && <>
-          <Pane pid="a" basis={`${ratio * 100}%`} item={item} items={items} onPick={(id) => { saveCv(); setCur(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'a'} onFocus={() => setFocusPane('a')} registerApi={registerApi} slideReport={slideReport} />
+          <Pane pid="a" basis={`${ratio * 100}%`} item={item} items={items} onPick={(id) => { saveCv(); setCur(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'a'} onFocus={() => setFocusPane('a')} registerApi={registerApi} slideReport={slideReport} resumeSlide={positions.current['a:'+item.id]} />
           <div data-split-divider role="separator" aria-label="تحريك الفاصل لتغيير حجم القسمين" style={{ flex: '0 0 16px', background: '#2563eb', position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: layoutDir === 'row' ? 'column' : 'row', gap: 6, cursor: layoutDir === 'row' ? 'col-resize' : 'row-resize', touchAction: 'none' }}
             onPointerDown={(e) => { if (e.target.closest('button')) return; e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); dragRef.current = wrap.current?.getBoundingClientRect() }}
             onPointerMove={(e) => { const r = dragRef.current; if (!r) return; const v = layoutDir === 'row' ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height; setRatio(Math.min(0.78, Math.max(0.22, v))) }}
@@ -417,7 +502,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
             <button type="button" data-split-swap aria-label="تبديل مكان المحتويين" title="تبديل مكان المحتويين" onClick={() => { saveCv(); const a = cur; setCur(cur2); setCur2(a) }} style={{ width: 34, height: 34, borderRadius: 9999, background: 'rgba(255,255,255,.92)', color: '#1f6fc5', border: '1.5px solid rgba(255,255,255,.65)', display: 'grid', placeItems: 'center', boxShadow: '0 2px 8px rgba(18,60,115,.25), inset 0 1px 0 rgba(255,255,255,.9)' }}><I d={ic.swap} s={18} /></button>
             <button type="button" data-split-rotate aria-label="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" title="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" onClick={() => setLayoutDir(layoutDir === 'row' ? 'column' : 'row')} style={{ width: 34, height: 34, borderRadius: 9999, background: 'rgba(255,255,255,.92)', color: '#1f6fc5', border: '1.5px solid rgba(255,255,255,.65)', display: 'grid', placeItems: 'center', boxShadow: '0 2px 8px rgba(18,60,115,.25), inset 0 1px 0 rgba(255,255,255,.9)' }}><I d={layoutDir === 'row' ? ic.rotate : ic.split} s={18} /></button>
           </div>
-          <Pane pid="b" basis={`${(1 - ratio) * 100}%`} item={item2} items={items} onPick={(id) => { saveCv(); setCur2(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'b'} onFocus={() => setFocusPane('b')} registerApi={registerApi} slideReport={slideReport} />
+          <Pane pid="b" basis={`${(1 - ratio) * 100}%`} item={item2} items={items} onPick={(id) => { saveCv(); setCur2(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'b'} onFocus={() => setFocusPane('b')} registerApi={registerApi} slideReport={slideReport} resumeSlide={positions.current['b:'+item2.id]} />
         </>}
         {full && <div style={{ position: 'absolute', top: TOP, right: 'max(10px, env(safe-area-inset-right, 0px))', zIndex: 96, display: 'flex', gap: 8 }}>
           <button onClick={toggleFull} aria-label="الرئيسية" style={{ width: 46, height: 46, borderRadius: 9999, background: 'rgba(37,99,235,.92)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />} /></button>
@@ -450,19 +535,29 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </div>}
       </div>
 
+      {!full && <>
+        <div data-board-height-grip="bottom" className="sc-board-height-grip sc-board-height-grip-bottom" role="separator" tabIndex={0}
+          aria-label="الخط الأزرق أسفل السبورة. اسحب لأسفل للتصغير ولأعلى للتكبير" title="اسحب لأسفل للتصغير ولأعلى للتكبير"
+          aria-orientation="horizontal" aria-valuemin={boardMeasure.min} aria-valuemax={boardMeasure.max} aria-valuenow={Math.max(boardMeasure.min,boardMeasure.actual)}
+          onPointerDown={beginShellResize('bottom')} onPointerMove={moveShellResize} onPointerUp={endShellResize} onPointerCancel={endShellResize} onLostPointerCapture={endShellResize} onKeyDown={keyShellResize('bottom')}
+          onDoubleClick={() => setBottomGap(null)} />
+        <div aria-hidden="true" ref={bottomGapEl} className="sc-board-bottom-gap" style={bottomGap===null ? undefined : {height:Math.min(bottomGap,boardMeasure.maxGap-boardMeasure.top)}} />
+      </>}
+
       <div className="flex items-center gap-2 shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
         <div className="flex items-center gap-2 overflow-x-auto min-w-0 flex-1" style={{ paddingBottom: 2 }}>
+        {workspace==='loading' && <span className="shrink-0 px-2 text-xs" role="status">جارٍ فتح العروض المحفوظة…</span>}
         {items.map((x) => (
           <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '1.5px solid rgba(37,99,235,.35)', background: (split ? focusItem.id : cur) === x.id ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: (split ? focusItem.id : cur) === x.id ? '#fff' : '#1f6fc5', boxShadow: '0 2px 8px rgba(18,60,115,.12), inset 0 1px 0 rgba(255,255,255,.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}>
             <button onClick={() => switchTo(x.id)} className="px-3 h-9 font-bold max-w-[11rem] truncate">{x.name}</button>
-            {x.id !== 'wb' && <button onClick={() => remove(x.id)} aria-label="إزالة" className="px-2 h-9 grid place-items-center"><I d={ic.x} s={14} /></button>}
+            {x.id !== 'wb' && <button type="button" data-close-board-item={x.id} disabled={!canEditItems} onClick={() => remove(x.id)} aria-label={'إغلاق العرض: '+x.name} title={'إغلاق العرض: '+x.name} className="px-2 h-9 grid place-items-center"><I d={ic.x} s={14} /></button>}
           </div>
         ))}
-        <button onClick={() => fileIn.current?.click()} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)', boxShadow: '0 3px 10px rgba(31,111,197,.32), inset 0 1px 0 rgba(255,255,255,.4)' }}><I d={ic.plus} s={16} />إضافة ملف</button>
-        <button data-add-site onClick={() => setSiteOpen(!siteOpen)} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold" style={{ background: siteOpen ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: siteOpen ? '#fff' : '#1f6fc5', border: siteOpen ? '1.5px solid rgba(255,255,255,.65)' : '1.5px solid rgba(37,99,235,.35)', boxShadow: '0 2px 8px rgba(18,60,115,.14), inset 0 1px 0 rgba(255,255,255,.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}><I d={ic.globe} s={16} />موقع</button>
+        <button disabled={!canEditItems} onClick={() => fileIn.current?.click()} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)', boxShadow: '0 3px 10px rgba(31,111,197,.32), inset 0 1px 0 rgba(255,255,255,.4)' }}><I d={ic.plus} s={16} />إضافة ملف</button>
+        <button data-add-site disabled={!canEditItems} onClick={() => setSiteOpen(!siteOpen)} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold" style={{ background: siteOpen ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: siteOpen ? '#fff' : '#1f6fc5', border: siteOpen ? '1.5px solid rgba(255,255,255,.65)' : '1.5px solid rgba(37,99,235,.35)', boxShadow: '0 2px 8px rgba(18,60,115,.14), inset 0 1px 0 rgba(255,255,255,.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}><I d={ic.globe} s={16} />موقع</button>
         {siteOpen && <span className="shrink-0 flex items-center gap-1 rounded-full" style={{ background: 'rgba(255,255,255,.94)', border: '1.5px solid rgba(37,99,235,.4)', padding: '2px 4px 2px 10px', boxShadow: '0 2px 8px rgba(18,60,115,.14)' }}>
           <input ref={siteUrl} dir="ltr" type="url" inputMode="url" placeholder="https://example.com" aria-label="رابط الموقع" style={{ width: '11rem', height: 30, border: 0, outline: 'none', fontSize: 14, color: '#1e3a5f', background: 'transparent' }} onKeyDown={(e) => { if (e.key === 'Enter') addSite() }} />
-          <button onClick={addSite} className="pressable h-8 px-3 rounded-full font-extrabold text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)' }}>إضافة</button>
+          <button disabled={!canEditItems} onClick={addSite} className="pressable h-8 px-3 rounded-full font-extrabold text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)' }}>إضافة</button>
         </span>}
         <input ref={fileIn} type="file" multiple accept=".pptx,image/*,video/*,audio/*,.pdf,.html,.htm,*/*" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = '' }} />
         </div>
