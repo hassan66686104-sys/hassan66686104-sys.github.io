@@ -18,6 +18,7 @@ import ListPicker from './components/ListPicker'
 import { usePrefs, setPrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
 import Logo from './components/Logo'
+import BootSplash from './components/BootSplash'
 import AddStudentsModal from './components/AddStudentsModal'
 import { takePendingRoster, takeBadRoster, takePendingPack, takeContactsMerged } from './lib/linkImport'
 import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
@@ -613,5 +614,5 @@ function RecoveryScreen({ user }) {
 export default function App() {
   const recoveryUser = useSyncExternalStore(subscribeRecovery, getRecoveryUser)
   if (recoveryUser) return <RecoveryScreen key={recoveryUser.id} user={recoveryUser} />
-  return <AppInner />
+  return <><BootSplash /><AppInner /></>
 }
