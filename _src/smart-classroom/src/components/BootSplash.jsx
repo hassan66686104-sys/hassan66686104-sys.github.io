@@ -78,7 +78,7 @@ export default function BootSplash() {
   return (
     <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'radial-gradient(125% 95% at 50% 42%, #4a92dd 0%, #2c7cd1 34%, #1f6fc5 58%, #123c73 100%)', display: 'flex', flexDirection: 'column', gap: 22, alignItems: 'center', justifyContent: 'center', opacity: phase === 'leave' ? 0 : 1, transition: 'opacity .8s ease', pointerEvents: phase === 'leave' ? 'none' : 'auto' }}>
       <div className={reduce ? '' : 'bs-root'} style={{ transform: phase === 'leave' ? 'scale(1.06)' : 'scale(1)', transition: 'transform .8s ease' }}><DrawLogo size={size} /></div>
-      <div role="progressbar" aria-label="جارٍ التحميل" style={{ width: 'min(40vw, 220px)', height: 6, borderRadius: 9999, background: 'rgba(255,255,255,.28)', overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(18,60,115,.4)' }}>
+      <div dir="ltr" role="progressbar" aria-label="جارٍ التحميل" style={{ width: 'min(40vw, 220px)', height: 6, borderRadius: 9999, background: 'rgba(255,255,255,.28)', overflow: 'hidden', boxShadow: 'inset 0 1px 2px rgba(18,60,115,.4)' }}>
         <div className={reduce ? '' : 'bs-bar-fill'} style={{ height: '100%', width: reduce ? '65%' : 0, borderRadius: 9999, background: 'linear-gradient(90deg,#fbbf24,#f59e0b)' }} />
       </div>
       {st.status === 'syncing' && <div style={{ position: 'absolute', bottom: '14%', color: 'rgba(255,255,255,.75)', fontSize: 14 }} className="bs-note">جارٍ تحميل بيانات فصولك...</div>}

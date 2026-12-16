@@ -393,10 +393,8 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </div>}
       </div>
 
-      {split && <div className="relative shrink-0" style={{ height: 62 }}>
-        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>
-      </div>}
-      <div className="flex items-center gap-2 overflow-x-auto shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
+      <div className="flex items-center gap-2 shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
+        <div className="flex items-center gap-2 overflow-x-auto min-w-0 flex-1" style={{ paddingBottom: 2 }}>
         {items.map((x) => (
           <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '1.5px solid rgba(37,99,235,.35)', background: (split ? focusItem.id : cur) === x.id ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: (split ? focusItem.id : cur) === x.id ? '#fff' : '#1f6fc5', boxShadow: '0 2px 8px rgba(18,60,115,.12), inset 0 1px 0 rgba(255,255,255,.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}>
             <button onClick={() => switchTo(x.id)} className="px-3 h-9 font-bold max-w-[11rem] truncate">{x.name}</button>
@@ -410,6 +408,10 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
           <button onClick={addSite} className="pressable h-8 px-3 rounded-full font-extrabold text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)' }}>إضافة</button>
         </span>}
         <input ref={fileIn} type="file" multiple accept=".pptx,image/*,video/*,audio/*,.pdf,.html,.htm,*/*" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = '' }} />
+        </div>
+        {split && <div className="relative shrink-0" style={{ width: 58, height: 56 }}>
+          <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>
+        </div>}
       </div>
     </div>
   )
