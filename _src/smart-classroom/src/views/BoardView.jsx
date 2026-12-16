@@ -24,6 +24,7 @@ const COLORS = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#ffffff'
 const kindOf = (f) => {
   const n = (f.name || '').toLowerCase(), t = f.type || ''
   if (n.endsWith('.pptx')) return 'pptx'
+  if (n.endsWith('.html') || n.endsWith('.htm')) return 'site'
   if (t.startsWith('image/')) return 'image'
   if (t.startsWith('video/')) return 'video'
   if (t.startsWith('audio/')) return 'audio'
@@ -45,6 +46,109 @@ const ic = {
   x: <><path d="M18 6L6 18M6 6l12 12" /></>,
   paper: <><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
   full: <><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></>,
+  split: <><rect x="3" y="4" width="8" height="16" rx="1.5" /><rect x="13" y="4" width="8" height="16" rx="1.5" /></>,
+  swap: <><path d="M17 2l4 4-4 4" /><path d="M21 6H8" /><path d="M7 22l-4-4 4-4" /><path d="M3 18h13" /></>,
+  rotate: <><rect x="3" y="4" width="18" height="7" rx="1.5" /><rect x="3" y="13" width="18" height="7" rx="1.5" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z" /></>,
+}
+
+// One pane of a split board: its own scaled stage, annotation canvas and pptx renderer.
+// Annotations stay in the shared store keyed by item id, so marks made in single view show here and back.
+function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store, undoRef, focused, onFocus, registerApi, slideReport }) {
+  const wrapP = useRef(null), stage = useRef(null), cv = useRef(null), ppt = useRef(null), pptHost = useRef(null)
+  const [scale, setScale] = useState(1)
+  const [slide, setSlide] = useState({ i: 0, n: 0 })
+  const [busy, setBusy] = useState('')
+  const slideRef = useRef({ i: 0, n: 0 })
+  const key = () => item.id + ':' + (item.kind === 'pptx' ? slideRef.current.i : 0)
+  useEffect(() => { const el = wrapP.current; if (!el) return
+    const f = () => setScale(Math.min(el.clientWidth / W, el.clientHeight / H) || 1)
+    f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect() }, [])
+  const saveCv = () => { const c = cv.current; if (c) store.current[key()] = c.toDataURL() }
+  const loadCv = useCallback(() => {
+    const c = cv.current; if (!c) return
+    const x = c.getContext('2d'); x.clearRect(0, 0, W, H)
+    const u = store.current[key()]
+    if (u) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0); im.src = u }
+  }, [item.id, slide.i])
+  useEffect(() => {
+    if (item.kind !== 'pptx') { slideRef.current = { i: 0, n: 0 }; setSlide({ i: 0, n: 0 }); return }
+    let dead = false
+    const host = pptHost.current; if (!host) return
+    host.innerHTML = ''
+    setBusy('جارٍ تحميل العرض…')
+    import('pptx-preview').then(async ({ init }) => {
+      const p = init(host, { width: W, height: H, mode: 'slide' })
+      ppt.current = p
+      await p.preview(item.buf)
+      if (dead) return
+      slideRef.current = { i: p.currentIndex ?? 0, n: p.slideCount }
+      setSlide({ ...slideRef.current }); setBusy(''); loadCv()
+    }).catch((e) => { setBusy('تعذّر فتح العرض: ' + (e.message || '')) })
+    return () => { dead = true; try { ppt.current?.destroy() } catch {}; ppt.current = null }
+  }, [item.id])
+  useEffect(() => { loadCv() }, [item.id, loadCv])
+  useEffect(() => { slideReport(pid, slide) }, [slide])
+  const go = (d) => {
+    const p = ppt.current; if (!p) return
+    saveCv()
+    try { d > 0 ? p.renderNextSlide() : p.renderPreSlide() } catch {}
+    slideRef.current = { i: p.currentIndex, n: p.slideCount }; setSlide({ ...slideRef.current })
+    loadCv()
+  }
+  const drawing = useRef(null), tapInfo = useRef(null)
+  const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] }
+  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.lineWidth = tool === 'eraser' ? esize : size; x.strokeStyle = color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
+  const down = (e) => {
+    if (tool === 'hand') return
+    e.preventDefault(); cv.current.setPointerCapture?.(e.pointerId)
+    const k = key(); (undoRef.current[k] ||= []).push(cv.current.toDataURL()); if (undoRef.current[k].length > 25) undoRef.current[k].shift()
+    drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
+    const x = cv.current.getContext('2d'); const [px, py] = drawing.current
+    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : color; x.fill(); x.restore()
+  }
+  const move = (e) => {
+    if (!drawing.current) return
+    const x = cv.current.getContext('2d'); const [a, b] = drawing.current; const [px, py] = pt(e)
+    x.save(); setStroke(x); x.beginPath(); x.moveTo(a, b); x.lineTo(px, py); x.stroke(); x.restore(); drawing.current = [px, py]
+  }
+  const up = (e) => {
+    if (!drawing.current) return
+    drawing.current = null
+    const t = tapInfo.current; tapInfo.current = null
+    if (t && item.kind === 'pptx' && e.type === 'pointerup' && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && Date.now() - t.t < 300) {
+      const u = undoRef.current[t.k]?.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H)
+      const r = cv.current.getBoundingClientRect(); const left = (e.clientX - r.left) / r.width < 0.5
+      if (u) { const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0); saveCv(); go(left ? 1 : -1) }; im.src = u } else { saveCv(); go(left ? 1 : -1) }
+      return
+    }
+    saveCv()
+  }
+  const doUndo = () => { const s = undoRef.current[key()]; if (!s?.length) return; const u = s.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H); const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0); saveCv() }; im.src = u }
+  const clear = () => { const k = key(); (undoRef.current[k] ||= []).push(cv.current.toDataURL()); cv.current.getContext('2d').clearRect(0, 0, W, H); saveCv() }
+  useEffect(() => { registerApi(pid, { go, undo: doUndo, clear, isPptx: () => item.kind === 'pptx', stageEl: () => stage.current }) })
+  return (
+    <div ref={wrapP} dir="ltr" data-board-pane={pid} onPointerDown={onFocus} style={{ position: 'relative', overflow: 'hidden', minWidth: 0, minHeight: 0, flex: `0 1 ${basis}`, display: 'grid', placeItems: 'center', boxShadow: focused ? 'inset 0 0 0 4px #f59e0b' : 'inset 0 0 0 1px #93c5fd' }}>
+      <select data-pane-picker={pid} dir="rtl" value={item.id} onChange={(e) => onPick(e.target.value)} onPointerDown={(e) => e.stopPropagation()} aria-label="محتوى هذا القسم" style={{ position: 'absolute', top: 6, left: 6, zIndex: 30, maxWidth: '58%', height: 32, borderRadius: 9999, border: '2px solid #2563eb', background: 'rgba(255,255,255,.94)', color: '#1e3a5f', fontWeight: 800, fontSize: 13, padding: '0 8px' }}>
+        {items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+      </select>
+      <div style={{ width: W * scale, height: H * scale }}>
+        <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+          {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
+          {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
+          {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
+          {item.kind === 'video' && <video src={item.url} controls playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }} />}
+          {item.kind === 'audio' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><audio src={item.url} controls /></div>}
+          {item.kind === 'pdf' && <iframe src={item.url} title={item.name} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />}
+          {item.kind === 'file' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 34, color: '#334155' }}><div>{item.name}<div style={{ fontSize: 24, marginTop: 16 }}>هذا النوع من الملفات لا يُعرض داخل الموقع. <a href={item.url} download={item.name} style={{ color: '#2563eb', textDecoration: 'underline' }}>تنزيل</a></div></div></div>}
+          <canvas ref={cv} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: tool === 'hand' ? 'auto' : 'none', pointerEvents: tool === 'hand' ? 'none' : 'auto', cursor: 'crosshair' }} />
+          {item.kind === 'pptx' && slide.n > 0 && tool === 'hand' && <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go((e.clientX - r.left) / r.width < 0.5 ? 1 : -1) }} style={{ position: 'absolute', inset: 0, zIndex: 4 }} />}
+          {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam }) {
@@ -62,6 +166,18 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const [busy, setBusy] = useState('')
   const [full, setFull] = useState(false)
   const [tools, setTools] = useState(false)
+  const [split, setSplit] = useState(false)
+  const [cur2, setCur2] = useState('wb')
+  const [layoutDir, setLayoutDir] = useState('row') // row = جنبًا إلى جنب، col = فوق وتحت
+  const [ratio, setRatio] = useState(0.5)
+  const [focusPane, setFocusPane] = useState('a')
+  const paneApi = useRef({})
+  const [slideMap, setSlideMap] = useState({ a: { i: 0, n: 0 }, b: { i: 0, n: 0 } })
+  const registerApi = (pid, api) => { paneApi.current[pid] = api }
+  const slideReport = (pid, s) => setSlideMap((m) => (m[pid] === s ? m : { ...m, [pid]: s }))
+  const [siteOpen, setSiteOpen] = useState(false)
+  const siteUrl = useRef(null)
+  const dragRef = useRef(null)
   const [toolbarHeight, setToolbarHeight] = useState(0)
   const toolbar = useRef(null)
   useLayoutEffect(() => {
@@ -81,10 +197,25 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const undo = useRef({}) // key -> [dataURL]
   const slideRef = useRef({ i: 0, n: 0 })
   const item = items.find((x) => x.id === cur) || items[0]
-  useEffect(() => { setLens(false) }, [cur, active, quickModel.classId])
-  const lensSupported = ['board','image','pptx'].includes(item.kind)
+  const item2 = items.find((x) => x.id === cur2) || items[0]
+  const focusItem = split ? (focusPane === 'a' ? item : item2) : item
+  useEffect(() => { setLens(false) }, [cur, cur2, split, active, quickModel.classId])
+  const lensSupported = ['board','image','pptx'].includes(focusItem.kind)
+  const lensStage = { get current() { if (split) return paneApi.current[focusPane]?.stageEl() || null; return stage.current } }
   const closeLens = () => {setLens(false);requestAnimationFrame(() => wrap.current?.querySelector('[data-board-wheel-toggle]')?.focus())}
   const openLens = () => { setPanel(null); setLens(true) }
+  const navGo = (d) => { if (split) paneApi.current[focusPane]?.go(d); else go(d) }
+  const navInfo = split ? { kind: focusItem.kind, ...slideMap[focusPane] } : { kind: item.kind, ...slide }
+  const addSite = () => {
+    const raw = (siteUrl.current?.value || '').trim(); if (!raw) return
+    const url = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw
+    let name = url
+    try { name = new URL(url).hostname || url } catch { setSiteOpen(false); return }
+    const id = 'i' + Date.now() + Math.random().toString(36).slice(2, 6)
+    saveCv(); setItems((a) => [...a, { id, kind: 'site', name, url }])
+    if (split && focusPane === 'b') setCur2(id); else setCur(id)
+    setTool('hand'); setSiteOpen(false)
+  }
   const key = () => item.id + ':' + (item.kind === 'pptx' ? slideRef.current.i : 0)
 
   useEffect(() => {
@@ -131,9 +262,13 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
     setItems((a) => a.map((x) => (x.id === cur ? { ...x, at: p.currentIndex } : x)))
     loadCv()
   }
-  const switchTo = (id) => { saveCv(); setCur(id) }
+  const switchTo = (id) => { saveCv(); if (split) { if (focusPane === 'a') setCur(id); else setCur2(id) } else setCur(id) }
   useEffect(() => {
-    const k = (e) => { if (item.kind !== 'pptx' || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft' || e.key === 'PageDown') go(1); if (e.key === 'ArrowRight' || e.key === 'PageUp') go(-1) }
+    const k = (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return
+      if (split) { const api = paneApi.current[focusPane]; if (!api || !api.isPptx()) return; if (e.key === 'ArrowLeft' || e.key === 'PageDown') api.go(1); if (e.key === 'ArrowRight' || e.key === 'PageUp') api.go(-1); return }
+      if (item.kind !== 'pptx') return; if (e.key === 'ArrowLeft' || e.key === 'PageDown') go(1); if (e.key === 'ArrowRight' || e.key === 'PageUp') go(-1)
+    }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
   })
 
@@ -144,9 +279,9 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
       if (kind === 'pptx') add.push({ id, kind, name: f.name, buf: await f.arrayBuffer() })
       else add.push({ id, kind, name: f.name, url: URL.createObjectURL(f), type: f.type })
     }
-    if (add.length) { saveCv(); setItems((a) => [...a, ...add]); setCur(add[0].id); setTool(add[0].kind === 'video' || add[0].kind === 'pdf' || add[0].kind === 'audio' || add[0].kind === 'pptx' ? 'hand' : 'pen') }
+    if (add.length) { saveCv(); setItems((a) => [...a, ...add]); if (split && focusPane === 'b') setCur2(add[0].id); else setCur(add[0].id); setTool(add[0].kind === 'video' || add[0].kind === 'pdf' || add[0].kind === 'audio' || add[0].kind === 'pptx' || add[0].kind === 'site' ? 'hand' : 'pen') }
   }
-  const remove = (id) => { saveCv(); setItems((a) => a.filter((x) => x.id !== id)); if (cur === id) setCur('wb') }
+  const remove = (id) => { saveCv(); setItems((a) => a.filter((x) => x.id !== id)); if (cur === id) setCur('wb'); if (cur2 === id) setCur2('wb') }
 
   // drawing
   const drawing = useRef(null)
@@ -186,29 +321,42 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   )
 
   return (
-    <div className="sc-board-shell flex flex-col gap-2" data-wide-slide={!full && item.kind === 'pptx' ? 'true' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'var(--sc-board-work-height, calc(100dvh - 185px))', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
+    <div className="sc-board-shell flex flex-col gap-2" data-wide-slide={!full && !split && item.kind === 'pptx' ? 'true' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'var(--sc-board-work-height, calc(100dvh - 185px))', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
       <div ref={toolbar} className={"flex items-center gap-2 pb-1 shrink-0 " + (full ? "flex-wrap" : "overflow-x-auto")} style={full ? (tools ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(17,24,39,.94)', padding: `${TOP} calc(112px + env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px))` } : { display: 'none' }) : undefined}>
         {false && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
         {onBack && !full && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
         <Tb on={tool === 'pen'} onClick={() => pick('pen')} label="قلم"><I d={ic.pen} /></Tb>
-        {item.kind === 'board' && <Tb on={panel === 'paper'} onClick={() => pick('paper')} label="نوع الورق"><I d={ic.paper} /></Tb>}
+        {focusItem.kind === 'board' && <Tb on={panel === 'paper'} onClick={() => pick('paper')} label="نوع الورق"><I d={ic.paper} /></Tb>}
         <Tb on={tool === 'eraser'} onClick={() => pick('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
         <Tb on={tool === 'hand'} onClick={() => pick('hand')} label="تحكم (تشغيل الفيديو / تمرير)"><I d={ic.hand} /></Tb>
-        <Tb onClick={doUndo} label="تراجع"><I d={ic.undo} /></Tb>
+        <Tb onClick={() => { if (split) paneApi.current[focusPane]?.undo(); else doUndo() }} label="تراجع"><I d={ic.undo} /></Tb>
         <Tb onClick={toggleFull} label="ملء الشاشة" on={full}><I d={ic.full} /></Tb>
+        <Tb onClick={() => { setSplit(!split); setPanel(null) }} label="تقسيم الشاشة لمحتويين" on={split}><I d={ic.split} /></Tb>
         <div className="flex-1" />
-        {item.kind === 'pptx' && slide.n > 0 && <>
-          <Tb onClick={() => go(-1)} label="السابقة"><I d={ic.prev} /></Tb>
-          <span className="shrink-0 font-extrabold tabular-nums" style={{ color: full ? '#fff' : '#1e3a5f' }} dir="ltr">{slide.i + 1} / {slide.n}</span>
-          <Tb onClick={() => go(1)} label="التالية"><I d={ic.next} /></Tb>
+        {navInfo.kind === 'pptx' && navInfo.n > 0 && <>
+          <Tb onClick={() => navGo(-1)} label="السابقة"><I d={ic.prev} /></Tb>
+          <span className="shrink-0 font-extrabold tabular-nums" style={{ color: full ? '#fff' : '#1e3a5f' }} dir="ltr">{navInfo.i + 1} / {navInfo.n}</span>
+          <Tb onClick={() => navGo(1)} label="التالية"><I d={ic.next} /></Tb>
         </>}
       </div>
 
-      <div ref={wrap} data-board-viewport dir="ltr" className="flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative" style={full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }}>
+      <div ref={wrap} data-board-viewport dir="ltr" className={split ? "flex-1 min-h-0 rounded-2xl overflow-hidden relative flex" : "flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative"} style={{ ...(full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }), ...(split ? { flexDirection: layoutDir === 'row' ? 'row' : 'column' } : {}) }}>
+        {split && <>
+          <Pane pid="a" basis={`${ratio * 100}%`} item={item} items={items} onPick={(id) => { saveCv(); setCur(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'a'} onFocus={() => setFocusPane('a')} registerApi={registerApi} slideReport={slideReport} />
+          <div data-split-divider role="separator" aria-label="تحريك الفاصل لتغيير حجم القسمين" style={{ flex: '0 0 16px', background: '#2563eb', position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: layoutDir === 'row' ? 'column' : 'row', gap: 6, cursor: layoutDir === 'row' ? 'col-resize' : 'row-resize', touchAction: 'none' }}
+            onPointerDown={(e) => { if (e.target.closest('button')) return; e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); dragRef.current = wrap.current?.getBoundingClientRect() }}
+            onPointerMove={(e) => { const r = dragRef.current; if (!r) return; const v = layoutDir === 'row' ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height; setRatio(Math.min(0.78, Math.max(0.22, v))) }}
+            onPointerUp={() => { dragRef.current = null }} onPointerCancel={() => { dragRef.current = null }}>
+            <button type="button" data-split-swap aria-label="تبديل مكان المحتويين" title="تبديل مكان المحتويين" onClick={() => { saveCv(); const a = cur; setCur(cur2); setCur2(a) }} style={{ width: 34, height: 34, borderRadius: 9999, background: '#fff', color: '#1f6fc5', border: '2px solid #1f6fc5', display: 'grid', placeItems: 'center', boxShadow: '0 2px 0 rgba(0,0,0,.2)' }}><I d={ic.swap} s={18} /></button>
+            <button type="button" data-split-rotate aria-label="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" title="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" onClick={() => setLayoutDir(layoutDir === 'row' ? 'column' : 'row')} style={{ width: 34, height: 34, borderRadius: 9999, background: '#fff', color: '#1f6fc5', border: '2px solid #1f6fc5', display: 'grid', placeItems: 'center', boxShadow: '0 2px 0 rgba(0,0,0,.2)' }}><I d={layoutDir === 'row' ? ic.rotate : ic.split} s={18} /></button>
+          </div>
+          <Pane pid="b" basis={`${(1 - ratio) * 100}%`} item={item2} items={items} onPick={(id) => { saveCv(); setCur2(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'b'} onFocus={() => setFocusPane('b')} registerApi={registerApi} slideReport={slideReport} />
+        </>}
         {full && <div style={{ position: 'absolute', top: TOP, right: 'max(10px, env(safe-area-inset-right, 0px))', zIndex: 96, display: 'flex', gap: 8 }}>
           <button onClick={toggleFull} aria-label="الرئيسية" style={{ width: 46, height: 46, borderRadius: 9999, background: 'rgba(37,99,235,.92)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />} /></button>
           <button onClick={() => { if (tools) setPanel(null); setTools(!tools) }} aria-label="أدوات الكتابة" style={{ width: 46, height: 46, borderRadius: 9999, background: tools ? '#ea7a1a' : 'rgba(0,0,0,.55)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={ic.pen} /></button>
         </div>}
+        {!split && <>
         <div style={{ width: W * scale, height: H * scale }}>
           <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
@@ -223,25 +371,31 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
+        </>}
         <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>
-        {lens && (lensSupported ? <BoardMagnifier stage={stage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">العدسة تعمل على السبورة والصور وعروض PowerPoint، ولا تعمل على هذا النوع من الملفات. <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
+        {lens && (lensSupported ? <BoardMagnifier stage={lensStage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">العدسة تعمل على السبورة والصور وعروض PowerPoint، ولا تعمل على هذا النوع من الملفات. <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
         {panel && (!full || tools) && (panel === 'paper' || tool !== 'hand') && <div data-board-panel={panel} dir="rtl" style={{ position: 'absolute', top: full ? toolbarHeight + 8 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: full ? 97 : 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center', ...(panel === 'paper' ? { width: 'min(96%, 820px)', gap: '7px 10px' } : {}), ...((full || panel === 'paper') ? { maxHeight: full ? `calc(100% - ${toolbarHeight + 16}px - env(safe-area-inset-bottom, 0px))` : 'calc(100% - 20px)', overflowY: 'auto', overscrollBehavior: 'contain', alignContent: 'start' } : {}), ...(full ? { maxWidth: 'min(96%, calc(100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 16px))' } : {}) }}>
-          {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === item.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
+          {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === focusItem.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
           {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { setColor(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: color === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
           {panel === 'pen' && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
-          {panel === 'eraser' && <><button onClick={() => setEsize(Math.max(8, esize - 8))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.min(60, esize), height: Math.min(60, esize), minWidth: 10, minHeight: 10, borderRadius: 9999, background: '#e2e8f0', border: '2px solid #64748b' }} /><button onClick={() => setEsize(Math.min(120, esize + 8))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => { clear(); setPanel(null) }} aria-label="مسح الكل" style={{ height: 44, padding: '0 14px', borderRadius: 9999, background: '#dc2626', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 20 }}><I d={ic.trash} s={22} />مسح الكل</button></>}
+        {panel === 'eraser' && <><button onClick={() => setEsize(Math.max(8, esize - 8))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.min(60, esize), height: Math.min(60, esize), minWidth: 10, minHeight: 10, borderRadius: 9999, background: '#e2e8f0', border: '2px solid #64748b' }} /><button onClick={() => setEsize(Math.min(120, esize + 8))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => { if (split) paneApi.current[focusPane]?.clear(); else clear(); setPanel(null) }} aria-label="مسح الكل" style={{ height: 44, padding: '0 14px', borderRadius: 9999, background: '#dc2626', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 20 }}><I d={ic.trash} s={22} />مسح الكل</button></>}
         </div>}
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
         {items.map((x) => (
-          <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '2px solid #2563eb', background: cur === x.id ? '#2563eb' : '#fff', color: cur === x.id ? '#fff' : '#1f6fc5' }}>
+          <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '2px solid #2563eb', background: (split ? focusItem.id : cur) === x.id ? '#2563eb' : '#fff', color: (split ? focusItem.id : cur) === x.id ? '#fff' : '#1f6fc5' }}>
             <button onClick={() => switchTo(x.id)} className="px-3 h-9 font-bold max-w-[11rem] truncate">{x.name}</button>
             {x.id !== 'wb' && <button onClick={() => remove(x.id)} aria-label="إزالة" className="px-2 h-9 grid place-items-center"><I d={ic.x} s={14} /></button>}
           </div>
         ))}
         <button onClick={() => fileIn.current?.click()} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#ea7a1a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.plus} s={16} />إضافة ملف</button>
-        <input ref={fileIn} type="file" multiple accept=".pptx,image/*,video/*,audio/*,.pdf,*/*" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = '' }} />
+        <button data-add-site onClick={() => setSiteOpen(!siteOpen)} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: siteOpen ? '#1f6fc5' : '#0f766e', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.globe} s={16} />موقع</button>
+        {siteOpen && <span className="shrink-0 flex items-center gap-1 rounded-full" style={{ background: '#fff', border: '2px solid #0f766e', padding: '2px 4px 2px 10px' }}>
+          <input ref={siteUrl} dir="ltr" type="url" inputMode="url" placeholder="https://example.com" aria-label="رابط الموقع" style={{ width: '11rem', height: 30, border: 0, outline: 'none', fontSize: 14, color: '#1e3a5f', background: 'transparent' }} onKeyDown={(e) => { if (e.key === 'Enter') addSite() }} />
+          <button onClick={addSite} className="pressable h-8 px-3 rounded-full font-extrabold text-white" style={{ background: '#0f766e' }}>إضافة</button>
+        </span>}
+        <input ref={fileIn} type="file" multiple accept=".pptx,image/*,video/*,audio/*,.pdf,.html,.htm,*/*" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = '' }} />
       </div>
     </div>
   )
