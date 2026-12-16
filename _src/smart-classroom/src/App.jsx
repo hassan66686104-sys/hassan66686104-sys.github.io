@@ -1,5 +1,5 @@
-import { connectCoinSync, coinSync } from './lib/coinSync'
-import { bindCloudGradeColumns, readLegacyCoinSetup } from './lib/quickBalance'
+import { connectCoinSync } from './lib/coinSync'
+import { bindCloudGradeColumns } from './lib/quickBalance'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, lazy, Suspense } from 'react'
 import { useStore, isDemoMode, exitDemo, signOut, insert, update, remove, rows, toast, undo, undoCount, onHistory } from './lib/store'
 import { supabase, clearRecovery, getRecoveryUser, subscribeRecovery } from './lib/supabase'
@@ -115,22 +115,6 @@ function AppInner() {
   const coinOwner = st.demo ? null : st.user?.id || null
   useEffect(() => connectCoinSync(coinOwner), [coinOwner])
   useEffect(() => bindCloudGradeColumns(st.data.sc_grade_columns.values()), [st.data.sc_grade_columns])
-  const coinState = useSyncExternalStore(coinSync.subscribe, coinSync.get)
-  const coinAuto = useRef('')
-  useEffect(() => {
-    const owner = st.demo ? null : st.user?.id
-    if (!owner || st.status !== 'ready' || !st.online || coinState.owner !== owner || coinState.mode !== 'local' || coinState.stale) return
-    if (coinAuto.current === owner) return
-    coinAuto.current = owner
-    readLegacyCoinSetup(owner, [...st.data.sc_students.values()], [...st.data.sc_grade_columns.values()])
-      .then(legacy => {
-        if (!legacy.balances.length && !legacy.rules.length) return
-        const cur = coinSync.get()
-        if (cur.owner !== owner || cur.mode !== 'local' || cur.stale) return
-        return coinSync.initialize(legacy)
-      })
-      .catch(() => { if (coinAuto.current === owner) coinAuto.current = '' })
-  }, [st.status, st.user?.id, st.online, st.demo, coinState, st.data])
   const [tab, setTab] = useState('classes')
   const launchChecked = useRef(null)
   const skipTimedLaunch = useRef(!!location.hash)
