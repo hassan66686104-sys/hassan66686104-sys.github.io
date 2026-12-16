@@ -21,6 +21,9 @@ const PAPERS = [
 ]
 const W = 1280, H = 720
 const COLORS = ['#111827', '#dc2626', '#2563eb', '#16a34a', '#f59e0b', '#ffffff']
+// Uploaded HTML (blob:) runs in an opaque origin: scripts work but cannot reach the app session, storage or parent.
+// Remote sites stay on their own origin; the sandbox blocks them from navigating our top window.
+const siteSandbox = (u) => (u.startsWith('blob:') ? 'allow-scripts' : 'allow-scripts allow-same-origin allow-forms allow-popups')
 const kindOf = (f) => {
   const n = (f.name || '').toLowerCase(), t = f.type || ''
   if (n.endsWith('.pptx')) return 'pptx'
@@ -135,7 +138,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store
       <div style={{ width: W * scale, height: H * scale }}>
         <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
           {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
-          {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
+          {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
           {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
           {item.kind === 'video' && <video src={item.url} controls playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }} />}
           {item.kind === 'audio' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><audio src={item.url} controls /></div>}
@@ -360,6 +363,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         <div style={{ width: W * scale, height: H * scale }}>
           <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
+            {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
             {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
             {item.kind === 'video' && <video src={item.url} controls playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: '#000' }} />}
             {item.kind === 'audio' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><audio src={item.url} controls /></div>}
