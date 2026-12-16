@@ -7,6 +7,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react
 function IOS_TOP() { return (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)) ? 'max(env(safe-area-inset-top), 48px)' : 'max(env(safe-area-inset-top), 8px)' }
 const IOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent)
 const TOP = IOS_TOP()
+const clampPct = (v, a, b) => Math.max(a, Math.min(b, Math.round(v * 10) / 10))
 const L = (c, g) => `repeating-linear-gradient(to bottom, transparent 0, transparent ${g - 2}px, ${c} ${g - 2}px, ${c} ${g}px)`
 const PAPERS = [
   { id: 'white', n: 'أبيض', bg: '#fff' },
@@ -49,6 +50,7 @@ const kindOf = (f) => {
 const I = ({ d, s = 22 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>
 const ic = {
   pen: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></>,
+  hl: <><path d="M20 3l-8 8-3 3-4 4v3h3l4-4 3-3z" /><path d="M14 8l4 4" /></>,
   eraser: <><path d="M20 20H9l-5-5a2 2 0 010-3l8-8a2 2 0 013 0l5 5a2 2 0 010 3l-8 8" /><path d="M7 11l6 6" /></>,
   hand: <><path d="M9 11V5a1.5 1.5 0 013 0v5M12 10V4a1.5 1.5 0 013 0v7M15 11V6a1.5 1.5 0 013 0v8a7 7 0 01-7 7h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.4-1.7L9 15" /></>,
   undo: <><path d="M3 7v6h6" /><path d="M3 13a9 9 0 0115 -5.7 9 9 0 013 6.7" /></>,
@@ -69,7 +71,7 @@ const ic = {
 
 // One pane of a split board: its own scaled stage, annotation canvas and pptx renderer.
 // Annotations stay in the shared store keyed by item id, so marks made in single view show here and back.
-function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store, undoRef, focused, onFocus, registerApi, slideReport, resumeSlide }) {
+function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, size, esize, store, undoRef, focused, onFocus, registerApi, slideReport, resumeSlide }) {
   const wrapP = useRef(null), stage = useRef(null), cv = useRef(null), ppt = useRef(null), pptHost = useRef(null)
   const [scale, setScale] = useState(1)
   const [slide, setSlide] = useState({ i: 0, n: 0 })
@@ -117,14 +119,14 @@ function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store
   }
   const drawing = useRef(null), tapInfo = useRef(null)
   const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] }
-  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.lineWidth = tool === 'eraser' ? esize : size; x.strokeStyle = color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
+  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.globalAlpha = tool === 'hl' ? 0.32 : 1; x.lineWidth = tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size; x.strokeStyle = tool === 'hl' ? hlColor : color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
   const down = (e) => {
     if (tool === 'hand') return
     e.preventDefault(); cv.current.setPointerCapture?.(e.pointerId)
     const k = key(); (undoRef.current[k] ||= []).push(cv.current.toDataURL()); if (undoRef.current[k].length > 25) undoRef.current[k].shift()
     drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
-    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : color; x.fill(); x.restore()
+    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
   }
   const move = (e) => {
     if (!drawing.current) return
@@ -180,14 +182,17 @@ function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store
 export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam, storageOwner }) {
   const [items, setItems] = useState([BOARD])
   const [cur, setCur] = useState('wb')
-  const [tool, setTool] = useState('pen') // pen | eraser | hand
+  const [tool, setTool] = useState('pen') // pen | hl | eraser | hand
   const [color, setColor] = useState('#2563eb')
+  const [hlColor, setHlColor] = useState('#fde047')
   const [size, setSize] = useState(5)
   const [esize, setEsize] = useState(8)
   const [lens, setLens] = useState(false)
+  const [focusRect, setFocusRect] = useState(null) // % of wrap
+  const focusDrag = useRef(null)
   const [panel, setPanel] = useState(null)
   const pick = (t) => { if (t === 'paper') { setPanel(panel === 'paper' ? null : 'paper'); return }
-    if (tool === t && (t === 'pen' || t === 'eraser')) setPanel(panel === t ? null : t); else { setTool(t); setPanel(t === 'hand' ? null : t) } }
+    if (tool === t && (t === 'pen' || t === 'hl' || t === 'eraser')) setPanel(panel === t ? null : t); else { setTool(t); setPanel(t === 'hand' ? null : t) } }
   const [slide, setSlide] = useState({ i: 0, n: 0 })
   const [busy, setBusy] = useState('')
   const [full, setFull] = useState(false)
@@ -295,7 +300,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const item = items.find((x) => x.id === cur) || items[0]
   const item2 = items.find((x) => x.id === cur2) || items[0]
   const focusItem = split ? (focusPane === 'a' ? item : item2) : item
-  useEffect(() => { setLens(false) }, [cur, cur2, split, active, quickModel.classId])
+  useEffect(() => { setLens(false); setFocusRect(null) }, [cur, cur2, split, active, quickModel.classId])
   const lensSupported = ['board','image','pptx'].includes(focusItem.kind)
   const lensStage = { get current() { if (split) return paneApi.current[focusPane]?.stageEl() || null; return stage.current } }
   const closeLens = () => {setLens(false);requestAnimationFrame(() => wrap.current?.querySelector('[data-board-wheel-toggle]')?.focus())}
@@ -436,9 +441,9 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
     const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); if (undo.current[k].length > 25) undo.current[k].shift()
     drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
-    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : color; x.fill(); x.restore()
+    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
   }
-  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.lineWidth = tool === 'eraser' ? esize : size; x.strokeStyle = color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
+  const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.globalAlpha = tool === 'hl' ? 0.32 : 1; x.lineWidth = tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size; x.strokeStyle = tool === 'hl' ? hlColor : color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
   const move = (e) => {
     if (!drawing.current) return
     const x = cv.current.getContext('2d'); const [a, b] = drawing.current; const [px, py] = pt(e)
@@ -469,6 +474,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         {false && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
         {onBack && !full && <button onClick={onBack} aria-label={'رجوع' + (backLabel ? ' إلى ' + backLabel : '')} title={'رجوع' + (backLabel ? ' إلى ' + backLabel : '')} className="pressable shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full grid place-items-center text-white" style={{ background: 'linear-gradient(160deg,#22c55e,#16a34a)', boxShadow: '0 3px 10px rgba(22,163,74,.32), inset 0 1px 0 rgba(255,255,255,.4)' }}><I d={ic.x} s={20} /></button>}
         <Tb on={tool === 'pen'} onClick={() => pick('pen')} label="قلم"><I d={ic.pen} /></Tb>
+        <Tb on={tool === 'hl'} onClick={() => pick('hl')} label="هايلايتر"><I d={ic.hl} /></Tb>
         {focusItem.kind === 'board' && <Tb on={panel === 'paper'} onClick={() => pick('paper')} label="نوع الورق"><I d={ic.paper} /></Tb>}
         <Tb on={tool === 'eraser'} onClick={() => pick('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
         <Tb on={tool === 'hand'} onClick={() => pick('hand')} label="تحكم (تشغيل الفيديو / تمرير)"><I d={ic.hand} /></Tb>
@@ -494,7 +500,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
 
       <div ref={wrap} data-board-viewport dir="ltr" className={split ? "flex-1 min-h-0 rounded-2xl overflow-hidden relative flex" : "flex-1 min-h-0 rounded-2xl overflow-hidden grid place-items-center relative"} style={{ ...(full ? { background: '#000' } : { background: '#e5e7eb', border: '2px solid #2563eb' }), ...(split ? { flexDirection: layoutDir === 'row' ? 'row' : 'column' } : {}) }}>
         {split && <>
-          <Pane pid="a" basis={`${ratio * 100}%`} item={item} items={items} onPick={(id) => { saveCv(); setCur(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'a'} onFocus={() => setFocusPane('a')} registerApi={registerApi} slideReport={slideReport} resumeSlide={positions.current['a:'+item.id]} />
+          <Pane pid="a" basis={`${ratio * 100}%`} item={item} items={items} onPick={(id) => { saveCv(); setCur(id) }} tool={tool} color={color} hlColor={hlColor} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'a'} onFocus={() => setFocusPane('a')} registerApi={registerApi} slideReport={slideReport} resumeSlide={positions.current['a:'+item.id]} />
           <div data-split-divider role="separator" aria-label="تحريك الفاصل لتغيير حجم القسمين" style={{ flex: layoutDir === 'row' ? '0 0 18px' : '0 0 18px', background: layoutDir === 'row' ? 'linear-gradient(to right, transparent 0 7px, #2563eb 7px 11px, transparent 11px 18px)' : 'linear-gradient(to bottom, transparent 0 7px, #2563eb 7px 11px, transparent 11px 18px)', position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: layoutDir === 'row' ? 'column' : 'row', gap: 6, cursor: layoutDir === 'row' ? 'col-resize' : 'row-resize', touchAction: 'none' }}
             onPointerDown={(e) => { if (e.target.closest('button')) return; e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); dragRef.current = wrap.current?.getBoundingClientRect() }}
             onPointerMove={(e) => { const r = dragRef.current; if (!r) return; const v = layoutDir === 'row' ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height; setRatio(Math.min(0.78, Math.max(0.22, v))) }}
@@ -502,7 +508,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
             <button type="button" data-split-swap aria-label="تبديل مكان المحتويين" title="تبديل مكان المحتويين" onClick={() => { saveCv(); const a = cur; setCur(cur2); setCur2(a) }} style={{ width: 34, height: 34, borderRadius: 9999, background: 'rgba(255,255,255,.92)', color: '#1f6fc5', border: '1.5px solid rgba(255,255,255,.65)', display: 'grid', placeItems: 'center', boxShadow: '0 2px 8px rgba(18,60,115,.25), inset 0 1px 0 rgba(255,255,255,.9)' }}><I d={ic.swap} s={18} /></button>
             <button type="button" data-split-rotate aria-label="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" title="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" onClick={() => setLayoutDir(layoutDir === 'row' ? 'column' : 'row')} style={{ width: 34, height: 34, borderRadius: 9999, background: 'rgba(255,255,255,.92)', color: '#1f6fc5', border: '1.5px solid rgba(255,255,255,.65)', display: 'grid', placeItems: 'center', boxShadow: '0 2px 8px rgba(18,60,115,.25), inset 0 1px 0 rgba(255,255,255,.9)' }}><I d={layoutDir === 'row' ? ic.rotate : ic.split} s={18} /></button>
           </div>
-          <Pane pid="b" basis={`${(1 - ratio) * 100}%`} item={item2} items={items} onPick={(id) => { saveCv(); setCur2(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'b'} onFocus={() => setFocusPane('b')} registerApi={registerApi} slideReport={slideReport} resumeSlide={positions.current['b:'+item2.id]} />
+          <Pane pid="b" basis={`${(1 - ratio) * 100}%`} item={item2} items={items} onPick={(id) => { saveCv(); setCur2(id) }} tool={tool} color={color} hlColor={hlColor} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'b'} onFocus={() => setFocusPane('b')} registerApi={registerApi} slideReport={slideReport} resumeSlide={positions.current['b:'+item2.id]} />
         </>}
         {full && <div style={{ position: 'absolute', top: TOP, right: 'max(10px, env(safe-area-inset-right, 0px))', zIndex: 96, display: 'flex', gap: 8 }}>
           <button onClick={toggleFull} aria-label="الرئيسية" style={{ width: 46, height: 46, borderRadius: 9999, background: 'rgba(37,99,235,.92)', color: '#fff', display: 'grid', placeItems: 'center', border: '2px solid #fff' }}><I d={<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />} /></button>
@@ -525,23 +531,37 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
           </div>
         </div>
         </>}
-        {!split && <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>}
+        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} full={full} {...quickModel} addPoints={changeTeam} onLens={openLens} onFocus={() => setFocusRect({ x: 30, y: 30, w: 40, h: 30 })} /></div>
         {lens && (lensSupported ? <BoardMagnifier stage={lensStage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">العدسة تعمل على السبورة والصور وعروض PowerPoint، ولا تعمل على هذا النوع من الملفات. <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
+        {focusRect && <div data-focus-overlay dir="ltr" style={{ position: 'absolute', inset: 0, zIndex: 93, touchAction: 'none' }}
+          onPointerDown={(e) => { if (e.target.closest('[data-focus-close]') || e.target.closest('[data-focus-resize]')) return; e.currentTarget.setPointerCapture?.(e.pointerId); focusDrag.current = { id: e.pointerId } }}
+          onPointerMove={(e) => { const d = focusDrag.current; if (!d || d.id !== e.pointerId) return; const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.height * 100; setFocusRect(f => !f ? f : d.resize ? { ...f, w: clampPct(px - f.x, 8, 100 - f.x), h: clampPct(py - f.y, 8, 100 - f.y) } : { ...f, x: clampPct(px - f.w / 2, 0, 100 - f.w), y: clampPct(py - f.h / 2, 0, 100 - f.h) }) }}
+          onPointerUp={(e) => { if (focusDrag.current?.id === e.pointerId) focusDrag.current = null }} onPointerCancel={() => { focusDrag.current = null }}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setFocusRect(null) } }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, right: 0, height: focusRect.y + '%', background: 'rgba(2,8,23,.72)' }} />
+          <div style={{ position: 'absolute', left: 0, top: focusRect.y + '%', width: focusRect.x + '%', height: focusRect.h + '%', background: 'rgba(2,8,23,.72)' }} />
+          <div style={{ position: 'absolute', right: 0, top: focusRect.y + '%', width: (100 - focusRect.x - focusRect.w) + '%', height: focusRect.h + '%', background: 'rgba(2,8,23,.72)' }} />
+          <div style={{ position: 'absolute', left: 0, top: (focusRect.y + focusRect.h) + '%', right: 0, bottom: 0, background: 'rgba(2,8,23,.72)' }} />
+          <div data-focus-clear style={{ position: 'absolute', left: focusRect.x + '%', top: focusRect.y + '%', width: focusRect.w + '%', height: focusRect.h + '%', border: '2px dashed #fbbf24', borderRadius: 6, cursor: 'move', boxShadow: '0 0 0 1px rgba(0,0,0,.35)' }} />
+          <button type="button" data-focus-resize aria-label="تغيير حجم منطقة التركيز" style={{ position: 'absolute', left: `calc(${focusRect.x + focusRect.w}% - 14px)`, top: `calc(${focusRect.y + focusRect.h}% - 14px)`, width: 28, height: 28, borderRadius: 9999, background: '#fbbf24', border: '2px solid #fff', cursor: 'nwse-resize', touchAction: 'none' }}
+            onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); focusDrag.current = { id: e.pointerId, resize: true } }} />
+          <button type="button" data-focus-close aria-label="إنهاء التركيز" style={{ position: 'absolute', top: 8, right: 8, minWidth: 44, minHeight: 44, borderRadius: 9999, background: '#dc2626', color: '#fff', fontWeight: 900, border: '2px solid #fff' }} onClick={() => setFocusRect(null)}>✕</button>
+        </div>}
         {panel && (!full || tools) && (panel === 'paper' || tool !== 'hand') && <div data-board-panel={panel} dir="rtl" style={{ position: 'absolute', top: full ? toolbarHeight + 8 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: full ? 97 : 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center', ...(panel === 'paper' ? { width: 'min(96%, 820px)', gap: '7px 10px' } : {}), ...((full || panel === 'paper') ? { maxHeight: full ? `calc(100% - ${toolbarHeight + 16}px - env(safe-area-inset-bottom, 0px))` : 'calc(100% - 20px)', overflowY: 'auto', overscrollBehavior: 'contain', alignContent: 'start' } : {}), ...(full ? { maxWidth: 'min(96%, calc(100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 16px))' } : {}) }}>
           {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === focusItem.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
-          {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { setColor(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: color === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
-          {panel === 'pen' && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
+          {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { (tool === 'hl' ? setHlColor : setColor)(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: (tool === 'hl' ? hlColor : color) === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
+          {panel === 'pen' && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: tool === 'hl' ? hlColor : color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
         {panel === 'eraser' && <><button onClick={() => setEsize(Math.max(8, esize - 8))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.min(60, esize), height: Math.min(60, esize), minWidth: 10, minHeight: 10, borderRadius: 9999, background: '#e2e8f0', border: '2px solid #64748b' }} /><button onClick={() => setEsize(Math.min(120, esize + 8))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => { if (split) paneApi.current[focusPane]?.clear(); else clear(); setPanel(null) }} aria-label="مسح الكل" style={{ height: 44, padding: '0 14px', borderRadius: 9999, background: '#dc2626', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 20 }}><I d={ic.trash} s={22} />مسح الكل</button></>}
         </div>}
       </div>
 
       {!full && <>
+        <div aria-hidden="true" ref={bottomGapEl} className="sc-board-bottom-gap" style={bottomGap===null ? undefined : {height:Math.min(bottomGap,boardMeasure.maxGap-boardMeasure.top)}} />
         <div data-board-height-grip="bottom" className="sc-board-height-grip sc-board-height-grip-bottom" role="separator" tabIndex={0}
           aria-label="الخط الأزرق أسفل السبورة. اسحب لأسفل للتصغير ولأعلى للتكبير" title="اسحب لأسفل للتصغير ولأعلى للتكبير"
           aria-orientation="horizontal" aria-valuemin={boardMeasure.min} aria-valuemax={boardMeasure.max} aria-valuenow={Math.max(boardMeasure.min,boardMeasure.actual)}
           onPointerDown={beginShellResize('bottom')} onPointerMove={moveShellResize} onPointerUp={endShellResize} onPointerCancel={endShellResize} onLostPointerCapture={endShellResize} onKeyDown={keyShellResize('bottom')}
           onDoubleClick={() => setBottomGap(null)} />
-        <div aria-hidden="true" ref={bottomGapEl} className="sc-board-bottom-gap" style={bottomGap===null ? undefined : {height:Math.min(bottomGap,boardMeasure.maxGap-boardMeasure.top)}} />
       </>}
 
       <div className="flex items-center gap-2 shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
@@ -561,9 +581,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </span>}
         <input ref={fileIn} type="file" multiple accept=".pptx,image/*,video/*,audio/*,.pdf,.html,.htm,*/*" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = '' }} />
         </div>
-        {split && <div className="relative shrink-0" style={{ width: 58, height: 56 }}>
-          <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>
-        </div>}
+
       </div>
     </div>
   )

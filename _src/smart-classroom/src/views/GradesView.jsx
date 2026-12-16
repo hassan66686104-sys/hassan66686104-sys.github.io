@@ -54,6 +54,7 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
   const [quick, setQuick] = useState(null)
   const [taskPrompt, setTaskPrompt] = useState(null)
   const [colType, setColType] = useState(null) // column whose input-type chooser is open (double-tap its header)
+  const [cellPicker, setCellPicker] = useState(null) // {c, sid, prev, kind, anchor}
   const [gtypes, setGtypes] = useState(() => { try { return JSON.parse(localStorage.getItem('sc-gtypes') || '{}') } catch { return {} } })
   const colTypeOf = (c) => gtypes[c.id] || (c.max_score === 1 ? 'yn' : 'score')
   const setColTypeOf = (id, t) => setGtypes((m) => { const nx = { ...m, [id]: t }; try { localStorage.setItem('sc-gtypes', JSON.stringify(nx)) } catch {} return nx })
@@ -331,18 +332,22 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
                         ) : it === 'emo' ? (
                           <button key={c.id + ':emo:' + v0} onClick={() => saveGrade(c, r.s.id, nxE > 3 ? '' : String(half(EF[nxE] * mx)), v0)} style={{ height: ch, fontSize: 15 }} className={`pressable w-9 sm:w-12 rounded-lg border ${v0 == null ? 'border-slate-200 bg-slate-50 text-slate-300' : curE < 0 ? 'border-amber-300 bg-amber-50 text-amber-700 font-black text-[11px]' : 'border-slate-200 bg-white'}`}>{v0 == null ? '·' : curE < 0 ? fmt(Number(v0)) : EMO[curE]}</button>
                         ) : it === 'pct' ? (<div key={c.id + ':pctw:' + v0} className="inline-flex items-center gap-0.5" data-grade-stepper>
+                          <button type="button" aria-label="قائمة درجات العمود" className="pressable w-6 h-7 rounded-md bg-white border border-slate-300 text-brand-800 font-black" onClick={(e) => { e.stopPropagation(); setCellPicker({ c, sid: r.s.id, prev: v0, kind: 'pct', anchor: e.currentTarget.getBoundingClientRect() }) }}>▾</button>
                           <button type="button" aria-label="إنقاص الدرجة" tabIndex={-1} className="pressable w-6 h-7 rounded-md bg-slate-100 text-slate-700 font-black" onClick={() => { const nv = Math.max(0, (v0 == null ? 0 : Math.round(Number(v0) / c.max_score * 100) - 1)); savePct(c, r.s.id, String(nv), v0) }}>−</button>
-                          <input type="number" min="0" max="100" step="1" data-r={ri} data-c={ci} onKeyDown={onKey}
+                          <input type="number" min="0" max="100" step="1" data-r={ri} data-c={ci} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } else onKey(e) }}
                           style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={pctOf(c, v0)} key={c.id + ':pct:' + v0} placeholder="٪"
-                          onFocus={(e) => e.target.select()} onBlur={(e) => { if (savePct(c, r.s.id, e.target.value, v0) === false) e.target.value = pctOf(c, v0) }} />
+                          readOnly inputMode="none" aria-label="قائمة درجات العمود" aria-haspopup="listbox"
+                          onClick={(e) => { e.stopPropagation(); setCellPicker({ c, sid: r.s.id, prev: v0, kind: 'pct', anchor: e.currentTarget.getBoundingClientRect() }) }} />
                           <button type="button" aria-label="زيادة الدرجة" tabIndex={-1} className="pressable w-6 h-7 rounded-md bg-brand-50 text-brand-800 font-black" onClick={() => { const nv = Math.min(100, (v0 == null ? 0 : Math.round(Number(v0) / c.max_score * 100)) + 1); savePct(c, r.s.id, String(nv), v0) }}>+</button></div>
                         ) : (<div key={c.id + ':scorew:' + v0} className="inline-flex items-center gap-0.5" data-grade-stepper>
+                          <button type="button" aria-label="قائمة درجات العمود" className="pressable w-6 h-7 rounded-md bg-white border border-slate-300 text-brand-800 font-black" onClick={(e) => { e.stopPropagation(); setCellPicker({ c, sid: r.s.id, prev: v0, kind: 'score', anchor: e.currentTarget.getBoundingClientRect() }) }}>▾</button>
                           <button type="button" aria-label="إنقاص الدرجة" tabIndex={-1} className="pressable w-6 h-7 rounded-md bg-slate-100 text-slate-700 font-black" onClick={() => { const nv = Math.max(0, Math.round(((v0 == null ? 0 : Number(v0)) - 0.5) * 2) / 2); saveTypedGrade(c, r.s.id, String(nv), v0) }}>−</button>
-                          <input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={onKey}
+                          <input type="number" min="0" max={c.max_score} step="0.5" data-r={ri} data-c={ci} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click() } else onKey(e) }}
                           style={{ height: rh ? Math.max(16, Math.min(34, rh - 6)) : 32, fontSize: rh ? Math.max(14, Math.min(17, rh * 0.4)) : 15 }} className={`no-spin w-9 sm:w-12 text-center rounded-lg border px-0 py-0 font-bold focus:outline-none focus:ring-2 focus:ring-brand-300 ${v0 != null && v0 / c.max_score < 0.6 ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 bg-white focus:bg-white'}`}
                           defaultValue={v0 ?? ''} key={c.id + ':score:' + v0}
-                          onFocus={(e) => e.target.select()} onBlur={(e) => { if (!saveTypedGrade(c, r.s.id, e.target.value, v0)) e.target.value = v0 ?? '' }} />
+                          readOnly inputMode="none" aria-label="قائمة درجات العمود" aria-haspopup="listbox"
+                          onClick={(e) => { e.stopPropagation(); setCellPicker({ c, sid: r.s.id, prev: v0, kind: 'score', anchor: e.currentTarget.getBoundingClientRect() }) }} />
                           <button type="button" aria-label="زيادة الدرجة" tabIndex={-1} className="pressable w-6 h-7 rounded-md bg-brand-50 text-brand-800 font-black" onClick={() => { const nv = Math.min(Number(c.max_score), Math.round(((v0 == null ? 0 : Number(v0)) + 0.5) * 2) / 2); saveTypedGrade(c, r.s.id, String(nv), v0) }}>+</button></div>) })()}
                         {(() => { const n = cellAttachments(c.id, r.s.id).length; return <button onClick={() => setAttCell({ col: c, stu: r.s })} title="مرفقات" aria-label={n ? `المرفقات (${n})` : "مرفقات"} className={`absolute top-0 -left-1 inline-flex items-center gap-px leading-none rounded-full text-[10px] z-[1] ${n ? 'bg-amber-400 text-amber-950 px-1 py-px font-black shadow' : 'bg-white/90 border border-slate-200 px-px opacity-70 ' + (r.scores[ci] == null ? 'hidden' : '')}`}><Ico n="clip" size="1em" />{n > 0 && <span>{n}</span>}</button> })()}</div>
                       </td>
@@ -397,6 +402,7 @@ export default function GradesView({ cls, idx, openStudent, gradeIntent, clearIn
         </Modal>
       })()}
       {colPick && <Modal open onClose={() => setColPick(null)} title={`لون العمود «${splitCat(colPick.name)[1]}»`} footer={<Btn onClick={() => setColPick(null)}>تم</Btn>}><ColColor id={colPick.id} /></Modal>}
+      {cellPicker && <GradeValuePicker key={cellPicker.c.id + cellPicker.sid} c={cellPicker.c} kind={cellPicker.kind} anchor={cellPicker.anchor} onPick={(v) => { const { c, sid, prev, kind } = cellPicker; setCellPicker(null); if (kind === 'pct') savePct(c, sid, v, prev); else saveTypedGrade(c, sid, v, prev) }} onClose={() => setCellPicker(null)} />}
       {colType && <ColumnSheet onQuick={() => { setQuick(colType); setColType(null) }} c={colType} ci={idx.columns.findIndex((x) => x.id === colType.id)} rowsData={rowsData} cur={colTypeOf(colType)} onType={(v) => setColTypeOf(colType.id, v)} onSort={(dir) => { setSort({ key: colType.id, dir }); setColType(null) }} onClose={() => setColType(null)} setUndoChip={setUndoChip} cls={cls} cats={[...allGroups.map((g) => g.name), ...extraCats, 'سلوك', 'تدريبات', 'الواجبات', 'الاختبارات القصيرة'].filter((n) => n && n !== 'عام')} />}
       <Modal open={sugOpen} onClose={() => setSugOpen(false)} title={'＋ عمود' + (view ? ' في ' + view : '')}>
         <div className="flex flex-wrap gap-2 pb-2">{sugFor(view).map((n) => <button key={n} onClick={() => addSug(view, n)} className="pressable rounded-full border-2 border-brand-200 bg-brand-50 text-brand-900 font-bold text-sm px-3.5 py-2">＋ {n}</button>)}</div>
@@ -454,6 +460,20 @@ function cleanRule(rule) {
   })
   return { enabled: true, tiers }
 }
+function GradeValuePicker({ c, kind, anchor, onPick, onClose }) {
+  const max = kind === 'pct' ? 100 : Number(c.max_score), step = kind === 'pct' ? 1 : 0.5
+  const values = []
+  for (let v = 0; v <= max + 1e-9; v += step) values.push(Math.round(v * 10) / 10)
+  if (Number.isFinite(max) && max > 0 && values.at(-1) !== max) values.push(max)
+  const top = Math.max(8, anchor.top - 320), left = Math.max(8, Math.min(innerWidth - 172, anchor.left - 60))
+  return <div className="fixed inset-0 z-[120]" style={{ background: 'rgba(15,23,42,.25)' }} onClick={onClose}>
+    <div role="listbox" aria-label="درجات العمود" onClick={(e) => e.stopPropagation()} className="absolute grid grid-cols-5 gap-1 overflow-y-auto rounded-2xl border-2 border-brand-700 bg-white p-2 shadow-2xl" style={{ top, left, maxHeight: 320, width: 164 }} dir="rtl">
+      <button type="button" className="col-span-5 rounded-lg bg-slate-100 py-1.5 text-xs font-bold text-slate-700" onClick={() => onPick('')}>مسح الخانة</button>
+      {values.map((v) => <button key={v} type="button" role="option" className="rounded-lg border border-slate-200 py-1.5 text-sm font-extrabold text-slate-800 hover:bg-brand-50" onClick={() => onPick(String(v))}>{fmt(v)}</button>)}
+    </div>
+  </div>
+}
+
 function useRuleEditor(cls) {
   const {user, demo} = useStore(), key = gradeRuleKey(user?.id, cls.id, demo)
   return { read: id => gradeRules(key, demo)[id], save: (id, rule) => saveGradeRule(key, demo, id, rule) }
