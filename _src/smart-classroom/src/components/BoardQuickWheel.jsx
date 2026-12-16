@@ -27,32 +27,35 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   const [pos, setPos] = full ? [fullPos, setFullPos] : [normalPos, setNormalPos]
   const [maxDisk, setMaxDisk] = useState(null)
   const dragRef = useRef(null)
-  const clamp = (x, y, width, height, panelWidth, panelHeight) => ({
-    x: Math.max(0, Math.min(width - panelWidth, x)),
-    y: Math.max(0, Math.min(height - panelHeight, y)),
-  })
+  // The wheel may cross the board boundary, but its draggable centre always
+  // stays inside the window so it can never be lost off-screen.
+  const clamp = (x, y, width, height, panelWidth, panelHeight) => {
+    const m = 48
+    const cx = Math.max(m, Math.min(width - m, x + panelWidth / 2))
+    const cy = Math.max(m, Math.min(height - m, y + panelHeight / 2))
+    return { x: cx - panelWidth / 2, y: cy - panelHeight / 2 }
+  }
   useLayoutEffect(() => {
-    const el = wheel.current, parent = el?.offsetParent
-    if (!el || !parent) return
+    const el = wheel.current
+    if (!el) return
     const fit = () => {
-      setMaxDisk(Math.max(1, Math.min(parent.clientWidth - 16, parent.clientHeight - 16)))
+      setMaxDisk(Math.max(1, Math.min(innerWidth, innerHeight) - 16))
       setPos(p => {
         if (!p) return p
-        const q = clamp(p.x, p.y, parent.clientWidth, parent.clientHeight, el.offsetWidth, el.offsetHeight)
+        const q = clamp(p.x, p.y, innerWidth, innerHeight, el.offsetWidth, el.offsetHeight)
         return q.x === p.x && q.y === p.y ? p : q
       })
     }
     fit()
     const observer = new ResizeObserver(fit)
-    observer.observe(parent); observer.observe(el)
-    return () => observer.disconnect()
+    observer.observe(el)
+    addEventListener('resize', fit)
+    return () => { observer.disconnect(); removeEventListener('resize', fit) }
   }, [active, full, open, view, bubbles, setPos])
   const beginDrag = (e, action) => {
     if (e.button !== 0 || !e.isPrimary) return
-    const parent = wheel.current.offsetParent?.getBoundingClientRect()
-    if (!parent) return
     const r = wheel.current.getBoundingClientRect()
-    dragRef.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left - parent.left, oy: r.top - parent.top, moved: false, action, parent, width: r.width, height: r.height }
+    dragRef.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, action, width: r.width, height: r.height }
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
   const moveDrag = (e) => {
@@ -60,7 +63,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
     if (!d || d.id !== e.pointerId) return
     if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 7) return
     d.moved = true; e.preventDefault()
-    setPos(clamp(d.ox + e.clientX - d.sx, d.oy + e.clientY - d.sy, d.parent.width, d.parent.height, d.width, d.height))
+    setPos(clamp(d.ox + e.clientX - d.sx, d.oy + e.clientY - d.sy, innerWidth, innerHeight, d.width, d.height))
   }
   const endDrag = (e) => {
     const d = dragRef.current
@@ -118,7 +121,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   useEffect(() => { if (open && timerView) timerBack.current?.focus({preventScroll:true}) }, [open, timerView])
   if (!active) return null
   if (bubbles && students.length) return <BoardBubbleDraw students={students} onClose={returnToWheel}/>
-  return <div ref={wheel} data-board-wheel dir="rtl" className={"absolute z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 " + (pos ? "" : "bottom-2 md:bottom-4 right-2 md:right-4")} style={{ ...(pos ? { left: pos.x, top: pos.y } : {}), ...(maxDisk ? { "--sc-wheel-max-disk": `${maxDisk}px` } : {}) }} onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
+  return <div ref={wheel} data-board-wheel dir="rtl" className={(pos ? "fixed" : "absolute") + " z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 " + (pos ? "" : "bottom-2 md:bottom-4 right-2 md:right-4")} style={{ ...(pos ? { left: pos.x, top: pos.y } : {}), ...(maxDisk ? { "--sc-wheel-max-disk": `${maxDisk}px` } : {}) }} onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
     {open && <section id="sc-board-quick-panel" aria-label="أدوات السبورة السريعة" data-leaving={leaving ? 'true' : undefined} className="sc-wheel-layout flex max-w-full flex-wrap items-end gap-2" dir="rtl">
       <div data-board-wheel-radial className="sc-wheel-disk relative shrink-0">
         {timerView ? <div className="sc-wheel-water-clock" data-board-water-clock data-fill={fill.toFixed(2)} data-running={ends !== null ? 'true' : undefined} data-full={finished ? 'true' : undefined} style={{'--sc-water-level':`${fill}%`}}>

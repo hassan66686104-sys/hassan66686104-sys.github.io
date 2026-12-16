@@ -126,7 +126,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, size, esi
     const k = key(); (undoRef.current[k] ||= []).push(cv.current.toDataURL()); if (undoRef.current[k].length > 25) undoRef.current[k].shift()
     drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
-    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
+    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
   }
   const move = (e) => {
     if (!drawing.current) return
@@ -188,7 +188,19 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const [size, setSize] = useState(5)
   const [esize, setEsize] = useState(8)
   const [lens, setLens] = useState(false)
-  const [focusRect, setFocusRect] = useState(null) // % of wrap
+  const [focusRect, setFocusRect] = useState(null) // {cx,cy in % of wrap, r in % of wrap width}
+  const [focusDim, setFocusDim] = useState(72) // dimmed overlay opacity %
+  const focusBox = useRef(null)
+  const [focusSize, setFocusSize] = useState({ w: 1, h: 1 })
+  useLayoutEffect(() => {
+    if (!focusRect || !focusBox.current) return
+    const el = focusBox.current
+    const fit = () => setFocusSize({ w: Math.max(1, el.clientWidth), h: Math.max(1, el.clientHeight) })
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [focusRect !== null])
   const focusDrag = useRef(null)
   const [panel, setPanel] = useState(null)
   const pick = (t) => { if (t === 'paper') { setPanel(panel === 'paper' ? null : 'paper'); return }
@@ -441,7 +453,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
     const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); if (undo.current[k].length > 25) undo.current[k].shift()
     drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
-    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
+    x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
   }
   const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.globalAlpha = tool === 'hl' ? 0.32 : 1; x.lineWidth = tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size; x.strokeStyle = tool === 'hl' ? hlColor : color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
   const move = (e) => {
@@ -531,26 +543,32 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
           </div>
         </div>
         </>}
-        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} full={full} {...quickModel} addPoints={changeTeam} onLens={openLens} onFocus={() => setFocusRect({ x: 30, y: 30, w: 40, h: 30 })} /></div>
+        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} full={full} {...quickModel} addPoints={changeTeam} onLens={openLens} onFocus={() => setFocusRect({ cx: 50, cy: 50, r: 14 })} /></div>
         {lens && (lensSupported ? <BoardMagnifier stage={lensStage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">العدسة تعمل على السبورة والصور وعروض PowerPoint، ولا تعمل على هذا النوع من الملفات. <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
-        {focusRect && <div data-focus-overlay dir="ltr" style={{ position: 'absolute', inset: 0, zIndex: 93, touchAction: 'none' }}
-          onPointerDown={(e) => { if (e.target.closest('[data-focus-close]') || e.target.closest('[data-focus-resize]')) return; e.currentTarget.setPointerCapture?.(e.pointerId); focusDrag.current = { id: e.pointerId } }}
-          onPointerMove={(e) => { const d = focusDrag.current; if (!d || d.id !== e.pointerId) return; const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.height * 100; setFocusRect(f => !f ? f : d.resize ? { ...f, w: clampPct(px - f.x, 8, 100 - f.x), h: clampPct(py - f.y, 8, 100 - f.y) } : { ...f, x: clampPct(px - f.w / 2, 0, 100 - f.w), y: clampPct(py - f.h / 2, 0, 100 - f.h) }) }}
+        {focusRect && (() => {
+          const W = focusSize.w, H = focusSize.h
+          const rPx = focusRect.r / 100 * W, cxPx = focusRect.cx / 100 * W, cyPx = focusRect.cy / 100 * H
+          const clampC = (cx, cy, r) => ({ cx: clampPct(cx, r, 100 - r), cy: clampPct(cy, r * W / H, 100 - r * W / H) })
+          const mask = `radial-gradient(circle ${rPx}px at ${cxPx}px ${cyPx}px, transparent ${Math.max(0, rPx - 1)}px, black ${rPx}px)`
+          return <div data-focus-overlay ref={focusBox} dir="ltr" style={{ position: 'absolute', inset: 0, zIndex: 93, touchAction: 'none' }}
+          onPointerDown={(e) => { if (e.target.closest('[data-focus-close]') || e.target.closest('[data-focus-resize]') || e.target.closest('[data-focus-dim]')) return; e.currentTarget.setPointerCapture?.(e.pointerId); focusDrag.current = { id: e.pointerId } }}
+          onPointerMove={(e) => { const d = focusDrag.current; if (!d || d.id !== e.pointerId) return; const b = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - b.left) / b.width * 100, py = (e.clientY - b.top) / b.height * 100; setFocusRect(f => !f ? f : d.resize ? { ...clampC(f.cx, f.cy, clampPct(Math.hypot(px - f.cx, (py - f.cy) * H / W), 4, 150)), r: clampPct(Math.hypot(px - f.cx, (py - f.cy) * H / W), 4, 150) } : { ...f, ...clampC(px, py, f.r) }) }}
           onPointerUp={(e) => { if (focusDrag.current?.id === e.pointerId) focusDrag.current = null }} onPointerCancel={() => { focusDrag.current = null }}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setFocusRect(null) } }}>
-          <div style={{ position: 'absolute', left: 0, top: 0, right: 0, height: focusRect.y + '%', background: 'rgba(2,8,23,.72)' }} />
-          <div style={{ position: 'absolute', left: 0, top: focusRect.y + '%', width: focusRect.x + '%', height: focusRect.h + '%', background: 'rgba(2,8,23,.72)' }} />
-          <div style={{ position: 'absolute', right: 0, top: focusRect.y + '%', width: (100 - focusRect.x - focusRect.w) + '%', height: focusRect.h + '%', background: 'rgba(2,8,23,.72)' }} />
-          <div style={{ position: 'absolute', left: 0, top: (focusRect.y + focusRect.h) + '%', right: 0, bottom: 0, background: 'rgba(2,8,23,.72)' }} />
-          <div data-focus-clear style={{ position: 'absolute', left: focusRect.x + '%', top: focusRect.y + '%', width: focusRect.w + '%', height: focusRect.h + '%', border: '2px dashed #fbbf24', borderRadius: 6, cursor: 'move', boxShadow: '0 0 0 1px rgba(0,0,0,.35)' }} />
-          <button type="button" data-focus-resize aria-label="تغيير حجم منطقة التركيز" style={{ position: 'absolute', left: `calc(${focusRect.x + focusRect.w}% - 14px)`, top: `calc(${focusRect.y + focusRect.h}% - 14px)`, width: 28, height: 28, borderRadius: 9999, background: '#fbbf24', border: '2px solid #fff', cursor: 'nwse-resize', touchAction: 'none' }}
+          <div data-focus-shade style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: `rgba(2,8,23,${focusDim / 100})`, WebkitMaskImage: mask, maskImage: mask }} />
+          <div data-focus-clear style={{ position: 'absolute', left: cxPx - rPx, top: cyPx - rPx, width: 2 * rPx, height: 2 * rPx, pointerEvents: 'none', border: '2px dashed #fbbf24', borderRadius: '50%', boxShadow: '0 0 0 1px rgba(0,0,0,.35)' }} />
+          <button type="button" data-focus-resize aria-label="تغيير حجم دائرة التركيز" style={{ position: 'absolute', left: cxPx + rPx / Math.SQRT2 - 14, top: cyPx + rPx / Math.SQRT2 - 14, width: 28, height: 28, borderRadius: 9999, background: '#fbbf24', border: '2px solid #fff', cursor: 'nwse-resize', touchAction: 'none' }}
             onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); focusDrag.current = { id: e.pointerId, resize: true } }} />
           <button type="button" data-focus-close aria-label="إنهاء التركيز" style={{ position: 'absolute', top: 8, right: 8, minWidth: 44, minHeight: 44, borderRadius: 9999, background: '#dc2626', color: '#fff', fontWeight: 900, border: '2px solid #fff' }} onClick={() => setFocusRect(null)}>✕</button>
-        </div>}
+          <label data-focus-dim dir="rtl" style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px', borderRadius: 9999, background: 'rgba(255,255,255,.92)', color: '#1e3a5f', fontWeight: 800, fontSize: 13, boxShadow: '0 2px 8px rgba(0,0,0,.3)' }} onPointerDown={(e) => e.stopPropagation()}>
+            الشفافية
+            <input type="range" min="30" max="95" step="1" value={focusDim} aria-label="شفافية التظليل" style={{ width: 120, accentColor: '#1f6fc5' }} onChange={(e) => setFocusDim(Number(e.target.value))} />
+          </label>
+        </div> })()}
         {panel && (!full || tools) && (panel === 'paper' || tool !== 'hand') && <div data-board-panel={panel} dir="rtl" style={{ position: 'absolute', top: full ? toolbarHeight + 8 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: full ? 97 : 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center', ...(panel === 'paper' ? { width: 'min(96%, 820px)', gap: '7px 10px' } : {}), ...((full || panel === 'paper') ? { maxHeight: full ? `calc(100% - ${toolbarHeight + 16}px - env(safe-area-inset-bottom, 0px))` : 'calc(100% - 20px)', overflowY: 'auto', overscrollBehavior: 'contain', alignContent: 'start' } : {}), ...(full ? { maxWidth: 'min(96%, calc(100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 16px))' } : {}) }}>
           {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === focusItem.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
-          {panel === 'pen' && COLORS.map((c) => <button key={c} onClick={() => { (tool === 'hl' ? setHlColor : setColor)(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: (tool === 'hl' ? hlColor : color) === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
-          {panel === 'pen' && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: tool === 'hl' ? hlColor : color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
+          {(panel === 'pen' || panel === 'hl') && COLORS.map((c) => <button key={c} onClick={() => { (tool === 'hl' ? setHlColor : setColor)(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: (tool === 'hl' ? hlColor : color) === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
+          {(panel === 'pen' || panel === 'hl') && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: tool === 'hl' ? hlColor : color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
         {panel === 'eraser' && <><button onClick={() => setEsize(Math.max(8, esize - 8))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.min(60, esize), height: Math.min(60, esize), minWidth: 10, minHeight: 10, borderRadius: 9999, background: '#e2e8f0', border: '2px solid #64748b' }} /><button onClick={() => setEsize(Math.min(120, esize + 8))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => { if (split) paneApi.current[focusPane]?.clear(); else clear(); setPanel(null) }} aria-label="مسح الكل" style={{ height: 44, padding: '0 14px', borderRadius: 9999, background: '#dc2626', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 20 }}><I d={ic.trash} s={22} />مسح الكل</button></>}
         </div>}
       </div>
