@@ -55,7 +55,7 @@ export default function BoardBubbleDraw({ students, onClose }) {
       size = Math.floor(Math.min(166, Math.max(1, Math.min(w / cols, h / rows) * .77)))
       particles = nodes.map((node, i) => {
         node.style.width = `${size}px`; node.style.height = `${size}px`; fitName(node.querySelector('span'), size)
-        const phase = i * 2.39996 + .35, speed = Math.max(40, Math.min(136, w * .11)) * (1 + (i % 5) * .1)
+        const phase = i * 2.39996 + .35, speed = Math.max(52, Math.min(168, w * .14)) * (1 + (i % 5) * .1)
         return { node, x: (i % cols + .5) * w / cols - size / 2, y: (Math.floor(i / cols) + .5) * h / rows - size / 2, vx: Math.cos(phase) * speed, vy: Math.sin(phase) * speed }
       })
     }

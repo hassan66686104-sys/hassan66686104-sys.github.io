@@ -132,7 +132,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store
   useEffect(() => { registerApi(pid, { go, undo: doUndo, clear, isPptx: () => item.kind === 'pptx', stageEl: () => stage.current }) })
   return (
     <div ref={wrapP} dir="ltr" data-board-pane={pid} onPointerDown={onFocus} style={{ position: 'relative', overflow: 'hidden', minWidth: 0, minHeight: 0, flex: `0 1 ${basis}`, display: 'grid', placeItems: 'center', boxShadow: focused ? 'inset 0 0 0 4px #f59e0b' : 'inset 0 0 0 1px #93c5fd' }}>
-      <select data-pane-picker={pid} dir="rtl" value={item.id} onChange={(e) => onPick(e.target.value)} onPointerDown={(e) => e.stopPropagation()} aria-label="محتوى هذا القسم" style={{ position: 'absolute', top: 6, left: 6, zIndex: 30, maxWidth: '58%', height: 32, borderRadius: 9999, border: '2px solid #2563eb', background: 'rgba(255,255,255,.94)', color: '#1e3a5f', fontWeight: 800, fontSize: 13, padding: '0 8px' }}>
+      <select data-pane-picker={pid} dir="rtl" value={item.id} onChange={(e) => onPick(e.target.value)} onPointerDown={(e) => e.stopPropagation()} aria-label="محتوى هذا القسم" style={{ position: 'absolute', top: 6, left: 6, zIndex: 30, maxWidth: '58%', height: 32, borderRadius: 9999, border: '1.5px solid rgba(37,99,235,.35)', background: 'rgba(255,255,255,.9)', color: '#1e3a5f', fontWeight: 800, fontSize: 13, padding: '0 8px', boxShadow: '0 2px 8px rgba(18,60,115,.14)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}>
         {items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
       <div style={{ width: W * scale, height: H * scale }}>
@@ -150,6 +150,13 @@ function Pane({ pid, basis, item, items, onPick, tool, color, size, esize, store
           {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
         </div>
       </div>
+      {item.kind === 'pptx' && slide.n > 0 && (
+        <div dir="rtl" data-pane-slidenav={pid} style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 31, display: 'flex', alignItems: 'center', gap: 8, borderRadius: 9999, padding: '4px 8px', background: 'rgba(255,255,255,.88)', border: '1.5px solid rgba(37,99,235,.3)', boxShadow: '0 2px 10px rgba(18,60,115,.2)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }} onPointerDown={(e) => e.stopPropagation()}>
+          <button type="button" aria-label="الشريحة السابقة في هذا القسم" onClick={() => go(-1)} style={{ width: 34, height: 34, borderRadius: 9999, display: 'grid', placeItems: 'center', background: 'rgba(255,255,255,.92)', color: '#1f6fc5', border: '1.5px solid rgba(37,99,235,.3)' }}><I d={ic.prev} s={18} /></button>
+          <span dir="ltr" style={{ fontWeight: 800, color: '#1e3a5f', fontSize: 14, minWidth: 44, textAlign: 'center' }} className="tabular-nums">{slide.i + 1} / {slide.n}</span>
+          <button type="button" aria-label="الشريحة التالية في هذا القسم" onClick={() => go(1)} style={{ width: 34, height: 34, borderRadius: 9999, display: 'grid', placeItems: 'center', background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)', color: '#fff', boxShadow: '0 2px 6px rgba(31,111,197,.35)' }}><I d={ic.next} s={18} /></button>
+        </div>
+      )}
     </div>
   )
 }
@@ -320,14 +327,14 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const clear = () => { const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); cv.current.getContext('2d').clearRect(0, 0, W, H); saveCv() }
 
   const Tb = ({ on, onClick, label, children, c }) => (
-    <button onClick={onClick} aria-label={label} title={label} className="pressable shrink-0 w-10 h-10 rounded-full grid place-items-center" style={{ background: on ? '#2563eb' : '#fff', color: on ? '#fff' : '#1f6fc5', border: '2px solid #2563eb', boxShadow: '0 3px 0 rgba(0,0,0,.18)', ...c }}>{children}</button>
+    <button onClick={onClick} aria-label={label} title={label} className="pressable shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full grid place-items-center" style={{ background: on ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: on ? '#fff' : '#1f6fc5', border: on ? '1.5px solid rgba(255,255,255,.65)' : '1.5px solid rgba(37,99,235,.28)', boxShadow: on ? '0 3px 10px rgba(31,111,197,.35), inset 0 1px 0 rgba(255,255,255,.4)' : '0 2px 8px rgba(18,60,115,.14), inset 0 1px 0 rgba(255,255,255,.9)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', transition: 'background .15s, color .15s, box-shadow .15s', ...c }}>{children}</button>
   )
 
   return (
     <div className="sc-board-shell flex flex-col gap-2" data-wide-slide={!full && !split && item.kind === 'pptx' ? 'true' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'var(--sc-board-work-height, calc(100dvh - 185px))', minHeight: 360, padding: '6px 6px 0' }} dir="rtl">
       <div ref={toolbar} className={"flex items-center gap-2 pb-1 shrink-0 " + (full ? "flex-wrap" : "overflow-x-auto")} style={full ? (tools ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(17,24,39,.94)', padding: `${TOP} calc(112px + env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px))` } : { display: 'none' }) : undefined}>
         {false && <button onClick={toggleFull} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#dc2626', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.x} s={18} />إنهاء ملء الشاشة</button>}
-        {onBack && !full && <button onClick={onBack} className="pressable shrink-0 h-10 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#16a34a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.back} s={18} />رجوع{backLabel ? ' إلى ' + backLabel : ''}</button>}
+        {onBack && !full && <button onClick={onBack} aria-label={'رجوع' + (backLabel ? ' إلى ' + backLabel : '')} title={'رجوع' + (backLabel ? ' إلى ' + backLabel : '')} className="pressable shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full grid place-items-center text-white" style={{ background: 'linear-gradient(160deg,#22c55e,#16a34a)', boxShadow: '0 3px 10px rgba(22,163,74,.32), inset 0 1px 0 rgba(255,255,255,.4)' }}><I d={ic.x} s={20} /></button>}
         <Tb on={tool === 'pen'} onClick={() => pick('pen')} label="قلم"><I d={ic.pen} /></Tb>
         {focusItem.kind === 'board' && <Tb on={panel === 'paper'} onClick={() => pick('paper')} label="نوع الورق"><I d={ic.paper} /></Tb>}
         <Tb on={tool === 'eraser'} onClick={() => pick('eraser')} label="ممحاة"><I d={ic.eraser} /></Tb>
@@ -336,7 +343,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         <Tb onClick={toggleFull} label="ملء الشاشة" on={full}><I d={ic.full} /></Tb>
         <Tb onClick={() => { setSplit(!split); setPanel(null) }} label="تقسيم الشاشة لمحتويين" on={split}><I d={ic.split} /></Tb>
         <div className="flex-1" />
-        {navInfo.kind === 'pptx' && navInfo.n > 0 && <>
+        {!split && navInfo.kind === 'pptx' && navInfo.n > 0 && <>
           <Tb onClick={() => navGo(-1)} label="السابقة"><I d={ic.prev} /></Tb>
           <span className="shrink-0 font-extrabold tabular-nums" style={{ color: full ? '#fff' : '#1e3a5f' }} dir="ltr">{navInfo.i + 1} / {navInfo.n}</span>
           <Tb onClick={() => navGo(1)} label="التالية"><I d={ic.next} /></Tb>
@@ -350,8 +357,8 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
             onPointerDown={(e) => { if (e.target.closest('button')) return; e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); dragRef.current = wrap.current?.getBoundingClientRect() }}
             onPointerMove={(e) => { const r = dragRef.current; if (!r) return; const v = layoutDir === 'row' ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height; setRatio(Math.min(0.78, Math.max(0.22, v))) }}
             onPointerUp={() => { dragRef.current = null }} onPointerCancel={() => { dragRef.current = null }}>
-            <button type="button" data-split-swap aria-label="تبديل مكان المحتويين" title="تبديل مكان المحتويين" onClick={() => { saveCv(); const a = cur; setCur(cur2); setCur2(a) }} style={{ width: 34, height: 34, borderRadius: 9999, background: '#fff', color: '#1f6fc5', border: '2px solid #1f6fc5', display: 'grid', placeItems: 'center', boxShadow: '0 2px 0 rgba(0,0,0,.2)' }}><I d={ic.swap} s={18} /></button>
-            <button type="button" data-split-rotate aria-label="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" title="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" onClick={() => setLayoutDir(layoutDir === 'row' ? 'column' : 'row')} style={{ width: 34, height: 34, borderRadius: 9999, background: '#fff', color: '#1f6fc5', border: '2px solid #1f6fc5', display: 'grid', placeItems: 'center', boxShadow: '0 2px 0 rgba(0,0,0,.2)' }}><I d={layoutDir === 'row' ? ic.rotate : ic.split} s={18} /></button>
+            <button type="button" data-split-swap aria-label="تبديل مكان المحتويين" title="تبديل مكان المحتويين" onClick={() => { saveCv(); const a = cur; setCur(cur2); setCur2(a) }} style={{ width: 34, height: 34, borderRadius: 9999, background: 'rgba(255,255,255,.92)', color: '#1f6fc5', border: '1.5px solid rgba(255,255,255,.65)', display: 'grid', placeItems: 'center', boxShadow: '0 2px 8px rgba(18,60,115,.25), inset 0 1px 0 rgba(255,255,255,.9)' }}><I d={ic.swap} s={18} /></button>
+            <button type="button" data-split-rotate aria-label="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" title="تغيير الاتجاه: جنبًا إلى جنب أو فوق بعض" onClick={() => setLayoutDir(layoutDir === 'row' ? 'column' : 'row')} style={{ width: 34, height: 34, borderRadius: 9999, background: 'rgba(255,255,255,.92)', color: '#1f6fc5', border: '1.5px solid rgba(255,255,255,.65)', display: 'grid', placeItems: 'center', boxShadow: '0 2px 8px rgba(18,60,115,.25), inset 0 1px 0 rgba(255,255,255,.9)' }}><I d={layoutDir === 'row' ? ic.rotate : ic.split} s={18} /></button>
           </div>
           <Pane pid="b" basis={`${(1 - ratio) * 100}%`} item={item2} items={items} onPick={(id) => { saveCv(); setCur2(id) }} tool={tool} color={color} size={size} esize={esize} store={store} undoRef={undo} focused={focusPane === 'b'} onFocus={() => setFocusPane('b')} registerApi={registerApi} slideReport={slideReport} />
         </>}
@@ -376,7 +383,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
           </div>
         </div>
         </>}
-        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>
+        {!split && <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>}
         {lens && (lensSupported ? <BoardMagnifier stage={lensStage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">العدسة تعمل على السبورة والصور وعروض PowerPoint، ولا تعمل على هذا النوع من الملفات. <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
         {panel && (!full || tools) && (panel === 'paper' || tool !== 'hand') && <div data-board-panel={panel} dir="rtl" style={{ position: 'absolute', top: full ? toolbarHeight + 8 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: full ? 97 : 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center', ...(panel === 'paper' ? { width: 'min(96%, 820px)', gap: '7px 10px' } : {}), ...((full || panel === 'paper') ? { maxHeight: full ? `calc(100% - ${toolbarHeight + 16}px - env(safe-area-inset-bottom, 0px))` : 'calc(100% - 20px)', overflowY: 'auto', overscrollBehavior: 'contain', alignContent: 'start' } : {}), ...(full ? { maxWidth: 'min(96%, calc(100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 16px))' } : {}) }}>
           {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === focusItem.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
@@ -386,18 +393,21 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </div>}
       </div>
 
+      {split && <div className="relative shrink-0" style={{ height: 62 }}>
+        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} {...quickModel} addPoints={changeTeam} onLens={openLens} /></div>
+      </div>}
       <div className="flex items-center gap-2 overflow-x-auto shrink-0 pb-1" style={full ? { display: 'none' } : undefined}>
         {items.map((x) => (
-          <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '2px solid #2563eb', background: (split ? focusItem.id : cur) === x.id ? '#2563eb' : '#fff', color: (split ? focusItem.id : cur) === x.id ? '#fff' : '#1f6fc5' }}>
+          <div key={x.id} className="shrink-0 flex items-center rounded-full overflow-hidden" style={{ border: '1.5px solid rgba(37,99,235,.35)', background: (split ? focusItem.id : cur) === x.id ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: (split ? focusItem.id : cur) === x.id ? '#fff' : '#1f6fc5', boxShadow: '0 2px 8px rgba(18,60,115,.12), inset 0 1px 0 rgba(255,255,255,.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}>
             <button onClick={() => switchTo(x.id)} className="px-3 h-9 font-bold max-w-[11rem] truncate">{x.name}</button>
             {x.id !== 'wb' && <button onClick={() => remove(x.id)} aria-label="إزالة" className="px-2 h-9 grid place-items-center"><I d={ic.x} s={14} /></button>}
           </div>
         ))}
-        <button onClick={() => fileIn.current?.click()} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: '#ea7a1a', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.plus} s={16} />إضافة ملف</button>
-        <button data-add-site onClick={() => setSiteOpen(!siteOpen)} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: siteOpen ? '#1f6fc5' : '#0f766e', boxShadow: '0 3px 0 rgba(0,0,0,.22)' }}><I d={ic.globe} s={16} />موقع</button>
-        {siteOpen && <span className="shrink-0 flex items-center gap-1 rounded-full" style={{ background: '#fff', border: '2px solid #0f766e', padding: '2px 4px 2px 10px' }}>
+        <button onClick={() => fileIn.current?.click()} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)', boxShadow: '0 3px 10px rgba(31,111,197,.32), inset 0 1px 0 rgba(255,255,255,.4)' }}><I d={ic.plus} s={16} />إضافة ملف</button>
+        <button data-add-site onClick={() => setSiteOpen(!siteOpen)} className="pressable shrink-0 h-9 px-3 rounded-full flex items-center gap-1 font-extrabold" style={{ background: siteOpen ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: siteOpen ? '#fff' : '#1f6fc5', border: siteOpen ? '1.5px solid rgba(255,255,255,.65)' : '1.5px solid rgba(37,99,235,.35)', boxShadow: '0 2px 8px rgba(18,60,115,.14), inset 0 1px 0 rgba(255,255,255,.85)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}><I d={ic.globe} s={16} />موقع</button>
+        {siteOpen && <span className="shrink-0 flex items-center gap-1 rounded-full" style={{ background: 'rgba(255,255,255,.94)', border: '1.5px solid rgba(37,99,235,.4)', padding: '2px 4px 2px 10px', boxShadow: '0 2px 8px rgba(18,60,115,.14)' }}>
           <input ref={siteUrl} dir="ltr" type="url" inputMode="url" placeholder="https://example.com" aria-label="رابط الموقع" style={{ width: '11rem', height: 30, border: 0, outline: 'none', fontSize: 14, color: '#1e3a5f', background: 'transparent' }} onKeyDown={(e) => { if (e.key === 'Enter') addSite() }} />
-          <button onClick={addSite} className="pressable h-8 px-3 rounded-full font-extrabold text-white" style={{ background: '#0f766e' }}>إضافة</button>
+          <button onClick={addSite} className="pressable h-8 px-3 rounded-full font-extrabold text-white" style={{ background: 'linear-gradient(160deg,#3b82d6,#1f6fc5)' }}>إضافة</button>
         </span>}
         <input ref={fileIn} type="file" multiple accept=".pptx,image/*,video/*,audio/*,.pdf,.html,.htm,*/*" hidden onChange={(e) => { addFiles([...e.target.files]); e.target.value = '' }} />
       </div>
