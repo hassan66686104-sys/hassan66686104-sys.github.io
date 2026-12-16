@@ -613,6 +613,6 @@ function RecoveryScreen({ user }) {
 
 export default function App() {
   const recoveryUser = useSyncExternalStore(subscribeRecovery, getRecoveryUser)
-  if (recoveryUser) return <RecoveryScreen key={recoveryUser.id} user={recoveryUser} />
+  if (recoveryUser) return <><BootSplash recovery /><RecoveryScreen key={recoveryUser.id} user={recoveryUser} /></>
   return <><BootSplash /><AppInner /></>
 }

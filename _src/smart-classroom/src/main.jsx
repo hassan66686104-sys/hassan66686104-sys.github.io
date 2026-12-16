@@ -11,7 +11,10 @@ document.body.classList.add('light-edu')
 if (localStorage.getItem('sc-theme') !== 'classic') document.body.classList.add('th-vivid')
 
 initLang()
-ensureLatestBuild().then(captureRosterLink).finally(() => {
+// Private imports still check the build before consuming their fragment. Normal
+// launches already get network-first navigation and the update banner below.
+const privateImport = /(?:roster|pack|sc-contacts)=/.test(location.hash)
+;(privateImport ? ensureLatestBuild().then(captureRosterLink) : Promise.resolve()).finally(() => {
   initAuth()
   createRoot(document.getElementById('root')).render(<App />)
 })
