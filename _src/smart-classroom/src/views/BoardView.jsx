@@ -117,7 +117,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
     slideRef.current = { i: p.currentIndex, n: p.slideCount }; setSlide({ ...slideRef.current })
     loadCv()
   }
-  const drawing = useRef(null), tapInfo = useRef(null)
+  const drawing = useRef(null), tapInfo = useRef(null), hlSnap = useRef(null), hlPts = useRef(null)
   const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] }
   const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.globalAlpha = tool === 'hl' ? hlAlpha / 100 : 1; x.lineWidth = tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size; x.strokeStyle = tool === 'hl' ? hlColor : color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
   const down = (e) => {
@@ -126,16 +126,28 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
     const k = key(); (undoRef.current[k] ||= []).push(cv.current.toDataURL()); if (undoRef.current[k].length > 25) undoRef.current[k].shift()
     drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
+    if (tool === 'hl') { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(cv.current, 0, 0); hlSnap.current = c; hlPts.current = [[px, py]] }
     x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
   }
   const move = (e) => {
     if (!drawing.current) return
     const x = cv.current.getContext('2d'); const [a, b] = drawing.current; const [px, py] = pt(e)
+    if (tool === 'hl' && hlSnap.current) {
+      const evs = e.nativeEvent?.getCoalescedEvents?.() || []
+      if (evs.length > 1) { hlPts.current.push(...evs.slice(0, -1).map((ev) => { const r = cv.current.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H] })) }
+      hlPts.current.push([px, py])
+      x.clearRect(0, 0, W, H); x.drawImage(hlSnap.current, 0, 0)
+      x.save(); setStroke(x); x.beginPath()
+      const pts = hlPts.current; x.moveTo(pts[0][0], pts[0][1])
+      for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1])
+      x.stroke(); x.restore(); drawing.current = [px, py]; return
+    }
     x.save(); setStroke(x); x.beginPath(); x.moveTo(a, b); x.lineTo(px, py); x.stroke(); x.restore(); drawing.current = [px, py]
   }
   const up = (e) => {
     if (!drawing.current) return
     drawing.current = null
+    hlSnap.current = null; hlPts.current = null
     const t = tapInfo.current; tapInfo.current = null
     if (t && item.kind === 'pptx' && e.type === 'pointerup' && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && Date.now() - t.t < 300) {
       const u = undoRef.current[t.k]?.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H)
@@ -184,7 +196,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const [cur, setCur] = useState('wb')
   const [tool, setTool] = useState('pen') // pen | hl | eraser | hand
   const [color, setColor] = useState('#2563eb')
-  const [hlAlpha, setHlAlpha] = useState(32)
+  const [hlAlpha, setHlAlpha] = useState(18)
   const [hlColor, setHlColor] = useState('#fde047')
   const [size, setSize] = useState(5)
   const [esize, setEsize] = useState(8)
@@ -447,6 +459,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   // drawing
   const drawing = useRef(null)
   const tapInfo = useRef(null)
+  const hlSnap = useRef(null), hlPts = useRef(null)
   const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] }
   const down = (e) => {
     if (tool === 'hand') return
@@ -454,17 +467,29 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
     const k = key(); (undo.current[k] ||= []).push(cv.current.toDataURL()); if (undo.current[k].length > 25) undo.current[k].shift()
     drawing.current = pt(e); tapInfo.current = { x: e.clientX, y: e.clientY, t: Date.now(), k }
     const x = cv.current.getContext('2d'); const [px, py] = drawing.current
+    if (tool === 'hl') { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(cv.current, 0, 0); hlSnap.current = c; hlPts.current = [[px, py]] }
     x.save(); setStroke(x); x.beginPath(); x.arc(px, py, (tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size) / 2, 0, 7); x.fillStyle = tool === 'eraser' ? '#000' : tool === 'hl' ? hlColor : color; x.fill(); x.restore()
   }
   const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.globalAlpha = tool === 'hl' ? hlAlpha / 100 : 1; x.lineWidth = tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size; x.strokeStyle = tool === 'hl' ? hlColor : color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
   const move = (e) => {
     if (!drawing.current) return
     const x = cv.current.getContext('2d'); const [a, b] = drawing.current; const [px, py] = pt(e)
+    if (tool === 'hl' && hlSnap.current) {
+      const evs = e.nativeEvent?.getCoalescedEvents?.() || []
+      if (evs.length > 1) { hlPts.current.push(...evs.slice(0, -1).map((ev) => { const r = cv.current.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H] })) }
+      hlPts.current.push([px, py])
+      x.clearRect(0, 0, W, H); x.drawImage(hlSnap.current, 0, 0)
+      x.save(); setStroke(x); x.beginPath()
+      const pts = hlPts.current; x.moveTo(pts[0][0], pts[0][1])
+      for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1])
+      x.stroke(); x.restore(); drawing.current = [px, py]; return
+    }
     x.save(); setStroke(x); x.beginPath(); x.moveTo(a, b); x.lineTo(px, py); x.stroke(); x.restore(); drawing.current = [px, py]
   }
   const up = (e) => {
     if (!drawing.current) return
     drawing.current = null
+    hlSnap.current = null; hlPts.current = null
     const t = tapInfo.current; tapInfo.current = null
     if (t && item.kind === 'pptx' && e.type === 'pointerup' && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && Date.now() - t.t < 300) {
       const u = undo.current[t.k]?.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H)
@@ -569,7 +594,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         {panel && (!full || tools) && (panel === 'paper' || tool !== 'hand') && <div data-board-panel={panel} dir="rtl" style={{ position: 'absolute', top: full ? toolbarHeight + 8 : 10, left: '50%', transform: 'translateX(-50%)', zIndex: full ? 97 : 20, background: '#fff', border: '3px solid #2563eb', borderRadius: 18, padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 14px rgba(0,0,0,.25)', maxWidth: '96%', flexWrap: 'wrap', justifyContent: 'center', ...(panel === 'paper' ? { width: 'min(96%, 820px)', gap: '7px 10px' } : {}), ...((full || panel === 'paper') ? { maxHeight: full ? `calc(100% - ${toolbarHeight + 16}px - env(safe-area-inset-bottom, 0px))` : 'calc(100% - 20px)', overflowY: 'auto', overscrollBehavior: 'contain', alignContent: 'start' } : {}), ...(full ? { maxWidth: 'min(96%, calc(100% - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 16px))' } : {}) }}>
           {panel === 'paper' && PAPERS.map((x) => <button key={x.id} onClick={() => { setItems((a) => a.map((i) => (i.id === focusItem.id ? { ...i, paper: x.id } : i))); setPanel(null) }} aria-label={x.n} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 15, fontWeight: 800, color: '#1e3a5f' }}><span style={{ width: 64, height: 46, borderRadius: 8, background: x.id === 'ruled' ? `${L('#93c5fd', 9)}, #fff` : x.id === 'sticky' ? 'linear-gradient(to bottom, #f5c518 0 23%, #fde047 23%, #fef08a 100%)' : x.bg, backgroundSize: x.id === 'dots' ? '16px 16px, auto' : undefined, border: (item.paper || 'white') === x.id ? '4px solid #2563eb' : '2px solid #cbd5e1' }} />{x.n}</button>)}
           {(panel === 'pen' || panel === 'hl') && COLORS.map((c) => <button key={c} onClick={() => { (tool === 'hl' ? setHlColor : setColor)(c); setPanel(null) }} aria-label={'لون ' + c} style={{ width: 44, height: 44, borderRadius: 9999, background: c, border: (tool === 'hl' ? hlColor : color) === c ? '5px solid #1f6fc5' : '2px solid #cbd5e1', boxShadow: '0 2px 0 rgba(0,0,0,.18)' }} />)}
-          {panel === 'hl' && <label dir="rtl" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: '#1e3a5f' }}>الشفافية<input type="range" min="10" max="100" step="1" value={hlAlpha} aria-label="شفافية الهايلايتر" style={{ width: 110, accentColor: '#1f6fc5' }} onChange={(e) => setHlAlpha(Number(e.target.value))} /></label>}
+          {panel === 'hl' && <label dir="rtl" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: '#1e3a5f' }}>الشفافية<input type="range" min="5" max="100" step="1" value={hlAlpha} aria-label="شفافية الهايلايتر" style={{ width: 110, accentColor: '#1f6fc5' }} onChange={(e) => setHlAlpha(Number(e.target.value))} /></label>}
           {(panel === 'pen' || panel === 'hl') && <><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => setSize(Math.max(2, size - 3))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.max(8, size * 1.6), height: Math.max(8, size * 1.6), borderRadius: 9999, background: tool === 'hl' ? hlColor : color, border: '1px solid #94a3b8' }} /><button onClick={() => setSize(Math.min(30, size + 3))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button></>}
         {panel === 'eraser' && <><button onClick={() => setEsize(Math.max(8, esize - 8))} aria-label="تصغير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>−</button><span style={{ width: Math.min(60, esize), height: Math.min(60, esize), minWidth: 10, minHeight: 10, borderRadius: 9999, background: '#e2e8f0', border: '2px solid #64748b' }} /><button onClick={() => setEsize(Math.min(120, esize + 8))} aria-label="تكبير" style={{ width: 44, height: 44, borderRadius: 9999, background: '#2563eb', color: '#fff', fontSize: 30, fontWeight: 900, lineHeight: 1 }}>+</button><span style={{ width: 2, height: 36, background: '#cbd5e1' }} /><button onClick={() => { if (split) paneApi.current[focusPane]?.clear(); else clear(); setPanel(null) }} aria-label="مسح الكل" style={{ height: 44, padding: '0 14px', borderRadius: 9999, background: '#dc2626', color: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 20 }}><I d={ic.trash} s={22} />مسح الكل</button></>}
         </div>}
