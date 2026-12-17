@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { boardWheelCue as cue } from '../lib/sound'
 import './boardQuickWheel.css'
@@ -21,7 +22,8 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   const close = (restoreFocus = true) => { if (closeTimer.current !== null) return; cue('close'); setLeaving(true); closeTimer.current = setTimeout(() => { closeTimer.current = null; setOpen(false); setLeaving(false); if (restoreFocus) requestAnimationFrame(() => toggle.current?.focus()) },reduce() ? 0 : 210) }
   const launch = () => { if (leaving) return; cue('open'); setOpen(true); requestAnimationFrame(() => collapse.current?.focus()) }
   useEffect(() => () => { clearTimeout(closeTimer.current); motion.current.forEach(clearTimeout) }, [])
-  const wheel = useRef(null)
+  const wheel = useRef(null), controls = useRef(null)
+  const [controlPos, setControlPos] = useState(null)
   const [normalPos, setNormalPos] = useState(null)
   const [fullPos, setFullPos] = useState(null)
   const [pos, setPos] = full ? [fullPos, setFullPos] : [normalPos, setNormalPos]
@@ -31,9 +33,11 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   // stays inside the window so it can never be lost off-screen.
   const clamp = (x, y, width, height, panelWidth, panelHeight) => {
     const m = 48
-    const cx = Math.max(m, Math.min(width - m, x + panelWidth / 2))
-    const cy = Math.max(m, Math.min(height - m, y + panelHeight / 2))
-    return { x: cx - panelWidth / 2, y: cy - panelHeight / 2 }
+    const mx = open && view === 'timer' ? Math.max(m, panelWidth * .34) : m
+    const cx = Math.max(mx, Math.min(width - mx, x + panelWidth / 2))
+    const handleY = panelHeight * (open && view === 'timer' ? .75 : .5)
+    const cy = Math.max(m, Math.min(height - m, y + handleY))
+    return { x: cx - panelWidth / 2, y: cy - handleY }
   }
   useLayoutEffect(() => {
     const el = wheel.current
@@ -69,12 +73,12 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
     const d = dragRef.current
     if (!d || d.id !== e.pointerId) return
     dragRef.current = null
-    if (!d.moved) d.action()
+    if (!d.moved) d.action?.()
   }
   useEffect(() => {
     if (!open || !active || leaving) return
     const outside = e => {
-      if (e.composedPath().includes(wheel.current)) return
+      if (e.composedPath().includes(wheel.current) || e.composedPath().includes(controls.current)) return
       // A click to dismiss the wheel must not leave a pen mark on the board.
       if (e.target instanceof HTMLCanvasElement && e.target.closest('[data-board-stage]')) {
         e.preventDefault(); e.stopPropagation()
@@ -118,13 +122,32 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
   const fill = finished ? 100 : ends !== null && duration > 0 ? Math.max(0, Math.min(100, 100 * (1 - (ends - now) / (duration * 1000)))) : 0
   const timerView = view === 'timer'
+  useLayoutEffect(() => {
+    const el = controls.current, anchor = wheel.current
+    if (!el || !anchor) return
+    const place = () => {
+      const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight
+      const edge = 10, gap = 12
+      const pin = (v, size, limit) => Math.max(edge, Math.min(limit - size - edge, v))
+      let x, y
+      if (r.left - gap - w >= edge) { x = r.left - gap - w; y = r.top + (r.height - h) / 2 }
+      else if (r.right + gap + w <= innerWidth - edge) { x = r.right + gap; y = r.top + (r.height - h) / 2 }
+      else { x = r.left + (r.width - w) / 2; y = r.top - h - gap >= edge ? r.top - h - gap : r.bottom + gap }
+      const left = pin(x, w, innerWidth), top = pin(y, h, innerHeight)
+      setControlPos(old => old?.left === left && old?.top === top ? old : { left, top })
+    }
+    place()
+    const ro = new ResizeObserver(place); ro.observe(el); ro.observe(anchor)
+    addEventListener('resize', place); addEventListener('scroll', place, true)
+    return () => { ro.disconnect(); removeEventListener('resize', place); removeEventListener('scroll', place, true) }
+  }, [active, open, view, full, pos, bubbles])
   useEffect(() => { if (open && timerView) timerBack.current?.focus({preventScroll:true}) }, [open, timerView])
   if (!active) return null
   if (bubbles && students.length) return <BoardBubbleDraw students={students} onClose={returnToWheel}/>
   return <div ref={wheel} data-board-wheel dir="rtl" className={(pos ? "fixed" : "absolute") + " z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 " + (pos ? "" : "bottom-2 md:bottom-4 right-2 md:right-4")} style={{ ...(pos ? { left: pos.x, top: pos.y } : {}), ...(maxDisk ? { "--sc-wheel-max-disk": `${maxDisk}px` } : {}) }} onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
     {open && <section id="sc-board-quick-panel" aria-label="أدوات السبورة السريعة" data-leaving={leaving ? 'true' : undefined} className="sc-wheel-layout flex max-w-full flex-wrap items-end gap-2" dir="rtl">
       <div data-board-wheel-radial className="sc-wheel-disk relative shrink-0">
-        {timerView ? <div className="sc-wheel-water-clock" data-board-water-clock data-fill={fill.toFixed(2)} data-running={ends !== null ? 'true' : undefined} data-full={finished ? 'true' : undefined} style={{'--sc-water-level':`${fill}%`}}>
+        {timerView ? <div className="sc-wheel-water-clock" onPointerDown={e => beginDrag(e)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={() => { dragRef.current = null }} data-board-water-clock data-fill={fill.toFixed(2)} data-running={ends !== null ? 'true' : undefined} data-full={finished ? 'true' : undefined} style={{'--sc-water-level':`${fill}%`}}>
           <div className="sc-wheel-water-track" aria-hidden="true">
             <div className="sc-wheel-water-body"><svg className="sc-wheel-water-wave" viewBox="0 0 200 14" preserveAspectRatio="none"><path d="M0 7 Q25 0 50 7 T100 7 T150 7 T200 7 V14 H0Z" fill="currentColor"/></svg></div>
           </div>
@@ -155,6 +178,8 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
         </>}
         <button ref={collapse} type="button" aria-label="تصغير الأدوات السريعة" onClick={(e) => { if (e.detail === 0) close() }} onPointerDown={(e) => beginDrag(e, () => close())} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={() => { dragRef.current = null }} className={"sc-wheel-center absolute z-[2] left-1/2 grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-black text-white " + (timerView ? "sc-wheel-water-collapse top-[76%] text-xl" : "top-1/2 text-3xl")}>−</button>
       </div>
+    </section>}
+    {open && ['pick', 'teams', 'timer'].includes(view) && createPortal(<div ref={controls} className="sc-wheel-floating-controls" dir="rtl" style={controlPos || {visibility:'hidden'}} data-leaving={leaving || undefined}>
       {view === 'pick' && <div dir="rtl" className="sc-wheel-draw" data-board-quick-draw role="group" aria-label={`قرعة سريعة${className ? ` · ${className}` : ''}`} style={{'--sc-draw-color':drawColor}}>
         <div className="sc-wheel-draw-choices">
           <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !students.length} onClick={() => { setOpen(false); setBubbles(true) }}><Ico n="m_class" size="1.18em" aria-hidden="true"/><span>اختر طالبًا</span></button>
@@ -181,7 +206,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
           {(ends !== null || finished) && <button type="button" onClick={reset} aria-label="إيقاف المؤقت">إيقاف</button>}
         </div>
       </div>}
-    </section>}
+    </div>, document.fullscreenElement || document.body)}
     {!open && <button ref={toggle} type="button" data-board-wheel-toggle onClick={(e) => { if (e.detail === 0) launch() }} onPointerDown={(e) => beginDrag(e, launch)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={() => { dragRef.current = null }} aria-expanded={open} aria-controls={open ? 'sc-board-quick-panel' : undefined} aria-label={open ? 'تصغير الأدوات السريعة' : 'فتح الأدوات السريعة'} className="sc-wheel-launch grid place-items-center rounded-full px-2 text-xl font-black text-white">{ends !== null ? <bdi className="text-sm tabular-nums">{time}</bdi> : <span aria-hidden="true" className="grid place-items-center"><svg width="29" height="29" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 14V3a11 11 0 0 1 9.53 16.5Z" fill="#b79cff"/><path d="M14 14 23.53 19.5a11 11 0 0 1-19.06 0Z" fill="#56e6c4"/><path d="M14 14 4.47 19.5A11 11 0 0 1 14 3Z" fill="#6dbdff"/><circle cx="14" cy="14" r="3.6" fill="white"/></svg></span>}</button>}
   </div>
 }

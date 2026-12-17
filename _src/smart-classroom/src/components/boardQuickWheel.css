@@ -101,3 +101,8 @@
 
 @supports (width: 1cqi) { .sc-bubble-winner {width:min(82cqi,82cqb,320px);} }
 .sc-bubble-winner:focus-visible {outline:3px solid #1f5fa5;outline-offset:4px;}
+.sc-wheel-floating-controls { position:fixed; z-index:94; max-width:calc(100vw - 20px); max-height:calc(100dvh - 20px); overflow:auto; padding:10px; border:1px solid #c1d3eb; border-radius:16px; background:#f6faff; color:#143660; box-shadow:0 8px 24px #061c4552; overscroll-behavior:contain; }
+.sc-wheel-floating-controls[data-leaving=true] { pointer-events:none; }
+.sc-wheel-floating-controls .sc-wheel-draw-choice:not(.sc-wheel-team-circle) { animation:none; }
+.sc-wheel-center,.sc-wheel-launch,.sc-wheel-water-clock { touch-action:none; cursor:grab; }
+.sc-wheel-center:active,.sc-wheel-launch:active,.sc-wheel-water-clock:active { cursor:grabbing; }
