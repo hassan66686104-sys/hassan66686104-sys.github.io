@@ -1,0 +1,6 @@
+.sc-picker-circle {border-color:var(--picker-tint);background:transparent;background:color-mix(in srgb,var(--picker-tint) 10%,transparent);box-shadow:0 0 0 1px #131f33b3, 0 2px 5px #0a142929;animation:sc-picker-float var(--picker-time) var(--picker-phase) ease-in-out infinite alternate;}
+.sc-picker-circle span {-webkit-text-stroke:2.6px #142137;paint-order:stroke fill;text-shadow:0 1px 3px #142137;overflow-wrap:anywhere;}
+.sc-picker-circle[aria-pressed="true"] {outline:3px solid #fbbf24;background:color-mix(in srgb,#ffd874 18%,transparent);animation-play-state:paused;}
+.sc-picker-circle:is(:hover,:focus-visible) {animation-play-state:paused;}
+@keyframes sc-picker-float {from{transform:translate(-2px,4px)}to{transform:translate(2px,-4px)}}
+@media(prefers-reduced-motion:reduce){.sc-picker-circle{animation:none}}
