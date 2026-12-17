@@ -1,45 +1,73 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import './classRaceDraw.css'
 
 function shuffled(list) {
   const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
+  for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] }
   return a
 }
-
-const colors = ['#1d4ed8','#b91c1c','#166534','#6d28d9','#9a3412','#0e7490']
+const colors = ['#1b4ba3','#b62c36','#136b53','#6636a9','#8d4117','#086677']
+const nameOf = s => s.name || s.full_name
 export default function ClassRaceDraw({ students, onClose }) {
-  const roster = [...new Map(students.filter(s => s?.id).map(s => [s.id,s])).values()]
-  const [race, setRace] = useState(null), [done, setDone] = useState(false)
-  const generation = useRef(0), timer = useRef(null), close = useRef(null)
-  useEffect(() => { close.current?.focus(); return () => clearTimeout(timer.current) }, [])
-  const start = () => {
-    if (!roster.length || (race && !done)) return
-    const order = shuffled(roster)
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    setDone(reduced); setRace({key:++generation.current,order,roster})
+  const roster=[...new Map(students.filter(s=>s?.id).map(s=>[s.id,s])).values()]
+  const [run,setRun]=useState(null), [winners,setWinners]=useState([]), [done,setDone]=useState(false)
+  const serial=useRef(0), nodes=useRef(new Map()), frame=useRef(0), close=useRef(null), ownsFull=useRef(false), alive=useRef(false)
+  useEffect(()=>{alive.current=true;close.current?.focus({preventScroll:true});return()=>{
+    alive.current=false;cancelAnimationFrame(frame.current)
+    if(ownsFull.current && document.fullscreenElement===document.documentElement) document.exitFullscreen?.().catch(()=>{})
+  }},[])
+  const start=()=>{
+    if(!roster.length || (run&&!done)) return
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().then(()=>{
+      if(alive.current) ownsFull.current=true
+      else if(document.fullscreenElement===document.documentElement) document.exitFullscreen?.().catch(()=>{})
+    }).catch(()=>{})
+    const results=shuffled(roster).map((s,i)=>({s,time:i<3?6650+i*380:7980+2500*(i-3)/Math.max(1,roster.length-4),curve:.64+Math.random()*1.03}))
+    setWinners([]);setDone(false);setRun({id:++serial.current,roster,results})
     close.current?.focus({preventScroll:true})
-    if (!reduced) timer.current = setTimeout(() => setDone(true), 5200)
   }
-  const runners = race?.roster || roster
-  const rankById = new Map(race?.order.map((s,i) => [s.id,i]) || [])
-  const winners = done ? race?.order.slice(0,3) || [] : []
-  return <section data-class-race role="dialog" aria-modal="true" aria-label="سباق سيارات الفصل" dir="rtl" className="sc-class-race absolute inset-0 z-[98] flex flex-col bg-slate-50 text-blue-950" onKeyDown={e => { if (e.key==='Escape') {e.stopPropagation();onClose()} }}>
-    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-200 bg-white p-2 sm:p-3">
-      <div><h2 className="text-lg font-black">سباق سيارات الفصل</h2><p className="text-xs font-bold">{runners.length} متسابقًا · أول ثلاثة يفوزون</p></div>
-      <div className="flex gap-2"><button type="button" data-start-race disabled={!roster.length || Boolean(race && !done)} className="min-h-11 rounded-xl bg-blue-700 px-3 font-extrabold text-white disabled:opacity-50" onClick={start}>{done ? 'سباق جديد' : race ? 'السباق جارٍ' : 'ابدأ السباق'}</button><button type="button" ref={close} className="min-h-11 rounded-xl border border-blue-300 bg-white px-3 font-bold" onClick={onClose}>رجوع</button></div>
+  useEffect(()=>{
+    if(!run) return
+    let startTime=null, lastWinners=0
+    const tick=t=>{
+      startTime ??= t
+      const elapsed=t-startTime
+      let crossed=0
+      for (const {s,time,curve} of run.results) {
+        const age=Math.min(elapsed/time,1)
+        const progress=Math.pow(age,curve)
+        const el=nodes.current.get(s.id)
+        if(el) {
+          el.style.setProperty('--race-progress',String(progress))
+          el.dataset.crossed=age===1?'true':'false'
+        }
+        if(age===1) crossed++
+      }
+      const podium=Math.min(3,crossed)
+      if(podium!==lastWinners) {lastWinners=podium;setWinners(run.results.slice(0,podium).map(x=>x.s))}
+      if(crossed<run.results.length) frame.current=requestAnimationFrame(tick)
+      else setDone(true)
+    }
+    frame.current=requestAnimationFrame(tick)
+    return()=>cancelAnimationFrame(frame.current)
+  },[run])
+  const runners=run?.roster||roster
+  return createPortal(<section data-class-race role="dialog" aria-modal="true" aria-label="سباق سيارات الفصل" dir="rtl" className="sc-class-race fixed inset-0 z-[110] flex flex-col" onKeyDown={e=>{if(e.key==='Escape' && !document.fullscreenElement){e.stopPropagation();onClose()}}}>
+    <header className="sc-race-head flex flex-wrap items-center justify-between gap-2 p-2 sm:px-4">
+      <div><h2 className="text-lg font-black sm:text-2xl">سباق سيارات الفصل</h2><p className="text-xs font-bold sm:text-sm">{runners.length} متسابقًا · أول ثلاثة يعبرون خط النهاية</p></div>
+      <div className="flex gap-2"><button type="button" data-start-race disabled={!roster.length||Boolean(run&&!done)} className="min-h-11 rounded-xl bg-amber-300 px-3 font-black text-slate-950 disabled:opacity-60" onClick={start}>{done?'سباق جديد':run?'السباق جارٍ':'ابدأ السباق'}</button><button type="button" ref={close} className="min-h-11 rounded-xl border border-blue-200 bg-white px-3 font-bold text-blue-950" onClick={onClose}>رجوع</button></div>
     </header>
-    {winners.length > 0 && <ol data-race-winners aria-label="الفائزون بالسباق" className="flex flex-wrap gap-1 border-b border-amber-300 bg-amber-50 p-2" aria-live="polite">{winners.map((s,i) => <li key={s.id} data-winner-id={s.id} className="rounded-lg border border-amber-300 bg-white px-2 py-1 text-sm font-extrabold">{i+1}. {s.name || s.full_name}</li>)}</ol>}
-    <div className="min-h-0 flex-1 overflow-auto p-2" key={race?.key || 0}>
-      {!runners.length && <p className="p-3 font-bold">لا يوجد طلاب في الفصل الحالي.</p>}
-      {runners.map((s,i) => {
-        const rank = rankById.get(s.id) ?? 0
-        const seconds = !race ? 0 : rank < 3 ? 3.5 + rank * .35 : 4.35 + .75 * (rank-3) / Math.max(1,runners.length-4)
-        return <div key={s.id} data-race-runner={s.id} className="sc-race-lane"><span className="truncate px-1 text-xs font-extrabold sm:text-sm" title={s.name || s.full_name}>{s.name || s.full_name}</span><div dir="ltr" className="sc-race-track"><div aria-hidden="true" className={'sc-race-car' + (race ? ' sc-race-go' : '')} style={{'--race-time':`${seconds}s`,'--car-color':colors[i%colors.length]}}><svg viewBox="0 0 36 20" width="31" height="18" fill="none"><path fill="currentColor" d="M2 11a2 2 0 0 1 2-2h2l4-6h12l5 6h5a2 2 0 0 1 2 2v5H2z"/><path fill="#e0f2fe" d="m10 9 3-4h7l4 4H10z"/><circle fill="#0f172a" cx="8" cy="16" r="3"/><circle fill="#0f172a" cx="28" cy="16" r="3"/></svg></div></div></div>
-      })}
+    <div className="sc-race-podium" aria-live="polite">{winners.length ? <ol data-race-winners aria-label="الفائزون بالسباق">{winners.map((s,i)=><li key={s.id} data-winner-id={s.id}><strong>{i+1}</strong> {nameOf(s)}</li>)}</ol> : <span>{run?'بانتظار عبور خط النهاية':'كل اسم على سيارته'}</span>}</div>
+    <div className="sc-race-scroll min-h-0 flex-1 overflow-auto" dir="ltr">
+      <div className="sc-race-circuit" key={run?.id||0} style={{'--race-lanes':Math.max(1,runners.length)}}>
+        <div className="sc-race-finish" aria-hidden="true"><span dir="rtl">النهاية</span></div>
+        {runners.map((s,i)=><div key={s.id} data-race-runner={s.id} className="sc-race-lane">
+          <div className="sc-race-car" ref={el=>{if(el)nodes.current.set(s.id,el);else nodes.current.delete(s.id)}} style={{'--car-color':colors[i%colors.length]}} title={nameOf(s)}>
+            <span dir="rtl" data-car-name>{nameOf(s)}</span><i aria-hidden="true"/><i aria-hidden="true"/>
+          </div>
+        </div>)}
+      </div>
     </div>
-  </section>
+  </section>,document.body)
 }
