@@ -1,3 +1,4 @@
+import { installPptxReveal, handlePptxReveal } from '../lib/pptxReveal'
 import { addBoardItems, closeBoardItem, loadBoardWorkspace, saveBoardLayout } from '../lib/boardStorage'
 import { toast } from '../lib/store'
 import BoardMagnifier from '../components/BoardMagnifier'
@@ -102,6 +103,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
       ppt.current = p
       await p.preview(bytes)
       if (dead) return
+      installPptxReveal(p,pptHost.current)
       const cursor = Math.min(Math.max(0,p.slideCount-1), resumeSlide || 0)
       if (cursor) { try { p.renderSingleSlide(cursor) } catch {} }
       slideRef.current = { i: p.currentIndex ?? cursor, n: p.slideCount }
@@ -177,7 +179,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
           {item.kind === 'file' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 34, color: '#334155' }}><div>{item.name}<div style={{ fontSize: 24, marginTop: 16 }}>هذا النوع من الملفات لا يُعرض داخل الموقع. <a href={item.url} download={item.name} style={{ color: '#2563eb', textDecoration: 'underline' }}>تنزيل</a></div></div></div>}
           <canvas ref={cv} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: tool === 'hand' ? 'auto' : 'none', pointerEvents: tool === 'hand' ? 'none' : 'auto', cursor: 'crosshair' }} />
-          {item.kind === 'pptx' && slide.n > 0 && tool === 'hand' && <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go((e.clientX - r.left) / r.width < 0.5 ? 1 : -1) }} style={{ position: 'absolute', inset: 0, zIndex: 4 }} />}
+          {item.kind === 'pptx' && slide.n > 0 && tool === 'hand' && <div onClick={(e) => { if (handlePptxReveal(pptHost.current,e)) return; const r = e.currentTarget.getBoundingClientRect(); go((e.clientX - r.left) / r.width < 0.5 ? 1 : -1) }} style={{ position: 'absolute', inset: 0, zIndex: 4 }} />}
           {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
         </div>
       </div>
@@ -416,6 +418,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
       ppt.current = p
       await p.preview(bytes)
       if (dead) return
+      installPptxReveal(p,pptHost.current)
       const start = Math.min(Math.max(0,p.slideCount-1), positions.current['single:'+item.id] || 0)
       if (start > 0) { try { p.renderSingleSlide(start) } catch {} }
       slideRef.current = { i: p.currentIndex ?? start, n: p.slideCount }
@@ -566,7 +569,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
             {item.kind === 'file' && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 34, color: '#334155' }}><div>{item.name}<div style={{ fontSize: 24, marginTop: 16 }}>هذا النوع من الملفات لا يُعرض داخل الموقع. <a href={item.url} download={item.name} style={{ color: '#2563eb', textDecoration: 'underline' }}>تنزيل</a></div></div></div>}
             <canvas ref={cv} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: tool === 'hand' ? 'auto' : 'none', pointerEvents: tool === 'hand' ? 'none' : 'auto', cursor: 'crosshair' }} />
-            {item.kind === 'pptx' && slide.n > 0 && tool === 'hand' && <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go((e.clientX - r.left) / r.width < 0.5 ? 1 : -1) }} style={{ position: 'absolute', inset: 0, zIndex: 4 }} />}
+            {item.kind === 'pptx' && slide.n > 0 && tool === 'hand' && <div onClick={(e) => { if (handlePptxReveal(pptHost.current,e)) return; const r = e.currentTarget.getBoundingClientRect(); go((e.clientX - r.left) / r.width < 0.5 ? 1 : -1) }} style={{ position: 'absolute', inset: 0, zIndex: 4 }} />}
             {busy && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 34, color: '#334155', background: 'rgba(255,255,255,.85)' }}>{busy}</div>}
           </div>
         </div>
