@@ -181,6 +181,16 @@ function AppInner() {
     }
   }
 
+  const awardBoardParticipation = (classId, studentId) => {
+    if (!idx || !cls || cls.id !== classId) return false
+    const student = idx.students.find(s => s.id === studentId)
+    if (!student) return false
+    const group = idx.groups.find(g => g.id === student.group_id)
+    insert('sc_notes', { student_id: student.id, kind: 'participation', body: 'مشاركة صفية', points: 1 })
+    if (group) update('sc_groups', group.id, { points: (Number(group.points) || 0) + 1 })
+    return true
+  }
+
   const [attendanceIntent, setAttendanceIntent] = useState(false)
   const [taskSeed, setTaskSeed] = useState(null)
   const openColumn = (classId, columnId) => { setClassId(classId); setGradeIntent({ classId, columnId }); setTab('grades') }
@@ -412,7 +422,7 @@ function AppInner() {
           </Empty>
         ) : (
           <>
-            {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView key={st.user?.id || 'anon-board'} storageOwner={st.demo ? null : st.user?.id} active={tab === 'board'} quickModel={{classId: cls?.id, className: cls?.name, teams: projectorModel(idx).teams, students: (idx?.students || []).map(({id,full_name}) => ({id, name: full_name}))}} changeTeam={changeProjectorTeam} onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
+            {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView key={st.user?.id || 'anon-board'} storageOwner={st.demo ? null : st.user?.id} active={tab === 'board'} quickModel={{classId: cls?.id, className: cls?.name, teams: projectorModel(idx).teams, students: (idx?.students || []).map(({id,full_name,group_id}) => ({id, name: full_name, groupName: idx.groups.find(g => g.id === group_id)?.name}))}} changeTeam={changeProjectorTeam} awardParticipation={awardBoardParticipation} onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
             {tab === 'classes-list' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
             {tab === 'classes' && <DayView {...props} lang={prefs.lang} owner={st.user?.id} demo={st.demo} timetable={reminderSchedule?.owner === launchOwner ? reminderSchedule?.timetable : null} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} onNew={() => setClassModal('new')} homeTasks={!st.demo && launchOwner && <HomeTasks key={`home-tasks-table:${launchOwner}`} placement="table" owner={launchOwner} lang={prefs.lang} home />} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} owner={st.user?.id} demo={st.demo} />}

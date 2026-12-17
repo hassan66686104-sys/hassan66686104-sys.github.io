@@ -192,7 +192,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
   )
 }
 
-export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam, storageOwner }) {
+export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam, awardParticipation, storageOwner }) {
   const [items, setItems] = useState([BOARD])
   const [cur, setCur] = useState('wb')
   const [tool, setTool] = useState('pen') // pen | hl | eraser | hand
@@ -571,7 +571,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
           </div>
         </div>
         </>}
-        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} full={full} {...quickModel} addPoints={changeTeam} onLens={openLens} onFocus={() => setFocusRect({ cx: 50, cy: 50, r: 14 })} /></div>
+        <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} full={full} {...quickModel} addPoints={changeTeam} onAward={awardParticipation} onLens={openLens} onFocus={() => setFocusRect({ cx: 50, cy: 50, r: 14 })} /></div>
         {lens && (lensSupported ? <BoardMagnifier stage={lensStage} onClose={closeLens} /> : zoomSupported ? <BoardContentZoom key={focusItem.id + focusPane} stage={lensStage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">{focusItem.kind === 'pdf' ? 'لتكبير PDF، استخدم أزرار التكبير في عارض الملف.' : 'هذا الملف لا يعرض محتوى مرئيًا يمكن تكبيره هنا.'} <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
         {focusRect && (() => {
           const W = focusSize.w, H = focusSize.h

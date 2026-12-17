@@ -4,6 +4,7 @@ import { boardWheelCue as cue } from '../lib/sound'
 import './boardQuickWheel.css'
 import BoardBubbleDraw from './BoardBubbleDraw'
 import ClassRaceDraw from './ClassRaceDraw'
+import BoardStudentPicker from './BoardStudentPicker'
 import { Ico } from './Icon'
 
 const drawColor = '#a45229'
@@ -11,11 +12,39 @@ const choices = [['pick', 'قرعة سريعة', 'dice', drawColor], ['teams', '
 const sectorNames = {pick:'القرعة',teams:'الفرق',timer:'المؤقت',lens:'العدسة',focus:'التركيز'}
 const presets = [[30, '٣٠ ثانية'], [60, 'دقيقة'], [180, '٣ دقائق'], [300, '٥ دقائق']]
 const sectorColor = id => choices.find(choice => choice[0] === id)?.[3]
-export default function BoardQuickWheel({ active, full, classId, className, students, teams, addPoints, onLens, onFocus }) {
+const teamColors = ['#166658','#274990','#99491f','#653f8c','#8d3d5b','#395968']
+function teamOrbit(r, count, w, h) {
+  if (!count || count > 6) return null
+  const cx = (r.left+r.right)/2, cy=(r.top+r.bottom)/2
+  const low = Math.min(r.width,r.height)/2
+  for (const size of [100,88]) {
+    const d = size/2+8, lo = low+d, hi = Math.min(Math.hypot(w,h),lo+size*1.55)
+    const spots=[]
+    for (let rad=lo; rad<=hi; rad+=size/3) for(let a=0; a<360; a+=10) {
+      const ang=a*Math.PI/180, x=cx+Math.cos(ang)*rad,y=cy+Math.sin(ang)*rad
+      if(x>=d&&x<=w-d&&y>=d&&y<=h-d) spots.push({x:Math.round(x),y:Math.round(y),size,a,rad})
+    }
+    for (const seed of spots.slice(0,40)) {
+      const chosen=[seed]
+      while(chosen.length<count) {
+        const k=spots.filter(p=>chosen.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=size+7)).sort((a,b)=>{
+          const score=p=>Math.min(...chosen.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))-2*(p.rad-lo)
+          return score(b)-score(a)
+        })[0]
+        if(!k) break
+        chosen.push(k)
+      }
+      if(chosen.length===count) return chosen.sort((a,b)=>a.a-b.a).map(({x,y,size})=>({x,y,size}))
+    }
+  }
+  return null
+}
+export default function BoardQuickWheel({ active, full, classId, className, students, teams, addPoints, onAward, onLens, onFocus }) {
   const [open, setOpen] = useState(false), [leaving, setLeaving] = useState(false), [view, setView] = useState('')
   const [bubbles, setBubbles] = useState(false)
   const [race, setRace] = useState(false)
-  const returnToWheel = () => { cue('close'); setBubbles(false); setRace(false); requestAnimationFrame(() => toggle.current?.focus()) }
+  const [studentPicker, setStudentPicker] = useState(false)
+  const returnToWheel = () => { cue('close'); setBubbles(false); setRace(false); setStudentPicker(false); requestAnimationFrame(() => toggle.current?.focus()) }
   const [drawing, setDrawing] = useState(false)
   const motion = useRef([]), closeTimer = useRef(null), collapse = useRef(null)
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -26,6 +55,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   useEffect(() => () => { clearTimeout(closeTimer.current); motion.current.forEach(clearTimeout) }, [])
   const wheel = useRef(null), controls = useRef(null)
   const [controlPos, setControlPos] = useState(null)
+  const [orbit, setOrbit] = useState(null)
   const [normalPos, setNormalPos] = useState(null)
   const [fullPos, setFullPos] = useState(null)
   const [pos, setPos] = full ? [fullPos, setFullPos] : [normalPos, setNormalPos]
@@ -96,7 +126,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   const showTools = () => { setView(''); requestAnimationFrame(() => wheel.current?.querySelector('[aria-label="مؤقت سريع"]')?.focus()) }
   const last = useRef({}); const toggle = useRef(null); const announced = useRef(null)
   useEffect(() => {
-    clearPick(); setBubbles(false); setRace(false); setView(''); setResult(''); last.current = {}
+    clearPick(); setBubbles(false); setRace(false); setStudentPicker(false); setView(''); setResult(''); last.current = {}
   }, [classId])
   useEffect(() => {
     if (ends === null) return
@@ -129,6 +159,9 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
     if (!el || !anchor) return
     const place = () => {
       const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight
+      const next = view === 'teams' ? teamOrbit(r, teams.length, innerWidth, innerHeight) : null
+      setOrbit(old => JSON.stringify(old) === JSON.stringify(next) ? old : next)
+      if (next) return
       const edge = 10, gap = 12
       const pin = (v, size, limit) => Math.max(edge, Math.min(limit - size - edge, v))
       let x, y
@@ -142,9 +175,10 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
     const ro = new ResizeObserver(place); ro.observe(el); ro.observe(anchor)
     addEventListener('resize', place); addEventListener('scroll', place, true)
     return () => { ro.disconnect(); removeEventListener('resize', place); removeEventListener('scroll', place, true) }
-  }, [active, open, view, full, pos, bubbles])
+  }, [active, open, view, full, pos, bubbles, teams.length])
   useEffect(() => { if (open && timerView) timerBack.current?.focus({preventScroll:true}) }, [open, timerView])
   if (!active) return null
+  if (studentPicker) return <BoardStudentPicker students={students} onAward={id=>onAward?.(classId,id)} onClose={returnToWheel}/>
   if (race) return <ClassRaceDraw students={students} onClose={returnToWheel}/>
   if (bubbles && students.length) return <BoardBubbleDraw students={students} onClose={returnToWheel}/>
   return <div ref={wheel} data-board-wheel dir="rtl" className={(pos ? "fixed" : "absolute") + " z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 " + (pos ? "" : "bottom-2 md:bottom-4 right-2 md:right-4")} style={{ ...(pos ? { left: pos.x, top: pos.y } : {}), ...(maxDisk ? { "--sc-wheel-max-disk": `${maxDisk}px` } : {}) }} onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
@@ -182,17 +216,20 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
         <button ref={collapse} type="button" aria-label="تصغير الأدوات السريعة" onClick={(e) => { if (e.detail === 0) close() }} onPointerDown={(e) => beginDrag(e, () => close())} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={() => { dragRef.current = null }} className={"sc-wheel-center absolute z-[2] left-1/2 grid min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-black text-white " + (timerView ? "sc-wheel-water-collapse top-[76%] text-xl" : "top-1/2 text-3xl")}>−</button>
       </div>
     </section>}
-    {open && ['pick', 'teams', 'timer'].includes(view) && createPortal(<div ref={controls} className="sc-wheel-floating-controls" dir="rtl" style={controlPos || {visibility:'hidden'}} data-leaving={leaving || undefined}>
+    {open && ['pick', 'teams', 'timer'].includes(view) && createPortal(<div ref={controls} className={'sc-wheel-floating-controls' + (view==='teams' ? ' sc-wheel-team-float' : '') + (view==='teams' && orbit ? ' sc-wheel-orbit' : '')} dir="rtl" style={view==='teams' && orbit ? undefined : controlPos || {visibility:'hidden'}} data-leaving={leaving || undefined}>
       {view === 'pick' && <div dir="rtl" className="sc-wheel-draw" data-board-quick-draw role="group" aria-label={`قرعة سريعة${className ? ` · ${className}` : ''}`} style={{'--sc-draw-color':drawColor}}>
         <div className="sc-wheel-draw-choices">
-          <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !students.length} onClick={() => { setOpen(false); setBubbles(true) }}><Ico n="m_class" size="1.18em" aria-hidden="true"/><span>اختر طالبًا</span></button>
+          <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !students.length} onClick={() => { setOpen(false); setStudentPicker(true) }}><Ico n="m_class" size="1.18em" aria-hidden="true"/><span>اختر طالبًا</span></button>
           <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !teams.length} onClick={() => pick('team', teams)}><Ico n="trophy" size="1.18em" aria-hidden="true"/><span>اختر فريقًا</span></button>
         </div>
-        <button type="button" data-board-open-race className="mt-2 min-h-11 w-full rounded-lg bg-blue-800 px-2 text-sm font-extrabold text-white disabled:opacity-50" disabled={!students.length || drawing} onClick={() => { setOpen(false); setRace(true) }}>سباق سيارات الفصل</button>
+        <div className="mt-2 flex flex-wrap gap-1">
+        <button type="button" className="min-h-11 flex-1 rounded-lg bg-blue-800 px-2 text-sm font-extrabold text-white disabled:opacity-50" disabled={!students.length || drawing} onClick={() => { setOpen(false); setBubbles(true) }}>قرعة الفقاعات</button>
+        <button type="button" data-board-open-race className="min-h-11 flex-1 rounded-lg bg-blue-800 px-2 text-sm font-extrabold text-white disabled:opacity-50" disabled={!students.length || drawing} onClick={() => { setOpen(false); setRace(true) }}>سباق سيارات الفصل</button>
+        </div>
         <output data-board-pick aria-live={drawing ? 'off' : 'polite'} data-spinning={drawing ? 'true' : undefined} className="sc-wheel-result block break-words text-center font-extrabold">{result || (!students.length && !teams.length ? 'لا طلاب أو فرق في الصف الحالي.' : '')}</output>
       </div>}
       {view === 'teams' && <div dir="rtl" className="sc-wheel-draw sc-wheel-side-group" data-board-quick-teams style={{'--sc-draw-color':sectorColor('teams')}}>
-        {teams.length ? <ul className="sc-wheel-team-circles" aria-label="نقاط الفرق">{teams.map(g => <li key={g.id} data-board-team-row className="sc-wheel-draw-choice sc-wheel-team-circle">
+        {teams.length ? <ul className="sc-wheel-team-circles" aria-label="نقاط الفرق">{teams.map((g,i) => <li key={g.id} data-board-team-row className="sc-wheel-draw-choice sc-wheel-team-circle" style={{'--sc-draw-color':teamColors[i%teamColors.length], ...(orbit?.[i] ? {left:orbit[i].x,top:orbit[i].y,width:orbit[i].size} : {})}}>
           <b className="sc-wheel-team-name" title={g.name}>{g.name}</b><bdi data-board-team-points className="tabular-nums">{g.points}</bdi>
           <div className="sc-wheel-team-actions">
             <button type="button" aria-label={`أضف نقطة إلى ${g.name}`} onClick={() => { addPoints(g.id, 1); cue('add') }}><bdi>+1</bdi></button>

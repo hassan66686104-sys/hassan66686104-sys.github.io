@@ -106,3 +106,10 @@
 .sc-wheel-floating-controls .sc-wheel-draw-choice:not(.sc-wheel-team-circle) { animation:none; }
 .sc-wheel-center,.sc-wheel-launch,.sc-wheel-water-clock { touch-action:none; cursor:grab; }
 .sc-wheel-center:active,.sc-wheel-launch:active,.sc-wheel-water-clock:active { cursor:grabbing; }
+.sc-wheel-team-float { background:transparent; box-shadow:none; border:0; }
+.sc-wheel-orbit { inset:0; max-width:none; max-height:none; padding:0; overflow:visible; pointer-events:none; }
+.sc-wheel-orbit [data-board-quick-teams] { animation:none; }
+.sc-wheel-orbit .sc-wheel-team-circles { display:contents; }
+.sc-wheel-orbit .sc-wheel-team-circle { position:absolute; translate:-50% -50%; pointer-events:auto; box-shadow:0 3px 10px #17255466; }
+.sc-wheel-team-circle .sc-wheel-team-actions button { min-width:36px; min-height:36px; }
+@media (pointer:coarse) { .sc-wheel-team-circle .sc-wheel-team-actions button { min-width:40px; min-height:40px; } }
