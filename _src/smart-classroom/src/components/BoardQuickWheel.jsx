@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { boardWheelCue as cue } from '../lib/sound'
 import './boardQuickWheel.css'
 import BoardBubbleDraw from './BoardBubbleDraw'
+import ClassRaceDraw from './ClassRaceDraw'
 import { Ico } from './Icon'
 
 const drawColor = '#a45229'
@@ -13,7 +14,8 @@ const sectorColor = id => choices.find(choice => choice[0] === id)?.[3]
 export default function BoardQuickWheel({ active, full, classId, className, students, teams, addPoints, onLens, onFocus }) {
   const [open, setOpen] = useState(false), [leaving, setLeaving] = useState(false), [view, setView] = useState('')
   const [bubbles, setBubbles] = useState(false)
-  const returnToWheel = () => { cue('close'); setBubbles(false); requestAnimationFrame(() => toggle.current?.focus()) }
+  const [race, setRace] = useState(false)
+  const returnToWheel = () => { cue('close'); setBubbles(false); setRace(false); requestAnimationFrame(() => toggle.current?.focus()) }
   const [drawing, setDrawing] = useState(false)
   const motion = useRef([]), closeTimer = useRef(null), collapse = useRef(null)
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -94,7 +96,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   const showTools = () => { setView(''); requestAnimationFrame(() => wheel.current?.querySelector('[aria-label="مؤقت سريع"]')?.focus()) }
   const last = useRef({}); const toggle = useRef(null); const announced = useRef(null)
   useEffect(() => {
-    clearPick(); setBubbles(false); setView(''); setResult(''); last.current = {}
+    clearPick(); setBubbles(false); setRace(false); setView(''); setResult(''); last.current = {}
   }, [classId])
   useEffect(() => {
     if (ends === null) return
@@ -143,6 +145,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
   }, [active, open, view, full, pos, bubbles])
   useEffect(() => { if (open && timerView) timerBack.current?.focus({preventScroll:true}) }, [open, timerView])
   if (!active) return null
+  if (race) return <ClassRaceDraw students={students} onClose={returnToWheel}/>
   if (bubbles && students.length) return <BoardBubbleDraw students={students} onClose={returnToWheel}/>
   return <div ref={wheel} data-board-wheel dir="rtl" className={(pos ? "fixed" : "absolute") + " z-[92] flex max-w-[calc(100%-1rem)] flex-col items-start gap-2 " + (pos ? "" : "bottom-2 md:bottom-4 right-2 md:right-4")} style={{ ...(pos ? { left: pos.x, top: pos.y } : {}), ...(maxDisk ? { "--sc-wheel-max-disk": `${maxDisk}px` } : {}) }} onPointerDown={e => e.stopPropagation()} onKeyDown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); close() } }}>
     {open && <section id="sc-board-quick-panel" aria-label="أدوات السبورة السريعة" data-leaving={leaving ? 'true' : undefined} className="sc-wheel-layout flex max-w-full flex-wrap items-end gap-2" dir="rtl">
@@ -185,6 +188,7 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
           <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !students.length} onClick={() => { setOpen(false); setBubbles(true) }}><Ico n="m_class" size="1.18em" aria-hidden="true"/><span>اختر طالبًا</span></button>
           <button type="button" className="sc-wheel-draw-choice" disabled={drawing || !teams.length} onClick={() => pick('team', teams)}><Ico n="trophy" size="1.18em" aria-hidden="true"/><span>اختر فريقًا</span></button>
         </div>
+        <button type="button" data-board-open-race className="mt-2 min-h-11 w-full rounded-lg bg-blue-800 px-2 text-sm font-extrabold text-white disabled:opacity-50" disabled={!students.length || drawing} onClick={() => { setOpen(false); setRace(true) }}>سباق سيارات الفصل</button>
         <output data-board-pick aria-live={drawing ? 'off' : 'polite'} data-spinning={drawing ? 'true' : undefined} className="sc-wheel-result block break-words text-center font-extrabold">{result || (!students.length && !teams.length ? 'لا طلاب أو فرق في الصف الحالي.' : '')}</output>
       </div>}
       {view === 'teams' && <div dir="rtl" className="sc-wheel-draw sc-wheel-side-group" data-board-quick-teams style={{'--sc-draw-color':sectorColor('teams')}}>

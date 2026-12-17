@@ -1,3 +1,5 @@
+import ClassRaceDraw from '../components/ClassRaceDraw'
+import BoardBubbleDraw from '../components/BoardBubbleDraw'
 import { useSystemReducedMotion, useTrioMotion } from '../lib/trioMotion'
 import QuickCoin from '../components/QuickCoin'
 import { classGradeCredit, gradeRuleKey, gradeRules, loadQuick, quickKey, quickValue, resetGradeRules, subscribeQuick } from '../lib/quickBalance'
@@ -767,7 +769,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
             <button className="block w-full pt-3.5 text-white text-lg font-extrabold active:opacity-90" style={{ background: '#1e293b', paddingBottom: 'max(env(safe-area-inset-bottom), 14px)' }} onClick={() => setTeam(null)}>تم</button>
           </div>
         </div>) })()}
-      {multi && <MultiPick students={sorted.filter((s) => !absent(s))} groups={idx.groups} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onClose={() => setMulti(false)} />}
+      {multi && <MultiPick wholeClass={idx.students} students={sorted.filter((s) => !absent(s))} groups={idx.groups} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onClose={() => setMulti(false)} />}
       {wheel && <StageWheel kind={wheel} setKind={setWheel} cls={cls} students={sorted.filter((s) => !absent(s))} groups={idx.groups} byGroup={byGroup.m} hist={hist} saveHist={saveHist} onPoint={(s) => addPoints(s, 1)} onTeamPoint={(g) => addTeam(g, 1)} onClose={() => setWheel(null)} />}
     </div>
   )
@@ -923,7 +925,8 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
 
 /* ================= speed challenge: N students from every team, or N from the whole class ================= */
 const LOCK0 = 900, LOCKGAP = 420
-function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
+function MultiPick({ students, wholeClass, groups, hist, saveHist, onPoint, onClose }) {
+  const [visualDraw, setVisualDraw] = useState(null)
   const [mode, setMode] = useState(() => localStorage.getItem('sc-multimode') || 'team') // team | class
   const [nT, setNT] = useState(() => Math.max(1, Math.min(20, Number(localStorage.getItem('sc-multin')) || 4)))
   const [nC, setNC] = useState(() => Math.max(1, Math.min(20, Number(localStorage.getItem('sc-multinc')) || 3)))
@@ -994,6 +997,12 @@ function MultiPick({ students, groups, hist, saveHist, onPoint, onClose }) {
           <button disabled={spin} className="h-10 px-2.5 shrink-0 rounded-xl text-white font-extrabold text-sm active:scale-95 disabled:opacity-60 inline-flex items-center gap-1" style={{ background: '#1f6fc5' }} onClick={draw}><Ico n="dice" size="1.1rem" />{picks ? 'سحب' : 'اسحب'}</button>
         </div>
       </div>
+      <div className="flex flex-wrap gap-2 border-b border-blue-100 bg-blue-50 p-2">
+        <button type="button" className="min-h-11 rounded-xl bg-white px-3 text-sm font-extrabold text-blue-900" disabled={spin || !wholeClass.length} onClick={() => setVisualDraw('bubbles')}>قرعة الفقاعات</button>
+        <button type="button" className="min-h-11 rounded-xl bg-white px-3 text-sm font-extrabold text-blue-900" disabled={spin || !wholeClass.length} onClick={() => setVisualDraw('race')}>سباق سيارات الفصل</button>
+      </div>
+      {visualDraw === 'race' && <ClassRaceDraw students={wholeClass} onClose={() => setVisualDraw(null)}/>}
+      {visualDraw === 'bubbles' && <div className="absolute inset-0 z-[97] bg-blue-50"><BoardBubbleDraw students={wholeClass.map(s=>({id:s.id,name:s.full_name}))} onClose={() => setVisualDraw(null)}/></div>}
       <div className="flex-1 overflow-y-auto p-3 flex flex-col">
         <div className="m-auto w-full">
         {!picks && <div className="text-center text-slate-500 px-6">اختر الطريقة والعدد ثم اضغط «اسحب». لا يتكرر الطالب حتى يُختار الجميع. بعد السحب اضغط على أسرع طالب ليحصل على نقطة.</div>}

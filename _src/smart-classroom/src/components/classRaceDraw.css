@@ -1,0 +1,8 @@
+.sc-class-race { isolation:isolate; }
+.sc-race-lane { display:grid; grid-template-columns:minmax(70px,24%) 1fr; align-items:center; gap:.35rem; min-height:29px; }
+.sc-race-track { height:24px; position:relative; background:linear-gradient(#e2e8f0 44%,#fff 44% 56%,#e2e8f0 56%); border-radius:.25rem; }
+.sc-race-track::after { content:""; position:absolute; inset:0 0 0 auto; width:8px; background:repeating-conic-gradient(#334155 0% 25%,#fff 0% 50%) 0/8px 8px; }
+.sc-race-car { position:absolute; inset:2px auto auto 0; color:var(--car-color); z-index:1; }
+.sc-race-go { animation:sc-race-drive var(--race-time) cubic-bezier(.43,.07,.33,1) both; }
+@keyframes sc-race-drive { to { left:calc(100% - 29px); } }
+@media (prefers-reduced-motion:reduce) { .sc-race-go { animation:none; left:calc(100% - 29px); } }
