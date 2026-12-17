@@ -1,6 +1,7 @@
 import { addBoardItems, closeBoardItem, loadBoardWorkspace, saveBoardLayout } from '../lib/boardStorage'
 import { toast } from '../lib/store'
 import BoardMagnifier from '../components/BoardMagnifier'
+import BoardContentZoom from '../components/BoardContentZoom'
 import BoardQuickWheel from '../components/BoardQuickWheel'
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react'
 
@@ -166,7 +167,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
         {items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
       <div style={{ width: W * scale, height: H * scale }}>
-        <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+        <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
           {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
           {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
           {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
@@ -325,8 +326,9 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
   const item = items.find((x) => x.id === cur) || items[0]
   const item2 = items.find((x) => x.id === cur2) || items[0]
   const focusItem = split ? (focusPane === 'a' ? item : item2) : item
-  useEffect(() => { setLens(false); setFocusRect(null) }, [cur, cur2, split, active, quickModel.classId])
+  useEffect(() => { setLens(false); setFocusRect(null) }, [cur, cur2, split, focusPane, active, quickModel.classId])
   const lensSupported = ['board','image','pptx'].includes(focusItem.kind)
+  const zoomSupported = ['site','video'].includes(focusItem.kind)
   const lensStage = { get current() { if (split) return paneApi.current[focusPane]?.stageEl() || null; return stage.current } }
   const closeLens = () => {setLens(false);requestAnimationFrame(() => wrap.current?.querySelector('[data-board-wheel-toggle]')?.focus())}
   const openLens = () => { setPanel(null); setLens(true) }
@@ -554,7 +556,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </div>}
         {!split && <>
         <div style={{ width: W * scale, height: H * scale }}>
-          <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+          <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
             {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
             {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
@@ -570,7 +572,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </div>
         </>}
         <div style={{display:lens ? 'none' : 'contents'}}><BoardQuickWheel active={active} full={full} {...quickModel} addPoints={changeTeam} onLens={openLens} onFocus={() => setFocusRect({ cx: 50, cy: 50, r: 14 })} /></div>
-        {lens && (lensSupported ? <BoardMagnifier stage={lensStage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">العدسة تعمل على السبورة والصور وعروض PowerPoint، ولا تعمل على هذا النوع من الملفات. <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
+        {lens && (lensSupported ? <BoardMagnifier stage={lensStage} onClose={closeLens} /> : zoomSupported ? <BoardContentZoom key={focusItem.id + focusPane} stage={lensStage} onClose={closeLens} /> : <div className="absolute inset-x-3 bottom-3 z-[94] rounded-xl bg-white p-3 text-center font-bold text-blue-950" dir="rtl" role="status">{focusItem.kind === 'pdf' ? 'لتكبير PDF، استخدم أزرار التكبير في عارض الملف.' : 'هذا الملف لا يعرض محتوى مرئيًا يمكن تكبيره هنا.'} <button type="button" className="min-h-11 px-3 underline" onClick={closeLens}>إغلاق</button></div>)}
         {focusRect && (() => {
           const W = focusSize.w, H = focusSize.h
           const rPx = focusRect.r / 100 * W, cxPx = focusRect.cx / 100 * W, cyPx = focusRect.cy / 100 * H
