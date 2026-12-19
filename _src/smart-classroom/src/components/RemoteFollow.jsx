@@ -13,15 +13,15 @@ const filteredGradeView=nav=>{
   try{return Boolean(localStorage.getItem('sc-gview-'+nav.classId))}catch{return true}
 }
 
-export default function FollowProjection({follow,local,exit}) {
+export default function FollowProjection({follow,local,exit,direct=false}) {
   const page=follow?.snap?.page, cls=local?.cls
   const allowed=page&&!follow.safe&&page!=='paused'&&local?.verified&&(page!=='board'||local.boardVisible)
   const liveBoard=allowed&&page==='board'
   if(liveBoard)return <div dir="rtl" data-follow-board className="fixed z-[150] bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-blue-200 bg-blue-950 px-3 py-1 text-xs font-bold text-white shadow"><span>يتابع الجوال</span> <button type="button" data-follow-display-stop className="min-h-9 px-2 underline" onClick={exit}>إيقاف</button></div>
-  return <section dir="rtl" data-follow-projection={allowed?page:'shield'} role="dialog" aria-modal="true" aria-label="عرض متابعة الجوال" className="fixed inset-0 z-[151] flex min-h-0 flex-col bg-slate-100 text-blue-950">
+  return <section dir="rtl" data-follow-projection={allowed?page:'shield'} role="dialog" aria-modal="true" aria-label={direct?'عرض من ريموت الفصل':'عرض متابعة الجوال'} className="fixed inset-0 z-[151] flex min-h-0 flex-col bg-slate-100 text-blue-950">
     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-blue-100 bg-white px-4 pb-2" style={{paddingTop:'max(.65rem,env(safe-area-inset-top))'}}>
-      <div><p className="text-xs font-bold text-blue-700">متابعة الجوال · عرض فقط</p><h2 className="text-2xl font-black">{allowed?names[page]:'شاشة العرض'}</h2>{allowed&&cls&&<p data-follow-class className="font-bold text-blue-900">{cls.name}</p>}</div>
-      <Btn data-follow-display-stop className="min-h-11" onClick={exit}>{follow.safe?'خروج من وضع العرض':'إيقاف المتابعة'}</Btn>
+      <div><p className="text-xs font-bold text-blue-700">{direct?'ريموت الفصل · عرض فقط':'متابعة الجوال · عرض فقط'}</p><h2 className="text-2xl font-black">{allowed?names[page]:'شاشة العرض'}</h2>{allowed&&cls&&<p data-follow-class className="font-bold text-blue-900">{cls.name}</p>}</div>
+      <Btn data-follow-display-stop className="min-h-11" onClick={exit}>{direct?'إخفاء لوحة العرض':follow.safe?'خروج من وضع العرض':'إيقاف المتابعة'}</Btn>
     </header>
     {!allowed?<div className="grid min-h-0 flex-1 place-items-center p-4 text-center"><div><h3 className="text-xl font-black">{follow.safe?'المتابعة متوقفة':'العرض مخفي'}</h3><p role="status" className="mt-2 font-bold text-slate-600">{follow.safe?'لا تظهر درجات أو بيانات على هذه الشاشة.':page==='paused'?'الصفحة المفتوحة على الجوال غير معروضة.':'الفصل أو البيانات غير متاحة على شاشة العرض.'}</p></div></div>
     :page==='grades'?<main className="min-h-0 flex-1 overflow-auto p-3 sm:p-5">
@@ -33,7 +33,7 @@ export default function FollowProjection({follow,local,exit}) {
       {page==='home'&&<div className="grid h-full place-items-center"><h3 className="text-4xl font-black">الفصل الذكي</h3></div>}
       {page==='class-list'&&<ul className="grid gap-3 sm:grid-cols-2">{local.classrooms.map(c=><li key={c.id} className="rounded-xl border border-blue-200 bg-white p-5 text-xl font-black">{c.name}</li>)}</ul>}
       {page==='class'&&<ul className="grid gap-3 sm:grid-cols-3">{local.students.map(s=><li key={s.id} className="rounded-xl border border-blue-200 bg-white p-4 text-lg font-bold">{s.full_name}</li>)}</ul>}
-      {page==='teams'&&<ul className="grid gap-3 sm:grid-cols-2">{local.groups.map(g=><li key={g.id} className="flex items-center justify-between rounded-xl border border-blue-200 bg-white p-5"><strong>{g.name}</strong><span>{Number(g.points)||0} نقطة</span></li>)}</ul>}
+      {page==='teams'&&<ul className="sc-responsive-team-grid grid gap-3">{local.groups.map(g=><li key={g.id} className="flex items-center justify-between rounded-xl border border-blue-200 bg-white p-5"><strong>{g.name}</strong><span>{Number(g.points)||0} نقطة</span></li>)}</ul>}
     </main>}
   </section>
 }
@@ -114,5 +114,6 @@ export function useRemoteFollow({enabled,session,ready,send,navigation,loadProje
     if(incoming.current){post({t:'follow:stop',id:incoming.current.id});safe()}
     else {leaveToHome?.();setProject(null)}
   }
-  return {receive,project,review,setReview,begin,sending,feedback,stopPhone,stopDisplay}
+  const dismissShield=()=>{if(!incoming.current)setProject(null)}
+  return {receive,project,review,setReview,begin,sending,feedback,stopPhone,stopDisplay,dismissShield}
 }

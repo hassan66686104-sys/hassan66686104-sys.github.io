@@ -7,6 +7,7 @@ import RemoteParticipation from './RemoteParticipation'
 import { useRemoteLiveSurface } from './RemoteLiveSurface'
 import FollowProjection,{useRemoteFollow} from './RemoteFollow'
 import {RemotePairQr,RemotePairScanner} from './RemotePairQr'
+import RemoteDisplayButtons,{useRemoteDisplayViews} from './RemoteDisplayViews'
 
 const commands = [ ['next','الشريحة التالية'],['previous','الشريحة السابقة'],['pick','اختيار عشوائي'],['whiteboard','السبورة'],['volume_up','رفع الصوت'],['volume_down','خفض الصوت'] ]
 const errors = {
@@ -18,12 +19,13 @@ const errors = {
 }
 const results = {ok:'تم على شاشة العرض.',boundary:'وصلت إلى أول أو آخر شريحة.',no_slides:'افتح عرض باوربوينت على شاشة العرض أولًا.',no_students:'اختر صفًا فيه طلاب على شاشة العرض.',busy:'أغلق النافذة المفتوحة على شاشة العرض أولًا.',hidden:'أظهر صفحة الفصل الذكي على شاشة العرض ثم حاول مرة أخرى.',error:'لم تنفّذ شاشة العرض الأمر.'}
 const cleanCode=v=>v.replace(/[٠-٩]/g,x=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(x))).replace(/[۰-۹]/g,x=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(x))).toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,8)
-export default function DisplayRemote({ menu, onMenu, execute, points, dismissDraw, liveSurface, laserEnabled, followEnabled, qrEnabled, navigation, loadProjection, applyBoard, leaveToHome }) {
+export default function DisplayRemote({ menu, onMenu, execute, points, dismissDraw, liveSurface, laserEnabled, followEnabled, qrEnabled, directViewsEnabled, onViewAction, directClasses, navigation, loadProjection, applyBoard, leaveToHome }) {
   const [pointMenu,setPointMenu]=useState(false)
   const [scanning,setScanning]=useState(false),[scanned,setScanned]=useState(false)
   useEffect(()=>{if(!menu)setScanning(false)},[menu])
   const [mode,setMode]=useState(null),[pairCode,setPairCode]=useState(''),[data,setData]=useState(null),[row,setRow]=useState(null)
   const [connected,setConnected]=useState(false),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[awaiting,setAwaiting]=useState(null),[pinExpired,setPinExpired]=useState(false)
+  const resetDirect=useRef(null)
   const lastRow=useRef(null), session=useRef(null), dispatch=useRef(execute), lock=useRef(false), waitId=useRef(null), timer=useRef(null)
   dispatch.current=execute
   const clearAwait=()=>{clearTimeout(timer.current);waitId.current=null;setAwaiting(null)}
@@ -63,6 +65,7 @@ export default function DisplayRemote({ menu, onMenu, execute, points, dismissDr
         const cmd=await remoteCall('claim',data,null,next.seq).catch(()=>null)
         if(!live()||!cmd?.command) return
         let verdict
+        if(['pick','whiteboard'].includes(cmd.command))resetDirect.current?.()
         try { verdict=document.visibilityState==='hidden'?'hidden':await dispatch.current(cmd.command) } catch {verdict='error'}
         if(live()) await remoteCall('ack',data,results[verdict]?verdict:'error',cmd.seq).catch(()=>{})
       }
@@ -113,13 +116,16 @@ export default function DisplayRemote({ menu, onMenu, execute, points, dismissDr
       },8000)
     } catch {setNote(errors.network)} finally {lock.current=false;setBusy(false)}
   }
-  const followIncoming=useRef(null)
-  const surface=useRemoteLiveSurface({session:data,readyForPair:Boolean(connected&&row?.paired),enabled:liveSurface,laserEnabled,onFollowMessage:m=>followIncoming.current?.(m),onDismiss:dismissDraw,onNotice:setNote})
+  const followIncoming=useRef(null),viewIncoming=useRef(null)
+  const surface=useRemoteLiveSurface({session:data,readyForPair:Boolean(connected&&row?.paired),enabled:liveSurface,laserEnabled,onFollowMessage:m=>{if(m.t==='follow:start')resetDirect.current?.();followIncoming.current?.(m)},onViewMessage:m=>viewIncoming.current?.(m),onBeginDisplay:()=>resetDirect.current?.(),onDismiss:dismissDraw,onNotice:setNote})
   const follow=useRemoteFollow({enabled:followEnabled,session:data,ready:surface.ready,send:surface.send,navigation,loadProjection,applyBoard,leaveToHome,onCloseMenu:()=>onMenu(false),onNotice:setNote})
-  followIncoming.current=follow.receive
+  const direct=useRemoteDisplayViews({enabled:directViewsEnabled,session:data,ready:surface.ready,send:surface.send,onAction:snap=>{const result=onViewAction?.(snap);if(result==='ok')follow.dismissShield();return result},onNotice:setNote,isDisplayBusy:()=>surface.visible||surface.laser.open||Boolean(follow.project&&!follow.project.safe)})
+  followIncoming.current=follow.receive;viewIncoming.current=direct.receive;resetDirect.current=direct.hide
+  const activeClass=directClasses?.find(c=>c.id===navigation?.selectedClassId)
   return createPortal(<div className="relative z-[130] no-print">
     {data?.role==='display'&&!menu&&<button type="button" data-remote-indicator onClick={()=>onMenu(true)} className="fixed z-[69] top-2 left-1/2 -translate-x-1/2 rounded-full border border-blue-200 bg-blue-950 px-3 py-1 text-xs font-bold text-white shadow-lg" style={{top:'max(.5rem,env(safe-area-inset-top))'}}>{connected?(row?.paired?'الريموت متصل':pinExpired?'انتهت صلاحية الرمز':'بانتظار الريموت'):'اتصال الريموت متوقف'}</button>}
     {follow.project&&<FollowProjection follow={follow.project} local={loadProjection?.(follow.project.snap)} exit={follow.stopDisplay}/>}
+    {direct.projection&&<FollowProjection direct follow={direct.projection} local={loadProjection?.(direct.projection.snap)} exit={direct.hide}/>}
     {follow.sending&&!menu&&<div dir="rtl" data-remote-follow-active className="fixed z-[150] top-2 left-1/2 -translate-x-1/2 rounded-xl border border-blue-200 bg-blue-950 px-2 text-xs font-bold text-white shadow" style={{top:'max(.5rem,env(safe-area-inset-top))'}}><span role="status">{follow.feedback}</span> <button className="min-h-10 px-1 underline" type="button" data-remote-follow-stop onClick={follow.stopPhone}>إيقاف المتابعة</button></div>}
     {surface.overlay}
     {surface.laser.overlay}
@@ -134,7 +140,7 @@ export default function DisplayRemote({ menu, onMenu, execute, points, dismissDr
           <Btn data-remote-pair type="submit" disabled={scanning||busy||pairCode.length!==8} variant="primary">اقتران</Btn></form>}
         {data?.role==='display'&&<div className="space-y-3"><p>{row?.paired?'هذه الشاشة مقترنة. أغلق هذه النافذة واعرض الشرائح أو السبورة كالمعتاد.':pinExpired?'انتهت صلاحية الرمز. أنهِ الاقتران ثم أظهر رمزًا جديدًا.':'امسح رمز QR أو أدخل الرمز على الجوال. الرمز يقبل مرة واحدة وينتهي بعد خمس دقائق.'}</p>{!row?.paired&&!pinExpired&&<>{qrEnabled&&<RemotePairQr code={data.code}/>}<output data-remote-code className="block rounded-2xl bg-blue-950 p-3 text-center font-mono text-3xl font-black tracking-widest text-white" dir="ltr">{data.code}</output></>}{!connected&&<p>جارٍ الاتصال بشاشة العرض…</p>}</div>}
         {data?.role==='phone'&&pointMenu&&points&&connected&&row?.paired&&<RemoteParticipation classrooms={points.classrooms} roster={points.roster} onAward={r=>connected&&row?.paired?points.award(r):'offline'} onBack={()=>setPointMenu(false)}/>}
-        {data?.role==='phone'&&(!pointMenu||!connected||!row?.paired)&&<><p>{connected?'مقترن بالشاشة التي اخترتها. افتح عرض الباوربوينت عليها لتقليب الشرائح.':'جارٍ الاتصال بشاشة العرض…'}</p><div className="grid grid-cols-2 gap-2">{commands.map(([key,label])=><button key={key} type="button" data-remote-command={key} disabled={!connected||busy||awaiting!==null} className="min-h-14 rounded-xl border border-blue-300 bg-blue-50 p-2 font-extrabold text-blue-950 disabled:opacity-50" onClick={()=>send(key)}>{label}</button>)}</div><p className="text-xs text-slate-600">الصوت يتحكم بصوت الفصل الذكي على الشاشة، وليس بصوت الجهاز.</p>{liveSurface&&<div className="grid grid-cols-2 gap-2"><Btn data-remote-start-ink disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={surface.begin}>كتابة مباشرة</Btn><Btn data-remote-dismiss disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={surface.dismiss}>إغلاق نتيجة القرعة</Btn></div>}{laserEnabled&&<Btn data-remote-laser-start disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={surface.laser.start}>مؤشر ليزر</Btn>}{followEnabled&&<div className="space-y-2">{follow.sending?<Btn data-remote-follow-stop onClick={follow.stopPhone}>إيقاف متابعة الجوال</Btn>:follow.review?<div data-remote-follow-review className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold"><p>عند فتح الدرجات واختيار «الكل»، ستظهر أسماء الطلاب ودرجاتهم على الشاشة المختارة. لا تُعرض جهات الاتصال أو الإعدادات أو النوافذ الخاصة.</p><div className="mt-2 flex gap-2"><Btn data-remote-follow-begin variant="primary" disabled={!surface.ready} onClick={follow.begin}>بدء المتابعة</Btn><Btn onClick={()=>follow.setReview(false)}>إلغاء</Btn></div></div>:<Btn data-remote-follow-review-open disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={()=>follow.setReview(true)}>متابعة الجوال</Btn>}</div>}{points&&<Btn data-remote-open-points disabled={!connected||!row?.paired} onClick={()=>{setNote('');setPointMenu(true)}}>نقاط المشاركة</Btn>}</>}
+        {data?.role==='phone'&&(!pointMenu||!connected||!row?.paired)&&<><p>{connected?'مقترن بالشاشة التي اخترتها. افتح عرض الباوربوينت عليها لتقليب الشرائح.':'جارٍ الاتصال بشاشة العرض…'}</p>{directViewsEnabled&&<RemoteDisplayButtons classrooms={directClasses||[]} currentClass={activeClass} canSend={surface.ready&&!surface.working&&!follow.sending&&!direct.busy&&!busy&&awaiting===null} send={direct.show}/>}<div className="grid grid-cols-2 gap-2">{commands.map(([key,label])=><button key={key} type="button" data-remote-command={key} disabled={!connected||busy||awaiting!==null} className="min-h-14 rounded-xl border border-blue-300 bg-blue-50 p-2 font-extrabold text-blue-950 disabled:opacity-50" onClick={()=>send(key)}>{label}</button>)}</div><p className="text-xs text-slate-600">الصوت يتحكم بصوت الفصل الذكي على الشاشة، وليس بصوت الجهاز.</p>{liveSurface&&<div className="grid grid-cols-2 gap-2"><Btn data-remote-start-ink disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={surface.begin}>كتابة مباشرة</Btn><Btn data-remote-dismiss disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={surface.dismiss}>إغلاق نتيجة القرعة</Btn></div>}{laserEnabled&&<Btn data-remote-laser-start disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={surface.laser.start}>مؤشر ليزر</Btn>}{followEnabled&&<div className="space-y-2">{follow.sending?<Btn data-remote-follow-stop onClick={follow.stopPhone}>إيقاف متابعة الجوال</Btn>:follow.review?<div data-remote-follow-review className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold"><p>عند فتح الدرجات واختيار «الكل»، ستظهر أسماء الطلاب ودرجاتهم على الشاشة المختارة. لا تُعرض جهات الاتصال أو الإعدادات أو النوافذ الخاصة.</p><div className="mt-2 flex gap-2"><Btn data-remote-follow-begin variant="primary" disabled={!surface.ready} onClick={follow.begin}>بدء المتابعة</Btn><Btn onClick={()=>follow.setReview(false)}>إلغاء</Btn></div></div>:<Btn data-remote-follow-review-open disabled={!surface.ready||surface.working||busy||awaiting!==null} onClick={()=>follow.setReview(true)}>متابعة الجوال</Btn>}</div>}{points&&<Btn data-remote-open-points disabled={!connected||!row?.paired} onClick={()=>{setNote('');setPointMenu(true)}}>نقاط المشاركة</Btn>}</>}
         {!pointMenu&&<p role="status" data-remote-status className="min-h-6 font-bold text-blue-950">{awaiting!==null?'بانتظار تأكيد شاشة العرض…':note}</p>}
         {data?<Btn data-remote-end disabled={busy} onClick={end}>إنهاء الاقتران</Btn>:mode&&<Btn disabled={busy} onClick={()=>{setMode(null);setNote('');setScanning(false);setScanned(false)}}>رجوع</Btn>}
       </div>

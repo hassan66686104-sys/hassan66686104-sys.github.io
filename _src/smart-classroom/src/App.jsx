@@ -314,6 +314,18 @@ function AppInner() {
     if(snap.classId&&cls?.id!==snap.classId)setClassId(snap.classId)
     if(tab!=='board')setTab('board')
   }
+  const remoteViewAction = snap => {
+    if (st.demo || !st.user || st.status!=='ready' || st.online===false) return 'offline'
+    if (remoteMenu || menu || gear || studentId || classModal || addOpen || clsMenu || ttOpen || projector || lpick || gradeIntent || tools || document.querySelector('[data-sc-private-modal]')) return 'busy'
+    if (snap.page==='timer') {
+      const exact=st.data.sc_classrooms.get(classId)
+      if(!exact||exact.owner_id!==st.user.id)return 'missing'
+      if (['grades','contacts','reports','settings','data'].includes(tab)) setTab('classes')
+      setTimerOpen(true);return 'ok'
+    }
+    if(snap.page!=='home'&&!followProjection(snap).verified)return 'missing'
+    setTimerOpen(false);setTab('classes');return 'ok'
+  }
   const addRemoteParticipation = review => {
     if(st.demo || !st.user || !st.online || st.status!=='ready') return 'offline'
     const cls=st.data.sc_classrooms.get(review.classId)
@@ -532,7 +544,7 @@ function AppInner() {
           </aside>
         </div>
       )}
-      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} dismissDraw={remoteDismissDraw} liveSurface={import.meta.env.VITE_SC_REMOTE_LIVE_SURFACE==='1'} laserEnabled={import.meta.env.VITE_SC_REMOTE_LASER==='1'} followEnabled={import.meta.env.VITE_SC_REMOTE_FOLLOW==='1'} qrEnabled={import.meta.env.VITE_SC_REMOTE_QR==='1'} navigation={{tab,classId:cls?.id,blocked:Boolean(remoteMenu||menu||gear||studentId||classModal||addOpen||ttOpen||projector||lpick||clsMenu||gradeIntent)}} loadProjection={followProjection} applyBoard={applyFollowBoard} leaveToHome={()=>{setStudentId(null);setTab('classes')}} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
+      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} dismissDraw={remoteDismissDraw} liveSurface={import.meta.env.VITE_SC_REMOTE_LIVE_SURFACE==='1'} laserEnabled={import.meta.env.VITE_SC_REMOTE_LASER==='1'} followEnabled={import.meta.env.VITE_SC_REMOTE_FOLLOW==='1'} qrEnabled={import.meta.env.VITE_SC_REMOTE_QR==='1'} directViewsEnabled={import.meta.env.VITE_SC_REMOTE_DIRECT_VIEWS==='1'} onViewAction={remoteViewAction} directClasses={classrooms.filter(c=>c.owner_id===st.user.id)} navigation={{tab,classId:cls?.id,selectedClassId:classId,blocked:Boolean(remoteMenu||menu||gear||studentId||classModal||addOpen||ttOpen||projector||lpick||clsMenu||gradeIntent)}} loadProjection={followProjection} applyBoard={applyFollowBoard} leaveToHome={()=>{setStudentId(null);setTab('classes')}} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
       <Timetable key={st.demo ? "demo" : st.user?.id || "signed-out"} owner={st.demo ? null : st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
@@ -560,7 +572,7 @@ function AppInner() {
       )}
       {lpick && idx && <ListPicker students={idx.students} onClose={() => setLpick(false)} />}
       {cls && timerOpen && (
-        <div className="fixed inset-0 z-[70] grid place-items-center p-4 bg-black/55 backdrop-blur-sm no-print" onClick={() => setTimerOpen(false)}>
+        <div data-sc-class-timer className="fixed inset-0 z-[70] grid place-items-center p-4 bg-black/55 backdrop-blur-sm no-print" onClick={() => setTimerOpen(false)}>
           <div className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-4 pop-in" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3"><button onClick={() => setTimerOpen(false)} className="w-9 h-9 rounded-full bg-slate-100 text-lg">✕</button><div className="font-bold text-lg">⏱️ المؤقت · {cls.name}</div></div>
             <Timer cls={cls} big />

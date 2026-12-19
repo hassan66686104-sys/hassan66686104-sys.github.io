@@ -19,7 +19,7 @@ function stroke(surface, data) {
 }
 const clear=c=>c?.getContext('2d')?.clearRect(0,0,W,H)
 
-export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,onFollowMessage,onDismiss,onNotice}) {
+export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,onFollowMessage,onViewMessage,onBeginDisplay,onDismiss,onNotice}) {
   const [ready,setReady]=useState(false),[working,setWorking]=useState(false),[visible,setVisible]=useState(false),[inking,setInking]=useState(false)
   const [color,setColor]=useState(inks[0]),[warning,setWarning]=useState('')
   const wire=useRef(null), active=useRef(null), canvas=useRef(null), pending=useRef(null), lock=useRef(null), press=useRef(null), flushTimer=useRef(null), helloTimer=useRef(null), dismissMemo=useRef(new Map())
@@ -33,6 +33,8 @@ export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,
   const laser=usePairedLaser({enabled:laserEnabled&&enabled,session,ready,send,onNotice})
   const laserReceive=useRef(laser.receive);laserReceive.current=laser.receive
   const followReceive=useRef(onFollowMessage);followReceive.current=onFollowMessage
+  const viewsReceive=useRef(onViewMessage);viewsReceive.current=onViewMessage
+  const onBegin=useRef(onBeginDisplay);onBegin.current=onBeginDisplay
   useEffect(()=>{
     if(!enabled || !session || !readyForPair)return
     let ended=false, transport
@@ -41,6 +43,7 @@ export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,
       if(ended || !m || m.v!==1 || m.from===role || !['phone','display'].includes(m.from) || !idOK(m.id))return
       if(typeof m.t==='string'&&m.t.startsWith('laser:')){laserReceive.current(m);return}
       if(typeof m.t==='string'&&m.t.startsWith('follow:')){followReceive.current?.(m);return}
+      if(typeof m.t==='string'&&m.t.startsWith('views:')){viewsReceive.current?.(m);return}
       if(!commands.has(m.t))return
       if(role==='display' && m.t==='dismiss') {
         if(dismissMemo.current.has(m.id)){own({t:'dismissed',id:m.id,result:dismissMemo.current.get(m.id)});return}
@@ -62,7 +65,7 @@ export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,
       if(role==='display' && m.t==='begin') {
         if(document.hidden){own({t:'lost',id:m.id});return}
         if(active.current?.id===m.id)return
-        clean();active.current={id:m.id,seq:0,last:Date.now()};setWarning('');setVisible(true)
+        onBegin.current?.();clean();active.current={id:m.id,seq:0,last:Date.now()};setWarning('');setVisible(true)
         // Acknowledge once the surface exists so the first mark is never lost during mount.
         requestAnimationFrame(()=>requestAnimationFrame(()=>{if(active.current?.id===m.id&&!ended)own({t:canvas.current?'ready':'lost',id:m.id})}))
         return
