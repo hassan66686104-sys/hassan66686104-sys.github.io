@@ -789,3 +789,13 @@ html[dir=ltr] .sc-metric-slide { --sc-metric-offset:22%; }
 .sc-shop-coin { width:9px; height:9px; background:#f3bf37; border:1px solid #9c640e; border-radius:50%; box-shadow:inset 0 0 0 1px #ffe37c; }
 .sc-shop-details { display:flex; flex-direction:column; gap:4px; padding:0 7px; overflow-wrap:anywhere; }
 .sc-shop-buy { margin:auto 6px 6px; min-height:36px; }
+
+/* Phone stays single-column; tablet-wide team screens use two or four readable cards. */
+.sc-responsive-team-grid { grid-template-columns:repeat(1,minmax(0,1fr)); }
+.sc-responsive-team-grid > * { min-width:0; }
+@media (min-width: 600px) {
+  .sc-responsive-team-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (min-width: 1160px) {
+  .sc-responsive-team-grid:has(> :nth-child(4)) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}

@@ -558,7 +558,6 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       <div>{list.length ? list.map((s) => row(s, mode !== 'small')) : <div className="text-xs text-white/70 p-3">لا يوجد طلاب</div>}</div>
     </div>
   )
-  const cols = mode === 'small' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : mode === 'badges' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2' : 'grid-cols-1 max-w-2xl mx-auto'
   const groupsToShow = idx.groups
 
   const Item = ({ icon, text, onClick, right, danger }) => (
@@ -574,7 +573,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
         {idx.students.length === 0 ? <div className="text-center py-14"><div className="text-slate-700 font-bold mb-1">هذا الفصل لا يضم طلابًا بعد</div><div className="text-sm text-slate-500 mb-4">ارفع ملف Excel أو أضف الطلاب يدويًا</div><button onClick={() => window.dispatchEvent(new Event('sc-add-students'))} className="glossy pressable rounded-2xl px-6 py-3.5 text-white text-lg font-extrabold shadow-lg" style={{ background: jewel('#1f6fc5'), minHeight: 52 }}>＋ إضافة طلاب</button></div>
           : idx.groups.length === 0 && mode !== 'name' ? <div className="text-center text-slate-600 py-16">لا توجد فرق بعد. اضغط «إنشاء فرق» لتقسيم الطلاب.<div className="mt-3"><button onClick={() => setTab('groups')} className="rounded-lg bg-slate-800 text-white px-4 py-2 text-sm">إنشاء فرق</button></div></div>
           : mode === 'name' ? <div className="max-w-2xl mx-auto rounded-lg border border-slate-200 overflow-hidden">{sorted.map((s) => row(s))}</div>
-          : <FitBox dep={groupsToShow.length + ':' + mode + ':' + idx.students.length}><div className={`grid gap-3 ${cols}`}>{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div></FitBox>}
+          : <FitBox dep={groupsToShow.length + ':' + mode + ':' + idx.students.length}><div data-team-grid className="sc-responsive-team-grid grid gap-3">{groupsToShow.map((g) => card(g, byGroup.m.get(g.id) || []))}{byGroup.none.length > 0 && card(null, byGroup.none)}</div></FitBox>}
       </div>
 
       {pickChoose && (
