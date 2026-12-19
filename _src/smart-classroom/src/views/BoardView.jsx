@@ -1,4 +1,5 @@
 import { installPptxReveal, handlePptxReveal } from '../lib/pptxReveal'
+import { registerSlideMouse } from '../lib/slideMouseActions'
 import { addBoardItems, closeBoardItem, loadBoardWorkspace, saveBoardLayout } from '../lib/boardStorage'
 import { toast } from '../lib/store'
 import BoardMagnifier from '../components/BoardMagnifier'
@@ -120,6 +121,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
     slideRef.current = { i: p.currentIndex, n: p.slideCount }; setSlide({ ...slideRef.current })
     loadCv()
   }
+  useEffect(()=>registerSlideMouse(stage.current,{host:()=>pptHost.current,present:()=>item.kind==='pptx'&&!busy,position:()=>slideRef.current,go}))
   const drawing = useRef(null), tapInfo = useRef(null), hlSnap = useRef(null), hlPts = useRef(null)
   const pt = (e) => { const r = cv.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H] }
   const setStroke = (x) => { x.lineCap = x.lineJoin = 'round'; x.globalAlpha = tool === 'hl' ? hlAlpha / 100 : 1; x.lineWidth = tool === 'eraser' ? esize : tool === 'hl' ? size * 3 : size; x.strokeStyle = tool === 'hl' ? hlColor : color; x.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over' }
@@ -169,7 +171,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
         {items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
       <div style={{ width: W * scale, height: H * scale }}>
-        <div ref={stage} data-board-stage data-board-pointable={item.kind==='board'?'board':item.kind==='pptx'&&slide.n>0?'pptx':undefined} style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+        <div ref={stage} data-board-stage data-slide-mouse-page={item.kind==='pptx'?item.id+':'+slide.i:undefined} data-board-pointable={item.kind==='board'?'board':item.kind==='pptx'&&slide.n>0?'pptx':undefined} style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
           {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
           {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
           {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
@@ -527,6 +529,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
     <button onClick={onClick} aria-label={label} title={label} className="pressable shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full grid place-items-center" style={{ background: on ? 'linear-gradient(160deg,#3b82d6,#1f6fc5)' : 'rgba(255,255,255,.86)', color: on ? '#fff' : '#1f6fc5', border: on ? '1.5px solid rgba(255,255,255,.65)' : '1.5px solid rgba(37,99,235,.28)', boxShadow: on ? '0 3px 10px rgba(31,111,197,.35), inset 0 1px 0 rgba(255,255,255,.4)' : '0 2px 8px rgba(18,60,115,.14), inset 0 1px 0 rgba(255,255,255,.9)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', transition: 'background .15s, color .15s, box-shadow .15s', ...c }}>{children}</button>
   )
 
+  useEffect(()=>registerSlideMouse(stage.current,{host:()=>pptHost.current,present:()=>active&&!split&&item.kind==='pptx'&&!busy,position:()=>slideRef.current,go}))
   return (
     <div ref={shellRef} className="sc-board-shell flex flex-col gap-2" data-wide-slide={!full && !split && item.kind === 'pptx' ? 'true' : undefined} style={full ? { position: 'fixed', inset: 0, zIndex: 90, background: '#000', padding: 0 } : { height: 'var(--sc-board-work-height, calc(100dvh - 125px))', maxHeight: 'max(195px, calc(100dvh - var(--hdr-h, 70px) - var(--sc-normal-top-inset, 0px) - var(--tb, 0px) - 5px))', minHeight: 'min(360px, max(195px, calc(100dvh - var(--hdr-h, 70px) - 5px)))', padding: '6px 6px 0' }} dir="rtl">
       <div ref={toolbar} className={"flex items-center gap-2 pb-1 shrink-0 " + (full ? "flex-wrap" : "overflow-x-auto")} style={full ? (tools ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 95, background: 'rgba(17,24,39,.94)', padding: `${TOP} calc(112px + env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px))` } : { display: 'none' }) : undefined}>
@@ -575,7 +578,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </div>}
         {!split && <>
         <div style={{ width: W * scale, height: H * scale }}>
-          <div ref={stage} data-board-stage data-board-pointable={item.kind==='board'?'board':item.kind==='pptx'&&slide.n>0?'pptx':undefined} style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+          <div ref={stage} data-board-stage data-slide-mouse-page={item.kind==='pptx'?item.id+':'+slide.i:undefined} data-board-pointable={item.kind==='board'?'board':item.kind==='pptx'&&slide.n>0?'pptx':undefined} style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
             {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
             {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}

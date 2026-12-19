@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Btn } from './ui'
 import { connectRemoteSurface } from '../lib/remoteSurface'
 import { usePairedLaser } from './RemoteLaser'
+import useRemoteSlideMouse from './RemoteSlideMouse'
 
 const W=1200,H=900
 const inks=['#142440','#1d4ed8','#b91c1c','#047857','erase']
@@ -19,7 +20,7 @@ function stroke(surface, data) {
 }
 const clear=c=>c?.getContext('2d')?.clearRect(0,0,W,H)
 
-export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,onFollowMessage,onViewMessage,onBeginDisplay,onDismiss,onNotice}) {
+export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,mouseEnabled,onFollowMessage,onViewMessage,onBeginDisplay,onDismiss,onNotice}) {
   const [ready,setReady]=useState(false),[working,setWorking]=useState(false),[visible,setVisible]=useState(false),[inking,setInking]=useState(false)
   const [color,setColor]=useState(inks[0]),[warning,setWarning]=useState('')
   const wire=useRef(null), active=useRef(null), canvas=useRef(null), pending=useRef(null), lock=useRef(null), press=useRef(null), flushTimer=useRef(null), helloTimer=useRef(null), dismissMemo=useRef(new Map())
@@ -31,6 +32,8 @@ export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,
   const send=useCallback(payload=>wire.current?.send({v:1,...payload})||Promise.resolve(false),[])
   const halt=useCallback((message='')=>{clean();if(message)onNoticeRef.current?.(message)},[clean])
   const laser=usePairedLaser({enabled:laserEnabled&&enabled,session,ready,send,onNotice})
+  const mouse=useRemoteSlideMouse({enabled:mouseEnabled&&enabled,session,ready,send,onNotice})
+  const mouseReceive=useRef(mouse.receive);mouseReceive.current=mouse.receive
   const laserReceive=useRef(laser.receive);laserReceive.current=laser.receive
   const followReceive=useRef(onFollowMessage);followReceive.current=onFollowMessage
   const viewsReceive=useRef(onViewMessage);viewsReceive.current=onViewMessage
@@ -41,6 +44,7 @@ export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,
     const role=session.role, own=payload=>send({from:role,...payload})
     const receive=async m=>{
       if(ended || !m || m.v!==1 || m.from===role || !['phone','display'].includes(m.from) || !idOK(m.id))return
+      if(typeof m.t==='string'&&m.t.startsWith('mouse:')){mouseReceive.current(m);return}
       if(typeof m.t==='string'&&m.t.startsWith('laser:')){laserReceive.current(m);return}
       if(typeof m.t==='string'&&m.t.startsWith('follow:')){followReceive.current?.(m);return}
       if(typeof m.t==='string'&&m.t.startsWith('views:')){viewsReceive.current?.(m);return}
@@ -161,5 +165,5 @@ export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,
       {phone&&warning&&<div role="status" className="pointer-events-none absolute rounded-xl bg-blue-950 px-4 py-2 font-bold text-white">{warning}</div>}
     </main>
   </section>:null
-  return {ready,working,visible,begin,dismiss,overlay,laser,send}
+  return {ready,working,visible,begin,dismiss,overlay,laser,mouse,send}
 }

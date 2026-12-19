@@ -5,12 +5,13 @@ import {clipLaserRect,describeLaserLayout,isLaserSpec,LASER_GRID,laserHit,mapped
 const idOK=id=>typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)
 const types=new Set(['laser:open','laser:layout','laser:point','laser:pulse','laser:close'])
 const HOLD_MS=1050, EXPIRE_MS=12000
-const layoutOf=()=>{
+export const pairedPointerLayout=(onlyKind)=>{
   if(document.hidden)return null
   const screen={left:0,top:0,right:innerWidth,bottom:innerHeight}
   const root=document.fullscreenElement||document
   const parts=[]
   for(const node of root.querySelectorAll('[data-board-stage][data-board-pointable]')) {
+    if(onlyKind&&node.dataset.boardPointable!==onlyKind)continue
     const viewport=node.closest('[data-board-viewport]'),pane=node.closest('[data-board-pane]')
     if(!viewport||!node.getClientRects().length)continue
     const viewportRect=viewport.getBoundingClientRect()
@@ -32,7 +33,7 @@ export function usePairedLaser({enabled,session,ready,send,onNotice}){
   const reset=useCallback(()=>{clearTimeout(probeTimer.current);probeTimer.current=null;current.current=null;drag.current=null;setOpen(false);setPending(false);setSpec(null);clearDisplay();clearPhone()},[clearDisplay,clearPhone])
   const message=useCallback(payload=>send({from:mode,...payload}),[send,mode])
   const updateDisplay=useCallback((live,forced=false)=>{
-    const geometry=layoutOf()
+    const geometry=pairedPointerLayout()
     live.geometry=geometry
     const next=JSON.stringify(geometry?.spec||null)
     if(forced||next!==live.signature){
