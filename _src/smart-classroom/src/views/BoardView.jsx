@@ -169,7 +169,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
         {items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
       <div style={{ width: W * scale, height: H * scale }}>
-        <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+        <div ref={stage} data-board-stage data-board-pointable={item.kind==='board'?'board':item.kind==='pptx'&&slide.n>0?'pptx':undefined} style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
           {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
           {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
           {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
@@ -575,7 +575,7 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
         </div>}
         {!split && <>
         <div style={{ width: W * scale, height: H * scale }}>
-          <div ref={stage} data-board-stage style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
+          <div ref={stage} data-board-stage data-board-pointable={item.kind==='board'?'board':item.kind==='pptx'&&slide.n>0?'pptx':undefined} style={{ width: W, height: H, transform: `scale(${scale}) translate(var(--sc-content-pan-x, 0px), var(--sc-content-pan-y, 0px)) scale(var(--sc-content-zoom, 1))`, transformOrigin: 'top left', position: 'relative', background: item.kind === 'board' ? (PAPERS.find((x) => x.id === item.paper) || PAPERS[0]).bg : '#fff', overflow: 'hidden' }}>
             {item.kind === 'pptx' && <div ref={pptHost} className="sc-pptx" style={{ position: 'absolute', inset: 0 }} />}
             {item.kind === 'site' && <iframe src={item.url} title={item.name} loading="lazy" sandbox={siteSandbox(item.url)} referrerPolicy="no-referrer" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#fff' }} />}
             {item.kind === 'image' && <img src={item.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
