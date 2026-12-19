@@ -297,6 +297,23 @@ function AppInner() {
 
   const classrooms = useMemo(() => [...st.data.sc_classrooms.values()].sort((a, b) => a.sort - b.sort || a.created_at.localeCompare(b.created_at)), [st.data.sc_classrooms])
   const cls = st.data.sc_classrooms.get(classId) || classrooms[0]
+  const followProjection = snap => {
+    if(!snap || st.demo || !st.user || st.status!=='ready' || st.online===false)return {verified:false}
+    if(snap.page==='home'||snap.page==='class-list')return {verified:true,classrooms:classrooms.filter(c=>c.owner_id===st.user.id)}
+    if(snap.page==='board'&&!snap.classId)return {verified:true,boardVisible:tab==='board'}
+    if(!['class','teams','grades','board'].includes(snap.page))return {verified:false}
+    const exact=st.data.sc_classrooms.get(snap.classId)
+    if(!exact||exact.owner_id!==st.user.id)return {verified:false}
+    if(snap.page==='board')return {verified:true,boardVisible:tab==='board'&&cls?.id===exact.id,cls:exact}
+    const data=classIndex(st.data,exact.id)
+    return {verified:true,cls:exact,students:data.students,groups:data.groups,columns:data.columns,grades:data.grades}
+  }
+  const applyFollowBoard = snap => {
+    if(snap.page!=='board'){if(tab!=='classes')setTab('classes');return}
+    if(!followProjection(snap).verified)return
+    if(snap.classId&&cls?.id!==snap.classId)setClassId(snap.classId)
+    if(tab!=='board')setTab('board')
+  }
   const addRemoteParticipation = review => {
     if(st.demo || !st.user || !st.online || st.status!=='ready') return 'offline'
     const cls=st.data.sc_classrooms.get(review.classId)
@@ -515,7 +532,7 @@ function AppInner() {
           </aside>
         </div>
       )}
-      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} dismissDraw={remoteDismissDraw} liveSurface={import.meta.env.VITE_SC_REMOTE_LIVE_SURFACE==='1'} laserEnabled={import.meta.env.VITE_SC_REMOTE_LASER==='1'} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
+      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} dismissDraw={remoteDismissDraw} liveSurface={import.meta.env.VITE_SC_REMOTE_LIVE_SURFACE==='1'} laserEnabled={import.meta.env.VITE_SC_REMOTE_LASER==='1'} followEnabled={import.meta.env.VITE_SC_REMOTE_FOLLOW==='1'} navigation={{tab,classId:cls?.id,blocked:Boolean(remoteMenu||menu||gear||studentId||classModal||addOpen||ttOpen||projector||lpick||clsMenu||gradeIntent)}} loadProjection={followProjection} applyBoard={applyFollowBoard} leaveToHome={()=>{setStudentId(null);setTab('classes')}} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
       <Timetable key={st.demo ? "demo" : st.user?.id || "signed-out"} owner={st.demo ? null : st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />

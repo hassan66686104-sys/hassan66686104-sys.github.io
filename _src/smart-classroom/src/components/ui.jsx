@@ -24,7 +24,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   }, [open, onClose])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm fade-in" onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div data-sc-private-modal className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm fade-in" onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className={`bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} max-h-[92vh] flex flex-col rounded-t-2xl sm:rounded-2xl shadow-2xl pop-in`}>
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
           <h3 className="font-bold text-slate-800">{title}</h3>
