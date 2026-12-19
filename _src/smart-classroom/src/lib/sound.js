@@ -5,7 +5,7 @@ export const isMuted = () => localStorage.getItem(KEY) === '1'
 export const setMuted = (v) => localStorage.setItem(KEY, v ? '1' : '0')
 // Master volume 0..1 (default 0.3 = quiet). Every effect and spoken clip is scaled by it.
 export const getVol = () => { const v = parseFloat(localStorage.getItem('sc-vol')); return v >= 0 && v <= 1 ? v : 0.3 }
-export const setVol = (v) => localStorage.setItem('sc-vol', String(Math.max(0, Math.min(1, v))))
+export const setVol = (v) => { localStorage.setItem('sc-vol', String(Math.max(0, Math.min(1, v)))); window.dispatchEvent(new Event('sc-volume-change')) }
 function ac() {
   if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch { return null } }
   if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {})

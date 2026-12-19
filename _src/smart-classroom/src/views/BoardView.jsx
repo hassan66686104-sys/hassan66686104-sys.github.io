@@ -162,7 +162,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
   }
   const doUndo = () => { const s = undoRef.current[key()]; if (!s?.length) return; const u = s.pop(); const x = cv.current.getContext('2d'); x.clearRect(0, 0, W, H); const im = new Image(); im.onload = () => { x.drawImage(im, 0, 0); saveCv() }; im.src = u }
   const clear = () => { const k = key(); (undoRef.current[k] ||= []).push(cv.current.toDataURL()); cv.current.getContext('2d').clearRect(0, 0, W, H); saveCv() }
-  useEffect(() => { registerApi(pid, { go, undo: doUndo, clear, isPptx: () => item.kind === 'pptx', stageEl: () => stage.current }) })
+  useEffect(() => { registerApi(pid, { go, position: () => slideRef.current, undo: doUndo, clear, isPptx: () => item.kind === 'pptx', stageEl: () => stage.current }) })
   return (
     <div ref={wrapP} dir="ltr" data-board-pane={pid} onPointerDown={onFocus} style={{ position: 'relative', overflow: 'hidden', minWidth: 0, minHeight: 0, flex: `0 1 ${basis}`, display: 'grid', placeItems: 'center', boxShadow: focused ? 'inset 0 0 0 4px #f59e0b' : 'inset 0 0 0 1px #93c5fd' }}>
       <select data-pane-picker={pid} dir="rtl" value={item.id} onChange={(e) => onPick(e.target.value)} onPointerDown={(e) => e.stopPropagation()} aria-label="محتوى هذا القسم" style={{ position: 'absolute', top: 6, left: 6, zIndex: 30, maxWidth: '58%', height: 32, borderRadius: 9999, border: '1.5px solid rgba(37,99,235,.35)', background: 'rgba(255,255,255,.9)', color: '#1e3a5f', fontWeight: 800, fontSize: 13, padding: '0 8px', boxShadow: '0 2px 8px rgba(18,60,115,.14)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}>
@@ -194,7 +194,7 @@ function Pane({ pid, basis, item, items, onPick, tool, color, hlColor, hlAlpha, 
   )
 }
 
-export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam, awardParticipation, storageOwner }) {
+export default function BoardView({ onBack, backLabel, active, quickModel, changeTeam, awardParticipation, storageOwner, remoteBoard }) {
   const [items, setItems] = useState([BOARD])
   const [cur, setCur] = useState('wb')
   const [tool, setTool] = useState('pen') // pen | hl | eraser | hand
@@ -437,6 +437,22 @@ export default function BoardView({ onBack, backLabel, active, quickModel, chang
     loadCv()
   }
   const switchTo = (id) => { saveCv(); if (split) { if (focusPane === 'a') setCur(id); else setCur2(id) } else setCur(id) }
+  useLayoutEffect(()=>{
+    if (!active || !remoteBoard) return
+    remoteBoard.current = command => {
+      if (!active || lens || drawing.current || panel || savingItems) return 'busy'
+      if (command === 'whiteboard') { switchTo('wb'); setPanel(null); return 'ok' }
+      if (command !== 'next' && command !== 'previous') return 'error'
+      const api=split ? paneApi.current[focusPane] : null
+      const position=api ? api.position() : slideRef.current
+      if (focusItem.kind!=='pptx' || !position.n) return 'no_slides'
+      const delta=command==='next'?1:-1
+      if(position.i+delta<0 || position.i+delta>=position.n) return 'boundary'
+      navGo(delta)
+      return (api ? api.position() : slideRef.current).i===position.i+delta?'ok':'error'
+    }
+    return()=>{remoteBoard.current=null}
+  })
   useEffect(() => {
     const k = (e) => {
       if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return

@@ -1,3 +1,5 @@
+import { getVol } from './sound'
+
 // Original, procedural sound effects only. Nothing is downloaded or recorded.
 function envelope(t, attack, release) {
   return Math.min(1, t / attack) * Math.exp(-t / release)
@@ -49,6 +51,8 @@ export function createRaceSound() {
   const engine=engineLoop(ctx), crowd=finishCrowd(ctx)
   let motor, motorGain, muted=false
   const resume=()=>{if(ctx.state==='suspended') ctx.resume().catch(()=>{})}
+  const syncVolume=()=>volume.gain.setTargetAtTime(muted?0:Math.min(.88,.56*getVol()/.3),ctx.currentTime,.025)
+  window.addEventListener('sc-volume-change',syncVolume)
   const stopMotor=()=>{
     if(!motor) return
     const at=ctx.currentTime
@@ -56,7 +60,7 @@ export function createRaceSound() {
     motor.stop(at+.42); motor=null; motorGain=null
   }
   return {
-    mute(value){ muted=value; if(!muted) resume(); volume.gain.setTargetAtTime(muted?0:.56,ctx.currentTime,.025) },
+    mute(value){ muted=value; if(!muted) resume(); syncVolume() },
     start(){
       stopMotor(); resume()
       const at=ctx.currentTime, bus=ctx.createGain(), filter=ctx.createBiquadFilter()
@@ -76,6 +80,6 @@ export function createRaceSound() {
       hit.onended=()=>{hit.disconnect();gain.disconnect()}
     },
     finish:stopMotor,
-    close(){stopMotor();ctx.close().catch(()=>{})},
+    close(){window.removeEventListener('sc-volume-change',syncVolume);stopMotor();ctx.close().catch(()=>{})},
   }
 }

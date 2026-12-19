@@ -22,7 +22,7 @@ export default function ListPicker({ students, onClose }) {
       i = (i + 1) % n; step++
       setCur(i); rows.current[i]?.scrollIntoView({ block: 'center', behavior: 'auto' })
       if (!isMuted()) { try { sfx.tick(step) } catch {} }
-      if (step >= total) { setBusy(false); setDone(true); if (!isMuted()) { try { playFireworksFx(); setTimeout(() => speakName(students[i].full_name), 1500) } catch {} } return }
+      if (step >= total) { setBusy(false); setDone(true); if (!isMuted()) { try { playFireworksFx(); setTimeout(() => {if(alive.current) speakName(students[i].full_name)}, 1500) } catch {} } return }
       const left = total - step
       tm.current = setTimeout(tick, left > 12 ? 55 : 55 + (12 - left) * 38)
     }
@@ -30,7 +30,7 @@ export default function ListPicker({ students, onClose }) {
   }
   useEffect(() => { const t = setTimeout(run, 250); return () => clearTimeout(t) }, [])
   return (
-    <div className="fixed inset-0 z-[90] bg-black/55 grid place-items-center p-4" onClick={() => !busy && onClose()}>
+    <div data-list-random-picker className="fixed inset-0 z-[90] bg-black/55 grid place-items-center p-4" onClick={() => !busy && onClose()}>
       <div className="bg-white rounded-3xl w-full max-w-sm flex flex-col relative overflow-hidden" style={{ maxHeight: '74vh', boxShadow: '0 20px 60px rgba(0,0,0,.45)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-3 py-2.5 border-b" style={{ borderColor: '#d5e6e8' }}>
           <button onClick={onClose} aria-label="إغلاق" className="pressable w-9 h-9 rounded-full grid place-items-center text-lg font-bold" style={{ background: '#e1eef5', color: '#1a5499' }}>✕</button>
@@ -52,7 +52,7 @@ export default function ListPicker({ students, onClose }) {
         <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center p-5 fade-in text-white" style={{ background: '#1f6fc5' }}>
           <Fireworks />
           <button onClick={onClose} aria-label="رجوع" className="absolute top-4 start-4 safe-top z-10 h-12 px-4 rounded-full font-extrabold inline-flex items-center gap-1.5 active:scale-95" style={{ background: '#123c73', border: '1.5px solid #8db8f0', paddingTop: 'env(safe-area-inset-top)' }}><Ico n="w_back" size="1.2rem" />رجوع</button>
-          <div className="text-sm font-bold opacity-80">الطالب المختار</div>
+          <div data-list-random-result className="text-sm font-bold opacity-80">الطالب المختار</div>
           <div className="mt-4 rounded-full overflow-hidden" style={{ boxShadow: '0 0 0 5px #8db8f0, 0 10px 30px rgba(0,0,0,.4)' }}><Avatar student={students[cur]} size={220} /></div>
           <div className="font-black mt-6 leading-snug text-center" style={{ fontSize: '2.2rem', textShadow: '0 2px 6px rgba(0,0,0,.4)' }}>{dn(students[cur].full_name)}</div>
           <button onClick={run} className="pressable mt-8 h-14 px-8 rounded-2xl font-extrabold text-lg inline-flex items-center gap-2" style={{ background: '#1a5499', border: '1.5px solid #8db8f0' }}><Ico n="dice" size="1.4rem" />اختيار مرة أخرى</button>

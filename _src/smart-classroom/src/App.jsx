@@ -14,7 +14,7 @@ import { lessonState, patchLesson, readOwnedTimetable, validTimetable } from './
 import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
 import ClassTools from './components/ClassTools'
-import { isMuted, setMuted, sfx, playHomeClick } from './lib/sound'
+import { getVol, isMuted, setMuted, setVol, sfx, playHomeClick } from './lib/sound'
 import SettingsView from './views/SettingsView'
 import ListPicker from './components/ListPicker'
 import { usePrefs, setPrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
@@ -40,6 +40,8 @@ import ProjectorView, { projectorModel } from './views/ProjectorView'
 import { todayISO } from './lib/utils'
 import { boardMeta, encodeBoardMeta } from './lib/taskBoard'
 import StudentsView from './views/StudentsView'
+const DisplayRemote = lazy(() => import('./components/DisplayRemote'))
+const displayRemoteEnabled = import.meta.env.VITE_SC_DISPLAY_REMOTE === '1'
 const BoardView = lazy(() => import('./views/BoardView'))
 const ReportsView = lazy(() => import('./views/ReportsView'))
 const SendReportsView = lazy(() => import('./views/SendReportsView'))
@@ -263,6 +265,9 @@ function AppInner() {
   }, [st.status, st.demo])
   const meta = useClassMeta()
   const [menu, setMenu] = useState(false)
+  const [remoteMenu,setRemoteMenu] = useState(false)
+  const remoteBoard = useRef(null)
+  const openedRemote = useRef(false)
   const [clsMenu, setClsMenu] = useState(false) // top-bar class picker dropdown
   const [sbOpen, setSbOpen] = useState(false)
   const toggleMenu = () => { if (window.innerWidth >= 1024) setSbOpen((v) => { return !v }); else setMenu(true) }
@@ -291,6 +296,25 @@ function AppInner() {
 
   const classrooms = useMemo(() => [...st.data.sc_classrooms.values()].sort((a, b) => a.sort - b.sort || a.created_at.localeCompare(b.created_at)), [st.data.sc_classrooms])
   const cls = st.data.sc_classrooms.get(classId) || classrooms[0]
+  const remoteAction = async command => {
+    if (command === 'volume_up' || command === 'volume_down') {
+      setVol(Math.round((getVol() + (command === 'volume_up' ? .1 : -.1))*100)/100)
+      return 'ok'
+    }
+    if (remoteMenu || projector || classModal || studentId || addOpen || (lpick&&command!=='whiteboard')) return 'busy'
+    if (command==='whiteboard' && lpick) setLpick(false)
+    if (command === 'pick') {
+      if (!idx?.students.length) return 'no_students'
+      setLpick(true)
+      return 'ok'
+    }
+    if (command === 'whiteboard' && tab !== 'board') {
+      setTab('board')
+      const deadline = performance.now()+2500
+      while (!remoteBoard.current && performance.now()<deadline && !document.hidden) await new Promise(r=>setTimeout(r,45))
+    }
+    return remoteBoard.current?.(command) || (command==='whiteboard'?'busy':'no_slides')
+  }
   const launchInputs = useRef(null)
   launchInputs.current = { classrooms, user: st.user, lessonCfg, online: st.online }
   const launchOwner = st.user?.id
@@ -422,7 +446,7 @@ function AppInner() {
           </Empty>
         ) : (
           <>
-            {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView key={st.user?.id || 'anon-board'} storageOwner={st.demo ? null : st.user?.id} active={tab === 'board'} quickModel={{classId: cls?.id, className: cls?.name, teams: projectorModel(idx).teams, students: (idx?.students || []).map(({id,full_name,group_id}) => ({id, name: full_name, groupName: idx.groups.find(g => g.id === group_id)?.name}))}} changeTeam={changeProjectorTeam} awardParticipation={awardBoardParticipation} onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
+            {boardOn && <div style={{ display: tab === 'board' ? 'block' : 'none' }}><Suspense fallback={<Splash small />}><BoardView remoteBoard={openedRemote.current ? remoteBoard : undefined} key={st.user?.id || 'anon-board'} storageOwner={st.demo ? null : st.user?.id} active={tab === 'board'} quickModel={{classId: cls?.id, className: cls?.name, teams: projectorModel(idx).teams, students: (idx?.students || []).map(({id,full_name,group_id}) => ({id, name: full_name, groupName: idx.groups.find(g => g.id === group_id)?.name}))}} changeTeam={changeProjectorTeam} awardParticipation={awardBoardParticipation} onBack={() => setTab(lastTab.current || 'classes')} backLabel={({ classes: 'الرئيسية', teams: 'الفرق', grades: 'الدرجات', class: 'الجلسة', reports: 'التقارير', contacts: 'الطلاب', settings: 'الإعدادات', data: 'البيانات' })[lastTab.current]} /></Suspense></div>}
             {tab === 'classes-list' && <ClassesView classrooms={classrooms} data={st.data} classId={cls?.id} setClassId={setClassId} setTab={setTab} onNew={() => setClassModal('new')} onEdit={setClassModal} meta={meta} />}
             {tab === 'classes' && <DayView {...props} lang={prefs.lang} owner={st.user?.id} demo={st.demo} timetable={reminderSchedule?.owner === launchOwner ? reminderSchedule?.timetable : null} threshold={prefs.dayDrop || 15} taskBoardEnabled={taskBoardEnabled} go={goDay} choose={() => setClsMenu(true)} openColumn={openColumn} onNew={() => setClassModal('new')} homeTasks={!st.demo && launchOwner && <HomeTasks key={`home-tasks-table:${launchOwner}`} placement="table" owner={launchOwner} lang={prefs.lang} home />} />}
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} owner={st.user?.id} demo={st.demo} />}
@@ -459,6 +483,7 @@ function AppInner() {
               </div>
             ))}
             <div className="border-t border-slate-200 mt-1 py-2">
+              {displayRemoteEnabled&&st.user&&!st.demo&&<button data-remote-open onClick={()=>{openedRemote.current=true;setMenu(false);setSbOpen(false);setRemoteMenu(true)}} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-blue-800"><span aria-hidden="true" className="sc-drawer-icon grid h-11 w-11 place-items-center rounded-2xl bg-blue-700 text-white"><Ico n="volume" size="1.35rem"/></span>ريموت الفصل</button>}
               <button onClick={() => { setMenu(false); window.dispatchEvent(new Event('sc-tour')) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0" style={{ background: '#1f6fc5', color: '#fff' }}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></svg></span>دليل الاستخدام</button>
               <button data-no-i18n onClick={() => { setMenu(false); setPrefs({ lang: prefs.lang === 'en' ? 'ar' : 'en' }) }} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold" style={{ color: '#1f6fc5' }}><span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-base font-black" style={{ background: '#146b81', color: '#fff' }}>{prefs.lang === 'en' ? 'ع' : 'EN'}</span>{prefs.lang === 'en' ? 'العربية' : 'English'}</button>
               <button onClick={signOut} className="w-full flex items-center gap-4 px-5 py-2.5 text-start text-lg font-semibold text-red-600"><span aria-hidden="true" className="sc-drawer-icon w-11 h-11 rounded-2xl grid place-items-center shrink-0 text-2xl" style={{ background: '#b91c1c', color: '#fff' }}><Ico n="m_out" size="1.5rem" /></span>{L('خروج')}</button>
@@ -466,6 +491,7 @@ function AppInner() {
           </aside>
         </div>
       )}
+      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction}/></Suspense>}
       <Timetable key={st.demo ? "demo" : st.user?.id || "signed-out"} owner={st.demo ? null : st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
