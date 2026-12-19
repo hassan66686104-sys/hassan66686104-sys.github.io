@@ -121,6 +121,15 @@ export default function BoardQuickWheel({ active, full, classId, className, stud
     return () => document.removeEventListener('pointerdown', outside, true)
   }, [open, active, leaving])
   const [result, setResult] = useState(''), [ends, setEnds] = useState(null), [now, setNow] = useState(Date.now)
+  useEffect(()=>{
+    if(!active||!open||view!=='pick'||!result||drawing||leaving)return
+    const dismiss=e=>{
+      if(e.detail?.handled)return
+      e.detail.handled=true;setResult('');setView('');close(false)
+    }
+    window.addEventListener('sc-dismiss-remote-draw',dismiss)
+    return()=>window.removeEventListener('sc-dismiss-remote-draw',dismiss)
+  },[active,open,view,result,drawing,leaving])
   const [finished, setFinished] = useState(false), [duration, setDuration] = useState(0)
   const timerBack = useRef(null)
   const showTools = () => { setView(''); requestAnimationFrame(() => wheel.current?.querySelector('[aria-label="مؤقت سريع"]')?.focus()) }

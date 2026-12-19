@@ -19,3 +19,20 @@ and phone capabilities are memory-only; reloading requires new pairing. Each
 command is claimed at most once, has an expiry, and gets an applied/declined
 acknowledgement from the screen. Do not reconnect/replay a timed-out command.
 Browser volume is limited to the app (not OS volume or embedded websites).
+
+## Live whiteboard and draw dismissal
+
+Separate add-on: preflight with `remote-live-preflight.sql`, then apply
+`remote-live-surface.sql` only to an approved project with the base remote.
+It creates two access functions and namespace-specific RLS policies on the
+existing Realtime authorization table. It neither creates a data table nor
+changes an existing table's rows. Existing Realtime topics follow their
+previous policies; only the `sc-ink:` namespace gets the additional guards.
+Do not change public access for the whole shared Supabase project.
+
+For shipping, set `VITE_SC_REMOTE_LIVE_SURFACE=1` alongside the original two
+remote flags. The feature uses a private, per-pair broadcast topic. The server
+authorizes both account and current pairing capability; client transmits only
+bounded stroke coordinates, live-view lifecycle and draw-dismiss messages.
+No persistence/replay permission is granted. The temporary board does not
+modify the local BoardView workspace, and it does not capture the phone screen.

@@ -222,6 +222,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   const setTimedP = (v) => { setTimed(v); try { localStorage.setItem('sc-pick-timed', v ? '1' : '0') } catch {} }
   const [dur, setDur] = useState(() => { const n = parseInt(localStorage.getItem('sc-pick-dur') || '10', 10); return n >= 3 && n <= 300 ? n : 10 }), [durEd, setDurEd] = useState(false)
   const setDurP = (n) => { n = Math.max(3, Math.min(300, Math.round(+n) || 10)); setDur(n); try { localStorage.setItem('sc-pick-dur', String(n)) } catch {} }
+  const livePickClock=useRef(null), livePickSpeech=useRef(null)
   const verdictRef = useRef(null); verdictRef.current = verdict
   const judge = (v, s) => { if (verdictRef.current) return; verdictRef.current = v; setVerdict(v); const d = v === 'ok' ? 1 : -1; if (s.team) { const g = gOf.get(s.id); if (g) addTeam(g, d) } else addPoints(s, d) }
   useEffect(() => {
@@ -229,10 +230,11 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
     if (!pickWin || !hl || !timed) return
     const st = hl, t0 = Date.now()
     const iv = setInterval(() => { const l = Math.max(0, dur - Math.floor((Date.now() - t0) / 1000)); setLeft(l); if (l <= 0) { clearInterval(iv); judge('time', st) } }, 250)
-    return () => clearInterval(iv)
+    livePickClock.current=iv
+    return () => {clearInterval(iv);if(livePickClock.current===iv)livePickClock.current=null}
   }, [pickWin, hl && hl.id])
   const pickTm = useRef(0), pickAlive = useRef(true)
-  useEffect(() => { pickAlive.current = true; return () => { pickAlive.current = false; clearTimeout(pickTm.current) } }, [])
+  useEffect(() => { pickAlive.current = true; return () => { pickAlive.current = false; clearTimeout(pickTm.current);clearTimeout(livePickSpeech.current) } }, [])
   const [pickChoose, setPickChoose] = useState(false)
   const pickKind = useRef('student')
   const inlinePick = (kind) => {
@@ -253,7 +255,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
       if (!isMuted()) { try { sfx.tick(step) } catch {} }
       if (step >= total) {
         setPickBusy(false); setPickWin(list[i])
-        if (!isMuted()) { try { playPoints && sfx.chime(); setTimeout(() => speakName(list[i].full_name), 600) } catch {} }
+        if (!isMuted()) { try { playPoints && sfx.chime(); livePickSpeech.current=setTimeout(() => speakName(list[i].full_name), 600) } catch {} }
         return
       }
       const left = total - step
@@ -263,7 +265,13 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
   }
   const inlineRef = useRef(null); inlineRef.current = inlinePick
   useEffect(() => { const f = () => setPickChoose(true); window.addEventListener('sc-inline-pick', f); return () => window.removeEventListener('sc-inline-pick', f) }, [])
-  const closePick = () => { setPickChoose(false); clearTimeout(pickTm.current); setPickBusy(false); setPickWin(null); setHl(null) }
+  const closePick = () => { setPickChoose(false); clearTimeout(pickTm.current);clearTimeout(livePickSpeech.current);clearInterval(livePickClock.current); setPickBusy(false); setPickWin(null); setHl(null) }
+  useEffect(()=>{
+    if(!pickWin||wheel)return
+    const dismiss=e=>{if(!e.detail?.handled){e.detail.handled=true;closePick()}}
+    window.addEventListener('sc-dismiss-remote-draw',dismiss)
+    return()=>window.removeEventListener('sc-dismiss-remote-draw',dismiss)
+  },[pickWin,wheel])
   useEffect(() => { const go = () => { if (sessionStorage.getItem('sc-open-wheel')) { sessionStorage.removeItem('sc-open-wheel'); setWheel('student') } }; go(); window.addEventListener('sc-close-wheel', () => setWheel(null)); window.addEventListener('sc-open-wheel', go); return () => window.removeEventListener('sc-open-wheel', go) }, [])
   const [icons, setIcons] = useState(() => lsGet('sc-sicons', {}))
   const [hist, setHist] = useState(() => lsGet('sc-rhist-' + cls.id, { s: [], t: [] }))
@@ -595,7 +603,7 @@ export function TeamsView({ cls, idx, data, openStudent, setTab, meta, classroom
           {pickWin && <Fireworks />}
           <div className="win-bg relative w-full max-w-xs rounded-3xl text-center text-white pt-12 pb-6 px-5 overflow-hidden" style={{ border: '2px solid rgba(255,255,255,.7)', boxShadow: '0 20px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6)' }}>
             <button onClick={closePick} aria-label="إغلاق" className="absolute top-3 start-3 w-11 h-11 rounded-full grid place-items-center text-xl font-black active:scale-95" style={{ background: 'rgba(0,0,0,.3)', color: '#fff', border: '1.5px solid rgba(255,255,255,.5)' }}>✕</button>
-            <div className="text-xs font-bold opacity-80 absolute top-5 inset-x-0">{pickWin ? (hl.team ? 'المجموعة المختارة' : 'الطالب المختار') : '...'}</div>
+            <div data-inline-draw-result={pickWin?(hl.team?'team':'student'):undefined} className="text-xs font-bold opacity-80 absolute top-5 inset-x-0">{pickWin ? (hl.team ? 'المجموعة المختارة' : 'الطالب المختار') : '...'}</div>
             <div key={hl.id + (pickWin ? 'w' : '')} className={pickWin ? 'pick-win' : 'pick-slot'}>
               {hl.team
                 ? <div className="inline-grid place-items-center rounded-full" style={{ width: 170, height: 170, background: hl.color, boxShadow: '0 0 0 4px rgba(255,255,255,.85), 0 8px 22px rgba(0,0,0,.35)' }}><Ico n="w_team" size="5rem" /></div>
@@ -797,6 +805,12 @@ export function StageWheel({ kind, setKind, cls, students, groups, byGroup, hist
   const [win, setWin] = useState(null)
   const [leaving, setLeaving] = useState(false)
   const closeWin = () => { if (kind !== 'student') { setWin(null); return } setLeaving(true); setTimeout(() => { setWin(null); setLeaving(false) }, 400) }
+  useEffect(()=>{
+    if(!win||showSet||leaving)return
+    const dismiss=e=>{if(!e.detail?.handled){e.detail.handled=true;closeWin()}}
+    window.addEventListener('sc-dismiss-remote-draw',dismiss)
+    return()=>window.removeEventListener('sc-dismiss-remote-draw',dismiss)
+  },[win,kind,showSet,leaving])
   const [voiceSt, setVoiceSt] = useState('')
   const [spinning, setSpinning] = useState(false)
   const cv = useRef(null), rot = useRef(0), imgs = useRef({}), raf = useRef(null)

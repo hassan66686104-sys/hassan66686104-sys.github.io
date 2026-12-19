@@ -311,6 +311,15 @@ function AppInner() {
     for(const student_id of plan.studentIds) insert('sc_notes',{student_id,kind:'participation',body:plan.note,points:1})
     return 'queued'
   }
+  const remoteDismissDraw = () => {
+    if(lpick) {
+      if(!document.querySelector('[data-list-random-result]'))return 'none'
+      setLpick(false);return 'ok'
+    }
+    const scope={handled:false}
+    window.dispatchEvent(new CustomEvent('sc-dismiss-remote-draw',{detail:scope}))
+    return scope.handled?'ok':'none'
+  }
   const remoteAction = async command => {
     if (command === 'volume_up' || command === 'volume_down') {
       setVol(Math.round((getVol() + (command === 'volume_up' ? .1 : -.1))*100)/100)
@@ -506,7 +515,7 @@ function AppInner() {
           </aside>
         </div>
       )}
-      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
+      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} dismissDraw={remoteDismissDraw} liveSurface={import.meta.env.VITE_SC_REMOTE_LIVE_SURFACE==='1'} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
       <Timetable key={st.demo ? "demo" : st.user?.id || "signed-out"} owner={st.demo ? null : st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
