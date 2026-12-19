@@ -38,6 +38,7 @@ import TaskBoard from './views/TaskBoard'
 import DayView from './views/DayView'
 import ProjectorView, { projectorModel } from './views/ProjectorView'
 import { todayISO } from './lib/utils'
+import { planRemoteParticipation } from './lib/remoteParticipation'
 import { boardMeta, encodeBoardMeta } from './lib/taskBoard'
 import StudentsView from './views/StudentsView'
 const DisplayRemote = lazy(() => import('./components/DisplayRemote'))
@@ -296,6 +297,20 @@ function AppInner() {
 
   const classrooms = useMemo(() => [...st.data.sc_classrooms.values()].sort((a, b) => a.sort - b.sort || a.created_at.localeCompare(b.created_at)), [st.data.sc_classrooms])
   const cls = st.data.sc_classrooms.get(classId) || classrooms[0]
+  const addRemoteParticipation = review => {
+    if(st.demo || !st.user || !st.online || st.status!=='ready') return 'offline'
+    const cls=st.data.sc_classrooms.get(review.classId)
+    if(!cls || cls.name!==review.className) return 'changed'
+    const list=classIndex(st.data,cls.id)
+    const target=(review.kind==='student'?list.students:list.groups).find(x=>x.id===review.id)
+    if(!target || (target.full_name||target.name)!==review.name) return 'changed'
+    const absent=new Set([...st.data.sc_attendance.values()].filter(a=>a.day===todayISO()&&a.status==='absent').map(a=>a.student_id))
+    const plan=planRemoteParticipation({...review,...list,absent})
+    if(!plan) return 'changed'
+    if(plan.group) update('sc_groups',plan.group.id,{points:(Number(plan.group.points)||0)+1})
+    for(const student_id of plan.studentIds) insert('sc_notes',{student_id,kind:'participation',body:plan.note,points:1})
+    return 'queued'
+  }
   const remoteAction = async command => {
     if (command === 'volume_up' || command === 'volume_down') {
       setVol(Math.round((getVol() + (command === 'volume_up' ? .1 : -.1))*100)/100)
@@ -491,7 +506,7 @@ function AppInner() {
           </aside>
         </div>
       )}
-      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction}/></Suspense>}
+      {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
       <Timetable key={st.demo ? "demo" : st.user?.id || "signed-out"} owner={st.demo ? null : st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
       <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />

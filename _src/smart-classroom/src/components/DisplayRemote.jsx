@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Btn, Modal, inputCls } from './ui'
 import { readRemote, remoteCall, watchRemote } from '../lib/displayRemote'
 import { prepareSfx } from '../lib/sound'
+import RemoteParticipation from './RemoteParticipation'
 
 const commands = [ ['next','الشريحة التالية'],['previous','الشريحة السابقة'],['pick','اختيار عشوائي'],['whiteboard','السبورة'],['volume_up','رفع الصوت'],['volume_down','خفض الصوت'] ]
 const errors = {
@@ -14,14 +15,15 @@ const errors = {
 }
 const results = {ok:'تم على شاشة العرض.',boundary:'وصلت إلى أول أو آخر شريحة.',no_slides:'افتح عرض باوربوينت على شاشة العرض أولًا.',no_students:'اختر صفًا فيه طلاب على شاشة العرض.',busy:'أغلق النافذة المفتوحة على شاشة العرض أولًا.',hidden:'أظهر صفحة الفصل الذكي على شاشة العرض ثم حاول مرة أخرى.',error:'لم تنفّذ شاشة العرض الأمر.'}
 const cleanCode=v=>v.replace(/[٠-٩]/g,x=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(x))).replace(/[۰-۹]/g,x=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(x))).toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,8)
-export default function DisplayRemote({ menu, onMenu, execute }) {
+export default function DisplayRemote({ menu, onMenu, execute, points }) {
+  const [pointMenu,setPointMenu]=useState(false)
   const [mode,setMode]=useState(null),[pairCode,setPairCode]=useState(''),[data,setData]=useState(null),[row,setRow]=useState(null)
   const [connected,setConnected]=useState(false),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[awaiting,setAwaiting]=useState(null),[pinExpired,setPinExpired]=useState(false)
   const lastRow=useRef(null), session=useRef(null), dispatch=useRef(execute), lock=useRef(false), waitId=useRef(null), timer=useRef(null)
   dispatch.current=execute
   const clearAwait=()=>{clearTimeout(timer.current);waitId.current=null;setAwaiting(null)}
   const finish=(message)=>{
-    session.current=null;lastRow.current=null;setData(null);setRow(null);setConnected(false);setBusy(false);clearAwait();setNote(message||'')
+    session.current=null;lastRow.current=null;setPointMenu(false);setData(null);setRow(null);setConnected(false);setBusy(false);clearAwait();setNote(message||'')
   }
   const open=(kind)=>{
     if(session.current || lock.current) return
@@ -114,8 +116,9 @@ export default function DisplayRemote({ menu, onMenu, execute }) {
         {mode==='display'&&!data&&<><p>سيظهر رمز خاص بهذه الشاشة لمدة خمس دقائق. افتح الريموت على الجوال وأدخل الرمز.</p><Btn data-remote-start disabled={busy} variant="primary" onClick={join}>إظهار رمز الاقتران</Btn></>}
         {mode==='phone'&&!data&&<form className="space-y-3" onSubmit={e=>{e.preventDefault();if(pairCode.length===8)join()}}><label htmlFor="sc-display-pin" className="block font-bold">رمز شاشة العرض</label><input id="sc-display-pin" aria-label="رمز شاشة العرض" className={inputCls+' font-mono tracking-widest text-center'} dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={pairCode} onChange={e=>setPairCode(cleanCode(e.target.value))}/><Btn data-remote-pair type="submit" disabled={busy||pairCode.length!==8} variant="primary">اقتران</Btn></form>}
         {data?.role==='display'&&<div className="space-y-3"><p>{row?.paired?'هذه الشاشة مقترنة. أغلق هذه النافذة واعرض الشرائح أو السبورة كالمعتاد.':pinExpired?'انتهت صلاحية الرمز. أنهِ الاقتران ثم أظهر رمزًا جديدًا.':'أدخل هذا الرمز على الجوال. الرمز يقبل مرة واحدة وينتهي بعد خمس دقائق.'}</p>{!row?.paired&&!pinExpired&&<output data-remote-code className="block rounded-2xl bg-blue-950 p-3 text-center font-mono text-3xl font-black tracking-widest text-white" dir="ltr">{data.code}</output>}{!connected&&<p>جارٍ الاتصال بشاشة العرض…</p>}</div>}
-        {data?.role==='phone'&&<><p>{connected?'مقترن بالشاشة التي اخترتها. افتح عرض الباوربوينت عليها لتقليب الشرائح.':'جارٍ الاتصال بشاشة العرض…'}</p><div className="grid grid-cols-2 gap-2">{commands.map(([key,label])=><button key={key} type="button" data-remote-command={key} disabled={!connected||busy||awaiting!==null} className="min-h-14 rounded-xl border border-blue-300 bg-blue-50 p-2 font-extrabold text-blue-950 disabled:opacity-50" onClick={()=>send(key)}>{label}</button>)}</div><p className="text-xs text-slate-600">الصوت يتحكم بصوت الفصل الذكي على الشاشة، وليس بصوت الجهاز.</p></>}
-        <p role="status" data-remote-status className="min-h-6 font-bold text-blue-950">{awaiting!==null?'بانتظار تأكيد شاشة العرض…':note}</p>
+        {data?.role==='phone'&&pointMenu&&points&&connected&&row?.paired&&<RemoteParticipation classrooms={points.classrooms} roster={points.roster} onAward={r=>connected&&row?.paired?points.award(r):'offline'} onBack={()=>setPointMenu(false)}/>}
+        {data?.role==='phone'&&(!pointMenu||!connected||!row?.paired)&&<><p>{connected?'مقترن بالشاشة التي اخترتها. افتح عرض الباوربوينت عليها لتقليب الشرائح.':'جارٍ الاتصال بشاشة العرض…'}</p><div className="grid grid-cols-2 gap-2">{commands.map(([key,label])=><button key={key} type="button" data-remote-command={key} disabled={!connected||busy||awaiting!==null} className="min-h-14 rounded-xl border border-blue-300 bg-blue-50 p-2 font-extrabold text-blue-950 disabled:opacity-50" onClick={()=>send(key)}>{label}</button>)}</div><p className="text-xs text-slate-600">الصوت يتحكم بصوت الفصل الذكي على الشاشة، وليس بصوت الجهاز.</p>{points&&<Btn data-remote-open-points disabled={!connected||!row?.paired} onClick={()=>{setNote('');setPointMenu(true)}}>نقاط المشاركة</Btn>}</>}
+        {!pointMenu&&<p role="status" data-remote-status className="min-h-6 font-bold text-blue-950">{awaiting!==null?'بانتظار تأكيد شاشة العرض…':note}</p>}
         {data?<Btn data-remote-end disabled={busy} onClick={end}>إنهاء الاقتران</Btn>:mode&&<Btn disabled={busy} onClick={()=>{setMode(null);setNote('')}}>رجوع</Btn>}
       </div>
     </Modal>
