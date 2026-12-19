@@ -14,22 +14,24 @@ const filteredGradeView=nav=>{
 }
 
 export default function FollowProjection({follow,local,exit,direct=false}) {
+  const panel=useRef(null)
+  const moveTo=edge=>{const box=panel.current?.querySelector('[data-remote-pointer-scroll]');if(box)box.scrollTo({top:edge==='top'?0:box.scrollHeight,behavior:'smooth'})}
   const page=follow?.snap?.page, cls=local?.cls
   const allowed=page&&!follow.safe&&page!=='paused'&&local?.verified&&(page!=='board'||local.boardVisible)
   const liveBoard=allowed&&page==='board'
   if(liveBoard)return <div dir="rtl" data-follow-board className="fixed z-[150] bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-blue-200 bg-blue-950 px-3 py-1 text-xs font-bold text-white shadow"><span>يتابع الجوال</span> <button type="button" data-follow-display-stop className="min-h-9 px-2 underline" onClick={exit}>إيقاف</button></div>
-  return <section dir="rtl" data-follow-projection={allowed?page:'shield'} role="dialog" aria-modal="true" aria-label={direct?'عرض من ريموت الفصل':'عرض متابعة الجوال'} className="fixed inset-0 z-[151] flex min-h-0 flex-col bg-slate-100 text-blue-950">
+  return <section ref={panel} data-remote-pointer-surface={direct&&allowed?page:undefined} data-remote-pointer-epoch={direct&&allowed?follow.pointerKey:undefined} dir="rtl" data-follow-projection={allowed?page:'shield'} role="dialog" aria-modal="true" aria-label={direct?'عرض من ريموت الفصل':'عرض متابعة الجوال'} className="fixed inset-0 z-[151] flex min-h-0 flex-col bg-slate-100 text-blue-950">
     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-blue-100 bg-white px-4 pb-2" style={{paddingTop:'max(.65rem,env(safe-area-inset-top))'}}>
       <div><p className="text-xs font-bold text-blue-700">{direct?'ريموت الفصل · عرض فقط':'متابعة الجوال · عرض فقط'}</p><h2 className="text-2xl font-black">{allowed?names[page]:'شاشة العرض'}</h2>{allowed&&cls&&<p data-follow-class className="font-bold text-blue-900">{cls.name}</p>}</div>
-      <Btn data-follow-display-stop className="min-h-11" onClick={exit}>{direct?'إخفاء لوحة العرض':follow.safe?'خروج من وضع العرض':'إيقاف المتابعة'}</Btn>
+      <div className="flex flex-wrap gap-2">{direct&&allowed&&page!=='home'&&<><Btn data-remote-pointer-control="top" onClick={()=>moveTo('top')}>أعلى</Btn><Btn data-remote-pointer-control="bottom" onClick={()=>moveTo('bottom')}>أسفل</Btn></>}<Btn data-follow-display-stop className="min-h-11" onClick={exit}>{direct?'إخفاء لوحة العرض':follow.safe?'خروج من وضع العرض':'إيقاف المتابعة'}</Btn></div>
     </header>
     {!allowed?<div className="grid min-h-0 flex-1 place-items-center p-4 text-center"><div><h3 className="text-xl font-black">{follow.safe?'المتابعة متوقفة':'العرض مخفي'}</h3><p role="status" className="mt-2 font-bold text-slate-600">{follow.safe?'لا تظهر درجات أو بيانات على هذه الشاشة.':page==='paused'?'الصفحة المفتوحة على الجوال غير معروضة.':'الفصل أو البيانات غير متاحة على شاشة العرض.'}</p></div></div>
-    :page==='grades'?<main className="min-h-0 flex-1 overflow-auto p-3 sm:p-5">
+    :page==='grades'?<main data-remote-pointer-scroll className="min-h-0 flex-1 overflow-auto p-3 sm:p-5">
       {local.columns.length?<table data-follow-grade-grid className="min-w-full border-separate border-spacing-0 rounded-xl border border-blue-200 bg-white text-center">
         <thead className="sticky top-0 bg-blue-950 text-white"><tr><th scope="col" className="px-4 py-3 text-right">الطالب</th>{local.columns.map(c=><th key={c.id} scope="col" className="min-w-28 border-e border-blue-700 px-2 py-3"><div>{c.name.split('‖').at(-1)}</div><div className="text-xs text-blue-100">من {c.max_score}</div></th>)}</tr></thead>
         <tbody>{local.students.map(s=><tr key={s.id} className="even:bg-blue-50"><th scope="row" className="border-b border-blue-100 px-4 py-3 text-right font-bold">{s.full_name}</th>{local.columns.map(c=><td key={c.id} className="min-w-28 border-b border-e border-blue-100 px-3 py-2 text-lg font-extrabold tabular-nums">{local.grades.get(s.id)?.get(c.id)?.score??'·'}</td>)}</tr>)}</tbody>
       </table>:<p className="p-4 text-center font-bold">لا توجد درجات معروضة لهذا الفصل.</p>}
-    </main>:<main className="min-h-0 flex-1 overflow-auto p-4">
+    </main>:<main data-remote-pointer-scroll className="min-h-0 flex-1 overflow-auto p-4">
       {page==='home'&&<div className="grid h-full place-items-center"><h3 className="text-4xl font-black">الفصل الذكي</h3></div>}
       {page==='class-list'&&<ul className="grid gap-3 sm:grid-cols-2">{local.classrooms.map(c=><li key={c.id} className="rounded-xl border border-blue-200 bg-white p-5 text-xl font-black">{c.name}</li>)}</ul>}
       {page==='class'&&<ul className="grid gap-3 sm:grid-cols-3">{local.students.map(s=><li key={s.id} className="rounded-xl border border-blue-200 bg-white p-4 text-lg font-bold">{s.full_name}</li>)}</ul>}

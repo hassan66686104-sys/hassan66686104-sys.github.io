@@ -2,7 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react'
 import {Btn,inputCls} from './ui'
 import {followClassId} from '../lib/followRoutes'
 
-const byClass=new Set(['teams','grades']), actions=new Set(['home','teams','grades','timer','hide'])
+const byClass=new Set(['teams','grades']), actions=new Set(['home','home-panel','teams','grades','timer','hide'])
 const verdicts={ok:'تم على شاشة العرض.',busy:'أغلق النافذة المفتوحة على شاشة العرض أو أوقف متابعة الجوال أولًا.',missing:'الفصل المحدد أو بياناته غير متاحة على شاشة العرض.',hidden:'أظهر صفحة الفصل الذكي على الشاشة المقترنة أولًا.',offline:'تعذّر الاتصال بشاشة العرض.',error:'لم تُنفّذ شاشة العرض الأمر.'}
 const fail='لم تؤكّد الشاشة تنفيذ الأمر. تحقّق منها قبل إعادة المحاولة.'
 const ownFields=(m,allowed)=>Object.keys(m).every(k=>allowed.includes(k))
@@ -37,13 +37,13 @@ export function useRemoteDisplayViews({enabled,session,ready,send,onAction,onNot
       else if(document.hidden){hide();result='hidden'}
       else if(block.current?.()){hide();result='busy'}
       else {
-        const snap={page:m.action,...(m.classId?{classId:m.classId.toLowerCase()}:{})}
+        const snap={page:m.action==='home-panel'?'home':m.action,...(m.classId?{classId:m.classId.toLowerCase()}:{})}
         result=action.current?.(snap)||'error'
         if(result!=='ok')hide()
         else {
           hide()
-          if(byClass.has(m.action)){
-            const view={safe:false,snap};active.current=view;setProjection(view)
+          if(byClass.has(m.action)||m.action==='home-panel'){
+            const view={safe:false,snap,pointerKey:m.id};active.current=view;setProjection(view)
             if(m.action==='grades')expiry.current=setTimeout(()=>{if(active.current===view)hide()},60000)
           }
         }
@@ -62,14 +62,14 @@ export function useRemoteDisplayViews({enabled,session,ready,send,onAction,onNot
   return {busy,projection,hide,show,receive}
 }
 
-export default function RemoteDisplayButtons({classrooms,currentClass,canSend,send}){
+export default function RemoteDisplayButtons({classrooms,currentClass,canSend,send,mousePanel=false}){
   const [pick,setPick]=useState(null),[selected,setSelected]=useState('')
   const cls=classrooms.find(c=>c.id===selected)
   const choose=name=>{setSelected(currentClass?.id||'');setPick(name)}
   return <section data-remote-views className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-3">
     <h3 className="font-black text-blue-950">شاشة العرض</h3>
     {!pick?<div className="grid grid-cols-2 gap-2">
-      <Btn data-remote-view="home" disabled={!canSend} onClick={()=>send('home')}>الرئيسية</Btn>
+      <Btn data-remote-view="home" disabled={!canSend} onClick={()=>send(mousePanel?'home-panel':'home')}>الرئيسية</Btn>
       <Btn data-remote-view="teams" disabled={!canSend} onClick={()=>currentClass?send('teams',currentClass.id):choose('teams')}>الفرق{currentClass&&<small className="block truncate text-xs">{currentClass.name}</small>}</Btn>
       <Btn data-remote-view="grades" disabled={!canSend} onClick={()=>choose('grades')}>الدرجات</Btn>
       <Btn data-remote-view="timer" disabled={!canSend} onClick={()=>send('timer')} title="مؤقت الفصل المحدد على شاشة العرض">المؤقت</Btn>

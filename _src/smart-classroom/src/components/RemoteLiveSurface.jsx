@@ -20,7 +20,7 @@ function stroke(surface, data) {
 }
 const clear=c=>c?.getContext('2d')?.clearRect(0,0,W,H)
 
-export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,mouseEnabled,onFollowMessage,onViewMessage,onBeginDisplay,onDismiss,onNotice}) {
+export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,mouseEnabled,expandedMouse,onMouseNavigate,onFollowMessage,onViewMessage,onBeginDisplay,onDismiss,onNotice}) {
   const [ready,setReady]=useState(false),[working,setWorking]=useState(false),[visible,setVisible]=useState(false),[inking,setInking]=useState(false)
   const [color,setColor]=useState(inks[0]),[warning,setWarning]=useState('')
   const wire=useRef(null), active=useRef(null), canvas=useRef(null), pending=useRef(null), lock=useRef(null), press=useRef(null), flushTimer=useRef(null), helloTimer=useRef(null), dismissMemo=useRef(new Map())
@@ -32,7 +32,7 @@ export function useRemoteLiveSurface({session,readyForPair,enabled,laserEnabled,
   const send=useCallback(payload=>wire.current?.send({v:1,...payload})||Promise.resolve(false),[])
   const halt=useCallback((message='')=>{clean();if(message)onNoticeRef.current?.(message)},[clean])
   const laser=usePairedLaser({enabled:laserEnabled&&enabled,session,ready,send,onNotice})
-  const mouse=useRemoteSlideMouse({enabled:mouseEnabled&&enabled,session,ready,send,onNotice})
+  const mouse=useRemoteSlideMouse({enabled:mouseEnabled&&enabled,expanded:expandedMouse,session,ready,send,onNotice,onNavigate:onMouseNavigate})
   const mouseReceive=useRef(mouse.receive);mouseReceive.current=mouse.receive
   const laserReceive=useRef(laser.receive);laserReceive.current=laser.receive
   const followReceive=useRef(onFollowMessage);followReceive.current=onFollowMessage
