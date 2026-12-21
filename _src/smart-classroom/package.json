@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node inline-css.mjs",
+    "build": "vite build && node inline-css.mjs && node prune-assets.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
