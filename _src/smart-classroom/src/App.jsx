@@ -15,7 +15,7 @@ import { Btn, Modal, Field, inputCls, Toasts, Empty } from './components/ui'
 import { Icon, iconize } from './components/Icon'
 import ClassTools from './components/ClassTools'
 import { getVol, isMuted, setMuted, setVol, sfx, playHomeClick } from './lib/sound'
-import SettingsView from './views/SettingsView'
+const SettingsView = lazy(() => import('./views/SettingsView'))
 import ListPicker from './components/ListPicker'
 import { usePrefs, setPrefs, tr, FLOORS, CURTAINS, PALETTES } from './lib/prefs'
 import Auth from './views/Auth'
@@ -27,14 +27,14 @@ import { importPack, packMsg, restoreMissingPhotos } from './lib/pack'
 import { applyRoster, renameClassesCanonical } from './lib/contacts'
 import { ClassesView, TeamsView, useClassMeta } from './views/TeammatesView'
 import ClassroomView from './views/ClassroomView'
-import StudentDrawer from './views/StudentDrawer'
+const StudentDrawer = lazy(() => import('./views/StudentDrawer'))
 import Timetable from './components/Timetable'
 import ClassReminder from './components/ClassReminder'
 import HomeTasks from './components/HomeTasks'
-import GradesView from './views/GradesView'
-import GroupsView from './views/GroupsView'
-import DataView from './views/DataView'
-import TaskBoard from './views/TaskBoard'
+const GradesView = lazy(() => import('./views/GradesView'))
+const GroupsView = lazy(() => import('./views/GroupsView'))
+const DataView = lazy(() => import('./views/DataView'))
+const TaskBoard = lazy(() => import('./views/TaskBoard'))
 import DayView from './views/DayView'
 import ProjectorView, { projectorModel } from './views/ProjectorView'
 import { todayISO } from './lib/utils'
@@ -125,6 +125,7 @@ function AppInner() {
   const [reminderSchedule, setReminderSchedule] = useState(null)
   const [classId, setClassId] = useState(() => localStorage.getItem('sc-class'))
   const [studentId, setStudentId] = useState(null)
+  const drawerUsed = useRef(false) // student drawer chunk loads on first open, then stays mounted
   const [addOpen, setAddOpen] = useState(false)
   const [hdrUp, setHdrUp] = useState(() => localStorage.getItem('sc-hdr-up') === '1')
   const [hdrAuto, setHdrAuto] = useState(false)
@@ -505,12 +506,12 @@ function AppInner() {
             {tab === 'teams' && cls && <TeamsView {...props} classrooms={classrooms} meta={meta} owner={st.user?.id} demo={st.demo} />}
             {tab === 'class' && <ClassroomView {...props} attendanceIntent={attendanceIntent} clearAttendanceIntent={() => setAttendanceIntent(false)} />}
             {tab === 'contacts' && cls && <StudentsView {...props} />}
-            {tab === 'grades' && <GradesView {...props} gradeIntent={gradeIntent} clearIntent={() => setGradeIntent(null)} onTask={taskBoardEnabled ? startTask : undefined} onLinkTask={taskBoardEnabled ? payOffGradeIntent : undefined} />}
-            {tab === 'tasks' && taskBoardEnabled && <TaskBoard {...props} key={taskSeed?.columnId || 'tasks'} classrooms={classrooms} openColumn={openColumn} startColumn={startColumn} taskSeed={taskSeed} />}
-            {tab === 'groups' && <GroupsView {...props} onExit={() => setTab('teams')} />}
+            {tab === 'grades' && <Suspense fallback={<Splash small />}><GradesView {...props} gradeIntent={gradeIntent} clearIntent={() => setGradeIntent(null)} onTask={taskBoardEnabled ? startTask : undefined} onLinkTask={taskBoardEnabled ? payOffGradeIntent : undefined} /></Suspense>}
+            {tab === 'tasks' && taskBoardEnabled && <Suspense fallback={<Splash small />}><TaskBoard {...props} key={taskSeed?.columnId || 'tasks'} classrooms={classrooms} openColumn={openColumn} startColumn={startColumn} taskSeed={taskSeed} /></Suspense>}
+            {tab === 'groups' && <Suspense fallback={<Splash small />}><GroupsView {...props} onExit={() => setTab('teams')} /></Suspense>}
             {tab === 'reports' && <ReportsHub send={cls ? <SendReportsView {...props} /> : null}><Suspense fallback={<Splash small />}><ReportsView {...props} classrooms={classrooms} /></Suspense></ReportsHub>}
-            {tab === 'settings' && <SettingsView setTab={setTab} cls={cls} idx={idx} />}
-            {tab === 'data' && <DataView {...props} classrooms={classrooms} setClassId={setClassId} />}
+            {tab === 'settings' && <Suspense fallback={<Splash small />}><SettingsView setTab={setTab} cls={cls} idx={idx} /></Suspense>}
+            {tab === 'data' && <Suspense fallback={<Splash small />}><DataView {...props} classrooms={classrooms} setClassId={setClassId} /></Suspense>}
           </>
         )}
       </main>
@@ -546,7 +547,7 @@ function AppInner() {
       )}
       {displayRemoteEnabled&&st.user&&!st.demo&&openedRemote.current&&<Suspense fallback={null}><DisplayRemote key={st.user.id} menu={remoteMenu} onMenu={setRemoteMenu} execute={remoteAction} dismissDraw={remoteDismissDraw} liveSurface={import.meta.env.VITE_SC_REMOTE_LIVE_SURFACE==='1'} laserEnabled={import.meta.env.VITE_SC_REMOTE_LASER==='1'} mouseEnabled={import.meta.env.VITE_SC_REMOTE_SLIDE_MOUSE==='1'} expandedMouse={import.meta.env.VITE_SC_REMOTE_APP_MOUSE==='1'} followEnabled={import.meta.env.VITE_SC_REMOTE_FOLLOW==='1'} qrEnabled={import.meta.env.VITE_SC_REMOTE_QR==='1'} directViewsEnabled={import.meta.env.VITE_SC_REMOTE_DIRECT_VIEWS==='1'} onViewAction={remoteViewAction} directClasses={classrooms.filter(c=>c.owner_id===st.user.id)} navigation={{tab,classId:cls?.id,selectedClassId:classId,blocked:Boolean(remoteMenu||menu||gear||studentId||classModal||addOpen||ttOpen||projector||lpick||clsMenu||gradeIntent)}} loadProjection={followProjection} applyBoard={applyFollowBoard} leaveToHome={()=>{setStudentId(null);setTab('classes')}} points={import.meta.env.VITE_SC_REMOTE_PARTICIPATION==='1'?{classrooms,roster:id=>classIndex(st.data,id),award:addRemoteParticipation}:null}/></Suspense>}
       <Timetable key={st.demo ? "demo" : st.user?.id || "signed-out"} owner={st.demo ? null : st.user?.id} open={ttOpen} onClose={() => setTtOpen(false)} classNames={classrooms.map((c) => c.name)} />
-      <StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} />
+      {(studentId || drawerUsed.current) && (drawerUsed.current = true) && <Suspense fallback={null}><StudentDrawer studentId={studentId} onClose={() => setStudentId(null)} onNavigate={setStudentId} data={st.data} classrooms={classrooms} /></Suspense>}
       <AddStudentsModal open={addOpen} onClose={() => setAddOpen(false)} cls={cls} />
       <ClassroomModal value={classModal} onClose={() => setClassModal(null)} onCreated={(id) => { setClassId(id); setTab('class'); setPendingAdd(id) }} onAddStudents={(id) => { setClassId(id); setPendingAdd(id) }} classrooms={classrooms} meta={meta} />
       {gear && (

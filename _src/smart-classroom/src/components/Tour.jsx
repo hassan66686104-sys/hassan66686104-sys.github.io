@@ -53,11 +53,21 @@ export default function Tour() {
     const start = () => { where.current = 'home'; window.dispatchEvent(new Event('sc-tour-home')); setI(0); setR(null); setOn(true) }
     let seen = false
     try { seen = !!localStorage.getItem(KEY) } catch {}
-    if (!seen) t = setTimeout(start, 2800)
+    // First visit: wait until the teacher pauses, so the tour never lands on top of
+    // a menu or dialog they just opened. Give up for this visit after ~40 s busy.
+    let last = Date.now(), tries = 0
+    var touch = () => { last = Date.now() }
+    const tryStart = () => {
+      const shown = (sel) => [...document.querySelectorAll(sel)].some((e) => e.getClientRects().length)
+      const busy = Date.now() - last < 2500 || q('[aria-label="القائمة"][aria-expanded="true"]') || shown('.fixed.inset-0') || shown('[role="dialog"]')
+      if (!busy) { window.removeEventListener('pointerdown', touch, true); return start() }
+      if (++tries < 16) t = setTimeout(tryStart, 2500)
+    }
+    if (!seen) { window.addEventListener('pointerdown', touch, true); t = setTimeout(tryStart, 2800) }
     where.current = 'home'
     const f = () => setTimeout(start, 450)
     window.addEventListener('sc-tour', f)
-    return () => { clearTimeout(t); window.removeEventListener('sc-tour', f) }
+    return () => { clearTimeout(t); window.removeEventListener('sc-tour', f); window.removeEventListener('pointerdown', touch, true) }
   }, [])
 
   const closeDrawer = () => { if (menuOpened.current) { menuOpened.current = false; q('aside [aria-label="إغلاق"]')?.click() } }
