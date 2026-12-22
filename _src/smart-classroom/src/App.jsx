@@ -119,6 +119,8 @@ function AppInner() {
   useEffect(() => connectCoinSync(coinOwner), [coinOwner])
   useEffect(() => bindCloudGradeColumns(st.data.sc_grade_columns.values()), [st.data.sc_grade_columns])
   const [tab, setTab] = useState('classes')
+  // Calm 'pro' look for teacher pages, bright 'fun' look for screens the class sees (see index.css, Two zones).
+  useEffect(() => { document.body.dataset.zone = ['teams', 'class', 'wheel', 'groups', 'board'].includes(tab) ? 'fun' : 'pro' }, [tab])
   const launchChecked = useRef(null)
   const skipTimedLaunch = useRef(!!location.hash)
   const [timedLaunch, setTimedLaunch] = useState(null)
