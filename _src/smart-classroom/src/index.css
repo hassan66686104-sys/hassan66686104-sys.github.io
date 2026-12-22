@@ -832,3 +832,38 @@ body.light-edu[data-zone=fun],body.light-edu.th-vivid[data-zone=fun]{background-
   body[data-zone=fun] main .team-card{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
   body[data-zone=fun] main .team-card:hover{transform:translateY(-3px) rotate(-.4deg)}
 }
+
+/* ---------- Dock v2 (v234): white frosted bar, navy icons, blue pill on the active page ---------- */
+.sc-app-dock{background:rgba(255,255,255,.92)!important;-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid #e2e8f1!important;box-shadow:0 -8px 30px rgba(16,40,74,.10)!important;color:#123c73!important}
+.sc-app-dock .sc-hdr-scroll{scrollbar-color:#c8d6e8 transparent}
+header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button,
+body.th-vivid header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button:nth-of-type(n)[data-lb]{color:#3d5577!important;border-radius:16px!important;transition:background .18s ease,color .18s ease,transform .12s ease}
+header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button[data-lb]::after,
+body.th-vivid header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button:nth-of-type(n)[data-lb]::after{color:#3d5577!important;font-weight:700;font-size:12px!important}
+header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button>svg,
+body.th-vivid header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button:nth-of-type(n)[data-lb]>svg{color:#1f5fae!important;stroke:#1f5fae}
+header.sc-app-dock .sc-nav-row>button svg[stroke="#fff"],header.sc-app-dock .sc-nav-row>button svg [stroke="#fff"]{stroke:#1f5fae!important}
+header.sc-app-dock .sc-nav-row>button svg [fill="#fff"]{fill:#1f5fae!important}
+header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button:is(:hover,:focus-visible),
+body.th-vivid header.sc-app-dock .sc-hdr-scroll .sc-nav-row>button:nth-of-type(n)[data-lb]:is(:hover,:focus-visible,[aria-label="القائمة"]){background:#eef4fc!important}
+header.sc-app-dock .sc-nav-row>button:active{transform:scale(.95)}
+/* active page */
+header.sc-app-dock:is([data-tab=grades]) .sc-nav-row>button[aria-label="الدرجات"],
+header.sc-app-dock:is([data-tab=class]) .sc-nav-row>button[aria-label="جلسة الطلاب"],
+header.sc-app-dock:is([data-tab=teams]) .sc-nav-row>button[aria-label="الفرق والنقاط"],
+header.sc-app-dock[aria-expanded] .sc-nav-row>button[aria-label="القائمة"][aria-expanded="true"]{background:linear-gradient(160deg,#2f86dc,#1f5fae)!important;box-shadow:0 6px 16px rgba(31,95,174,.35)!important}
+body.th-vivid header.sc-app-dock:is([data-tab=grades]) .sc-nav-row>button[aria-label="الدرجات"],
+body.th-vivid header.sc-app-dock:is([data-tab=class]) .sc-nav-row>button[aria-label="جلسة الطلاب"],
+body.th-vivid header.sc-app-dock:is([data-tab=teams]) .sc-nav-row>button[aria-label="الفرق والنقاط"],
+body.th-vivid header.sc-app-dock .sc-nav-row>button[aria-label="القائمة"][aria-expanded="true"]{background:linear-gradient(160deg,#2f86dc,#1f5fae)!important;box-shadow:0 6px 16px rgba(31,95,174,.35)!important}
+header.sc-app-dock:is([data-tab=grades]) .sc-nav-row>button[aria-label="الدرجات"] :is(svg,svg *),
+header.sc-app-dock:is([data-tab=class]) .sc-nav-row>button[aria-label="جلسة الطلاب"] :is(svg,svg *),
+header.sc-app-dock:is([data-tab=teams]) .sc-nav-row>button[aria-label="الفرق والنقاط"] :is(svg,svg *),
+header.sc-app-dock .sc-nav-row>button[aria-label="القائمة"][aria-expanded="true"] :is(svg,svg *){color:#fff!important;stroke:#fff!important}
+body.th-vivid header.sc-app-dock:is([data-tab=grades]) .sc-nav-row>button[aria-label="الدرجات"]::after,
+body.th-vivid header.sc-app-dock:is([data-tab=class]) .sc-nav-row>button[aria-label="جلسة الطلاب"]::after,
+body.th-vivid header.sc-app-dock:is([data-tab=teams]) .sc-nav-row>button[aria-label="الفرق والنقاط"]::after,
+header.sc-app-dock:is([data-tab=grades]) .sc-nav-row>button[aria-label="الدرجات"]::after,
+header.sc-app-dock:is([data-tab=class]) .sc-nav-row>button[aria-label="جلسة الطلاب"]::after,
+header.sc-app-dock:is([data-tab=teams]) .sc-nav-row>button[aria-label="الفرق والنقاط"]::after{color:#fff!important}
+.sc-app-dock .sc-hdr-grab::before,.sc-app-dock .sc-hdr-grab span{background-color:#c6d3e4}
