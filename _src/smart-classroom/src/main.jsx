@@ -7,6 +7,16 @@ import { initAuth } from './lib/store'
 import { installAudioUnlock } from './lib/voice'
 import { initLang } from './lib/i18n'
 import { captureRosterLink, ensureLatestBuild } from './lib/linkImport'
+// A tab left open across several releases may ask for a chunk that has since been
+// pruned from the server. Reload once onto the current build (pending writes are
+// kept in the localStorage outbox) instead of leaving a broken screen.
+window.addEventListener('vite:preloadError', (e) => {
+  const last = +sessionStorage.getItem('sc-chunk-reload') || 0
+  if (Date.now() - last < 30000) return
+  e.preventDefault()
+  sessionStorage.setItem('sc-chunk-reload', String(Date.now()))
+  location.reload()
+})
 document.body.classList.add('light-edu')
 if (localStorage.getItem('sc-theme') !== 'classic') document.body.classList.add('th-vivid')
 
