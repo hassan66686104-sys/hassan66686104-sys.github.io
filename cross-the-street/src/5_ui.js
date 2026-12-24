@@ -31,7 +31,7 @@ async function delQ(id) { const q = mine().find(x => x.id === id); if (!q) retur
 function note(t, undo) { const e = $('#note'); e.textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'تراجع'; b.onclick = () => { undo(); e.hidden = true; }; e.append(b); } e.hidden = false; clearTimeout(note.t); note.t = setTimeout(() => e.hidden = true, 6000); }
 
 let sel = 0, wait; const isOpen = i => opt.all || i <= prog.open;
-function show(id) { for (const k of ['menu', 'hud', 'panel', 'bank', 'opts', 'cred', 'tpage', 'bpage']) $('#' + k).hidden = !(k === id || (k === 'hud' && id === 'panel' && game && !team)); document.body.dataset.v = id || ''; }
+function show(id) { for (const k of ['menu', 'hud', 'panel', 'bank', 'opts', 'cred', 'tpage', 'bpage']) $('#' + k).hidden = !(k === id || (k === 'hud' && id === 'panel' && game && !team)); document.body.dataset.v = id || ''; if (id === 'hud') lock(); else unlock(); }
 function drawHero() { $('#hn').textContent = hero().n; const t = isThobe(hero().id); $('#thc').hidden = $('#ghc').hidden = !t; $('#thc i').style.background = THOBE[opt.th][0]; $('#thc').setAttribute('aria-label', 'لون الثوب: ' + THOBE[opt.th][1]); $('#ghc i').style.background = opt.gh ? '#fff' : 'repeating-conic-gradient(#c8323a 0 25%,#fff 0 50%) 0/9px 9px'; }
 $('#thc').onclick = () => { opt.th = (opt.th + 1) % THOBE.length; store.set('opt', opt); drawHero(); setHero(); }; $('#ghc').onclick = () => { opt.gh = opt.gh ? 0 : 1; store.set('opt', opt); drawHero(); setHero(); };
 $('#toTeam').onclick = () => show('tpage'); $('#toBoard').onclick = () => { const B = board(); $('#blist').innerHTML = B.length ? B.map((b, i) => `<li><b>${ar(i + 1)}</b><span>${esc(b.n)}</span><em>المرحلة ${ar(b.l)}</em><strong>${ar(b.s)}</strong></li>`).join('') : ''; $('#bnone').hidden = !!B.length; $('#bclr').hidden = !B.length; show('bpage'); }; $('#bclr').onclick = () => { const B = board(); store.set('board', []); $('#toBoard').click(); note('مُسحت اللوحة.', () => { store.set('board', B); $('#toBoard').click(); }); };
@@ -62,10 +62,10 @@ async function boot(d) {
   if (d?.v) { for (const k in F) F[k].value = d.v[k] ?? ''; $('#bulk').value = d.b || ''; editing = d.ed; } formUI(); sel = d?.sel ?? Math.min(prog.open, STAGES.length - 1); drawStage(); drawBank();
   try { await Promise.race([Promise.all([document.fonts.load(`700 60px "IBM Plex Sans Arabic"`, 'سؤال'), document.fonts.load(`600 60px "IBM Plex Sans Arabic"`, 'سؤال')]), new Promise(r => setTimeout(r, 3500))]); } catch { }
   const bar = p => { $('#bar i').style.width = p * 100 + '%'; }, im = new Image(); im.src = 'a/grass.jpg'; im.decode().then(() => { LIB.grassImg = im; }).catch(() => { });
-  const ps = prep(STAGES[sel]); await loadMany([...CAR_IDS, 'rider', 'hand', 'palm', 'camel', ...(hero().id ? [hero().id] : [])], bar);
+  const ps = prep(STAGES[sel]); await loadMany([...CAR_IDS, 'rider', 'hand', 'palm', 'camel', 'props', ...(hero().id ? [hero().id] : [])], bar);
   if (!CAR_IDS.some(k => LIB[k])) { $('#load').textContent = 'تعذّر تحميل السيارات. تحقق من الاتصال ثم حدّث الصفحة.'; $('#bar').hidden = true; return; }
   await ps; buildHand(); await frame1(); resize(); loadStage(sel); mode = 'menu'; world.signs.forEach((s, k) => s.set(MENU_SIGNS[k])); show('menu'); $('#fade').className = ''; requestAnimationFrame(loop); $('#bar').hidden = true;
-  loadMany(HEROES.map(h => h.id).filter(h => h && !LIB[h])).then(() => world.addPeds());
+  { const L = HEROES.map(h => h.id).filter(h => h && !LIB[h]); for (let i = L.length; i > 1;) { const j = Math.random() * i-- | 0; [L[i], L[j]] = [L[j], L[i]]; } loadMany(L.slice(0, touch ? 5 : 9)).then(() => world.addPeds()); }
 }
 window.__g = { useHelp, startTeams, get team() { return team; }, STAGES, get help() { return help; },  snd, shout, finish,  keys: k => keys = k,  THREE, makeCar, LIB, opt, setHero, HEROES, scene, paper,  goStage, startStage, P, get body() { return body; }, get world() { return world; }, get game() { return game; }, update, render, hit, answer, cam, renderer };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
