@@ -34,6 +34,13 @@ python3 -m http.server
 - **الهاتشباك والبيك أب والجيب والعائلية**: [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5)، Comrade1280
 - **الشاحنة**: [LCT 3000 '95 - Low poly model](https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa)، Daniel Zhabotinsky
 - **الفان**: [Shvan '92 - Low poly model](https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f)، Daniel Zhabotinsky
+- **شخصيات وحركات ومجسمات الشارع**: من [معرض مجسمات](https://abdullah2006adi.github.io/mujassamat/)، والحركات من Mixamo
+- **هايلكس**: [Toyota Hilux Revo Prerunner 2021](https://sketchfab.com/3d-models/toyota-hilux-revo-prerunner-2021-04ae6d8e07e84f55a9e1d7e3261be171)، Asadawut.Kaewma
+- **السيارة المربعة**: [Mercedes G-class 2018](https://sketchfab.com/3d-models/mercedes-g-class-2018-d3ae2fdd64d143ecb0b6e92b5be682e6)، Burak Ozkan
+- **الطبيب**: [Doctor - Sketchfab Weekly - 13 Mar'23](https://sketchfab.com/3d-models/doctor-sketchfab-weekly-13-mar23-9c89a438a5e940e59a0f9a07c22d6ade)، BrushDip
+- **الحواجز والأقماع وسلة المهملات والصنبور واللوحة**: [Street Asset Pack](https://sketchfab.com/3d-models/street-asset-pack-f3eb47d02e2e4ab290e66752fa354b48)، vmatthew
+- **موقف الحافلات**: [Old Soviet Bus Stop](https://sketchfab.com/3d-models/old-soviet-bus-stop-fe4d132434c24e1c8447a6d1190e8c6d)، GameDev Nick
+- **برميل المرور**: [Barrier & Traffic Cone Pack](https://sketchfab.com/3d-models/barrier-traffic-cone-pack-23c4dfca76a24bf0b21894847867af2a)، Sabri Ayeş
 - **الدراجة النارية**: [Motorcycle](https://sketchfab.com/3d-models/motorcycle-135b505f55bb4da0b82b8987a34443b2)، eriklys
 - **الشخصيات وحركاتها والجمل**: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)، رخصة MIT
 
