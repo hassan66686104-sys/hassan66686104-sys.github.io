@@ -1,5 +1,5 @@
 // ===== تحميل المجسمات الحقيقية: سيارات ودراجة ويد وشخصيات =====
-const LIB = {}, CAR_IDS = ['sedan', 'saloon', 'suv', 'hatch', 'mini', 'mpv', 'jeep', 'pickup', 'wagon', 'taxi', 'sport', 'van', 'bus', 'box', 'bike'];
+const LIB = {}, CAR_IDS = ['sedan', 'saloon', 'suv', 'hatch', 'mini', 'mpv', 'jeep', 'pickup', 'wagon', 'taxi', 'sport', 'van', 'bus', 'box', 'bike', 'hilux', 'gclass'];
 const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 async function loadLib(id) {
   if (LIB[id]) return LIB[id];
@@ -9,7 +9,7 @@ async function loadLib(id) {
 async function loadMany(ids, step) { let n = 0; const q = ids.slice(), run = async () => { while (q.length) { const id = q.shift(); try { await loadLib(id); } catch { try { await loadLib(id); } catch (e) { console.warn('asset', id, e); } } step?.(++n / ids.length); } }; await Promise.all([run(), run(), run(), run()]); }
 
 const PAINTS = ['#eceeee', '#eceeee', '#e3e5e6', '#0e0f11', '#0e0f11', '#8f959a', '#4a4f55', '#7a0c12', '#b3121a', '#12305f', '#1f6fa8', '#1d3b2c', '#a48d68', '#5d4632'];
-const FIXED = { taxi: ['#f5b400'], bus: ['#0d7a86', '#b3121a', '#1d4f8c'], box: ['#eceeee', '#eceeee', '#1d4f8c', '#b3121a'], van: ['#eceeee', '#4a4f55', '#12305f', '#7a0c12'], sport: ['#b3121a', '#0f6fc0', '#e0a80c', '#0e0f11', '#eceeee'], jeep: ['#39492c', '#a48d68', '#b3121a', '#8f959a', '#eceeee'], bike: ['#b3121a', '#12305f', '#0e0f11'] };
+const FIXED = { hilux: ['#eceeee', '#eceeee', '#eceeee', '#8f959a', '#0e0f11', '#a48d68'], gclass: ['#0e0f11', '#0e0f11', '#eceeee', '#4a4f55', '#39492c'], taxi: ['#f5b400'], bus: ['#0d7a86', '#b3121a', '#1d4f8c'], box: ['#eceeee', '#eceeee', '#1d4f8c', '#b3121a'], van: ['#eceeee', '#4a4f55', '#12305f', '#7a0c12'], sport: ['#b3121a', '#0f6fc0', '#e0a80c', '#0e0f11', '#eceeee'], jeep: ['#39492c', '#a48d68', '#b3121a', '#8f959a', '#eceeee'], bike: ['#b3121a', '#12305f', '#0e0f11'] };
 const MAT = {};
 function carMats(hi) {
   MAT.hi = hi; MAT.car = {};
@@ -26,7 +26,7 @@ function carMats(hi) {
 function carMat(id, col) {
   return MAT.car[id + col] ||= (() => {
     let src; LIB[id].scene.traverse(o => { if (o.isMesh && o.material.name === 'car') src = o.material; }); src.map.anisotropy = 8;
-    const p = { map: src.map, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, roughness: 1, metalness: 1, envMapIntensity: 1.15 };
+    const p = { map: src.map, roughnessMap: src.roughnessMap, metalnessMap: src.metalnessMap, roughness: 1, metalness: 1, envMapIntensity: 1.15, side: src.side };
     const m = MAT.hi ? new THREE.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatMap: src.roughnessMap, clearcoatRoughness: .04 }) : new THREE.MeshStandardMaterial(p), c = new THREE.Color(col);
     m.onBeforeCompile = s => { s.uniforms.paintC = { value: c }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 paintC;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat pk=texture2D(roughnessMap,vRoughnessMapUv).r;diffuseColor.rgb*=mix(vec3(1.),paintC*1.28,pk);' + (MAT.hi ? '' : 'roughnessFactor=mix(roughnessFactor,.2,pk);')); };
     m.customProgramCacheKey = () => 'carpaint' + MAT.hi; return m;
@@ -58,7 +58,7 @@ function makeCar(type, night, col) {
 
 // ===== الشخصيات =====
 const THOBE = [['#ffffff', 'أبيض'], ['#e9dcc0', 'بيج'], ['#8b949c', 'رمادي'], ['#33435c', 'كحلي'], ['#6b5844', 'بني']], isThobe = id => /thobe/.test(id);
-const HEROES = [{ id: '', n: 'بدون شخصية', sl: '#23497a', skin: '#ffffff' }, { id: 'p_thobe', n: 'أبو ناصر', sl: '#f1f1ec', skin: '#e8cdb8' }, { id: 'p_abaya', n: 'أم ناصر', sl: '#121214', skin: '#fff3ea' }, { id: 'p_thobe2', n: 'خالد', sl: '#f1f1ec', skin: '#ead0bc' }, { id: 'p_hijab', n: 'مريم', sl: '#8d7c3f', skin: '#fff3ea' }, { id: 'p_youth', n: 'سالم', sl: '#a3242c', skin: '#ffe9da' }, { id: 'p_shirt', n: 'يوسف', sl: '#9fc0dc', skin: '#fff0e4' }, { id: 'p_hamad', n: 'الأستاذ حمد', sl: '#f3f4f5', skin: '#f3d9c6' }];
+const HEROES = [{ id: '', n: 'بدون شخصية', sl: '#23497a', skin: '#ffffff' }, { id: 'g_khaleeji', n: 'بو سعود', sl: '#f4f5f8', skin: '#ecd2bd' }, { id: 'g_qatari', n: 'راشد', sl: '#f4f4f0', skin: '#ecd2bd' }, { id: 'g_izar', n: 'صاحب الإزار', sl: '#e8d9b0', skin: '#d6a987' }, { id: 'g_jacket', n: 'فهد', sl: '#16181c', skin: '#ffe9da' }, { id: 'g_adv', n: 'المغامر', sl: '#a02a2c', skin: '#c99c7c' }, { id: 'g_suit', n: 'المدير', sl: '#223258', skin: '#f3d9c6' }, { id: 'g_glasses', n: 'ياسر', sl: '#3a4656', skin: '#ffe9da' }, { id: 'g_doctor', n: 'الطبيب', sl: '#eef0ee', skin: '#ffeadc' }, { id: 'g_worker', n: 'العامل', sl: '#33265c', skin: '#c99c7c' }, { id: 'g_sheikh', n: 'الشيخ إبراهيم', sl: '#f1f1ec', skin: '#ecd2bd' }, { id: 'p_thobe', n: 'أبو ناصر', sl: '#f1f1ec', skin: '#e8cdb8' }, { id: 'p_abaya', n: 'أم ناصر', sl: '#121214', skin: '#fff3ea' }, { id: 'p_thobe2', n: 'خالد', sl: '#f1f1ec', skin: '#ead0bc' }, { id: 'p_hijab', n: 'مريم', sl: '#8d7c3f', skin: '#fff3ea' }, { id: 'p_youth', n: 'سالم', sl: '#a3242c', skin: '#ffe9da' }, { id: 'p_shirt', n: 'يوسف', sl: '#9fc0dc', skin: '#fff0e4' }, { id: 'p_hamad', n: 'الأستاذ حمد', sl: '#f3f4f5', skin: '#f3d9c6' }];
 const freeSkin = o => { if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); if (o.userData.own) o.material.dispose(); };
 function dressThobe(o, tint, white) { o.traverse(m => { if (!m.isMesh) return; const k = m.material.name; if (!/_body$|keffiyeh/.test(k)) return; m.material = m.material.clone(); m.userData.own = 1; const t = { value: new THREE.Color(tint) }, w = { value: white ? 1 : 0 }, kf = /keffiyeh/.test(k); m.material.onBeforeCompile = s => { s.uniforms.tn = t; s.uniforms.wh = w; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tn;uniform float wh;').replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 c=diffuseColor.rgb;float a=max(c.r,max(c.g,c.b)),b=min(c.r,min(c.g,c.b));' + (kf ? 'diffuseColor.rgb=mix(c,vec3(pow(a,.6))*vec3(.98,.98,1.),wh*smoothstep(.02,.1,a));' : 'float q=smoothstep(.42,.2,(a-b)/(a+.001))*smoothstep(.06,.2,a);diffuseColor.rgb=c*mix(vec3(1.),tn,q);') + '}'); }; m.material.customProgramCacheKey = () => 'th' + kf; }); }
 function makePerson(id, tint, white) {
@@ -66,5 +66,5 @@ function makePerson(id, tint, white) {
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; if (m.material.transparent) { m.material.transparent = false; m.material.alphaTest = .45; m.material.depthWrite = true; } m.material.envMapIntensity = .8; if (m.material.map) m.material.map.anisotropy = 8; } });
   if (isThobe(id)) dressThobe(o, tint || pick(THOBE)[0], white ?? Math.random() < .45); const mx = new THREE.AnimationMixer(o), a = {}; for (const c of src.animations) { a[c.name] = mx.clipAction(c); a[c.name].play(); a[c.name].setEffectiveWeight(c.name === 'idle' ? 1 : 0); } a.idle?.setLoop(THREE.LoopPingPong, Infinity);
   const w = { idle: 1, walk: 0, run: 0, cheer: 0 };
-  return { g, o, id, start() { if (a.cheer) a.cheer.time = 1.2; }, tick(dt, sp, cheer = 0) { const t = cheer ? { idle: 0, walk: 0, run: 0, cheer: 1 } : { idle: 1 - sstep(.1, .8, sp), run: sstep(2.7, 4.2, sp), cheer: 0 }; if (!cheer) t.walk = 1 - t.idle - t.run; let s = 0; for (const k in w) { w[k] += (t[k] - w[k]) * Math.min(1, dt * 9); s += w[k]; } for (const k in w) a[k]?.setEffectiveWeight(w[k] / s); if (a.walk) a.walk.timeScale = clamp(sp / 1.6, .6, 1.75); if (a.run) a.run.timeScale = clamp(sp / 3.7, .7, 1.7); mx.update(dt); } };
+  return { g, o, id, start() { if (a.cheer) a.cheer.time = 1.2; }, tick(dt, sp, cheer = 0) { const t = cheer ? { idle: 0, walk: 0, run: 0, cheer: 1 } : { idle: 1 - sstep(.1, .8, sp), run: sstep(2.7, 4.2, sp), cheer: 0 }; if (!cheer) t.walk = 1 - t.idle - t.run; let s = 0; for (const k in w) { w[k] += (t[k] - w[k]) * Math.min(1, dt * 9); s += w[k]; } for (const k in w) a[k]?.setEffectiveWeight(w[k] / s); if (a.walk) a.walk.timeScale = clamp(sp / 1.6, .6, 1.75); if (a.run) a.run.timeScale = id[0] === 'g' ? clamp(sp / 2.9, .7, 2) : clamp(sp / 3.7, .7, 1.7); mx.update(dt); } };
 }

@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), ar = n => Number(n).toLocaleString('ar-EG'), touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cross.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cross.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ level: 1, per: 3, all: false, sound: true, q: -1, sens: 1, hero: 1, v: 0, th: 0, gh: 0, timer: true }, store.get('opt', {})), prog = Object.assign({ open: 0, stars: {}, best: {}, top: 0 }, store.get('prog3', null) || (() => { const o = store.get('prog2', null); if (!o) return {}; const n = { open: 0, stars: {}, best: {}, top: o.top }; STAGES.forEach((q, i) => { if (q.id <= 12) { if (o.stars?.[q.id - 1]) n.stars[i] = o.stars[q.id - 1]; if (q.id === Math.min(o.open, 11) + 1) n.open = i; } }); return n; })());
-if (opt.v < 3) { opt.per = 1; opt.v = 3; store.set('opt', opt); }
+if (opt.v < 4) { if (opt.v < 3) opt.per = 1; opt.hero = 1; opt.v = 4; store.set('opt', opt); }
 let quality = opt.q >= 0 ? opt.q : touch ? (!store.get('slow', 0) && (devicePixelRatio || 1) >= 2 && (navigator.hardwareConcurrency || 4) >= 4 && (navigator.deviceMemory || 8) >= 4 ? 2 : 1) : 2;
 const DIFF = [{ n: 'سهل', lives: 4, sp: .8, sw: 1.5, brake: .9 }, { n: 'متوسط', lives: 3, sp: 1, sw: 1, brake: .55 }, { n: 'صعب', lives: 2, sp: 1.14, sw: .8, brake: .3 }];
 
@@ -158,26 +158,30 @@ function toMenu() { game = null; team = null; mode = 'menu'; unlock(); resetPlay
 const MENU_SIGNS = ['تمهّل', 'انتبه', 'اعبر'];
 
 // ===== التحكم =====
-function lock() { if (touch) return; try { const p = canvas.requestPointerLock?.(); p?.catch?.(() => { }); } catch { } } function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
-document.addEventListener('pointerlockchange', () => { const w = locked; locked = !!document.pointerLockElement; if (w && !locked && mode === 'play') pause(); });
+// نظر حر بحركة الماوس دون ضغط: يُقفل المؤشر، وإن منعه المتصفح تتبع الكاميرا المؤشر وتستمر بالدوران عند الحافة
+let ptr = 'mouse', edge = 0, lockT = 0; addEventListener('pointerdown', e => ptr = e.pointerType, true);
+function lock(again) { if (touch || ptr !== 'mouse' || locked) return; const no = () => { if (!again) setTimeout(() => { if (mode === 'play') lock(1); }, 1400); }; try { const p = canvas.requestPointerLock?.(); p?.catch?.(no); } catch { no(); } }
+document.addEventListener('pointerleave', () => edge = 0); document.documentElement.addEventListener('mouseleave', () => edge = 0);
+ function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+document.addEventListener('pointerlockchange', () => { const w = locked; locked = !!document.pointerLockElement; edge = 0; lockT = performance.now(); document.body.classList.toggle('locked', locked); if (w && !locked && mode === 'play') pause(); });
 function pause() { if (mode !== 'play') return; mode = 'pause'; unlock(); keys = {}; $('#panel .in').innerHTML = `<h2>توقف مؤقت</h2><p class="q">${esc(game.q.q)}</p><div class="acts"><button class="main" data-a="resume">تابع اللعب</button>${team ? '' : '<button data-a="retry">أعد المرحلة</button>'}<button data-a="menu">${team ? 'إنهاء المسابقة' : 'القائمة الرئيسية'}</button></div>`; show('panel'); }
 addEventListener('keydown', e => { if (e.target.closest?.('input,textarea,select')) return; if (mode === 'play') { if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (/^Digit[123]$/.test(e.code)) return useHelp(['slow', 'half', 'life'][e.code[5] - 1]); if (e.code === 'Escape' || e.code === 'KeyP') return pause(); if (!e.repeat && (e.code === 'KeyE' || e.code === 'Space')) readT = !readT; } keys[e.code] = 1; });
 addEventListener('keyup', e => { delete keys[e.code]; }); addEventListener('blur', () => { keys = {}; }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); snd.ctx?.suspend(); } else snd.ctx?.resume(); });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('pointerdown', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (e.button === 2) { keys.read = 1; return; } look = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch { } return; }
+canvas.addEventListener('pointerdown', e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { if (e.button === 2) { keys.read = 1; return; } if (locked) { if (!tp()) readT = !readT; } else lock(1); return; }
   try { canvas.setPointerCapture(e.pointerId); } catch { } look = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
 // عجلة التوجيه الثابتة: للأمام والخلف واليمين واليسار، باللمس أو بالماوس
 const wheel = $('#joy'); function steer(e) { const b = wheel.getBoundingClientRect(), R = b.width / 2; let x = (e.clientX - b.left - R) / (R * .62), y = (e.clientY - b.top - R) / (R * .62); const l = Math.hypot(x, y); if (l < .18) x = y = 0; joy.run = l > 1.55; if (l > 1) { x /= l; y /= l; } if (Math.abs(x) < .3 && Math.abs(y) > .6) x = 0; if (Math.abs(y) < .3 && Math.abs(x) > .6) y = 0; joy.x = x; joy.y = y; $('#joy i').style.transform = `translate(${x * R * .5}px,${y * R * .5}px)`; for (const [k, on] of [['u', y < -.4], ['d', y > .4], ['r', x > .4], ['l', x < -.4]]) $('#joy .' + k).classList.toggle('on', on); }
 wheel.addEventListener('pointerdown', e => { if (mode !== 'play') return; e.preventDefault(); e.stopPropagation(); joy = { id: e.pointerId, x: 0, y: 0 }; try { wheel.setPointerCapture(e.pointerId); } catch { } steer(e); });
 const turn = (dx, dy, k) => { P.yaw -= dx * k * opt.sens; P.pitch = clamp(P.pitch - dy * k * opt.sens, -1.1, .9); };
-addEventListener('pointermove', e => { if (mode !== 'play') return; if (locked && e.pointerId !== joy.id) return turn(clamp(e.movementX, -150, 150), clamp(e.movementY, -150, 150), .0021); if (e.pointerId === joy.id) { steer(e); } else if (e.pointerId === look.id) { turn(e.clientX - look.x, e.clientY - look.y, e.pointerType === 'mouse' ? .004 : .0058); look.x = e.clientX; look.y = e.clientY; } });
+addEventListener('pointermove', e => { if (mode !== 'play') return; if (locked && e.pointerId !== joy.id) { if (performance.now() - lockT > 160 && Math.abs(e.movementX) < 400) turn(clamp(e.movementX, -150, 150), clamp(e.movementY, -150, 150), .0021); return; } if (e.pointerId === joy.id) { steer(e); } else if (e.pointerType === 'mouse' && !touch) { turn(clamp(e.movementX, -120, 120), clamp(e.movementY, -120, 120), .0026); const q = e.clientX / innerWidth; edge = e.target !== canvas ? 0 : q < .1 ? q / .1 - 1 : q > .9 ? (q - .9) / .1 : 0; } else if (e.pointerId === look.id) { turn(e.clientX - look.x, e.clientY - look.y, e.pointerType === 'mouse' ? .004 : .0058); look.x = e.clientX; look.y = e.clientY; } });
 const up = e => { if (e.button === 2) delete keys.read; if (e.pointerId === joy.id) { joy = { id: null, x: 0, y: 0 }; $('#joy i').style.transform = ''; wheel.querySelectorAll('b').forEach(b => b.classList.remove('on')); } if (e.pointerId === look.id) look = { id: null }; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
 for (const k of ['slow', 'half', 'life']) $('#h_' + k).onclick = () => useHelp(k);
 for (const [id, f] of [['#bRun', v => runT = v], ['#bRead', v => { if (v) readT = !readT; }]]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); f(true); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(k, () => f(false)); }
 $('#bPause').onclick = pause;
 
 // ===== الحركة =====
-function stepPlayer(dt) {
+function stepPlayer(dt) { if (edge && !locked) P.yaw -= edge * 2.3 * opt.sens * dt;
   const S = world.S, H = world.H, r = !!(keys.ShiftLeft || keys.ShiftRight || runT || joy.run); let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y; const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
   if (l > .25) P.auto = Math.min(P.auto, .25); const run = r && l > .3 && P.st > .02 && !P.tired; P.st = clamp(P.st + (run ? -dt / 6.5 : dt / 5), 0, 1); if (P.st <= .02) P.tired = 1; if (P.st > .3) P.tired = 0;
   const sp = run ? 5.9 : 2.9, s = Math.sin(P.yaw), c = Math.cos(P.yaw), onRoad = Math.abs(P.z) < H && Math.abs(P.z) > MED / 2, tx = (ix * c + iz * s) * sp, tz = (iz * c - ix * s) * sp, ac = 1 - Math.exp(-dt * (S.slip && onRoad ? 3.1 / S.slip : 12)); P.vx += (tx - P.vx) * ac; P.vz += (tz - P.vz) * ac;
