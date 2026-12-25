@@ -23,7 +23,8 @@ function heard(k,upto){let H={},day='';const full=()=>R(k.from,k.to).every(s=>H[
   return day<upto&&full()?{}:H}
 // المقدار القادم: يتخطى ما سُمع في هذه الدورة
 function due(k){if(k.cur)return k.cur;const H=heard(k,now());let at=k.at;if(at[0]<k.from||at[0]>k.to)at=[k.from,1];if(R(k.from,k.to).every(s=>H[s]))return portion(k,at);
-  for(let i=k.from;i<=k.to&&H[at[0]];i++)at=after(k,[at[0],cntA(at[0])]);let x=portion(k,at);const ps=parts(x);while(ps.length>1&&H[ps[ps.length-1].a[0]])ps.pop();x=make(x.a,ps[ps.length-1].b);const sk=ps.filter(p=>H[p.a[0]]).map(p=>p.a[0]);return sk.length?{...x,sk}:x}
+  for(let i=k.from;i<=k.to&&H[at[0]];i++)at=after(k,[at[0],cntA(at[0])]);let x=portion(k,at);const ps=parts(x);while(ps.length>1&&H[ps[ps.length-1].a[0]])ps.pop();const e=x.b;x=make(x.a,ps[ps.length-1].b);if(e+''!==x.b+'')x.e=e; // نهاية المقدار قبل حذف ما سُمع
+  const sk=ps.filter(p=>H[p.a[0]]).map(p=>p.a[0]);return sk.length?{...x,sk}:x}
 const begun=k=>!!k.cur||Object.values(S.rev).some(o=>o[k.id]);
 const name=({a,b})=>{const w=a[1]===1&&b[1]===cntA(b[0]),x=SURAHS[a[0]-1][0],y=SURAHS[b[0]-1][0];return a[0]===b[0]?'سورة '+x+(w?'':'، الآيات '+N(a[1])+' إلى '+N(b[1])):w?'من '+x+' إلى '+y:'من '+at(a)+' إلى '+at(b)};
 const rubs=n=>n===1?'ربع واحد':n===2?'ربعان':N(n)+(n<11?' أرباع':' ربعًا');
@@ -41,7 +42,7 @@ const COLORS=['أزرق','بنفسجي','وردي','برتقالي','أخضر','
 let view='day',date=now(),who=0;
 
 function unitFor(k,d){const o=S.rev[d]?.[k.id];if(o)return{x:o,g:o.g,done:true};const t=now();if(d<t)return{x:null};if(d===t)return{x:begun(k)?due(k):null};
-  if(!begun(k))return{x:null,later:true};let x=due(k);for(let y=t;y<d;y=plus(y,1))if(!off(y)&&!(y===t&&S.rev[t]?.[k.id]))x=portion(k,after(k,x.b));return{x,later:true}}
+  if(!begun(k))return{x:null,later:true};let x=due(k);for(let y=t;y<d;y=plus(y,1))if(!off(y)&&!(y===t&&S.rev[t]?.[k.id]))x=portion(k,after(k,x.e||x.b));return{x,later:true}}
 const what=m=>'سورة '+SURAHS[m.s-1][0]+(m.p?'، صفحة '+N(m.p):m.r?'، الآيات '+N(m.r[0])+' إلى '+N(m.r[1]):'');
 const grade=g=>`<span class="g g${g}">${GR[g]}</span>`,rates=(a,v,g)=>`<div class="rate">${[4,3,2,1].map(x=>`<button data-a="${a}" data-v="${v}" data-g="${x}" aria-pressed="${x===g}">${GR[x]}</button>`).join('')}</div>`;
 // ---- تقييم كل سورة على حدة ----
@@ -119,10 +120,10 @@ function form(ch,ps){const rv=T==='rev',d0=rv?due(K).a:[T==='new'&&K.from>1?K.fr
   <p class="mut">${rv?has?'تُضاف إلى مراجعة هذا اليوم ولا تغيّر ترتيب الأيام التالية.':'اليوم التالي يكمل من حيث ينتهي هذا المقدار.':`العدّاد ${N(GOAL)} مرة ${w==='pg'?'لكل صفحة':w==='rb'?'لكل ربع':'للسورة'}`}</p><button class="pri">${rv?'التالي':'حفظ'}</button><button type="button" data-a="x" style="margin:0">إلغاء</button></form>`,K.id)}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 // تسجيل المراجعة المقررة وتحديد ما بعدها
-const pure=({a,b,p,q,c,sk})=>({a,b,p,q,c,...(sk?{sk}:{})});
+const pure=({a,b,p,q,c,sk,e})=>({a,b,p,q,c,...(sk?{sk}:{}),...(e?{e}:{})});
 function mark(k,gs){const o=S.rev[date]?.[k.id],x=pure(o||due(k)),z={...x,gs:{...(o?known(o):{}),...gs}};z.g=avg(z.gs);
   parts(x).forEach(p=>{const g=gs[p.a[0]];if(!g)return;redoOff(k.id,p);if(g===1)S.redo.push({...p,id:uid(),kid:k.id,date})});
-  (S.rev[date]??={})[k.id]=z;if(!o||k.l===date){const f=left(z);k.l=date;k.cur=null;k.at=f.length?f[0].a:after(k,x.b)}}
+  (S.rev[date]??={})[k.id]=z;if(!o||k.l===date){const f=left(z);k.l=date;k.cur=null;k.at=f.length?f[0].a:after(k,x.e||x.b)}}
 // إلغاء تقييم سورة واحدة، أو المراجعة كلها إذا لم تُحدَّد سورة
 function unmark(k,s){const o=S.rev[date][k.id],x=pure(o),gs=known(o);parts(x).forEach(p=>{if(!s||p.a[0]===s)S.redo=S.redo.filter(m=>m.kid!==k.id||m.date!==date||m.a[0]!==p.a[0])});if(s)delete gs[s];
   if(s&&Object.keys(gs).length){const z={...x,gs,g:avg(gs)};S.rev[date][k.id]=z;if(k.l===date){k.cur=null;k.at=left(z)[0].a}}else{delete S.rev[date][k.id];if(k.l===date){k.cur=x;k.l=''}}}
@@ -163,7 +164,7 @@ const act={
   del:v=>{S.mem=S.mem.filter(m=>m.id!==v);save();shut()},
   copy:async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);box('<h2>نُسخت النسخة</h2><p>الصقها في الملاحظات أو أرسلها لنفسك.</p><button data-a="x">إغلاق</button>')}catch{box(`<h2>انسخ هذا النص</h2><textarea rows="8" readonly>${esc(t)}</textarea><button data-a="x">إغلاق</button>`)}},
   restore:()=>box(`<h2>استعادة نسخة</h2><p class="mut">الصق النص هنا. سيحل محل السجل الحالي.</p><textarea id="rt" rows="6" aria-label="نص النسخة"></textarea><p id="re" style="color:var(--fix)" role="alert"></p><button class="pri" data-a="load">استعادة</button><button data-a="x">إلغاء</button>`),
-  load:()=>{try{const y=JSON.parse($('rt').value),I=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b,ay=z=>I(z?.[0],1,114)&&I(z[1],1,cntA(z[0])),x=upgrade(y),day=d=>/^\d{4}-\d\d-\d\d$/.test(d),po=o=>ay(o.a)&&ay(o.b)&&I(o.p,1,604)&&I(o.q,1,604)&&(!o.c||I(o.c,1,240))&&(!o.gs||Object.values(o.gs).every(g=>GR[g])),
+  load:()=>{try{const y=JSON.parse($('rt').value),I=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b,ay=z=>I(z?.[0],1,114)&&I(z[1],1,cntA(z[0])),x=upgrade(y),day=d=>/^\d{4}-\d\d-\d\d$/.test(d),po=o=>ay(o.a)&&ay(o.b)&&I(o.p,1,604)&&I(o.q,1,604)&&(!o.c||I(o.c,1,240))&&(!o.e||ay(o.e))&&(!o.sk||o.sk.every(z=>I(z,1,114)))&&(!o.gs||Object.values(o.gs).every(g=>GR[g])),
     ok=x.kids.length&&x.kids.every(k=>typeof k.name==='string'&&(k.color===undefined||I(k.color,0,5))&&/^k\d$/.test(k.id)&&I(k.from,1,114)&&I(k.to,k.from,114)&&I(k.n,1,8)&&ay(k.at)&&(!k.cur||po(k.cur)))&&Object.values(x.rev).every(r=>Object.values(r).every(o=>po(o)&&GR[o.g]))&&x.more.every(m=>po(m)&&GR[m.g]&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.redo.every(m=>po(m)&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.mem.every(m=>(m.fx||GR[m.g])&&day(m.date)&&Object.values(m.d).every(n=>I(n,0,GOAL))&&SURAHS[m.s-1]&&/^[a-z0-9-]+$/.test(m.id)&&I(m.n,0,GOAL)&&(!m.p||I(m.p,1,604))&&(!m.r||m.r.every(z=>I(z,1,286))));
     if(!ok)throw 0;S=x;save();view='day';shut();scrollTo(0,0)}catch{$('re').textContent='النص غير صحيح أو ناقص. انسخه كاملًا ثم أعد المحاولة.'}}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v,+b.dataset.g,b.dataset.t,b)});
