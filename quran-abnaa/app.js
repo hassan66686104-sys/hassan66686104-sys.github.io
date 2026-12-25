@@ -25,7 +25,7 @@ function heard(k,upto){let H={},day='';const full=()=>R(k.from,k.to).every(s=>H[
 function due(k){if(k.cur)return k.cur;const H=heard(k,now());let at=k.at;if(at[0]<k.from||at[0]>k.to)at=[k.from,1];if(R(k.from,k.to).every(s=>H[s]))return portion(k,at);
   for(let i=k.from;i<=k.to&&H[at[0]];i++)at=after(k,[at[0],cntA(at[0])]);let x=portion(k,at);const ps=parts(x);while(ps.length>1&&H[ps[ps.length-1].a[0]])ps.pop();const e=x.b;x=make(x.a,ps[ps.length-1].b);if(e+''!==x.b+'')x.e=e; // نهاية المقدار قبل حذف ما سُمع
   const sk=ps.filter(p=>H[p.a[0]]).map(p=>p.a[0]);return sk.length?{...x,sk}:x}
-const begun=k=>!!k.cur||Object.values(S.rev).some(o=>o[k.id]);
+const begun=k=>!!k.cur||!k.fresh&&Object.values(S.rev).some(o=>o[k.id]);
 const name=({a,b})=>{const w=a[1]===1&&b[1]===cntA(b[0]),x=SURAHS[a[0]-1][0],y=SURAHS[b[0]-1][0];return a[0]===b[0]?'سورة '+x+(w?'':'، الآيات '+N(a[1])+' إلى '+N(b[1])):w?'من '+x+' إلى '+y:'من '+at(a)+' إلى '+at(b)};
 const rubs=n=>n===1?'ربع واحد':n===2?'ربعان':N(n)+(n<11?' أرباع':' ربعًا');
 const ends=o=>R(o.a[0],o.b[0]).filter(s=>(s<o.b[0]||o.b[1]===cntA(s))&&gOf(o,s));
@@ -74,6 +74,7 @@ function dayView(){
     return`<section class="kid ${cls(k)}"><h2>${esc(k.name)}</h2>${x?revCard(k,i,x,later,past):later?'<p class="mut">تتحدد مراجعته بعد أول مراجعة تختارها.</p>':past?`<p class="mut">لم تُسجَّل مراجعة في هذا اليوم.</p>`:`<button class="r" data-a="list" data-v="${i}"><span><b>اختر أول مراجعة</b><span class="mut">تختارها من كل السور المطلوبة، ثم يتحدد كل يوم بعدها تلقائيًا</span></span><i></i></button>`}
     ${date===now()?redos(k,x).map(m=>`<button class="r" data-a="redo" data-v="${m.id}"><span><b>إعادة: ${name(m)}</b><span class="mut">قُيّمت «يُعاد» ${m.date===plus(date,-1)?'أمس':'سابقًا'}</span></span><i></i></button>`).join(''):''}
     ${S.more.filter(m=>m.kid===k.id&&m.date===date).map(m=>`<button class="r done" data-a="more" data-v="${m.id}"><span><b>${m.re?'إعادة':'مراجعة إضافية'}: ${name(m)}</b></span>${grade(m.g)}</button>`).join('')}
+    ${!later&&(S.rev[date]?.[k.id]||S.more.some(m=>m.kid===k.id&&m.date===date))?`<button class="lnk" data-a="again" data-v="${i}">إعادة إدخال مراجعة ${date===now()?'اليوم':'هذا اليوم'}</button>`:''}
     ${news.map(m=>`<button class="r done" data-a="mem" data-v="${m.id}"><span><b>حفظ جديد: ${what(m)}</b></span>${grade(m.g)}</button>`).join('')}
     ${open.map(m=>`<button class="r" data-a="cnt" data-v="${m.id}"><span><b>تثبيت: ${what(m)}</b><span class="mut">بقي ${N(GOAL-m.n)}</span></span><span class="n">${N(m.n)} / ${N(GOAL)}</span></button>`).join('')}
     ${later?'':`<p class="mut" style="margin-top:12px">أضف</p><div class="adds">${[['rev','مراجعة'],['new','جديد'],['fix','تثبيت']].map(([t,l])=>`<button class="add" data-a="${t==='rev'?'list':'add'}" data-t="${t}" data-v="${i}">${l}</button>`).join('')}</div>`}</section>`}).join('')}
@@ -123,10 +124,14 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pure=({a,b,p,q,c,sk,e})=>({a,b,p,q,c,...(sk?{sk}:{}),...(e?{e}:{})});
 function mark(k,gs){const o=S.rev[date]?.[k.id],x=pure(o||due(k)),z={...x,gs:{...(o?known(o):{}),...gs}};z.g=avg(z.gs);
   parts(x).forEach(p=>{const g=gs[p.a[0]];if(!g)return;redoOff(k.id,p);if(g===1)S.redo.push({...p,id:uid(),kid:k.id,date})});
-  (S.rev[date]??={})[k.id]=z;if(!o||k.l===date){const f=left(z);k.l=date;k.cur=null;k.at=f.length?f[0].a:after(k,x.e||x.b)}}
+  (S.rev[date]??={})[k.id]=z;if(!o||k.l===date){const f=left(z);k.l=date;k.cur=null;delete k.fresh;k.at=f.length?f[0].a:after(k,x.e||x.b)}}
 // إلغاء تقييم سورة واحدة، أو المراجعة كلها إذا لم تُحدَّد سورة
 function unmark(k,s){const o=S.rev[date][k.id],x=pure(o),gs=known(o);parts(x).forEach(p=>{if(!s||p.a[0]===s)S.redo=S.redo.filter(m=>m.kid!==k.id||m.date!==date||m.a[0]!==p.a[0])});if(s)delete gs[s];
   if(s&&Object.keys(gs).length){const z={...x,gs,g:avg(gs)};S.rev[date][k.id]=z;if(k.l===date){k.cur=null;k.at=left(z)[0].a}}else{delete S.rev[date][k.id];if(k.l===date){k.cur=x;k.l=''}}}
+// حذف كل مراجعات اليوم لابن واحد لإدخالها من جديد، دون المساس بالحفظ والتثبيت
+function again(k,other){const mine=!!S.rev[date]?.[k.id],now_=k.l===date;if(mine)unmark(k);
+  S.more.filter(m=>m.kid===k.id&&m.date===date).forEach(m=>parts(m).forEach(p=>{redoOff(k.id,p);if(m.re)S.redo.push({...p,id:uid(),kid:k.id,date:plus(date,-1)})}));S.more=S.more.filter(m=>m.kid!==k.id||m.date!==date);
+  if(other&&date===now()&&(now_||!mine)){if(k.cur)k.at=k.cur.a;k.cur=null;k.fresh=true}}
 let LT=0;
 function rateOne(k,s,back){const o=S.rev[date]?.[k.id],x=o||due(k),p=parts(x).find(p=>p.a[0]===s),g=o&&gOf(o,s);rateBox({back,kid:k.id,title:'تقييم '+k.name,x:p,gs:g?{[s]:g}:{},later:'إغلاق',done:gs=>mark(k,gs),extra:g?`<button data-a="un1" data-v="${s}" style="color:var(--fix)">إلغاء التقييم</button>`:''})}
 const later=()=>date===now()?'لم يُسمَّع بعد':'إلغاء';
@@ -154,6 +159,8 @@ const act={
   gone:(s,g)=>{Q.gs[s]=g;Q.done({[s]:g});save();if(Q.back)listBox(LT);else shut()},
   un1:v=>{unmark(S.kids.find(k=>k.id===Q.kid),+v);save();if(Q.back)listBox(LT);else shut()},redo:v=>{const m=S.redo.find(x=>x.id===v);addMore(S.kids.find(k=>k.id===m.kid),m,true)},
   g:(v,g)=>{(+v?[+v]:parts(Q.x).map(p=>p.a[0])).forEach(s=>Q.gs[s]=g);rateUp()},gsave:()=>{Q.done(Q.gs);save();shut()},
+  again:v=>{const k=S.kids[v],t=date===now();box(`<h2>إعادة إدخال مراجعة ${esc(k.name)}</h2><p>تُحذف تقييمات المراجعة في ${long(date)} فقط. الحفظ الجديد والتثبيت لا يتغيران.</p><button class="pri" data-a="again2" data-v="${v}" data-g="0">${t?'تقييم السور نفسها من جديد':'حذفها'}</button>${t?`<button data-a="again2" data-v="${v}" data-g="1">اختيار سور أخرى</button>`:''}<button data-a="x">إلغاء</button>`,k.id)},
+  again2:(v,g)=>{const k=S.kids[v];again(k,!!g);save();if(g||date!==now()){L=k;listBox()}else shut()},
   unrev:v=>{unmark(S.kids[v]);save();shut()},
   more:(v,g,t,b,back)=>{const m=S.more.find(x=>x.id===v);rateBox({back,kid:m.kid,title:m.re?'إعادة':'مراجعة إضافية',x:m,gs:known(m),done:gs=>{redoSet(m.kid,m.date,m,gs);m.gs={...gs};m.g=avg(gs)},extra:`<button data-a="unmore" data-v="${v}" style="color:var(--fix)">حذف</button>`})},
   unmore:v=>{const m=S.more.find(x=>x.id===v);parts(m).forEach(p=>{redoOff(m.kid,p);if(m.re)S.redo.push({...p,id:uid(),kid:m.kid,date:plus(m.date,-1)})});S.more=S.more.filter(x=>x.id!==v);save();shut()},
