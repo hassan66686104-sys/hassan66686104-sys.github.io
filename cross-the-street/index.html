@@ -296,14 +296,20 @@ function plane(w, d, x, y, z, su = 1, sv = 1) { const g = new THREE.PlaneGeometr
 // ===== خامات وسماوات مصوّرة (Poly Haven وambientCG، رخصة CC0) =====
 const SKY = {"1": ["kloofendal_48d_partly_cloudy", 0.595, 47.9, [0.437, 0.454, 0.564]], "2": ["qwantani_late_afternoon", 0.6003, 19.1, [0.62, 0.65, 0.696]], "13": ["kloofendal_43d_clear", 0.6003, 43.0, [0.588, 0.764, 1.014]], "3": ["table_mountain_1", 0.6375, 12.7, [0.668, 0.935, 1.219]], "4": ["belfast_sunset", 0.6042, 2.4, [0.201, 0.189, 0.222]], "5": ["pizzo_pernice", 0.6008, 53.2, [0.723, 0.977, 1.252]], "14": ["sunflowers", 0.6003, 43.0, [0.459, 0.525, 0.494]], "15": ["qwantani_mid_morning", 0.6003, 40.2, [0.569, 0.627, 0.738]], "6": ["kloofendal_38d_partly_cloudy", 0.5999, 37.9, [0.487, 0.522, 0.557]], "7": ["kloofendal_misty_morning", 0.6184, 44.0, [0.273, 0.27, 0.287]], "16": ["kloppenheim_06", 0.6072, 7.8, [0.402, 0.406, 0.419]], "17": ["syferfontein_6d_clear", 0.5994, 5.9, [1.031, 1.23, 1.09]], "8": ["kloofendal_28d_misty", 0.47, 28.6, [0.441, 0.451, 0.487]], "9": ["rocky_ridge", 0.6389, 5.7, [0.332, 0.355, 0.422]], "10": ["overcast_soil", 0.4695, 34.7, [0.208, 0.203, 0.2]]};
 const IMG = {}; let TREE = null;
-const getImg = id => IMG[id] ? Promise.resolve() : (async () => { const im = new Image(); im.src = `t/${id}.webp`; await im.decode(); const half = quality < 2 && /_[nr]$/.test(id); if (half) { const c = mkCanvas(512, 512); c.getContext('2d').drawImage(im, 0, 0, 512, 512); IMG[id] = c; } else IMG[id] = im; })().catch(() => { });
+const getImg = id => IMG[id] ? Promise.resolve() : (async () => {
+  const half = (quality < 2 || LOWMEM()) && /_[nr]$/.test(id);
+  try { const r = await fetch(`t/${id}.webp`); if (!r.ok) throw 0; const bl = await r.blob(), o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; if (half) { const b0 = await createImageBitmap(bl); if (b0.width > 512) Object.assign(o, { resizeWidth: 512, resizeHeight: Math.round(b0.height * 512 / b0.width), resizeQuality: 'medium' }); b0.close(); } IMG[id] = await createImageBitmap(bl, o); }
+  catch { const im = new Image(); im.src = `t/${id}.webp`; await im.decode(); IMG[id] = im; }
+})().catch(() => { });
 const PV = S => S.build === 'old' || S.ground === 'sand' ? 'pvo' : ['mia', 'pearl', 'msheireb', 'lusail', 'westbay', 'museum', 'edu'].includes(S.mark) ? 'pvm' : 'pvd';
 const FAC = { 'glass|#8b98a4': 'f001', 'glass|#6f7f8d': 'f006', 'glass|#a7a9a8': 'f021', 'flat|#8b98a4': 'f024', 'flat|#6f7f8d': 'f025', 'flat|#a7a9a8': 'f022' }, FN = { f001: [.5, .4, 0], f006: [.5, .5, 0], f018: [2 / 3, 2 / 3, 1 / 12], f019: [2 / 3, 2 / 3, 1 / 12], f021: [.5, 1 / 3, 0], f022: [.5, 1 / 3, 0], f024: [.5, 1 / 3, 0], f025: [.5, 1 / 3, 0] };
 function needs(S) { const set = k => [k + '_c', k + '_n', k + '_r'], L = [...set('asphalt'), ...set(PV(S)), ...set('red'), 'plas_c', 'plas_n', 'tuft']; if (SKY[S.id]) L.push('s_' + SKY[S.id][0]); if (S.ground === 'sand' || S.ground === 'sea' || S.ground === 'dirt') L.push(...set('sand')); if (S.ground === 'pave') L.push(...set('slab')); if (S.tree === 'leaf') L.push('leaf', 'bark');
   const f = S.build === 'tower' ? ['f001', 'f006', 'f021', 'f022', 'f024', 'f025'] : S.build === 'apart' ? ['f018', 'f019'] : S.mark === 'msheireb' ? ['f018', 'f019'] : ['f001']; for (const k of f) { L.push(...set(k)); if ((S.night || S.dusk) && k !== 'f006') L.push(k + '_e'); } return L; }
+// لا نبقي إلا صور المكان الحالي والتالي
+function evict(i) { const k = new Set([...needs(STAGES[i]), ...needs(STAGES[(i + 1) % STAGES.length])]); for (const id in IMG) if (!k.has(id)) delete IMG[id]; }
 async function prep(S) { if (S.tree === 'leaf' && !TREE) TREE = await fetch('t/tree.json').then(r => r.json()).catch(() => null); const q = needs(S).filter(k => !IMG[k]), run = async () => { while (q.length) await getImg(q.shift()); }; await Promise.race([Promise.all([run(), run(), run(), run(), run(), run()]), new Promise(r => setTimeout(r, 25000))]); }
 // كل خامة تُرفع مرة واحدة، وتُفرّغ مع المرحلة
-const phT = (id, srgb, wrap = true) => IMG[id] && (cache['ph' + id] ||= (() => { const t = new THREE.Texture(IMG[id]); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = quality > 1 ? 12 : 6; t.needsUpdate = true; t.dispose2 = 1; return t; })());
+const phT = (id, srgb, wrap = true) => cache['ph' + id] || IMG[id] && (cache['ph' + id] = (() => { const t = new THREE.Texture(IMG[id]); if (IMG[id].close) { t.flipY = false; t.onUpdate = () => { t.source.data.close?.(); t.onUpdate = null; }; } if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = quality > 1 ? 12 : 6; t.needsUpdate = true; t.dispose2 = 1; return t; })());
 const photo = k => IMG[k + '_c'] && IMG[k + '_n'] ? { map: phT(k + '_c', true), normalMap: phT(k + '_n'), rm: phT(k + '_r') } : null;
 function photoFacade(style, wall) { const k = FAC[style + '|' + wall] || (style === 'flat' ? (hash(wall) % 3 ? 'f018' : 'f019') : style === 'glass' ? 'f001' : null); const F = k && photo(k); if (!F) return null; const [u, v, o] = FN[k]; for (const t of [F.map, F.normalMap, F.rm]) if (t) { t.repeat.set(u, v); t.offset.set(o, o); } const e = phT(k + '_e', true) || null; if (e) { e.repeat.set(u, v); e.offset.set(o, o); } return { ...F, emissiveMap: e, k }; }
 const hash = s => { let h = 7; for (const c of s) h = h * 31 + c.charCodeAt(0) & 0xffff; return h; };
@@ -336,10 +342,16 @@ function photoTree() {
 // ===== تحميل المجسمات الحقيقية: سيارات ودراجة ويد وشخصيات =====
 const LIB = {}, CAR_IDS = ['sedan', 'saloon', 'suv', 'hatch', 'mini', 'mpv', 'jeep', 'pickup', 'wagon', 'taxi', 'sport', 'van', 'bus', 'box', 'bike', 'hilux', 'gclass'];
 const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
+const LOWMEM = () => touch || (navigator.deviceMemory || 8) <= 4;
+// تصغير الخامات حسب الجهاز، وتحرير نسختها من الذاكرة بعد رفعها إلى بطاقة الرسوم
+async function slim(lib, car) {
+  const low = LOWMEM(), seen = new Set(), all = new Set(), refs = new Map(), jobs = []; lib.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k]; if (!t?.isTexture) continue; if (!all.has(t)) { all.add(t); const so = t.source; refs.set(so, (refs.get(so) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; refs.set(so, refs.get(so) - 1); if (!refs.get(so)) so.data?.close?.(); }; } if (seen.has(t.source)) continue; seen.add(t.source); const lim = k === 'map' ? (low ? 512 : 1024) : car ? 512 : low ? 256 : 512, im = t.source.data; if (!im || !im.close || Math.max(im.width, im.height) <= lim) continue; const s = lim / Math.max(im.width, im.height); jobs.push(createImageBitmap(im, { resizeWidth: Math.round(im.width * s), resizeHeight: Math.round(im.height * s), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { t.source.data = b; im.close(); }).catch(() => { })); } });
+  await Promise.all(jobs); return lib;
+}
 async function loadLib(id) {
   if (LIB[id]) return LIB[id];
   const r = await fetch(`a/${id}.json`); if (!r.ok) throw new Error(id); const s = atob((await r.json())[0].glb), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-  return LIB[id] = await gl.parseAsync(b.buffer, '');
+  return LIB[id] = await slim(await gl.parseAsync(b.buffer, ''), CAR_IDS.includes(id));
 }
 async function loadMany(ids, step) { let n = 0; const q = ids.slice(), run = async () => { while (q.length) { const id = q.shift(); try { await loadLib(id); } catch { try { await loadLib(id); } catch (e) { console.warn('asset', id, e); } } step?.(++n / ids.length); } }; await Promise.all([run(), run(), run(), run()]); }
 
@@ -568,8 +580,8 @@ function bakeSky(S, size) {
   const u = skyMat.uniforms, el = (pi && !S.weather ? S.el || Math.max(sk[2], 9) : S.sun[0]) * Math.PI / 180, az = S.sun[1] * Math.PI / 180;
   u.top.value.set(S.sky[0]); u.hor.value.set(S.fog[0]); u.sunC.value.set(S.sun[2]); u.cov.value = S.sky[2]; u.night.value = S.night ? 1 : 0;
   u.sun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-  fogC.set(S.fog[0]); u.po.value.set(pi ? 1 : 0, az, pi ? sk[1] : 0, S.haze ?? .13); if (pi) { const T = S.tint || [1, 1, 1]; u.ph.value = pi; u.pt.value.set(...T); const l = fogC.r * .3 + fogC.g * .6 + fogC.b * .1; if (!S.weather) fogC.lerp(new THREE.Color(sk[3][0] * T[0], sk[3][1] * T[1], sk[3][2] * T[2]).multiplyScalar(S.dusk ? .8 : .92), .7); u.hor.value.copy(fogC); u.cov.value = S.weather || S.mark === 'khor' ? 1 : .3; }
-  if (!skyRT) skyRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType });
+  fogC.set(S.fog[0]); u.ph.value = null; u.po.value.set(pi ? 1 : 0, az, pi ? sk[1] : 0, S.haze ?? .13); if (pi) { const T = S.tint || [1, 1, 1]; u.ph.value = pi; u.pt.value.set(...T); const l = fogC.r * .3 + fogC.g * .6 + fogC.b * .1; if (!S.weather) fogC.lerp(new THREE.Color(sk[3][0] * T[0], sk[3][1] * T[1], sk[3][2] * T[2]).multiplyScalar(S.dusk ? .8 : .92), .7); u.hor.value.copy(fogC); u.cov.value = S.weather || S.mark === 'khor' ? 1 : .3; }
+  if (!skyRT) skyRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, depthBuffer: false });
   const sc = new THREE.Scene(), m = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), skyMat); sc.add(m);
   new THREE.CubeCamera(.1, 50, skyRT).update(renderer, sc);
   pmrem ||= new THREE.PMREMGenerator(renderer); envRT?.dispose(); envRT = pmrem.fromCubemap(skyRT.texture);
@@ -629,6 +641,7 @@ class Sign {
 }
 let plainMat, backMat;
 
+let keepT = new Set();
 function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
   const S = STAGES[i], g = new THREE.Group(), W = { S, i, g, upd: [], own: [], obst: [] }, dark = S.night || S.dusk; R = mulberry(100 + i * 17);
   const H = S.lanes * LANE + MED / 2; W.H = H; W.half = 32;
@@ -639,7 +652,7 @@ function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
   plainMat ||= Q ? triMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .03 }), .85) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .06 }); backMat ||= new THREE.MeshStandardMaterial({ color: '#8b9195', roughness: .5, metalness: .5 });
 
   // السماء والإضاءة
-  const sd = bakeSky(S, Q > 1 ? 2048 : Q ? 1024 : 512); scene.background = skyRT.texture; scene.environment = envRT.texture; scene.environmentIntensity = S.ambi; scene.fog = new THREE.FogExp2(0, S.fog[1]); scene.fog.color.copy(fogC);
+  const sd = bakeSky(S, Q > 1 && !LOWMEM() ? 1024 : 512); scene.background = skyRT.texture; scene.environment = envRT.texture; scene.environmentIntensity = S.ambi; scene.fog = new THREE.FogExp2(0, S.fog[1]); scene.fog.color.copy(fogC);
   sun.color.set(S.sun[2]); sun.intensity = W.sunI = S.sun[3]; W.sunDir = sd; W.envI = S.ambi;
 
   // الأسفلت
@@ -671,8 +684,8 @@ function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
 
   // الأرض المحيطة
   const oz = H + .75 + side, gk = S.ground === 'pave' ? 'pave' : S.ground === 'sea' ? 'sand' : S.ground;
-  const gt = gk === 'pave' ? T.pavers('g' + (S.night ? 'n' : 'd'), S.night ? ['#6b6d70', '#5d5f63', '#77787a'] : ['#b9b7b2', '#a9a8a5', '#c6c3bb'], '#4c4c4c', 4, 4) : T.ground(gk), gs = gk === 'pave' ? 3.2 : gk === 'grass' ? 9 : 5;
-  const gp = photo(gk === 'pave' ? 'slab' : gk === 'grass' ? '-' : 'sand'); if (gp) Object.assign(gt, gp); const gm = std({ map: gt.map, normalMap: gt.normalMap, roughness: .95, color: S.ground === 'grass' ? (S.wet ? '#9aa39a' : '#dfe0cf') : S.night ? '#a9a9a9' : gk === 'dirt' ? '#d9c3a2' : '#fff' }); if (gp || gk === 'grass') groundMat(gm, { mix: gk !== 'pave' ? 1 : 0, k: .9 });
+  const gp = photo(gk === 'pave' ? 'slab' : gk === 'grass' ? '-' : 'sand'), gt = gp || (gk === 'pave' ? T.pavers('g' + (S.night ? 'n' : 'd'), S.night ? ['#6b6d70', '#5d5f63', '#77787a'] : ['#b9b7b2', '#a9a8a5', '#c6c3bb'], '#4c4c4c', 4, 4) : T.ground(gk)), gs = gk === 'pave' ? 3.2 : gk === 'grass' ? 9 : 5;
+  const gm = std({ map: gt.map, normalMap: gt.normalMap, roughness: .95, color: S.ground === 'grass' ? (S.wet ? '#9aa39a' : '#dfe0cf') : S.night ? '#a9a9a9' : gk === 'dirt' ? '#d9c3a2' : '#fff' }); if (gp || gk === 'grass') groundMat(gm, { mix: gk !== 'pave' ? 1 : 0, k: .9 });
   mesh(merge([plane(900, 420, 0, .12, oz + 210, gs, gs), ...(S.ground === 'sea' ? [plane(900, 5, 0, .12, -oz - 2.5, gs, gs)] : [plane(900, 420, 0, .12, -oz - 210, gs, gs)])]), gm);
   if (S.ground === 'sea') {
     const nm = own(normalFrom(noiseMap(256, 6, 5, 71), 256, 5)); nm.repeat.set(60, 40); const m = std({ color: '#0b4a5c', roughness: .1, metalness: 0, normalMap: nm, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: .85 }); hook(m, 'sea', s => { s.fragmentShader = s.fragmentShader.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, vNormalMapUv.yx * 2.7 ).xyz + texture2D( normalMap, vNormalMapUv * .31 ).xyz) * .6667 - 1.0;'); });
@@ -781,7 +794,7 @@ function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
   W.addPeds();
   W.dispose = () => { scene.remove(g); for (const o of W.own) o.dispose?.(); W.signs.forEach(s => { s.t.dispose(); s.m.dispose(); });
     // تفريغ خامات هذا المكان حتى لا تمتلئ ذاكرة الهاتف
-    for (const k in cache) if (/^(fc|pv|gr)/.test(k)) { for (const t of Object.values(cache[k])) t.dispose?.(); delete cache[k]; } else if (/^ph(?!plas|asphalt|red|leaf|bark|tuft)/.test(k)) { cache[k].dispose(); delete cache[k]; } g.traverse(freeSkin); };
+    for (const k in cache) if (/^(fc|pv|gr)/.test(k)) { for (const t of Object.values(cache[k])) t.dispose?.(); delete cache[k]; } else if (/^ph(?!plas|asphalt|red|leaf|bark|tuft)/.test(k) && !keepT.has(k.slice(2))) { cache[k].dispose(); delete cache[k]; delete IMG[k.slice(2)]; } g.traverse(freeSkin); };
   return W;
 }
 
@@ -806,7 +819,8 @@ const $ = s => document.querySelector(s), ar = n => Number(n).toLocaleString('ar
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('cross.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('cross.' + k, JSON.stringify(v)); } catch { } } };
 const opt = Object.assign({ level: 1, per: 3, all: false, sound: true, q: -1, sens: 1, hero: 1, v: 0, th: 0, gh: 0, timer: true }, store.get('opt', {})), prog = Object.assign({ open: 0, stars: {}, best: {}, top: 0 }, store.get('prog3', null) || (() => { const o = store.get('prog2', null); if (!o) return {}; const n = { open: 0, stars: {}, best: {}, top: o.top }; STAGES.forEach((q, i) => { if (q.id <= 12) { if (o.stars?.[q.id - 1]) n.stars[i] = o.stars[q.id - 1]; if (q.id === Math.min(o.open, 11) + 1) n.open = i; } }); return n; })());
 if (opt.v < 4) { if (opt.v < 3) opt.per = 1; opt.hero = 1; opt.v = 4; store.set('opt', opt); }
-let quality = opt.q >= 0 ? opt.q : touch ? (!store.get('slow', 0) && (devicePixelRatio || 1) >= 2 && (navigator.hardwareConcurrency || 4) >= 4 && (navigator.deviceMemory || 8) >= 4 ? 2 : 1) : 2;
+const crashed = (() => { const a = store.get('alive', null); store.set('alive', null); return a && Date.now() - a.t < 36e5 ? a : null; })(); if (crashed) { store.set('slow', 1); if (opt.q > 1) { opt.q = 1; store.set('opt', opt); } }
+let quality = opt.q >= 0 ? opt.q : touch ? (!store.get('slow', 0) && (devicePixelRatio || 1) >= 2 && (navigator.hardwareConcurrency || 4) >= 4 && (navigator.deviceMemory || 8) >= 4 ? 2 : 1) : store.get('slow', 0) ? 1 : 2;
 const DIFF = [{ n: 'سهل', lives: 4, sp: .8, sw: 1.5, brake: .9 }, { n: 'متوسط', lives: 3, sp: 1, sw: 1, brake: .55 }, { n: 'صعب', lives: 2, sp: 1.14, sw: .8, brake: .3 }];
 
 const canvas = $('#c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: quality < 2, powerPreference: 'high-performance' });
@@ -865,6 +879,9 @@ function resize() {
   for (const r of [rt, ba, bb, ao1, ao2]) r?.dispose(); rt = null; if (quality > 1) { const w = Math.floor(vw * pr), h = Math.floor(vh * pr), t = THREE.HalfFloatType; rt = new THREE.WebGLRenderTarget(w, h, { type: t, samples: touch ? 2 : 4 }); rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); ao1 = new THREE.WebGLRenderTarget(w >> 1, h >> 1, { depthBuffer: false }); ao2 = ao1.clone(); ba = new THREE.WebGLRenderTarget(w >> 2, h >> 2, { type: t, depthBuffer: false }); bb = ba.clone(); }
 }
 let resK = 1; addEventListener('resize', resize);
+// إذا فقد المتصفح بطاقة الرسوم أو انهارت الصفحة في المرة السابقة نخفّض الجودة ونكمل من المكان نفسه
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); store.set('slow', 1); if (opt.q > 1) { opt.q = 1; store.set('opt', opt); } setTimeout(() => location.reload(), 300); });
+const alive = L => store.set('alive', L === null ? null : { L, t: Date.now() }); addEventListener('pagehide', () => alive(null)); document.addEventListener('visibilitychange', () => alive(document.hidden || !game || mode === 'menu' ? null : game.L));
 const pass = (m, to) => { fsQ.material = m; renderer.setRenderTarget(to); renderer.render(fsS, fsC); };
 function render(vx = 0, vy = 0, zoom = 0) {
   const rf = rt && world?.wetRoad; if (rf) { renderReflection(); renderer.shadowMap.autoUpdate = false; } renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); if (rt) ambientOcc(); renderer.setRenderTarget(rt); if (rf) renderer.shadowMap.autoUpdate = true; if (paper.visible) { renderer.clearDepth(); renderer.render(vm, vcam); }
@@ -903,14 +920,16 @@ let world, mode = 'menu', time = 0, keys = {}, game = null, joy = { x: 0, y: 0, 
 const P = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, st: 1, bob: 0, up: 0, y: 1.68, near: 0 };
 function loadStage(i) { if (world?.i === i) return; world?.dispose(); world = buildWorld(i, quality); snd.amb(world.S); setHero(); resetPlayer(); vHemi.intensity = world.S.night ? .85 : world.S.weather === 'rain' ? 1.35 : 1.75; vSun.intensity = world.S.night ? .5 : world.S.sun[3] * .55; vSun.color.set(world.S.sun[2]); }
 const frame1 = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
-async function goStage(i) { if (world?.i === i) return; $('#fade').className = 'on'; $('#load').textContent = STAGES[i].name; await new Promise(r => setTimeout(r, 260)); await Promise.all([frame1(), prep(STAGES[i])]); loadStage(i); prep(STAGES[(i + 1) % STAGES.length]); renderer.compile(scene, cam); $('#fade').className = ''; }
+// تجهيز كل ما حول اللاعب قبل البدء حتى لا يتوقف المشهد عند أول التفاتة
+async function warm() { const L = [], H = []; scene.traverse(o => { if (o.isMesh || o.isSprite) { if (o.frustumCulled) { o.frustumCulled = false; L.push(o); } } }); for (const c of world.cars) if (!c.hi.visible) { c.hi.visible = true; H.push(c.hi); } const T = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture && m[k].source?.data) T.add(m[k]); }); let n = 0; for (const t of T) { try { renderer.initTexture(t); } catch { } if (++n % 12 === 0) await frame1(); } const v = [vw, vh]; try { render(); } catch (e) { console.warn(e); } for (const o of L) o.frustumCulled = true; for (const h of H) h.visible = false; await frame1(); }
+async function goStage(i) { if (world?.i === i) return; $('#fade').className = 'on'; $('#load').textContent = STAGES[i].name; await new Promise(r => setTimeout(r, 260)); keepT = new Set(needs(STAGES[i])); await Promise.all([frame1(), prep(STAGES[i])]); evict(i); loadStage(i); await warm(); prep(STAGES[(i + 1) % STAGES.length]); $('#fade').className = ''; }
 function resetPlayer() { Object.assign(P, { x: 0, z: world.H + 3.1, vx: 0, vz: 0, yaw: 0, pitch: -.03, st: 1, tum: null, roll: 0 }); paper.visible = true; snap3 = true; if (body) { body.yaw = Math.PI; body.o.rotation.set(0, 0, 0); } P.up = 1; P.auto = 4.2; P.wait = 0;
 }
 
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; }
 function questionsFor(i, n) { const B = bank(), own = shuffle(B.filter(q => +q.stage === STAGES[i].id)), any = shuffle(B.filter(q => !+q.stage)), seen = store.get('seen', []); any.sort((a, b) => seen.includes(a.id) - seen.includes(b.id)); let L = own.concat(any); if (!L.length) L = shuffle(B); if (team) { const u = team.used ||= []; if (L.every(q => u.includes(q.id))) L = shuffle(B); L.sort((a, b) => u.includes(a.id) - u.includes(b.id)); u.push(L[0].id); } const out = L.slice(0, n); let s = seen.concat(out.map(q => q.id)); if (B.every(q => s.includes(q.id))) s = out.map(q => q.id); store.set('seen', s.slice(-400)); return out; }
 let help = { slow: 1, half: 1, life: 1 }, team = null;
-async function startStage(L, keep) { snd.start(); clearInterval(auto); if (keep === undefined) { help = { slow: 1, half: 1, life: 1 }; saved = false; } show(null); const i = L % STAGES.length, tier = Math.floor(L / STAGES.length), B = DIFF[opt.level], D = { ...B, sp: B.sp * (1 + tier * .14), sw: B.sw * Math.pow(.86, tier) }; if (world?.i !== i) await goStage(i); game = { L, i, total: keep || 0, qs: questionsFor(i, team ? 1 : opt.per), k: 0, lives: D.lives, score: 0, miss: 0, near: 0, right: 0, D }; for (const c of world.cars) c.v0 = c.v0b ? c.v0b * D.sp : (c.v0b = c.v0) * D.sp; ask(true); }
+async function startStage(L, keep) { snd.start(); clearInterval(auto); if (keep === undefined) { help = { slow: 1, half: 1, life: 1 }; saved = false; } show(null); const i = L % STAGES.length, tier = Math.floor(L / STAGES.length), B = DIFF[opt.level], D = { ...B, sp: B.sp * (1 + tier * .14), sw: B.sw * Math.pow(.86, tier) }; if (world?.i !== i) await goStage(i); alive(L); game = { L, i, total: keep || 0, qs: questionsFor(i, team ? 1 : opt.per), k: 0, lives: D.lives, score: 0, miss: 0, near: 0, right: 0, D }; for (const c of world.cars) c.v0 = c.v0b ? c.v0b * D.sp : (c.v0b = c.v0) * D.sp; ask(true); }
 function ask(first) {
   const q = game.q = game.qs[game.k]; game.opts = shuffle([q.a, ...q.w.filter(Boolean).slice(0, 3)]); game.t = 0; game.tl = opt.timer ? Math.round(world.S.limit * [1.4, 1, .85][opt.level] * Math.pow(.92, Math.floor(game.L / STAGES.length))) : 0; world.slow = 0; P.zs = null; game.sw = game.swM = Math.max(4, Math.round(world.S.swap * game.D.sw)); game.done = false;
   if (world.signs.length !== game.opts.length) world.setSigns(game.opts.length); world.signs.forEach(s => { s.text = ''; s.a = 1; }); world.signs.forEach((s, k) => s.set(game.opts[k])); drawPaper(q.q, game.k + 1, game.qs.length); resetPlayer(); mode = 'play'; show('hud'); $('#qs').hidden = !tp(); $('#qs').textContent = q.q; $('#tip').classList.toggle('up', tp()); $('#bRead').hidden = tp(); hud(true);
@@ -957,7 +976,7 @@ function finish() { if (team) return teamEnd(true); const gift = game.miss === 0
   $('#panel .in').innerHTML = `<h2 class="g">${L + 1 === STAGES.length ? 'طفت قطر كلها!' : 'اجتزت المرحلة'}</h2><p class="q">${esc(q.q)}</p><dl><dt>الإجابة الصحيحة</dt><dd class="g">${esc(q.a)}</dd></dl>${q.note ? `<p>${esc(q.note)}</p>` : ''}<div class="stars big">${stars(st)}</div>${gift ? `<p class="gain">مكافأة العبور النظيف: ${{ slow: 'إبطاء السيارات', half: 'حذف إجابة', life: 'محاولة إضافية' }[gift]}</p>` : ''}<dl><dt>مجموع النقاط</dt><dd>${ar(game.total)}</dd></dl><div class="acts"><button class="main" data-a="nextstage">المرحلة ${ar(L + 2)}: ${nx.name}</button><button data-a="wait">انتظر</button><button data-a="menu">القائمة الرئيسية</button></div>`; show('panel'); countdown($('#panel .main')); $('#panel .main').focus({ preventScroll: true });
 }
 const stars = n => [0, 1, 2].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? 'on' : ''}"><path d="M12 1.8l3.1 6.6 7.1.9-5.2 5 1.3 7.2L12 18l-6.3 3.5L7 14.3l-5.2-5 7.1-.9z"/></svg>`).join('');
-function toMenu() { game = null; team = null; mode = 'menu'; unlock(); resetPlayer(); world.signs.forEach((s, k) => { s.text = ''; s.set(MENU_SIGNS[k] || 'أسرع'); }); show('menu'); sel = world.i; drawStage(); }
+function toMenu() { alive(null); game = null; team = null; mode = 'menu'; unlock(); resetPlayer(); world.signs.forEach((s, k) => { s.text = ''; s.set(MENU_SIGNS[k] || 'أسرع'); }); show('menu'); sel = world.i; drawStage(); }
 const MENU_SIGNS = ['تمهّل', 'انتبه', 'اعبر'];
 
 // ===== التحكم =====
@@ -1092,18 +1111,18 @@ $('#bulkGo').onclick = async () => { const L = $('#bulk').value.split('\n').map(
 $('#copy').onclick = async () => { const t = mine().map(q => [q.q, q.a, q.w[0] || '', q.w[1] || '', q.w[2] || '', q.note].join(' | ')).join('\n'); try { await navigator.clipboard.writeText(t); note('نُسخت الأسئلة.'); } catch { $('#bulk').value = t; $('#bulk').select(); note('النسخ التلقائي غير متاح. الأسئلة محددة في المربع، انسخها منه.'); } };
 $('#toBank').onclick = () => { drawBank(); show('bank'); }; $('#toCred').onclick = () => show('cred'); $('#toOpts').onclick = () => { drawOpts(); show('opts'); }; document.querySelectorAll('.back').forEach(b => b.onclick = () => { show('menu'); drawStage(); });
 function drawOpts() { document.querySelectorAll('#opts [data-k]').forEach(b => b.setAttribute('aria-pressed', String(JSON.stringify(opt[b.dataset.k]) === b.dataset.v))); }
-$('#opts').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; opt[k] = JSON.parse(b.dataset.v); store.set('opt', opt); drawOpts(); if (k === 'q') note('تُطبَّق جودة الرسوم عند فتح اللعبة من جديد.'); if (k === 'sound') { if (opt.sound) snd.start(); else { snd.ctx?.close(); snd.ctx = null; snd.ch = []; } } });
+$('#opts').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; opt[k] = JSON.parse(b.dataset.v); store.set('opt', opt); drawOpts(); if (k === 'q') store.set('slow', 0); if (k === 'q') note('تُطبَّق جودة الرسوم عند فتح اللعبة من جديد.'); if (k === 'sound') { if (opt.sound) snd.start(); else { snd.ctx?.close(); snd.ctx = null; snd.ch = []; } } });
 
 // حفظ المسودة عند تحديث الصفحة
 const snap = () => ({ v: Object.fromEntries(Object.entries(F).map(([k, e]) => [k, e.value])), b: $('#bulk').value, ed: editing, sel }); window.claude?.hot?.snapshot(snap);
 async function boot(d) {
-  if (d?.v) { for (const k in F) F[k].value = d.v[k] ?? ''; $('#bulk').value = d.b || ''; editing = d.ed; } formUI(); sel = d?.sel ?? Math.min(prog.open, STAGES.length - 1); drawStage(); drawBank();
+  if (d?.v) { for (const k in F) F[k].value = d.v[k] ?? ''; $('#bulk').value = d.b || ''; editing = d.ed; } formUI(); sel = d?.sel ?? (crashed ? crashed.L % STAGES.length : null) ?? Math.min(prog.open, STAGES.length - 1); drawStage(); drawBank();
   try { await Promise.race([Promise.all([document.fonts.load(`700 60px "IBM Plex Sans Arabic"`, 'سؤال'), document.fonts.load(`600 60px "IBM Plex Sans Arabic"`, 'سؤال')]), new Promise(r => setTimeout(r, 3500))]); } catch { }
   const bar = p => { $('#bar i').style.width = p * 100 + '%'; }, im = new Image(); im.src = 'a/grass.jpg'; im.decode().then(() => { LIB.grassImg = im; }).catch(() => { });
   const ps = prep(STAGES[sel]); await loadMany([...CAR_IDS, 'rider', 'hand', 'palm', 'camel', 'props', ...(hero().id ? [hero().id] : [])], bar);
   if (!CAR_IDS.some(k => LIB[k])) { $('#load').textContent = 'تعذّر تحميل السيارات. تحقق من الاتصال ثم حدّث الصفحة.'; $('#bar').hidden = true; return; }
-  await ps; buildHand(); await frame1(); resize(); loadStage(sel); mode = 'menu'; world.signs.forEach((s, k) => s.set(MENU_SIGNS[k])); show('menu'); $('#fade').className = ''; requestAnimationFrame(loop); $('#bar').hidden = true;
-  { const L = HEROES.map(h => h.id).filter(h => h && !LIB[h]); for (let i = L.length; i > 1;) { const j = Math.random() * i-- | 0; [L[i], L[j]] = [L[j], L[i]]; } loadMany(L.slice(0, touch ? 5 : 9)).then(() => world.addPeds()); }
+  await ps; buildHand(); await frame1(); resize(); loadStage(sel); await warm(); mode = 'menu'; world.signs.forEach((s, k) => s.set(MENU_SIGNS[k])); show('menu'); $('#fade').className = ''; requestAnimationFrame(loop); $('#bar').hidden = true; if (crashed) note('توقفت الصفحة في المرة السابقة، فخفّضنا جودة الرسوم. اضغط ابدأ لتكمل من المكان نفسه.');
+  { const L = HEROES.map(h => h.id).filter(h => h && !LIB[h]); for (let i = L.length; i > 1;) { const j = Math.random() * i-- | 0; [L[i], L[j]] = [L[j], L[i]]; } loadMany(L.slice(0, LOWMEM() ? 3 : 6)).then(() => world.addPeds()); }
 }
 window.__g = { useHelp, startTeams, get team() { return team; }, STAGES, get help() { return help; },  snd, shout, finish,  keys: k => keys = k,  THREE, makeCar, LIB, opt, setHero, HEROES, scene, paper,  goStage, startStage, P, get body() { return body; }, get world() { return world; }, get game() { return game; }, update, render, hit, answer, cam, renderer };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);

@@ -54,18 +54,18 @@ $('#bulkGo').onclick = async () => { const L = $('#bulk').value.split('\n').map(
 $('#copy').onclick = async () => { const t = mine().map(q => [q.q, q.a, q.w[0] || '', q.w[1] || '', q.w[2] || '', q.note].join(' | ')).join('\n'); try { await navigator.clipboard.writeText(t); note('نُسخت الأسئلة.'); } catch { $('#bulk').value = t; $('#bulk').select(); note('النسخ التلقائي غير متاح. الأسئلة محددة في المربع، انسخها منه.'); } };
 $('#toBank').onclick = () => { drawBank(); show('bank'); }; $('#toCred').onclick = () => show('cred'); $('#toOpts').onclick = () => { drawOpts(); show('opts'); }; document.querySelectorAll('.back').forEach(b => b.onclick = () => { show('menu'); drawStage(); });
 function drawOpts() { document.querySelectorAll('#opts [data-k]').forEach(b => b.setAttribute('aria-pressed', String(JSON.stringify(opt[b.dataset.k]) === b.dataset.v))); }
-$('#opts').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; opt[k] = JSON.parse(b.dataset.v); store.set('opt', opt); drawOpts(); if (k === 'q') note('تُطبَّق جودة الرسوم عند فتح اللعبة من جديد.'); if (k === 'sound') { if (opt.sound) snd.start(); else { snd.ctx?.close(); snd.ctx = null; snd.ch = []; } } });
+$('#opts').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; opt[k] = JSON.parse(b.dataset.v); store.set('opt', opt); drawOpts(); if (k === 'q') store.set('slow', 0); if (k === 'q') note('تُطبَّق جودة الرسوم عند فتح اللعبة من جديد.'); if (k === 'sound') { if (opt.sound) snd.start(); else { snd.ctx?.close(); snd.ctx = null; snd.ch = []; } } });
 
 // حفظ المسودة عند تحديث الصفحة
 const snap = () => ({ v: Object.fromEntries(Object.entries(F).map(([k, e]) => [k, e.value])), b: $('#bulk').value, ed: editing, sel }); window.claude?.hot?.snapshot(snap);
 async function boot(d) {
-  if (d?.v) { for (const k in F) F[k].value = d.v[k] ?? ''; $('#bulk').value = d.b || ''; editing = d.ed; } formUI(); sel = d?.sel ?? Math.min(prog.open, STAGES.length - 1); drawStage(); drawBank();
+  if (d?.v) { for (const k in F) F[k].value = d.v[k] ?? ''; $('#bulk').value = d.b || ''; editing = d.ed; } formUI(); sel = d?.sel ?? (crashed ? crashed.L % STAGES.length : null) ?? Math.min(prog.open, STAGES.length - 1); drawStage(); drawBank();
   try { await Promise.race([Promise.all([document.fonts.load(`700 60px "IBM Plex Sans Arabic"`, 'سؤال'), document.fonts.load(`600 60px "IBM Plex Sans Arabic"`, 'سؤال')]), new Promise(r => setTimeout(r, 3500))]); } catch { }
   const bar = p => { $('#bar i').style.width = p * 100 + '%'; }, im = new Image(); im.src = 'a/grass.jpg'; im.decode().then(() => { LIB.grassImg = im; }).catch(() => { });
   const ps = prep(STAGES[sel]); await loadMany([...CAR_IDS, 'rider', 'hand', 'palm', 'camel', 'props', ...(hero().id ? [hero().id] : [])], bar);
   if (!CAR_IDS.some(k => LIB[k])) { $('#load').textContent = 'تعذّر تحميل السيارات. تحقق من الاتصال ثم حدّث الصفحة.'; $('#bar').hidden = true; return; }
-  await ps; buildHand(); await frame1(); resize(); loadStage(sel); mode = 'menu'; world.signs.forEach((s, k) => s.set(MENU_SIGNS[k])); show('menu'); $('#fade').className = ''; requestAnimationFrame(loop); $('#bar').hidden = true;
-  { const L = HEROES.map(h => h.id).filter(h => h && !LIB[h]); for (let i = L.length; i > 1;) { const j = Math.random() * i-- | 0; [L[i], L[j]] = [L[j], L[i]]; } loadMany(L.slice(0, touch ? 5 : 9)).then(() => world.addPeds()); }
+  await ps; buildHand(); await frame1(); resize(); loadStage(sel); await warm(); mode = 'menu'; world.signs.forEach((s, k) => s.set(MENU_SIGNS[k])); show('menu'); $('#fade').className = ''; requestAnimationFrame(loop); $('#bar').hidden = true; if (crashed) note('توقفت الصفحة في المرة السابقة، فخفّضنا جودة الرسوم. اضغط ابدأ لتكمل من المكان نفسه.');
+  { const L = HEROES.map(h => h.id).filter(h => h && !LIB[h]); for (let i = L.length; i > 1;) { const j = Math.random() * i-- | 0; [L[i], L[j]] = [L[j], L[i]]; } loadMany(L.slice(0, LOWMEM() ? 3 : 6)).then(() => world.addPeds()); }
 }
 window.__g = { useHelp, startTeams, get team() { return team; }, STAGES, get help() { return help; },  snd, shout, finish,  keys: k => keys = k,  THREE, makeCar, LIB, opt, setHero, HEROES, scene, paper,  goStage, startStage, P, get body() { return body; }, get world() { return world; }, get game() { return game; }, update, render, hit, answer, cam, renderer };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
