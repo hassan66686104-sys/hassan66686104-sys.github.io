@@ -34,6 +34,7 @@ section{padding:24px max(16px,calc((100% - 1000px)/2))}
 .seg [aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
 #place{width:100%;border:0;border-radius:14px;padding:8px 16px;background:var(--bg)}
 #go{background:var(--btn);color:var(--onbtn);border-radius:16px;padding:10px 18px;font-size:20px;font-weight:800}
+#go.ok{background:#0b7a43;color:#fff;font-size:24px;padding:14px 18px}
 #say{font-size:19px;font-weight:700;line-height:1.4}
 #car{display:block;width:100%;max-width:430px;margin:auto}
 #car text{font-family:"Baloo Bhaijaan 2",Tahoma,sans-serif;font-weight:700;text-anchor:middle}
@@ -128,7 +129,17 @@ function best(h){
   const s=ALL.map(p=>[p,sc(p)]).sort((a,b)=>cmp(a[1],b[1]));
   return s.filter(x=>!cmp(x[1],s[0][1])).map(x=>x[0]);
 }
-const cur=()=>rides.find(r=>r.kind===kind&&key(r.at)===key(Date.now()));
+// done: ضُغط صح بعد الركوب. غير المؤكد ينتظر مهما مرّت الأيام، ولا يُحسب ولا يدخل السجل
+const hist=()=>rides.filter(r=>r.done);
+const cur=()=>rides.find(r=>r.kind===kind&&!r.done)||rides.find(r=>r.kind===kind&&key(r.at)===key(Date.now()));
+let last=0;
+function plan(){
+  const at=Date.now(),b=best(rides),id=kind+'-'+at;
+  sel=-1;fresh=id;setTimeout(()=>{fresh=''},1500);
+  return db.doc('rides/'+id).set({kind,at,done:false,seats:b[Math.floor(Math.random()*b.length)],place:kind==='trip'?$('place').value.trim():''});
+}
+// بعد أول يوم مؤكد يظهر توزيع كل يوم جديد وحده
+function auto(){if(ready&&!busy&&kind==='day'&&!cur()&&rides.some(r=>r.kind==='day'))act(plan)}
 
 function kidSvg(n,i,anim){
   const x=X[i],c=n?col(n):'#565276',girl=n==='حلا';
@@ -164,40 +175,40 @@ function draw(r){
   ${[1,2,0,3].map(i=>kidSvg(s?.[i],i,a)).join('')}`;
 }
 function render(){
-  const r=cur(),day=kind==='day';
+  const r=cur(),day=kind==='day',wait=r&&!r.done,H=hist();
   $('kDay').setAttribute('aria-pressed',day);$('kTrip').setAttribute('aria-pressed',!day);
-  $('place').hidden=day;
+  $('place').hidden=day||!!wait;$('go').classList.toggle('ok',!!wait);
   draw(r);
-  $('go').hidden=day&&!!r;$('go').disabled=!ready||busy;
-  $('go').textContent=!ready?(err?'غير متاح الآن':'لحظة…'):day?'وزّع مقاعد اليوم':r?'طلعة جديدة':'وزّع مقاعد الطلعة';
-  $('under').hidden=!r;
+  $('go').hidden=day&&!!r&&!wait;$('go').disabled=!ready||busy;
+  $('go').textContent=!ready?(err?'غير متاح الآن':'لحظة…'):wait?'✓ ركبنا':day?'وزّع مقاعد اليوم':r?'طلعة جديدة':'وزّع مقاعد الطلعة';
+  $('under').hidden=!r;$('undo').hidden=!!(wait&&day);$('undo').textContent=wait?'إلغاء الطلعة':'إلغاء الصح';
   $('hint').textContent=sel>=0&&r?`بدّل ${r.seats[sel]} مع…`:'للتبديل: اضغط اسمين';
   const set=[...new Set(best(rides).map(p=>[p[0],p[3]].sort().join(' و')))];
   const next=rides.length&&set.length===1?`الدور القادم على الشباك: ${set[0]}`:'';
-  $('say').textContent=err||(!ready?'':r?`${day?'اليوم':'هذه الطلعة'} عند الشباك: ${r.seats[3]} و${r.seats[0]}`:next||'أول مرة بالقرعة، وبعدها بالدور.');
-  const cnt=KIDS.map(k=>rides.filter(x=>x.seats.indexOf(k)%3===0).length),mx=Math.max(1,...cnt);
+  const win=r&&`${r.seats[3]} و${r.seats[0]}`;
+  $('say').textContent=err||(!ready?'':wait?`الدور على الشباك: ${win}. اضغط صح عند الركوب.`:r?`✓ تم الركوب، وعند الشباك: ${win}. ${day?'يتغير التوزيع في يوم الركوب القادم.':next}`:next||'أول مرة بالقرعة، وبعدها بالدور.');
+  const cnt=KIDS.map(k=>H.filter(x=>x.seats.indexOf(k)%3===0).length),mx=Math.max(1,...cnt);
   $('sum').innerHTML=KIDS.map((k,i)=>`<div class="r"><span>${k}</span><div class="bar"><i style="width:${cnt[i]/mx*100}%;background:${COL[i]}"></i></div><b>${cnt[i]}</b></div>`).join('');
   $('flt').innerHTML=[-1,3,2,1,0].map(i=>`<button data-f="${i}" aria-pressed="${flt===i}">${i<0?'كل المقاعد':POS[i]}</button>`).join('');
-  $('list').innerHTML=rides.slice(0,shown).map(x=>`<div class="it"><div class="hd"><div><b>${fd(x.at)}</b><small>${x.kind==='day'?'اليوم كامل':'طلعة'+(x.place?' إلى '+esc(x.place):'')+'، '+ft(x.at)}</small></div>
+  $('list').innerHTML=H.slice(0,shown).map(x=>`<div class="it"><div class="hd"><div><b>${fd(x.at)}</b><small>${x.kind==='day'?'اليوم كامل':'طلعة'+(x.place?' إلى '+esc(x.place):'')+'، '+ft(x.at)}</small></div>
     ${flt<0?'':`<span class="one" style="background:${col(x.seats[flt])}">${x.seats[flt]}</span>`}<button class="del" data-d="${esc(x.id)}">${arm===x.id?'تأكيد الحذف':'حذف'}</button></div>
-    ${flt<0?`<div class="st">${x.seats.map((n,i)=>`<span class="${i%3?'':'w'}" ${i%3?'':`style="background:${col(n)}"`}>${n}<small>${i%3?'وسط':'شباك'}</small></span>`).join('')}</div>`:''}</div>`).join('')||`<p>${ready?'لا يوجد توزيع بعد. أول توزيع سيظهر هنا بتاريخه.':err||'جارٍ فتح السجل…'}</p>`;
-  $('more').hidden=rides.length<=shown;
+    ${flt<0?`<div class="st">${x.seats.map((n,i)=>`<span class="${i%3?'':'w'}" ${i%3?'':`style="background:${col(n)}"`}>${n}<small>${i%3?'وسط':'شباك'}</small></span>`).join('')}</div>`:''}</div>`).join('')||`<p>${ready?'السجل فارغ. بعد أن تضغط صح يظهر الركوب هنا بتاريخه.':err||'جارٍ فتح السجل…'}</p>`;
+  $('more').hidden=H.length<=shown;
 }
 async function act(f){
   if(busy||!db)return;busy=true;err='';render();
   try{await f()}catch(e){err='لم يتم الحفظ. تأكد من الاتصال ثم حاول مرة أخرى.'}
   busy=false;render();
 }
-$('go').onclick=()=>act(async()=>{
-  const at=Date.now(),id=kind==='day'?'day-'+key(at):'trip-'+at,b=best(rides);
-  if(kind==='day'&&cur())return;
-  const d={kind,at,seats:b[Math.floor(Math.random()*b.length)],place:kind==='trip'?$('place').value.trim():''};
-  sel=-1;fresh=id;setTimeout(()=>{fresh=''},1500);
-  await db.doc('rides/'+id).set(d);
-  if(kind==='trip'){$('place').value='';ls.set('place','')}
-});
+$('go').onclick=()=>{
+  if(Date.now()-last<700)return;last=Date.now(); // يمنع الضغط المزدوج
+  const r=cur();
+  if(r&&!r.done){sel=-1;return act(()=>db.doc('rides/'+r.id).update({done:true,at:Date.now()}))}
+  if(r&&kind==='day')return;
+  act(async()=>{await plan();if(kind==='trip'){$('place').value='';ls.set('place','')}});
+};
 const del=id=>act(()=>{sel=-1;return db.doc('rides/'+id).delete()});
-$('undo').onclick=()=>{const r=cur();if(r)del(r.id)};
+$('undo').onclick=()=>{const r=cur();if(!r)return;sel=-1;r.done?act(()=>db.doc('rides/'+r.id).update({done:false})):del(r.id)};
 const pick=e=>{
   const g=e.target.closest('.kid'),r=cur();if(!g||!r||busy)return;
   const i=+g.dataset.i;
@@ -205,24 +216,29 @@ const pick=e=>{
   render();$('car').querySelector(`[data-i="${i}"]`)?.focus();
 };
 $('car').onclick=pick;$('car').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}};
-const mode=k=>()=>{kind=k;sel=-1;ls.set('kind',k);render()};
+const mode=k=>()=>{kind=k;sel=-1;ls.set('kind',k);render();auto()};
 $('kDay').onclick=mode('day');$('kTrip').onclick=mode('trip');
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=+b.dataset.f;render()}};
 $('list').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const id=b.dataset.d;if(arm===id){arm='';del(id)}else{arm=id;render()}};
 $('more').onclick=()=>{shown+=30;render()};
 $('place').value=ls.get('place')||'';$('place').oninput=e=>ls.set('place',e.target.value);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();auto()}});
 render();
 // السجل يُحفظ في هذا الهاتف فقط (localStorage)، ولا يُرسل إلى أي مكان
 const KEY='car-seats-v1';
-const load=()=>{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return x.filter(r=>r&&ok(r.seats)&&Number.isFinite(r.at)&&(r.kind==='day'||r.kind==='trip')).sort((a,b)=>b.at-a.at)};
+const load=()=>{
+  const p={},today=key(Date.now());
+  return JSON.parse(localStorage.getItem(KEY)||'[]').filter(r=>r&&ok(r.seats)&&Number.isFinite(r.at)&&(r.kind==='day'||r.kind==='trip')).sort((a,b)=>b.at-a.at)
+    // السجلات الأقدم من زر الصح: محسوبة، إلا توزيع اليوم فينتظر الصح
+    .map(r=>typeof r.done==='boolean'?r:{...r,done:!(r.kind==='day'&&key(r.at)===today)})
+    .filter(r=>r.done||(p[r.kind]?false:p[r.kind]=true))};
 const store=l=>{localStorage.setItem(KEY,JSON.stringify(l));rides=load()};
 db={doc:p=>{const id=p.slice(6);return{
   set:async d=>{const l=load();if(!l.some(r=>r.id===id))store([{...d,id},...l]);navigator.storage?.persist?.().catch(()=>{})},
   update:async d=>store(load().map(r=>r.id===id?{...r,...d}:r)),
   delete:async()=>store(load().filter(r=>r.id!==id))}}};
-const open=()=>{try{rides=load();ready=true;err=''}catch{ready=false;err='التخزين موقوف في هذا المتصفح، فلا يمكن حفظ السجل.'}render()};
-open();addEventListener('storage',open);
+const open=()=>{try{store(load());ready=true;err=''}catch{ready=false;err='التخزين موقوف في هذا المتصفح، فلا يمكن حفظ السجل.'}render()};
+open();auto();addEventListener('storage',()=>{try{rides=load()}catch{}render()});
 $('cp').onclick=async()=>{const t=JSON.stringify(rides);try{await navigator.clipboard.writeText(t);$('bm').textContent='نُسخت. الصقها في الملاحظات أو أرسلها لنفسك.'}catch{$('txt').hidden=false;$('txt').value=t;$('txt').select();$('bm').textContent='انسخ هذا النص واحفظه.'}};
 $('rs').onclick=()=>{const t=$('txt');if(t.hidden||!t.value.trim()){t.hidden=false;t.focus();$('bm').textContent='الصق النص هنا ثم اضغط استعادة مرة أخرى. سيُضاف إلى السجل الحالي.';return}
   try{const x=JSON.parse(t.value);if(!Array.isArray(x)||!x.length||!x.every(r=>r&&typeof r.id==='string'&&ok(r.seats)&&Number.isFinite(r.at)))throw 0;
