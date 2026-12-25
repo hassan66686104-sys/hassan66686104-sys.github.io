@@ -7,7 +7,8 @@ const RULES={
   lunchBefore:30,   // الأكل: يبدأ قبل العصر
   lunchAfter:60     // وينتهي بعد أذان العصر
 };
-const KIDS=['خالد الحسن','علي الحسن','عبدالعزيز الحسن','عبدالعزيز عبدالله','علي عبدالله','حمزة محمد','جنى محمد','حور محمد','حلا الحسن'];
+const BOYS=['خالد الحسن','علي الحسن','عبدالعزيز الحسن','عبدالعزيز عبدالله','علي عبدالله','حمزة محمد'];
+const GIRLS=['جنى محمد','حور محمد','حلا الحسن']; // أدوارهن وقت صلاة الأولاد
 
 function prayers(y,m,d){
   const LAT=25.2854,LNG=51.5310,TZ=3,R=Math.PI/180;
@@ -40,16 +41,20 @@ function build(y,m,d){
     {type:'pray',name:'صلاة المغرب',adhan:p.maghrib,prayer:'المغرب',from:p.maghrib-R.before,to:p.maghrib+R.after},
     {type:'pray',name:'صلاة العشاء',adhan:p.isha,prayer:'العشاء',from:p.isha-R.before,to:p.isha+R.after}
   ];
-  const out=[];let t=R.start,i=0,s=0;
-  while(i<KIDS.length){
+  const out=[],boys=[...BOYS],girls=[...GIRLS];let t=R.start,s=0;
+  const turn=(name,o)=>{out.push({type:'turn',name,from:t,to:t+R.turn,...o});t+=R.turn};
+  while(boys.length||girls.length){
     while(s<stops.length&&stops[s].to<=t)s++;
     const n=stops[s];
-    if(n&&t+R.turn>n.from){ // الدور لا يكتمل قبل التوقف: ينتقل كاملًا إلى ما بعده
-      if(n.from>t)out.push({type:'gap',from:t,to:n.from});
-      out.push({...n,from:Math.max(n.from,t)});t=n.to;s++;continue;
-    }
-    out.push({type:'turn',name:KIDS[i++],from:t,to:t+R.turn});t+=R.turn;
+    if(!n||t+R.turn<=n.from){boys.length?turn(boys.shift()):turn(girls.shift(),{girl:1});continue}
+    // دور الولد لا يكتمل قبل التوقف: تلعب البنات إلى نهاية وقت الصلاة (إلا وقت الأكل فلا أحد يلعب)
+    if(n.type==='pray')while(girls.length&&t+R.turn<=n.to)
+      turn(girls.shift(),{girl:1,prayer:n.prayer,adhan:n.adhan>=t&&n.adhan<t+R.turn?n.adhan:0});
+    if(!boys.length&&!girls.length)break;
+    if(n.from>t){out.push({type:'gap',from:t,to:n.from});t=n.from}
+    if(n.to>t)out.push({...n,from:t});
+    t=n.to;s++;
   }
   return{p,items:out};
 }
-if(typeof module!=='undefined')module.exports={prayers,build,RULES,KIDS};
+if(typeof module!=='undefined')module.exports={prayers,build,RULES,BOYS,GIRLS};

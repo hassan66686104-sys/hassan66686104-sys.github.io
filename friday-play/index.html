@@ -35,9 +35,10 @@ h1{font-size:30px;font-weight:800;line-height:1.25}
 .b>div{height:100%;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 15px;overflow:hidden;position:relative}
 .b span{position:relative}
 .b .n{font-weight:700;font-size:17px}
-.b .n small{display:block;font-weight:500;font-size:14px}
+.b .n{line-height:1.3}.b .n small{display:block;font-weight:500;font-size:14px}
 .b time{direction:ltr;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;position:relative}
 .turn>div{background:#fff}
+.girl>div{background:#e6dcff}
 .pray>div{background:#33296b;color:#fff}
 .lunch>div{background:#1c6b57;color:#fff}
 .gap>div{font-size:14px;justify-content:center}
@@ -59,9 +60,9 @@ footer{color:#dfe5fa;font-size:14px;line-height:1.8;padding-top:22px}
 </header>
 <main id="sky"><div class="w">
   <div id="line"></div>
-  <footer>لكل واحد نصف ساعة. يتوقف اللعب قبل الأذان بخمس دقائق، ويرجع بعد الأذان بأربعين دقيقة. وقت الأكل من قبل أذان العصر بنصف ساعة إلى بعده بساعة. الأوقات بتوقيت الدوحة، وتتغير كل جمعة مع أوقات الصلاة.</footer>
+  <footer>لكل واحد نصف ساعة. يتوقف الأولاد قبل الأذان بخمس دقائق ويرجعون بعده بأربعين دقيقة، وتلعب البنات في وقت صلاتهم. ووقت الأكل لا أحد يلعب: من قبل أذان العصر بنصف ساعة إلى بعده بساعة. الأوقات بتوقيت الدوحة، وتتغير كل جمعة مع أوقات الصلاة.</footer>
 </div></main>
-<script src="sched.js"></script>
+<script src="sched.js?v=2"></script>
 <script>
 const $=i=>document.getElementById(i),PX=1.8,DAY=864e5;
 // للتجربة فقط: ?now=2026-12-25T17:40 (بتوقيت قطر)
@@ -82,8 +83,8 @@ function draw(){
   L.innerHTML=it.map((b,i)=>{
     const h=(b.to-b.from)*PX,time='<time>'+f(b.from)+' – '+f(b.to)+'</time>';let c='';
     if(b.type==='gap')c=h<21?'':'<span>استراحة '+(b.to-b.from)+' دقيقة</span>';
-    else c='<i class="fill"></i><span class="n">'+b.name+(b.adhan?'<small>أذان '+b.prayer+' '+ltr(f(b.adhan))+'</small>':'')+'</span>'+time;
-    return '<div class="b '+b.type+(b.type==='gap'&&b.from>=cur.p.maghrib?' dark':'')+'" style="top:'+y(b.from)+'px;height:'+h+'px"><div>'+c+'</div></div>'}).join('')+'<div id="mark" hidden></div>';
+    else c=h<26?'':'<i class="fill"></i><span class="n">'+b.name+(h<45||!b.prayer||(!b.girl&&b.adhan<b.from)?'':'<small>'+(b.adhan&&b.adhan>=b.from?'أذان '+b.prayer+' '+ltr(f(b.adhan)):'وقت صلاة '+b.prayer)+'</small>')+'</span>'+time;
+    return '<div class="b '+b.type+(b.girl?' girl':'')+(b.type==='gap'&&b.from>=cur.p.maghrib?' dark':'')+'" style="top:'+y(b.from)+'px;height:'+h+'px"><div>'+c+'</div></div>'}).join('')+'<div id="mark" hidden></div>';
   const s=t=>(y(t)+6)+'px',m=cur.p.maghrib;
   $('sky').style.background='linear-gradient(#bfe4f5 0,#bfe4f5 '+s(m-150)+',#ffe3a3 '+s(m-55)+',#ff9e6d '+s(m-3)+',#6b4a95 '+s(m+32)+',#232c66 '+s(m+75)+',#121a3e '+s(m+150)+')';
   tick();
