@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دور الشباك</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="من يجلس عند الشباك اليوم؟">
+<meta name="theme-color" content="#ffc93c" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#2b2857" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="دور الشباك">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Baloo Bhaijaan 2";src:url(font-ar.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Baloo Bhaijaan 2";src:url(font-la.woff2) format("woff2");font-weight:400 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15142a);--ink:light-dark(#1d1b2e,#f6f3ea);--sun:light-dark(#ffc93c,#2b2857);--soft:light-dark(#fff3cf,#24224a);--line:light-dark(#e6dfcb,#3a3768);--mute:light-dark(#5d596e,#bab6d3);--btn:light-dark(#1d1b2e,#ffc93c);--onbtn:light-dark(#fff,#1d1b2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.55 "Baloo Bhaijaan 2",Tahoma,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.15;font-weight:800}h1{font-size:34px}h2{font-size:28px}p{margin:0}
+button,input{font:inherit;color:inherit;min-height:44px}button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+section{padding:24px max(16px,calc((100% - 1000px)/2))}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{background:var(--sun);display:grid;gap:8px 40px;padding-bottom:28px}
+.ctl{display:grid;gap:12px;align-content:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:16px;padding:4px}
+.seg button{border-radius:12px;font-weight:700}
+.seg [aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
+#place{width:100%;border:0;border-radius:14px;padding:8px 16px;background:var(--bg)}
+#go{background:var(--btn);color:var(--onbtn);border-radius:16px;padding:10px 18px;font-size:20px;font-weight:800}
+#say{font-size:19px;font-weight:700;line-height:1.4}
+#car{display:block;width:100%;max-width:430px;margin:auto}
+#car text{font-family:"Baloo Bhaijaan 2",Tahoma,sans-serif;font-weight:700;text-anchor:middle}
+.kid{cursor:pointer}.kid.in{animation:sit .5s backwards}
+.kid:focus-visible{outline:none}.kid:focus-visible .cush,.kid.sel .cush{stroke:#ffc93c;stroke-width:5}
+@keyframes sit{from{transform:translateY(60px);opacity:0}}
+.under{display:flex;flex-wrap:wrap;gap:0 16px;align-items:center;justify-content:center;font-size:15px}
+.under button,.del{text-decoration:underline;text-underline-offset:4px;padding:0 8px}
+@media(min-width:760px){#top{grid-template-columns:1fr 1.1fr}.pic{grid-row:1;grid-column:2}}
+</style>
+<section id="top">
+  <div class="ctl">
+    <h1>دور الشباك</h1>
+    <div class="seg" role="group" aria-label="نوع التوزيع">
+      <button id="kDay" aria-pressed="true">اليوم</button><button id="kTrip" aria-pressed="false">الطلعة</button>
+    </div>
+    <input id="place" maxlength="40" placeholder="إلى أين؟ (اختياري)" aria-label="وجهة الطلعة" hidden>
+    <button id="go" disabled>لحظة…</button>
+    <p id="say" aria-live="polite"></p>
+  </div>
+  <div class="pic">
+    <svg id="car" viewBox="0 0 400 470" direction="ltr" role="group" aria-label="السيارة من الأعلى"></svg>
+    <div class="under" id="under" hidden><span id="hint">للتبديل: اضغط اسمين</span><button id="undo">تراجع عن هذا التوزيع</button></div>
+  </div>
+</section>
+<style>
+#sum{display:grid;gap:14px;margin-top:16px}
+.r{display:grid;grid-template-columns:84px 1fr 34px;gap:10px;align-items:center;font-weight:700}
+.bar{height:30px;border-radius:9px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;transition:width .4s}
+.r b{font-size:24px;line-height:1}
+</style>
+<section>
+  <h2>كم مرة جلس عند الشباك</h2>
+  <div id="sum"></div>
+</section>
+<style>
+#log{background:var(--soft)}
+#flt{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#flt button{background:var(--bg);border-radius:12px;padding:4px 14px;font-size:15px}
+#flt [aria-pressed=true]{background:var(--btn);color:var(--onbtn)}
+.it{padding:14px 0;border-top:1px solid var(--line)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd small{display:block;color:var(--mute);font-size:14px}
+.del{font-size:14px;color:var(--mute);flex:none}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;direction:ltr;margin-top:6px}
+.st span{border-radius:9px;padding:5px 2px;text-align:center;font-size:14px;line-height:1.3;direction:rtl;background:var(--bg)}
+.st small{display:block;font-size:13px}
+.st .w,.one{color:#fff;font-weight:700}.one{border-radius:10px;padding:4px 14px;display:inline-block}
+#more{width:100%;font-weight:700}
+#bk{border-top:1px solid var(--line);padding-top:16px;margin-top:8px;display:grid;gap:10px;font-size:15px}
+#bk div{display:flex;gap:10px}#bk button{background:var(--bg);border-radius:12px;padding:4px 16px;flex:1}
+#txt{width:100%;font:16px/1.4 monospace;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+</style>
+<section id="log">
+  <h2>السجل</h2>
+  <div id="flt" role="group" aria-label="المكان"></div>
+  <div id="list"></div>
+  <button id="more" hidden>عرض الأقدم</button>
+  <div id="bk"><p id="bm" aria-live="polite">السجل محفوظ في هذا الهاتف وحده. انسخ نسخة احتياطية من وقت لآخر.</p>
+    <div><button id="cp">نسخ نسخة</button><button id="rs">استعادة نسخة</button></div>
+    <textarea id="txt" rows="4" dir="ltr" aria-label="نص النسخة" hidden></textarea></div>
+</section>
+<script>
+{
+const KIDS=['عبدالعزيز','علي','حلا','خالد'],COL=['#1d5fd6','#0b7d72','#d02c68','#7a3fc4'];
+// الترتيب داخل seats: من يسار السيارة إلى يمينها
+const POS=['شباك اليسار','وسط يسار','وسط يمين','شباك اليمين'],X=[93,164,236,307];
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const loc='ar-QA-u-ca-gregory-nu-latn';
+const fd=t=>new Date(t).toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const ft=t=>new Date(t).toLocaleTimeString(loc,{hour:'numeric',minute:'2-digit'});
+const key=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const col=n=>COL[KIDS.indexOf(n)];
+let rides=[],db=null,ready=false,busy=false,kind=ls.get('kind')==='trip'?'trip':'day',sel=-1,flt=-1,shown=20,fresh='',err='',arm='';
+
+const ok=s=>Array.isArray(s)&&s.length===4&&KIDS.every(k=>s.includes(k));
+const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
+const ALL=perms(KIDS);
+// العدل: تساوي عدد مرات الشباك، ثم عدم التكرار المتتالي، ثم تساوي كل مقعد
+function best(h){
+  const c=Object.fromEntries(KIDS.map(k=>[k,[0,0,0,0]]));
+  h.forEach(r=>r.seats.forEach((n,i)=>c[n][i]++));
+  const last=h[0]?.seats,sc=p=>{
+    let w=0,q=0,rep=0,same=0;
+    KIDS.forEach(k=>{const i=p.indexOf(k),win=i%3===0;
+      w+=(c[k][0]+c[k][3]+(win?1:0))**2;
+      c[k].forEach((v,j)=>q+=(v+(j===i?1:0))**2);
+      if(last){const l=last.indexOf(k);if(win&&l%3===0)rep++;if(l===i)same++}});
+    return [w,rep,q,same]};
+  const cmp=(a,b)=>{for(let i=0;i<4;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
+  const s=ALL.map(p=>[p,sc(p)]).sort((a,b)=>cmp(a[1],b[1]));
+  return s.filter(x=>!cmp(x[1],s[0][1])).map(x=>x[0]);
+}
+const cur=()=>rides.find(r=>r.kind===kind&&key(r.at)===key(Date.now()));
+
+function kidSvg(n,i,anim){
+  const x=X[i],c=n?col(n):'#565276',girl=n==='حلا';
+  return `<g class="${n?'kid':''}${anim?' in':''}${sel===i?' sel':''}" ${n?`tabindex="0" role="button" data-i="${i}" aria-label="${n}، ${POS[i]}"`:''} style="animation-delay:${[.1,.6,.6,.1][i]}s">
+  <rect class="cush" x="${x-33}" y="270" width="66" height="112" rx="15" fill="${n?c:'#474364'}"/>
+  <rect x="${x-33}" y="350" width="66" height="32" rx="13" fill="#000" opacity=".16"/>
+  ${n?`<path d="M${x-22} 336q0-24 22-24t22 24z" fill="#fff" opacity=".9"/>
+  ${girl?`<circle cx="${x-20}" cy="305" r="8" fill="#3a2320"/><circle cx="${x+20}" cy="305" r="8" fill="#3a2320"/>`:''}
+  <circle cx="${x}" cy="301" r="19" fill="#f0bd92"/><path d="M${x-19} 301a19 19 0 0 1 38 0q-8-9-19-9t-19 9z" fill="#3a2320"/>
+  <circle cx="${x-7}" cy="304" r="2.3" fill="#1d1b2e"/><circle cx="${x+7}" cy="304" r="2.3" fill="#1d1b2e"/><path d="M${x-6} 310q6 6 12 0" fill="none" stroke="#1d1b2e" stroke-width="2" stroke-linecap="round"/>
+  <text x="${x}" y="358" font-size="${n.length>6?16:19}" fill="#fff">${n}</text>`
+  :`<text x="${x}" y="338" font-size="34" fill="#a9a5c8">؟</text>`}</g>`;
+}
+function draw(r){
+  const s=r?.seats,a=r&&fresh===r.id;
+  const wheel=(x,y)=>`<rect x="${x}" y="${y}" width="22" height="66" rx="9" fill="#1d1b2e"/>`;
+  const front=x=>`<rect x="${x-38}" y="160" width="76" height="72" rx="16" fill="#474364"/><rect x="${x-30}" y="214" width="60" height="22" rx="10" fill="#5d5880"/>`;
+  $('car').innerHTML=`<ellipse cx="206" cy="246" rx="176" ry="216" fill="#000" opacity=".1"/>
+  ${wheel(34,84)}${wheel(344,84)}${wheel(34,346)}${wheel(344,346)}
+  <path d="M96 12Q200-6 304 12Q352 22 356 84V404Q354 452 306 458H94Q46 452 44 404V84Q48 22 96 12z" fill="#fff"/>
+  <path d="M306 13Q352 24 356 84V404Q354 452 306 458H290Q338 450 338 404V84Q336 28 306 13z" fill="#d9dbe6"/>
+  <path d="M118 28Q124 70 116 96M282 28Q276 70 284 96" stroke="#d9dbe6" stroke-width="3" fill="none"/>
+  <path d="M62 26l34-8-6 18-32 12zM338 26l-34-8 6 18 32 12z" fill="#ffe79a" stroke="#d9b64a"/>
+  <path d="M66 112Q200 80 334 112L322 150Q200 128 78 150z" fill="#9ad8ee"/><path d="M96 108l44-10-22 38-30 6z" fill="#fff" opacity=".45"/>
+  <rect x="55" y="146" width="290" height="256" rx="20" fill="#2a2742"/>
+  ${front(128)}${front(272)}
+  <circle cx="128" cy="164" r="22" fill="none" stroke="#1d1b2e" stroke-width="7"/><path d="M108 164h40M128 164v20" stroke="#1d1b2e" stroke-width="5"/>
+  <text x="128" y="211" font-size="15" fill="#d5d2ea">السائق</text>
+  ${[44,345].map(x=>`<rect x="${x}" y="262" width="11" height="118" rx="5" fill="#43c3ea"/>`).join('')}
+  <path d="M84 414H316L304 438H96z" fill="#9ad8ee"/>
+  <rect x="58" y="440" width="34" height="12" rx="6" fill="#e2394d"/><rect x="308" y="440" width="34" height="12" rx="6" fill="#e2394d"/>
+  <g fill="var(--ink)" font-size="15"><text transform="translate(26 316) rotate(-90)">شباك</text><text transform="translate(374 316) rotate(90)">شباك</text></g>
+  ${[1,2,0,3].map(i=>kidSvg(s?.[i],i,a)).join('')}`;
+}
+function render(){
+  const r=cur(),day=kind==='day';
+  $('kDay').setAttribute('aria-pressed',day);$('kTrip').setAttribute('aria-pressed',!day);
+  $('place').hidden=day;
+  draw(r);
+  $('go').hidden=day&&!!r;$('go').disabled=!ready||busy;
+  $('go').textContent=!ready?(err?'غير متاح الآن':'لحظة…'):day?'وزّع مقاعد اليوم':r?'طلعة جديدة':'وزّع مقاعد الطلعة';
+  $('under').hidden=!r;
+  $('hint').textContent=sel>=0&&r?`بدّل ${r.seats[sel]} مع…`:'للتبديل: اضغط اسمين';
+  const set=[...new Set(best(rides).map(p=>[p[0],p[3]].sort().join(' و')))];
+  const next=rides.length&&set.length===1?`الدور القادم على الشباك: ${set[0]}`:'';
+  $('say').textContent=err||(!ready?'':r?`${day?'اليوم':'هذه الطلعة'} عند الشباك: ${r.seats[3]} و${r.seats[0]}`:next||'أول مرة بالقرعة، وبعدها بالدور.');
+  const cnt=KIDS.map(k=>rides.filter(x=>x.seats.indexOf(k)%3===0).length),mx=Math.max(1,...cnt);
+  $('sum').innerHTML=KIDS.map((k,i)=>`<div class="r"><span>${k}</span><div class="bar"><i style="width:${cnt[i]/mx*100}%;background:${COL[i]}"></i></div><b>${cnt[i]}</b></div>`).join('');
+  $('flt').innerHTML=[-1,3,2,1,0].map(i=>`<button data-f="${i}" aria-pressed="${flt===i}">${i<0?'كل المقاعد':POS[i]}</button>`).join('');
+  $('list').innerHTML=rides.slice(0,shown).map(x=>`<div class="it"><div class="hd"><div><b>${fd(x.at)}</b><small>${x.kind==='day'?'اليوم كامل':'طلعة'+(x.place?' إلى '+esc(x.place):'')+'، '+ft(x.at)}</small></div>
+    ${flt<0?'':`<span class="one" style="background:${col(x.seats[flt])}">${x.seats[flt]}</span>`}<button class="del" data-d="${esc(x.id)}">${arm===x.id?'تأكيد الحذف':'حذف'}</button></div>
+    ${flt<0?`<div class="st">${x.seats.map((n,i)=>`<span class="${i%3?'':'w'}" ${i%3?'':`style="background:${col(n)}"`}>${n}<small>${i%3?'وسط':'شباك'}</small></span>`).join('')}</div>`:''}</div>`).join('')||`<p>${ready?'لا يوجد توزيع بعد. أول توزيع سيظهر هنا بتاريخه.':err||'جارٍ فتح السجل…'}</p>`;
+  $('more').hidden=rides.length<=shown;
+}
+async function act(f){
+  if(busy||!db)return;busy=true;err='';render();
+  try{await f()}catch(e){err='لم يتم الحفظ. تأكد من الاتصال ثم حاول مرة أخرى.'}
+  busy=false;render();
+}
+$('go').onclick=()=>act(async()=>{
+  const at=Date.now(),id=kind==='day'?'day-'+key(at):'trip-'+at,b=best(rides);
+  if(kind==='day'&&cur())return;
+  const d={kind,at,seats:b[Math.floor(Math.random()*b.length)],place:kind==='trip'?$('place').value.trim():''};
+  sel=-1;fresh=id;setTimeout(()=>{fresh=''},1500);
+  await db.doc('rides/'+id).set(d);
+  if(kind==='trip'){$('place').value='';ls.set('place','')}
+});
+const del=id=>act(()=>{sel=-1;return db.doc('rides/'+id).delete()});
+$('undo').onclick=()=>{const r=cur();if(r)del(r.id)};
+const pick=e=>{
+  const g=e.target.closest('.kid'),r=cur();if(!g||!r||busy)return;
+  const i=+g.dataset.i;
+  if(sel<0)sel=i;else if(sel===i)sel=-1;else{const s=[...r.seats];[s[i],s[sel]]=[s[sel],s[i]];sel=-1;act(()=>db.doc('rides/'+r.id).update({seats:s}));return}
+  render();$('car').querySelector(`[data-i="${i}"]`)?.focus();
+};
+$('car').onclick=pick;$('car').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}};
+const mode=k=>()=>{kind=k;sel=-1;ls.set('kind',k);render()};
+$('kDay').onclick=mode('day');$('kTrip').onclick=mode('trip');
+$('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=+b.dataset.f;render()}};
+$('list').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const id=b.dataset.d;if(arm===id){arm='';del(id)}else{arm=id;render()}};
+$('more').onclick=()=>{shown+=30;render()};
+$('place').value=ls.get('place')||'';$('place').oninput=e=>ls.set('place',e.target.value);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+render();
+// السجل يُحفظ في هذا الهاتف فقط (localStorage)، ولا يُرسل إلى أي مكان
+const KEY='car-seats-v1';
+const load=()=>{const x=JSON.parse(localStorage.getItem(KEY)||'[]');return x.filter(r=>r&&ok(r.seats)&&Number.isFinite(r.at)&&(r.kind==='day'||r.kind==='trip')).sort((a,b)=>b.at-a.at)};
+const store=l=>{localStorage.setItem(KEY,JSON.stringify(l));rides=load()};
+db={doc:p=>{const id=p.slice(6);return{
+  set:async d=>{const l=load();if(!l.some(r=>r.id===id))store([{...d,id},...l]);navigator.storage?.persist?.().catch(()=>{})},
+  update:async d=>store(load().map(r=>r.id===id?{...r,...d}:r)),
+  delete:async()=>store(load().filter(r=>r.id!==id))}}};
+const open=()=>{try{rides=load();ready=true;err=''}catch{ready=false;err='التخزين موقوف في هذا المتصفح، فلا يمكن حفظ السجل.'}render()};
+open();addEventListener('storage',open);
+$('cp').onclick=async()=>{const t=JSON.stringify(rides);try{await navigator.clipboard.writeText(t);$('bm').textContent='نُسخت. الصقها في الملاحظات أو أرسلها لنفسك.'}catch{$('txt').hidden=false;$('txt').value=t;$('txt').select();$('bm').textContent='انسخ هذا النص واحفظه.'}};
+$('rs').onclick=()=>{const t=$('txt');if(t.hidden||!t.value.trim()){t.hidden=false;t.focus();$('bm').textContent='الصق النص هنا ثم اضغط استعادة مرة أخرى. سيُضاف إلى السجل الحالي.';return}
+  try{const x=JSON.parse(t.value);if(!Array.isArray(x)||!x.length||!x.every(r=>r&&typeof r.id==='string'&&ok(r.seats)&&Number.isFinite(r.at)))throw 0;
+    const m=new Map([...x,...load()].map(r=>[r.id,r]));store([...m.values()]);t.value='';t.hidden=true;$('bm').textContent='تمت الاستعادة.';render()}catch{$('bm').textContent='النص غير صحيح أو ناقص. انسخه كاملًا ثم أعد المحاولة.'}};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
