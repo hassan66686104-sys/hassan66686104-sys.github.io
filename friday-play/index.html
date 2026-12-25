@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دور الجمعة</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="دور كل واحد في اللعب يوم الجمعة، حسب أوقات الصلاة في قطر">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#bfe4f5">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="دور الجمعة">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Alexandria;src:url(font-ar.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Alexandria;src:url(font-la.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+:root{color-scheme:light;--ink:#14213d;--day:#bfe4f5;--night:#121a3e}
+*{box-sizing:border-box}
+html{background:var(--night)}
+body{margin:0;color:var(--ink);font:500 16px/1.5 Alexandria,Tahoma,sans-serif;background:var(--day)}
+h1,p{margin:0}
+.w{max-width:560px;margin:auto;padding-inline:16px}
+header{padding-block:22px 18px}
+h1{font-size:30px;font-weight:800;line-height:1.25}
+.date{display:flex;align-items:center;gap:4px;margin:4px -10px 14px 0}
+.date b{font-weight:600;flex:1}
+.date button{width:44px;height:44px;border:0;background:none;color:inherit;font:700 24px/1 Alexandria,sans-serif;cursor:pointer;border-radius:12px}
+.date button:disabled{opacity:.3;cursor:default}
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+#now{background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;display:grid;gap:2px}
+#now strong{font-size:25px;font-weight:800;line-height:1.35}
+#now .big{font-size:19px;font-weight:700;color:#ffd75e}
+#now small{font-size:15px;color:#d3dcf2}
+#sky{padding-block:6px 40px}
+#line{position:relative}
+.b{position:absolute;inset-inline:0;padding-block:2px}
+.b>div{height:100%;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 15px;overflow:hidden;position:relative}
+.b span{position:relative}
+.b .n{font-weight:700;font-size:17px}
+.b .n small{display:block;font-weight:500;font-size:14px}
+.b time{direction:ltr;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;position:relative}
+.turn>div{background:#fff}
+.pray>div{background:#33296b;color:#fff}
+.lunch>div{background:#1c6b57;color:#fff}
+.gap>div{font-size:14px;justify-content:center}
+.gap.dark{color:#fff}
+.turn.past>div{background:#ffffffa8}
+.turn.past .n,.turn.past time{font-weight:500;color:#4a5670}
+.turn.on>div{background:#ffd75e;box-shadow:0 0 0 3px var(--ink)}
+.fill{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:#ffb52e}
+#mark{position:absolute;inset-inline:-16px;height:5px;background:linear-gradient(90deg,#e11d2e 24px,transparent 0 calc(100% - 24px),#e11d2e 0);z-index:2;pointer-events:none}
+footer{color:#dfe5fa;font-size:14px;line-height:1.8;padding-top:22px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="w">
+  <h1>دور الجمعة</h1>
+  <div class="date"><button id="prev" aria-label="الجمعة السابقة">‹</button><b id="date"></b><button id="next" aria-label="الجمعة التالية">›</button></div>
+  <div id="now"></div>
+</header>
+<main id="sky"><div class="w">
+  <div id="line"></div>
+  <footer>لكل واحد نصف ساعة. يتوقف اللعب قبل الأذان بخمس دقائق، ويرجع بعد الأذان بأربعين دقيقة. وقت الأكل من قبل أذان العصر بنصف ساعة إلى بعده بساعة. الأوقات بتوقيت الدوحة، وتتغير كل جمعة مع أوقات الصلاة.</footer>
+</div></main>
+<script src="sched.js"></script>
+<script>
+const $=i=>document.getElementById(i),PX=1.8,DAY=864e5;
+// للتجربة فقط: ?now=2026-12-25T17:40 (بتوقيت قطر)
+const q=new URLSearchParams(location.search).get('now'),shift=q&&!isNaN(Date.parse(q+'Z'))?Date.parse(q+'Z')-Date.now():3*36e5;
+const clock=()=>Date.now()+shift; // توقيت قطر ثابت: UTC+3
+const f=t=>((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0');
+const cd=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=n=>String(n).padStart(2,'0');return h?h+':'+x(m)+':'+x(s%60):m+':'+x(s%60)};
+const ltr=s=>'<bdi dir="ltr">'+s+'</bdi>';
+let off=0,cur=null,key='';
+function friday(){const t=Math.floor(clock()/DAY),dow=(t+4)%7;return t+(5-dow+7)%7+off*7}
+const label=n=>new Intl.DateTimeFormat('ar-QA-u-nu-latn-ca-gregory',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(n*DAY);
+function draw(){
+  const n=friday(),D=new Date(n*DAY);
+  cur=build(D.getUTCFullYear(),D.getUTCMonth()+1,D.getUTCDate());cur.n=n;
+  $('date').textContent=label(n);$('prev').disabled=off<=0;
+  const it=cur.items,a=it[0].from,end=it.at(-1).to,y=t=>(t-a)*PX,L=$('line');
+  L.style.height=y(end)+'px';
+  L.innerHTML=it.map((b,i)=>{
+    const h=(b.to-b.from)*PX,time='<time>'+f(b.from)+' – '+f(b.to)+'</time>';let c='';
+    if(b.type==='gap')c=h<21?'':'<span>استراحة '+(b.to-b.from)+' دقيقة</span>';
+    else c='<i class="fill"></i><span class="n">'+b.name+(b.adhan?'<small>أذان '+b.prayer+' '+ltr(f(b.adhan))+'</small>':'')+'</span>'+time;
+    return '<div class="b '+b.type+(b.type==='gap'&&b.from>=cur.p.maghrib?' dark':'')+'" style="top:'+y(b.from)+'px;height:'+h+'px"><div>'+c+'</div></div>'}).join('')+'<div id="mark" hidden></div>';
+  const s=t=>(y(t)+6)+'px',m=cur.p.maghrib;
+  $('sky').style.background='linear-gradient(#bfe4f5 0,#bfe4f5 '+s(m-150)+',#ffe3a3 '+s(m-55)+',#ff9e6d '+s(m-3)+',#6b4a95 '+s(m+32)+',#232c66 '+s(m+75)+',#121a3e '+s(m+150)+')';
+  tick();
+}
+function tick(){
+  const k=Math.floor(clock()/DAY)+'|'+off;if(k!==key){key=k;draw();return}
+  const s=(clock()-cur.n*DAY)/1000,t=s/60,it=cur.items,a=it[0].from,end=it.at(-1).to,today=t>=0&&t<1440;
+  const i=it.findIndex(b=>t>=b.from&&t<b.to),b=it[i],nx=it.find(x=>x.type==='turn'&&x.from>t);
+  const then=nx?'<small>بعده: '+nx.name+'، الساعة '+ltr(f(nx.from))+'</small>':'<small>هذا آخر دور</small>';
+  let h;
+  if(!today)h='<strong>أول دور: '+it[0].name+'</strong><small>'+(off?'':'اليوم ليس جمعة. ')+'يبدأ اللعب الساعة '+ltr(f(a))+' وينتهي '+ltr(f(end))+'</small>';
+  else if(t<a)h='<strong>أول دور: '+it[0].name+'</strong><span class="big">يبدأ بعد '+ltr(cd(a*60-s))+'</span>';
+  else if(t>=end)h='<strong>انتهى اللعب اليوم</strong><small>إلى الجمعة القادمة</small>';
+  else if(b.type==='turn')h='<small>الدور الآن</small><strong>'+b.name+'</strong><span class="big">باقي '+ltr(cd(b.to*60-s))+'</span>'+then;
+  else h='<small>لا أحد يلعب الآن</small><strong>'+(b.type==='gap'?'استراحة قصيرة':b.name)+'</strong><span class="big">يرجع اللعب بعد '+ltr(cd(nx.from*60-s))+'</span><small>الدور القادم: '+nx.name+'، الساعة '+ltr(f(nx.from))+'</small>';
+  if($('now').innerHTML!==h)$('now').innerHTML=h;
+  [...$('line').querySelectorAll('.b')].forEach((e,j)=>{const x=it[j];e.classList.toggle('past',today&&t>=x.to);e.classList.toggle('on',today&&j===i);
+    const g=e.querySelector('.fill');if(g)g.style.width=x.type==='turn'&&today&&j===i?(t-x.from)/(x.to-x.from)*100+'%':0});
+  const live=today&&i>=0&&b.type!=='turn';$('mark').hidden=!live;if(live)$('mark').style.top=(t-a)*PX-1+'px';
+}
+$('prev').onclick=()=>{off=Math.max(0,off-1);tick()};$('next').onclick=()=>{off++;tick()};
+tick();setInterval(tick,1000);document.addEventListener('visibilitychange',()=>document.hidden||tick());
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
