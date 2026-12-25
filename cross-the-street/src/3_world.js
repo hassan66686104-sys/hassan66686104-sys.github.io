@@ -50,8 +50,8 @@ function bakeSky(S, size) {
   const u = skyMat.uniforms, el = (pi && !S.weather ? S.el || Math.max(sk[2], 9) : S.sun[0]) * Math.PI / 180, az = S.sun[1] * Math.PI / 180;
   u.top.value.set(S.sky[0]); u.hor.value.set(S.fog[0]); u.sunC.value.set(S.sun[2]); u.cov.value = S.sky[2]; u.night.value = S.night ? 1 : 0;
   u.sun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-  fogC.set(S.fog[0]); u.po.value.set(pi ? 1 : 0, az, pi ? sk[1] : 0, S.haze ?? .13); if (pi) { const T = S.tint || [1, 1, 1]; u.ph.value = pi; u.pt.value.set(...T); const l = fogC.r * .3 + fogC.g * .6 + fogC.b * .1; if (!S.weather) fogC.lerp(new THREE.Color(sk[3][0] * T[0], sk[3][1] * T[1], sk[3][2] * T[2]).multiplyScalar(S.dusk ? .8 : .92), .7); u.hor.value.copy(fogC); u.cov.value = S.weather || S.mark === 'khor' ? 1 : .3; }
-  if (!skyRT) skyRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType });
+  fogC.set(S.fog[0]); u.ph.value = null; u.po.value.set(pi ? 1 : 0, az, pi ? sk[1] : 0, S.haze ?? .13); if (pi) { const T = S.tint || [1, 1, 1]; u.ph.value = pi; u.pt.value.set(...T); const l = fogC.r * .3 + fogC.g * .6 + fogC.b * .1; if (!S.weather) fogC.lerp(new THREE.Color(sk[3][0] * T[0], sk[3][1] * T[1], sk[3][2] * T[2]).multiplyScalar(S.dusk ? .8 : .92), .7); u.hor.value.copy(fogC); u.cov.value = S.weather || S.mark === 'khor' ? 1 : .3; }
+  if (!skyRT) skyRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, depthBuffer: false });
   const sc = new THREE.Scene(), m = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), skyMat); sc.add(m);
   new THREE.CubeCamera(.1, 50, skyRT).update(renderer, sc);
   pmrem ||= new THREE.PMREMGenerator(renderer); envRT?.dispose(); envRT = pmrem.fromCubemap(skyRT.texture);
@@ -111,6 +111,7 @@ class Sign {
 }
 let plainMat, backMat;
 
+let keepT = new Set();
 function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
   const S = STAGES[i], g = new THREE.Group(), W = { S, i, g, upd: [], own: [], obst: [] }, dark = S.night || S.dusk; R = mulberry(100 + i * 17);
   const H = S.lanes * LANE + MED / 2; W.H = H; W.half = 32;
@@ -121,7 +122,7 @@ function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
   plainMat ||= Q ? triMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .03 }), .85) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, metalness: .06 }); backMat ||= new THREE.MeshStandardMaterial({ color: '#8b9195', roughness: .5, metalness: .5 });
 
   // السماء والإضاءة
-  const sd = bakeSky(S, Q > 1 ? 2048 : Q ? 1024 : 512); scene.background = skyRT.texture; scene.environment = envRT.texture; scene.environmentIntensity = S.ambi; scene.fog = new THREE.FogExp2(0, S.fog[1]); scene.fog.color.copy(fogC);
+  const sd = bakeSky(S, Q > 1 && !LOWMEM() ? 1024 : 512); scene.background = skyRT.texture; scene.environment = envRT.texture; scene.environmentIntensity = S.ambi; scene.fog = new THREE.FogExp2(0, S.fog[1]); scene.fog.color.copy(fogC);
   sun.color.set(S.sun[2]); sun.intensity = W.sunI = S.sun[3]; W.sunDir = sd; W.envI = S.ambi;
 
   // الأسفلت
@@ -153,8 +154,8 @@ function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
 
   // الأرض المحيطة
   const oz = H + .75 + side, gk = S.ground === 'pave' ? 'pave' : S.ground === 'sea' ? 'sand' : S.ground;
-  const gt = gk === 'pave' ? T.pavers('g' + (S.night ? 'n' : 'd'), S.night ? ['#6b6d70', '#5d5f63', '#77787a'] : ['#b9b7b2', '#a9a8a5', '#c6c3bb'], '#4c4c4c', 4, 4) : T.ground(gk), gs = gk === 'pave' ? 3.2 : gk === 'grass' ? 9 : 5;
-  const gp = photo(gk === 'pave' ? 'slab' : gk === 'grass' ? '-' : 'sand'); if (gp) Object.assign(gt, gp); const gm = std({ map: gt.map, normalMap: gt.normalMap, roughness: .95, color: S.ground === 'grass' ? (S.wet ? '#9aa39a' : '#dfe0cf') : S.night ? '#a9a9a9' : gk === 'dirt' ? '#d9c3a2' : '#fff' }); if (gp || gk === 'grass') groundMat(gm, { mix: gk !== 'pave' ? 1 : 0, k: .9 });
+  const gp = photo(gk === 'pave' ? 'slab' : gk === 'grass' ? '-' : 'sand'), gt = gp || (gk === 'pave' ? T.pavers('g' + (S.night ? 'n' : 'd'), S.night ? ['#6b6d70', '#5d5f63', '#77787a'] : ['#b9b7b2', '#a9a8a5', '#c6c3bb'], '#4c4c4c', 4, 4) : T.ground(gk)), gs = gk === 'pave' ? 3.2 : gk === 'grass' ? 9 : 5;
+  const gm = std({ map: gt.map, normalMap: gt.normalMap, roughness: .95, color: S.ground === 'grass' ? (S.wet ? '#9aa39a' : '#dfe0cf') : S.night ? '#a9a9a9' : gk === 'dirt' ? '#d9c3a2' : '#fff' }); if (gp || gk === 'grass') groundMat(gm, { mix: gk !== 'pave' ? 1 : 0, k: .9 });
   mesh(merge([plane(900, 420, 0, .12, oz + 210, gs, gs), ...(S.ground === 'sea' ? [plane(900, 5, 0, .12, -oz - 2.5, gs, gs)] : [plane(900, 420, 0, .12, -oz - 210, gs, gs)])]), gm);
   if (S.ground === 'sea') {
     const nm = own(normalFrom(noiseMap(256, 6, 5, 71), 256, 5)); nm.repeat.set(60, 40); const m = std({ color: '#0b4a5c', roughness: .1, metalness: 0, normalMap: nm, normalScale: new THREE.Vector2(1.5, 1.5), envMapIntensity: .85 }); hook(m, 'sea', s => { s.fragmentShader = s.fragmentShader.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = (texture2D( normalMap, vNormalMapUv ).xyz + texture2D( normalMap, vNormalMapUv.yx * 2.7 ).xyz + texture2D( normalMap, vNormalMapUv * .31 ).xyz) * .6667 - 1.0;'); });
@@ -263,7 +264,7 @@ function buildWorld(i, Q) { // Q: مستوى الجودة 0..2
   W.addPeds();
   W.dispose = () => { scene.remove(g); for (const o of W.own) o.dispose?.(); W.signs.forEach(s => { s.t.dispose(); s.m.dispose(); });
     // تفريغ خامات هذا المكان حتى لا تمتلئ ذاكرة الهاتف
-    for (const k in cache) if (/^(fc|pv|gr)/.test(k)) { for (const t of Object.values(cache[k])) t.dispose?.(); delete cache[k]; } else if (/^ph(?!plas|asphalt|red|leaf|bark|tuft)/.test(k)) { cache[k].dispose(); delete cache[k]; } g.traverse(freeSkin); };
+    for (const k in cache) if (/^(fc|pv|gr)/.test(k)) { for (const t of Object.values(cache[k])) t.dispose?.(); delete cache[k]; } else if (/^ph(?!plas|asphalt|red|leaf|bark|tuft)/.test(k) && !keepT.has(k.slice(2))) { cache[k].dispose(); delete cache[k]; delete IMG[k.slice(2)]; } g.traverse(freeSkin); };
   return W;
 }
 

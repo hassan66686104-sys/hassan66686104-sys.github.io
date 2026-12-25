@@ -1,10 +1,16 @@
 // ===== تحميل المجسمات الحقيقية: سيارات ودراجة ويد وشخصيات =====
 const LIB = {}, CAR_IDS = ['sedan', 'saloon', 'suv', 'hatch', 'mini', 'mpv', 'jeep', 'pickup', 'wagon', 'taxi', 'sport', 'van', 'bus', 'box', 'bike', 'hilux', 'gclass'];
 const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
+const LOWMEM = () => touch || (navigator.deviceMemory || 8) <= 4;
+// تصغير الخامات حسب الجهاز، وتحرير نسختها من الذاكرة بعد رفعها إلى بطاقة الرسوم
+async function slim(lib, car) {
+  const low = LOWMEM(), seen = new Set(), all = new Set(), refs = new Map(), jobs = []; lib.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k]; if (!t?.isTexture) continue; if (!all.has(t)) { all.add(t); const so = t.source; refs.set(so, (refs.get(so) || 0) + 1); t.onUpdate = () => { t.onUpdate = null; refs.set(so, refs.get(so) - 1); if (!refs.get(so)) so.data?.close?.(); }; } if (seen.has(t.source)) continue; seen.add(t.source); const lim = k === 'map' ? (low ? 512 : 1024) : car ? 512 : low ? 256 : 512, im = t.source.data; if (!im || !im.close || Math.max(im.width, im.height) <= lim) continue; const s = lim / Math.max(im.width, im.height); jobs.push(createImageBitmap(im, { resizeWidth: Math.round(im.width * s), resizeHeight: Math.round(im.height * s), resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(b => { t.source.data = b; im.close(); }).catch(() => { })); } });
+  await Promise.all(jobs); return lib;
+}
 async function loadLib(id) {
   if (LIB[id]) return LIB[id];
   const r = await fetch(`a/${id}.json`); if (!r.ok) throw new Error(id); const s = atob((await r.json())[0].glb), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-  return LIB[id] = await gl.parseAsync(b.buffer, '');
+  return LIB[id] = await slim(await gl.parseAsync(b.buffer, ''), CAR_IDS.includes(id));
 }
 async function loadMany(ids, step) { let n = 0; const q = ids.slice(), run = async () => { while (q.length) { const id = q.shift(); try { await loadLib(id); } catch { try { await loadLib(id); } catch (e) { console.warn('asset', id, e); } } step?.(++n / ids.length); } }; await Promise.all([run(), run(), run(), run()]); }
 
