@@ -26,6 +26,11 @@ header .d{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;ga
 .n{color:var(--fix);font-weight:600;font-size:19px;flex:none}.add{margin-top:8px;color:var(--btn);border-style:dashed;color:light-dark(#1c3fa0,#9db4ff)}
 .adds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.adds .add{margin-top:4px;padding-inline:4px}h3{font-size:17px;margin:12px 0 2px}ul{margin:0;padding-inline-start:22px}li{padding-block:3px}li::marker{content:"✗  ";color:var(--fix)}.ok li::marker{content:"✓  ";color:var(--ok)}
 .pr{padding-block:10px;border-bottom:1px solid var(--line)}.ch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.ch button{min-height:44px;padding:4px 2px;font-size:15px}.ch [aria-pressed=true]{background:var(--ok);color:var(--bg);border-color:transparent;font-weight:700}.ch [data-g="1"][aria-pressed=true]{background:var(--fix)}.st{position:sticky;bottom:-20px;background:var(--bg);padding-block:12px}.st button:disabled{background:var(--line);color:var(--mut)}
+.c0{--k:light-dark(#1f55c7,#93b4ff)}.c1{--k:light-dark(#7339bd,#c8a4ff)}.c2{--k:light-dark(#bd2a78,#ff9acb)}.c3{--k:light-dark(#b04f00,#ffb45e)}.c4{--k:light-dark(#3a7520,#a3dc80)}.c5{--k:light-dark(#76503a,#dcb79d)}
+.kc{--ok:var(--k);--btn:var(--k);--soft:color-mix(in srgb,var(--k) 10%,var(--bg))}.kc .pri,.kc #tap,.chips [aria-pressed=true]{color:var(--bg)}.kc .add{color:var(--k);border-color:var(--k)}
+.kid h2{background:var(--k);color:var(--bg);border-radius:12px;padding:8px 16px}dialog.kc h2{color:var(--k)}dialog.kc{border-top:10px solid var(--k)}
+.chips button{border:2px solid var(--k);color:var(--k)}fieldset.kc{border:2px solid var(--k)}
+.sw{display:flex;gap:8px;justify-content:space-between}.sw input{appearance:none;-webkit-appearance:none;flex:0 1 44px;aspect-ratio:1;height:auto;min-height:0;padding:0;border-radius:50%;background:var(--k);border:0;cursor:pointer}.sw input:checked{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--k)}
 .rest{text-align:center;padding:64px 0}.rest h2{font-size:32px;margin-bottom:8px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-block:8px calc(8px + env(safe-area-inset-bottom))}nav .w{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}nav button{border:0;padding-inline:2px;font-size:16px;color:var(--mut)}nav [aria-current=page]{background:var(--soft);color:var(--ink);font-weight:600}
 .chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-block:18px 8px}.chips button{padding:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.chips [aria-pressed=true]{background:var(--btn);color:#fff;border-color:transparent}
@@ -40,4 +45,4 @@ dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:m
 <div class="tip" id="tip" hidden><p class="w">أضف الصفحة إلى شاشة هاتفك أولًا، ثم افتحها من الأيقونة وأدخل الأسماء. في الآيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية». في الأندرويد: قائمة المتصفح ثم «إضافة إلى الشاشة الرئيسية».</p></div>
 <main class="w" id="m"></main><nav aria-label="الأقسام" hidden><div class="w"><button data-a="view" data-v="day">اليوم</button><button data-a="view" data-v="sum">الخلاصة</button><button data-a="view" data-v="su">السور</button><button data-a="view" data-v="set">الإعدادات</button></div></nav>
 <dialog id="d" aria-label="نافذة"></dialog>
-<script src="data.js?v=5"></script><script src="app.js?v=5"></script></body></html>
+<script src="data.js?v=6"></script><script src="app.js?v=6"></script></body></html>
