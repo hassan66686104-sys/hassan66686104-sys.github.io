@@ -29,18 +29,27 @@ h1{font-size:30px;font-weight:800;line-height:1.25}
 #now strong{font-size:25px;font-weight:800;line-height:1.35}
 #now .big{font-size:19px;font-weight:700;color:#ffd75e}
 #now small{font-size:15px;color:#d3dcf2}
+#food{display:flex;gap:10px;margin-top:10px}
+#food button{border:0;border-radius:16px;min-height:52px;padding:8px 16px;font:700 17px/1.3 Alexandria,Tahoma,sans-serif;cursor:pointer;background:#fff;color:var(--ink)}
+#eat{flex:1}#food #eat.start{background:#1c6b57;color:#fff}#food #eat.stop{background:#ffd75e}
+#who{margin-top:10px;background:#ffffffb8;border-radius:16px}
+#who summary{padding:13px 16px;font-weight:700;cursor:pointer;min-height:50px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 14px}
+#chips p{width:100%;font-size:14px;padding-inline:4px}
+#chips button{border:2px solid var(--ink);border-radius:12px;min-height:44px;padding:4px 13px;font:600 15px/1.3 Alexandria,Tahoma,sans-serif;background:#fff;color:var(--ink);cursor:pointer}
+#chips [aria-pressed=true]{background:#8f1d2c;border-color:#8f1d2c;color:#fff}
 #sky{padding-block:6px 40px}
 #line{position:relative}
 .b{position:absolute;inset-inline:0;padding-block:2px}
 .b>div{height:100%;border-radius:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 15px;overflow:hidden;position:relative}
 .b span{position:relative}
 .b .n{font-weight:700;font-size:17px}
-.b .n{line-height:1.3}.b .n small{display:block;font-weight:500;font-size:14px}
+.b .n{line-height:1.3;white-space:nowrap}.b .n small{display:block;font-weight:500;font-size:14px}
 .b time{direction:ltr;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;position:relative}
 .turn>div{background:#fff}
 .girl>div{background:#e6dcff}
 .pray>div{background:#33296b;color:#fff}
-.lunch>div{background:#1c6b57;color:#fff}
+.food>div{background:#1c6b57;color:#fff}
 .gap>div{font-size:14px;justify-content:center}
 .gap.dark{color:#fff}
 .turn.past>div{background:#ffffffa8}
@@ -57,54 +66,95 @@ footer{color:#dfe5fa;font-size:14px;line-height:1.8;padding-top:22px}
   <h1>دور الجمعة</h1>
   <div class="date"><button id="prev" aria-label="الجمعة السابقة">‹</button><b id="date"></b><button id="next" aria-label="الجمعة التالية">›</button></div>
   <div id="now"></div>
+  <div id="food" hidden><button id="eat"></button><button id="undo" hidden></button></div>
+  <details id="who"><summary id="sum"></summary><div id="chips"><p>اضغط اسم الغائب ليخرج من الجدول، واضغطه مرة ثانية إذا حضر.</p></div></details>
 </header>
 <main id="sky"><div class="w">
   <div id="line"></div>
-  <footer>لكل واحد نصف ساعة. يتوقف الأولاد قبل الأذان بخمس دقائق ويرجعون بعده بأربعين دقيقة، وتلعب البنات في وقت صلاتهم. ووقت الأكل لا أحد يلعب: من قبل أذان العصر بنصف ساعة إلى بعده بساعة. الأوقات بتوقيت الدوحة، وتتغير كل جمعة مع أوقات الصلاة.</footer>
+  <footer>لكل واحد نصف ساعة. يتوقف الأولاد قبل الأذان بخمس دقائق ويرجعون بعده بأربعين دقيقة، وتلعب البنات في وقت صلاتهم. عند الطعام اضغط الزر: يتوقف الدور، ثم يكمل صاحبه ما بقي له بعد الأكل، وتتأخر الأدوار التالية. الأوقات بتوقيت الدوحة، وتتغير كل جمعة مع أوقات الصلاة.</footer>
 </div></main>
-<script src="sched.js?v=3"></script>
+<script src="sched.js?v=4"></script>
 <script>
 const $=i=>document.getElementById(i),PX=1.8,DAY=864e5;
 // للتجربة فقط: ?now=2026-12-25T17:40 (بتوقيت قطر)
 const q=new URLSearchParams(location.search).get('now'),shift=q&&!isNaN(Date.parse(q+'Z'))?Date.parse(q+'Z')-Date.now():3*36e5;
 const clock=()=>Date.now()+shift; // توقيت قطر ثابت: UTC+3
-const f=t=>((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0');
+const f=t=>(t=Math.round(t),((Math.floor(t/60)+11)%12+1)+':'+String(t%60).padStart(2,'0'));
 const cd=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=n=>String(n).padStart(2,'0');return h?h+':'+x(m)+':'+x(s%60):m+':'+x(s%60)};
 const ltr=s=>'<bdi dir="ltr">'+s+'</bdi>';
-let off=0,cur=null,key='';
+let off=0,cur=null,sig='';
 function friday(){const t=Math.floor(clock()/DAY),dow=(t+4)%7;return t+(5-dow+7)%7+off*7}
 const label=n=>new Intl.DateTimeFormat('ar-QA-u-nu-latn-ca-gregory',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(n*DAY);
+
+// الطعام والغياب محفوظان على هذا الجهاز، لكل جمعة وحدها: {رقم اليوم:{meals,absent}}
+const KEY='friday-play'+(q?'-test':'');let mem={};
+const all=()=>{try{return JSON.parse(localStorage.getItem(KEY))||mem}catch(e){return mem}};
+const load=n=>{const v=all()[n]||{};return{meals:v.meals||[],absent:v.absent||[]}};
+const save=(n,v)=>{const a=all(),min=Math.floor(clock()/DAY)-1;for(const k in a)if(+k<min)delete a[k];a[n]=v;mem=a;try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}tick()};
+
+const MIN={turn:50,food:50,pray:34,gap:0};
+let Y=[];
+const yAt=t=>{const it=cur.items;if(t<=it[0].from)return 0;for(let i=0;i<it.length;i++)if(t<it[i].to)return Y[i]+(t-it[i].from)/(it[i].to-it[i].from)*(Y[i+1]-Y[i]);return Y[it.length]};
 function draw(){
-  const n=friday(),D=new Date(n*DAY);
-  cur=build(D.getUTCFullYear(),D.getUTCMonth()+1,D.getUTCDate());cur.n=n;
-  $('date').textContent=label(n);$('prev').disabled=off<=0;
-  const it=cur.items,a=it[0].from,end=it.at(-1).to,y=t=>(t-a)*PX,L=$('line');
-  L.style.height=y(end)+'px';
+  const it=cur.items,L=$('line');
+  $('date').textContent=label(cur.n);$('prev').disabled=off<=0;
+  Y=[0];it.forEach((b,i)=>Y.push(Y[i]+Math.max(MIN[b.type],(b.to-b.from)*PX)));
+  L.style.height=Y[it.length]+'px';
   L.innerHTML=it.map((b,i)=>{
-    const h=(b.to-b.from)*PX,time='<time>'+f(b.from)+' – '+f(b.to)+'</time>';let c='';
-    if(b.type==='gap')c=h<21?'':'<span>استراحة '+(b.to-b.from)+' دقيقة</span>';
-    else c=h<26?'':'<i class="fill"></i><span class="n">'+b.name+(h<45||!b.prayer||(!b.girl&&b.adhan<b.from)?'':'<small>'+(b.adhan&&b.adhan>=b.from?'أذان '+b.prayer+' '+ltr(f(b.adhan)):'وقت صلاة '+b.prayer)+'</small>')+'</span>'+time;
-    return '<div class="b '+b.type+(b.girl?' girl':'')+(b.type==='gap'&&b.from>=cur.p.maghrib?' dark':'')+'" style="top:'+y(b.from)+'px;height:'+h+'px"><div>'+c+'</div></div>'}).join('')+'<div id="mark" hidden></div>';
-  const s=t=>(y(t)+6)+'px',m=cur.p.maghrib;
+    const h=Y[i+1]-Y[i],time='<time>'+f(b.from)+' – '+(b.open?'&lrm;الآن':f(b.to))+'</time>';
+    const note=b.went?'غاب قبل أن يكمل':b.cut?'توقف للطعام':b.more?'يكمل الدور':b.prayer&&b.adhan&&b.adhan>=b.from&&b.adhan<b.to?'أذان '+b.prayer+' '+ltr(f(b.adhan)):b.girl&&b.prayer?'وقت صلاة '+b.prayer:'';
+    let c='';
+    if(b.type==='gap')c=h<21?'':'<span>استراحة '+Math.round(b.to-b.from)+' دقيقة</span>';
+    else c='<i class="fill"></i><span class="n">'+b.name+(note&&h>=45?'<small>'+note+'</small>':'')+'</span>'+time;
+    return '<div class="b '+b.type+(b.girl?' girl':'')+(b.type==='gap'&&b.from>=cur.p.maghrib?' dark':'')+'" style="top:'+Y[i]+'px;height:'+h+'px"><div>'+c+'</div></div>'}).join('')+'<div id="mark" hidden></div>';
+  const s=t=>(yAt(t)+6)+'px',m=cur.p.maghrib;
   $('sky').style.background='linear-gradient(#bfe4f5 0,#bfe4f5 '+s(m-150)+',#ffe3a3 '+s(m-55)+',#ff9e6d '+s(m-3)+',#6b4a95 '+s(m+32)+',#232c66 '+s(m+75)+',#121a3e '+s(m+150)+')';
-  tick();
 }
 function tick(){
-  const k=Math.floor(clock()/DAY)+'|'+off;if(k!==key){key=k;draw();return}
-  const s=(clock()-cur.n*DAY)/1000,t=s/60,it=cur.items,a=it[0].from,end=it.at(-1).to,today=t>=0&&t<1440;
-  const i=it.findIndex(b=>t>=b.from&&t<b.to),b=it[i],nx=it.find(x=>x.type==='turn'&&x.from>t);
-  const then=nx?'<small>بعده: '+nx.name+'، الساعة '+ltr(f(nx.from))+'</small>':'<small>هذا آخر دور</small>';
+  const n=friday(),D=new Date(n*DAY),s=(clock()-n*DAY)/1000,t=s/60,today=t>=0&&t<1440,{meals,absent}=load(n);
+  cur=build(D.getUTCFullYear(),D.getUTCMonth()+1,D.getUTCDate(),meals,t,absent);cur.n=n;if(!cur.items.length)cur.items=[{type:'gap',from:RULES.start,to:RULES.start+1}];
+  const it=cur.items,k=n+'|'+it.map(b=>[b.type,b.name,f(b.from),f(b.to),b.cut,b.open,b.went]).join();
+  if(k!==sig){sig=k;draw()}
+  const a=it[0].from,end=it.at(-1).to;
+  let i=today?it.findIndex(b=>b.open):-1;if(i<0)i=it.findIndex(b=>t>=b.from&&t<b.to);
+  const b=it[i],open=!!(b&&b.open),nx=it.find((x,j)=>x.type==='turn'&&(open?j>i:x.from>t));
+  const who=nx&&nx.name+(nx.more?' (يكمل الدور)':'');
+  const then=nx?'<small>بعده: '+who+'، الساعة '+ltr(f(nx.from))+'</small>':'<small>هذا آخر دور</small>';
+  const wait=nx?'<small>الدور القادم: '+who+'، الساعة '+ltr(f(nx.from))+'</small>':'';
   let h;
-  if(!today)h='<strong>أول دور: '+it[0].name+'</strong><small>'+(off?'':'اليوم ليس جمعة. ')+'يبدأ اللعب الساعة '+ltr(f(a))+' وينتهي '+ltr(f(end))+'</small>';
-  else if(t<a)h='<strong>أول دور: '+it[0].name+'</strong><span class="big">يبدأ بعد '+ltr(cd(a*60-s))+'</span>';
+  if(!it.some(x=>x.type==='turn'))h='<strong>لا أحد في الجدول</strong><small>كل الأسماء غائبة</small>';
+  else if(!today)h='<strong>أول دور: '+nx.name+'</strong><small>'+(off?'':'اليوم ليس جمعة. ')+'يبدأ اللعب الساعة '+ltr(f(a))+' وينتهي '+ltr(f(end))+'</small>';
+  else if(open){const now=nx&&nx.from-t<.5;
+    h='<small>لا أحد يلعب الآن</small><strong>وقت الطعام</strong><span class="big">بدأ منذ '+ltr(cd(s-b.from*60))+'</span>'+(nx?'<small>'+(now?'بعد الطعام: ':'بعد الطعام والصلاة: ')+nx.name+(nx.more?'، باقي له '+ltr(cd((it.filter(x=>x.type==='turn'&&x.name===nx.name&&x.from>=nx.from).reduce((v,x)=>v+x.to-x.from,0))*60)):'')+'</small>':'')}
+  else if(t<a)h='<strong>أول دور: '+nx.name+'</strong><span class="big">يبدأ بعد '+ltr(cd(a*60-s))+'</span>';
   else if(t>=end)h='<strong>انتهى اللعب اليوم</strong><small>إلى الجمعة القادمة</small>';
   else if(b.type==='turn')h='<small>الدور الآن</small><strong>'+b.name+'</strong><span class="big">باقي '+ltr(cd(b.to*60-s))+'</span>'+then;
-  else h='<small>لا أحد يلعب الآن</small><strong>'+(b.type==='gap'?'استراحة قصيرة':b.name)+'</strong><span class="big">يرجع اللعب بعد '+ltr(cd(nx.from*60-s))+'</span><small>الدور القادم: '+nx.name+'، الساعة '+ltr(f(nx.from))+'</small>';
-  if($('now').innerHTML!==h)$('now').innerHTML=h;
-  [...$('line').querySelectorAll('.b')].forEach((e,j)=>{const x=it[j];e.classList.toggle('past',today&&t>=x.to);e.classList.toggle('on',today&&j===i);
-    const g=e.querySelector('.fill');if(g)g.style.width=x.type==='turn'&&today&&j===i?(t-x.from)/(x.to-x.from)*100+'%':0});
-  const live=today&&i>=0&&b.type!=='turn';$('mark').hidden=!live;if(live)$('mark').style.top=(t-a)*PX-1+'px';
+  else h='<small>لا أحد يلعب الآن</small><strong>'+(b.type==='gap'?'استراحة قصيرة':b.name)+'</strong>'+(nx?'<span class="big">يرجع اللعب بعد '+ltr(cd(nx.from*60-s))+'</span>'+wait:'');
+  if($('now')._h!==h){$('now')._h=h;$('now').innerHTML=h}
+  const out=absent.filter(x=>x.to==null).map(x=>x.name);
+  $('sum').textContent=out.length?'الغائبون: '+out.join('، '):'الحضور: الكل حاضر';
+  document.querySelectorAll('#chips button').forEach(c=>c.setAttribute('aria-pressed',out.includes(c.dataset.n)));
+  // زر الطعام: يوم الجمعة فقط، من قبل البداية بساعتين إلى نهاية اللعب
+  const last=meals.at(-1),e=$('eat'),u=$('undo');
+  $('food').hidden=!(today&&!off&&(open||(last&&last.to==null)||(t>=RULES.start-120&&t<end)));
+  const eating=!!(last&&last.to==null),re=!eating&&last&&t-last.to<10;
+  e.textContent=eating?'انتهينا من الطعام':'بدأ الطعام';e.className=eating?'stop':'start';
+  u.hidden=!(eating||re);u.textContent=eating?'إلغاء':'لم ننتهِ بعد';
+  [...$('line').querySelectorAll('.b')].forEach((el,j)=>{const x=it[j],on=today&&j===i;el.classList.toggle('past',today&&!on&&t>=x.to);el.classList.toggle('on',on);
+    const g=el.querySelector('.fill');if(g)g.style.width=x.type==='turn'&&on?(t-x.from)/(x.to-x.from)*100+'%':0});
+  const live=today&&i>=0&&b.type!=='turn';$('mark').hidden=!live;if(live)$('mark').style.top=(open?Y[i+1]-6:yAt(t)-1)+'px';
 }
+const press=fn=>()=>{const n=friday(),t=(clock()-n*DAY)/6e4,v=load(n),m=v.meals.map(x=>({...x}));fn(m,m.at(-1),t);save(n,{...v,meals:m})};
+$('eat').onclick=press((m,l,t)=>{if(l&&l.to==null)l.to=t;else m.push({from:t,to:null})});
+$('undo').onclick=press((m,l)=>{if(!l)return;if(l.to==null)m.pop();else l.to=null});
+for(const name of [...BOYS,...GIRLS]){const c=document.createElement('button');c.textContent=name;c.dataset.n=name;$('chips').append(c);
+  c.onclick=()=>{const n=friday(),t=(clock()-n*DAY)/6e4,v=load(n),i=v.absent.findIndex(x=>x.name===name&&x.to==null);
+    const a=v.absent.map(x=>({...x}));
+    if(i<0)a.push({name,from:t,to:null});
+    else if(t-a[i].from<2)a.splice(i,1); // ضغطة بالخطأ: كأنها لم تكن
+    else a[i].to=t;
+    save(n,{...v,absent:a})}}
+addEventListener('storage',tick);
 $('prev').onclick=()=>{off=Math.max(0,off-1);tick()};$('next').onclick=()=>{off++;tick()};
 tick();setInterval(tick,1000);document.addEventListener('visibilitychange',()=>document.hidden||tick());
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
