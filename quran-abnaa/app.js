@@ -5,7 +5,7 @@ const GR={4:'ممتاز',3:'جيد جدًا',2:'جيد',1:'يُعاد'};
 const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const N=x=>Number(x).toLocaleString('ar-EG',{useGrouping:false}),R=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},now=()=>iso(new Date()),plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},off=s=>D(s).getDay()===REST;
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},now=()=>iso(new Date()),plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},off=(d,k)=>!!offName(d,k); // يوم إجازة للجميع، أو لابن بعينه
 
 // ---- المراجعة من الناس إلى البقرة: كل يوم بقدر k.n أرباع تقريبًا بسور كاملة، ومن الناس إلى النبأ في يوم واحد ----
 const AMMA=232,cntA=s=>SURAHS[s-1][3],at=([s,a])=>SURAHS[s-1][0]+' '+N(a);
@@ -43,15 +43,15 @@ const ends=o=>o.pg?[]:R(o.a[0],o.b[0]).filter(s=>(s<o.b[0]||o.b[1]===cntA(s))&&g
 // يحوّل نسخ البيانات الأقدم إلى الشكل الحالي دون فقد السجل
 function upgrade(x){const all={from:1,to:114,n:4},pos=u=>u===58?AMMA:u*4;
   if(x.v!==2)x={mem:x.mem,kids:x.kids.map(k=>({...k,from:RUBS[(k.from-1)*8][0],to:endOf(k.to*8-1)[0],n:4,pos:pos(k.pos)})),rev:Object.fromEntries(Object.entries(x.rev).map(([d,o])=>[d,Object.fromEntries(Object.entries(o).map(([k,r])=>[k,{...portion(all,start(all,pos(r.u))),g:r.g}]))]))};
-  return{v:2,pay:x.pay||[],me:{j:x.me?.j||{},q:x.me?.q||{}},rev:x.rev,more:x.more||[],redo:x.redo||[],add:x.add||[],mem:x.mem.map(m=>({...m,d:m.d||(m.n?{[m.date]:m.n}:{})})),kids:x.kids.map(({pos,...k})=>k.o===1?k:{...k,o:1,at:[k.to,1],...(k.cur?.e?{cur:null}:{})})}} // o:1 = الترتيب من الناس إلى البقرة
-let S={v:2,pay:[],me:{j:{},q:{}},kids:[],rev:{},more:[],redo:[],add:[],mem:[]};try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.kids)S=upgrade(x)}catch{}
+  return{v:2,hol:x.hol||[],hs:x.hs||{},pay:x.pay||[],me:{j:x.me?.j||{},q:x.me?.q||{}},rev:x.rev,more:x.more||[],redo:x.redo||[],add:x.add||[],mem:x.mem.map(m=>({...m,d:m.d||(m.n?{[m.date]:m.n}:{})})),kids:x.kids.map(({pos,...k})=>k.o===1?k:{...k,o:1,at:[k.to,1],...(k.cur?.e?{cur:null}:{})})}} // o:1 = الترتيب من الناس إلى البقرة
+let S={v:2,hol:[],hs:{},pay:[],me:{j:{},q:{}},kids:[],rev:{},more:[],redo:[],add:[],mem:[]};try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.kids)S=upgrade(x)}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{box('<h2>لم يُحفظ</h2><p>مساحة المتصفح ممتلئة أو التخزين موقوف.</p><button data-a="x">إغلاق</button>')}};
 // لكل ابن لونه، ويمكن تغييره من الإعدادات
 const COLORS=['أزرق','بنفسجي','وردي','برتقالي','أخضر','بني'],col=k=>k.color??Math.max(0,S.kids.indexOf(k)),cls=k=>'kc c'+col(k);
 let view='day',date=now(),who=0;
 
 function unitFor(k,d){const o=S.rev[d]?.[k.id];if(o)return{x:o,g:o.g,done:true};const t=now();if(d<t)return{x:null};if(d===t)return{x:begun(k)?due(k):null};
-  if(!begun(k))return{x:null,later:true};let x=due(k);for(let y=t;y<d;y=plus(y,1))if(!off(y)&&!(y===t&&S.rev[t]?.[k.id]))x=portion(k,next(k,x));return{x,later:true}}
+  if(!begun(k))return{x:null,later:true};let x=due(k);for(let y=t;y<d;y=plus(y,1))if(!off(y,k)&&!(y===t&&S.rev[t]?.[k.id]))x=portion(k,next(k,x));return{x,later:true}}
 const what=m=>'سورة '+SURAHS[m.s-1][0]+(m.p?'، صفحة '+N(m.p):m.r?'، الآيات '+N(m.r[0])+' إلى '+N(m.r[1]):'');
 // التقييم بحسب طول المقدار في المصحف: خطآن لكل خمسة أسطر، أي ٦ في الصفحة الكاملة، وما زاد يُعاد
 const lim=L=>{const m=Math.max(1,Math.floor(L*.4+1e-6));return[Math.floor(m/2),Math.floor(m*5/6),m]};
@@ -112,10 +112,12 @@ let L=null; // قائمة كل السور المطلوبة من الابن
 function listBox(top=0){const k=L,H=heard(k,date),o=S.rev[date]?.[k.id],x=o||(date===now()&&begun(k)?due(k):null),td=x?live(x).map(p=>p.a[0]):[],all=R(k.from,k.to).reverse(),n=all.filter(s=>H[s]).length,i=S.kids.indexOf(k);
   box(`<h2>سور ${esc(k.name)}</h2><p class="mut">اختر السورة التي سمعتها. سُمع ${N(n)} من ${N(all.length)} في هذه الدورة</p><button data-a="add" data-t="rev" data-v="${i}">اختيار من سورة إلى سورة، أو بالأرباع</button><div class="li">${all.map(s=>{const h=H[s],b=h&&h.g>1;return`<button class="r ${h?'done':''}" data-a="pick" data-v="${s}"><span><b>${SURAHS[s-1][0]}</b><span class="mut">${[td.includes(s)?'مقرر اليوم':'',h?(h.date===now()?'سُمعت اليوم':'سُمعت '+long(h.date)):''].filter(Boolean).join('، ')}</span></span>${h?grade(h.g):''}<i class="${b?'':'e'}"></i></button>`}).join('')}</div><div class="st"><button class="pri" data-a="x">تم</button></div>`,k.id);$('d').scrollTop=top}
 let sec='rev';const SEC=[['rev','مراجعة'],['new','جديد'],['fix','تثبيت']];
+function kidDay(k,i,past,fut){if(off(date,k))return`<p class="nt">${offName(date,k)}</p>`;const h=progress(k,date)+dayNote(k,date);if(!allowed(k,date).includes(sec))return h+(sec==='new'?`<p class="kh">${khT(k)}</p>`:'')+`<p class="mut">لا ${sec==='new'?'جديد':'تثبيت'} في هذه الفترة بسبب قرب الاختبارات.</p>`;
+  return dayNote(k,date)+`${progress(k,date)}${sec==='new'?`<p class="kh">${khT(k)}</p>${twiceT(k,date)}`:sec==='rev'?twiceRT(k,date):''}${(sec==='rev'?revSec:sec==='new'?newSec:fixSec)(k,i,past,fut)}`}
 function dayView(){
-  if(off(date))return'<div class="rest"><h2>إجازة</h2><p class="mut">يوم الثلاثاء راحة للجميع</p></div>';
+  if(off(date))return`<div class="rest"><h2>${offName(date)}</h2><p class="mut">راحة للجميع</p></div>`;
   const past=date<now(),fut=date>now();
-  return`<div class="tabs" role="tablist">${SEC.map(([t,l])=>`<button role="tab" data-a="sec" data-t="${t}" aria-selected="${t===sec}">${l}</button>`).join('')}</div>`+S.kids.map((k,i)=>`<section class="kid ${cls(k)}">${head2(k,i)}${progress(k,date)}${sec==='new'?`<p class="kh">${khT(k)}</p>${twiceT(k,date)}`:sec==='rev'?twiceRT(k,date):''}${(sec==='rev'?revSec:sec==='new'?newSec:fixSec)(k,i,past,fut)}</section>`).join('')}
+  return`<div class="tabs" role="tablist">${SEC.map(([t,l])=>`<button role="tab" data-a="sec" data-t="${t}" aria-selected="${t===sec}">${l}</button>`).join('')}</div>`+S.kids.map((k,i)=>`<section class="kid ${cls(k)}">${head2(k,i)}${kidDay(k,i,past,fut)}</section>`).join('')}
 // سور أضافها ولي الأمر يدويًا: تبقى ظاهرة حتى تُسمع أو تُزال
 const inside=(m,x)=>!!x&&live(x).some(p=>p.a[0]===m.a[0]&&p.a[1]<=m.a[1]&&p.b[1]>=m.b[1]);
 const added=k=>{if(date!==now())return[];const x=S.rev[date]?.[k.id]||(begun(k)?due(k):null);return S.add.filter(m=>m.kid===k.id&&!inside(m,x))};
@@ -137,12 +139,12 @@ function sums(k,d){const did=[],not=[],o=S.rev[d]?.[k.id],mine=S.mem.filter(m=>m
   if(o){did.push(`المراجعة: ${left(o).length?live(o).filter(p=>gOf(o,p.a[0])).map(short).join('، '):name(o)} (${groups(o)})`);if(left(o).length)not.push('بقي من المراجعة: '+left(o).map(short).join('، '))}else not.push('المراجعة'+(d===now()&&begun(k)?': '+name(due(k)):''));
   S.more.filter(m=>m.kid===k.id&&m.date===d).forEach(m=>did.push(`${m.re?'إعادة':'مراجعة إضافية'}: ${name(m)} (${groups(m)})`));if(d===now())redos(k,o||(begun(k)?due(k):null)).forEach(m=>not.push('إعادة: '+name(m)));
   if(d===now())S.add.filter(m=>m.kid===k.id&&!inside(m,o||(begun(k)?due(k):null))).forEach(m=>not.push('مراجعة مضافة: '+name(m)));
-  const nw=mine.filter(m=>!m.fx&&m.date===d);nw.forEach(m=>did.push(`حفظ جديد: ${what(m)} (${GR[m.g]}${m.e?'، '+errs(m.e):''}${mbad(m)?'، '+mbad(m):''})`));if(!nw.length)not.push('حفظ جديد');
-  mine.filter(m=>m.date<=d).forEach(m=>{const t=m.d[d]||0,n=Object.entries(m.d).reduce((a,[y,c])=>a+(y<=d?c:0),0);if(n-t>=GOAL)return;if(n>=GOAL)did.push('اكتمل تثبيت '+what(m));else not.push(`تثبيت ${what(m)}: ${t?'كُرّر '+N(t)+' في هذا اليوم':'لم يُكرَّر في هذا اليوم'}، بقي ${N(GOAL-n)}`)});return{did,not}}
-function sumView(){if(off(date))return'<div class="rest"><h2>إجازة</h2><p class="mut">يوم الثلاثاء راحة للجميع</p></div>';if(date>now())return'<div class="rest"><p class="mut">لم يأتِ هذا اليوم بعد.</p></div>';
-  return S.kids.map((k,i)=>{const{did,not}=sums(k,date);return`<section class="kid ${cls(k)}">${head2(k,i)}${progress(k,date)}<p class="mut">تم ${N(did.length)}، ولم يتم ${N(not.length)}</p>${did.length?`<h3 class="g">ما تم</h3><ul class="ok">${did.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${not.length?`<h3 class="g g1">ما لم يتم</h3><ul>${not.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</section>`}).join('')+'<button class="pri" data-a="share" style="margin-top:20px">إرسال الخلاصة</button>'}
+  const nw=mine.filter(m=>!m.fx&&m.date===d);nw.forEach(m=>did.push(`حفظ جديد: ${what(m)} (${GR[m.g]}${m.e?'، '+errs(m.e):''}${mbad(m)?'، '+mbad(m):''})`));if(!nw.length&&allowed(k,d).includes('new'))not.push('حفظ جديد');
+  mine.filter(m=>m.date<=d).forEach(m=>{const t=m.d[d]||0,n=Object.entries(m.d).reduce((a,[y,c])=>a+(y<=d?c:0),0);if(n-t>=GOAL)return;if(n>=GOAL)did.push('اكتمل تثبيت '+what(m));else if(allowed(k,d).includes('fix'))not.push(`تثبيت ${what(m)}: ${t?'كُرّر '+N(t)+' في هذا اليوم':'لم يُكرَّر في هذا اليوم'}، بقي ${N(GOAL-n)}`)});return{did,not}}
+function sumView(){if(off(date))return`<div class="rest"><h2>${offName(date)}</h2><p class="mut">راحة للجميع</p></div>`;if(date>now())return'<div class="rest"><p class="mut">لم يأتِ هذا اليوم بعد.</p></div>';
+  return S.kids.map((k,i)=>{const{did,not}=sums(k,date);return`<section class="kid ${cls(k)}">${head2(k,i)}${off(date,k)?`<p class="nt">${offName(date,k)}</p></section>`:`${progress(k,date)}${dayNote(k,date)}<p class="mut">تم ${N(did.length)}، ولم يتم ${N(not.length)}</p>${did.length?`<h3 class="g">ما تم</h3><ul class="ok">${did.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${not.length?`<h3 class="g g1">ما لم يتم</h3><ul>${not.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</section>`}`}).join('')+'<button class="pri" data-a="share" style="margin-top:20px">إرسال الخلاصة</button>'}
 const long=d=>new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long'}).format(D(d));
-const sumText=()=>'خلاصة '+long(date)+'\n\n'+S.kids.map(k=>{const{did,not}=sums(k,date);return k.name+did.map(x=>'\n✓ '+x).join('')+not.map(x=>'\n✗ '+x).join('')+(date>=PAY0?'\nريالات اليوم: '+riyal(wage(k,date))+'، الرصيد: '+riyal(balance(k)):'')}).join('\n\n');
+const sumText=()=>'خلاصة '+long(date)+'\n\n'+S.kids.map(k=>{if(off(date,k))return k.name+'\n'+offName(date,k);const{did,not}=sums(k,date);return k.name+did.map(x=>'\n✓ '+x).join('')+not.map(x=>'\n✗ '+x).join('')+(date>=PAY0?'\nريالات اليوم: '+riyal(wage(k,date))+'، الرصيد: '+riyal(balance(k)):'')}).join('\n\n');
 function suView(){const k=S.kids[who]||S.kids[0],c={},last={};const h=history(k);h.forEach(r=>{ends(r).forEach(s=>c[s]=(c[s]||0)+1);if(!r.pg)R(r.a[0],r.b[0]).forEach(s=>last[s]=gOf(r,s)||last[s])});
   const l=R(1,114).filter(s=>c[s]).sort((a,b)=>c[b]-c[a]||a-b),mx=Math.max(1,...Object.values(c));
   return`<div class="chips">${S.kids.map((x,i)=>`<button class="${cls(x)}" data-a="who" data-v="${i}" aria-pressed="${x===k}">${esc(x.name)}</button>`).join('')}</div><p class="mut">كم مرة أتمّ مراجعة كل سورة، الأكثر أولًا، وآخر تقييم لها</p><div class="${cls(k)}">${l.map(s=>`<div class="s"><b>${SURAHS[s-1][0]}</b><div><i style="width:${c[s]/mx*100}%"></i></div><span>${c[s]===1?'مرة':c[s]===2?'مرتان':N(c[s])+(c[s]<11?' مرات':' مرة')}<br>${grade(last[s])}</span></div>`).join('')||'<p style="padding-block:24px">ستظهر السور هنا بعد تسجيل أول مراجعة تكتمل بها سورة.</p>'}</div>`}
@@ -150,7 +152,7 @@ const opt=(l,v,f)=>l.map(x=>`<option value="${x}" ${x==v?'selected':''}>${f(x)}<
 const so=(v,to=114)=>opt(R(1,to).reverse(),v,x=>N(x)+'. '+SURAHS[x-1][0]);
 function setView(){const first=!S.kids.length,ks=R(0,3).map(i=>S.kids[i]||{name:'',from:1,to:114,n:4});
   return`<form id="f"><h2>${first?'أسماء الأبناء وما يراجعونه':'الإعدادات'}</h2>${ks.map((k,i)=>`<fieldset class="kc c${k.color??i}" id="k${i}"><label>الاسم<input id="n${i}" maxlength="24" autocomplete="off" value="${esc(k.name)}"></label><div class="sw" role="radiogroup" aria-label="اللون">${COLORS.map((c,j)=>`<input type="radio" class="kc c${j}" name="col${i}" value="${j}" aria-label="${c}" title="${c}" ${(k.color??i)===j?'checked':''}>`).join('')}</div><div class="two"><label>يراجع من سورة<select id="b${i}">${so(k.to)}</select></label><label>إلى سورة<select id="a${i}">${so(k.from)}</select></label></div><label>مقدار المراجعة كل يوم<select id="q${i}">${opt([1,2,3,4,6,8],k.n,rubs)}</select></label><label>متوسط الحفظ الجديد في اليوم<select id="v${i}">${opt(AV,k.av||5,avT)}</select></label></fieldset>`).join('')}<p class="mut">متوسط الحفظ يُستخدم لحساب ما بقي حتى الختم. تبدأ المراجعة من الناس وتصعد نحو البقرة، ومن الناس إلى النبأ تُراجع في يوم واحد. أول مراجعة لكل ابن تختارها من صفحة اليوم.</p><button class="pri">حفظ</button></form>
-  <div style="display:grid;gap:10px;margin-top:28px"><p class="mut">السجل محفوظ في هذا الهاتف وحده. انسخ نسخة احتياطية من وقت لآخر.</p>${first?'':'<button data-a="copy">نسخ نسخة احتياطية</button>'}<button data-a="restore">استعادة نسخة</button></div>`}
+  ${first?'':`<div id="cal" class="cal">${calView()}</div>`}<div style="display:grid;gap:10px;margin-top:28px"><p class="mut">السجل محفوظ في هذا الهاتف وحده. انسخ نسخة احتياطية من وقت لآخر.</p>${first?'':'<button data-a="copy">نسخ نسخة احتياطية</button>'}<button data-a="restore">استعادة نسخة</button></div>`}
 function render(){const t=now(),n=S.kids.length;if(!n)view='set';
   document.querySelector('nav').hidden=!n;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const day=['day','sum','me'].includes(view);document.querySelectorAll('[data-a=day]').forEach(b=>b.style.visibility=day?'':'hidden');
@@ -206,7 +208,7 @@ function saveForm(){const s=+$('ns').value,w=$('nw').value;
 let C=null;
 function cntBox(){box(`<div style="text-align:center"><h2>${what(C)}</h2><button id="tap" data-a="tap" data-v="1" aria-label="أضف مرة"></button><p id="cl"></p></div><div class="two" style="margin-top:14px"><button data-a="tap" data-v="-1">إنقاص واحدة</button><button data-a="tap" data-v="10">زيادة ${N(10)}</button></div><button class="pri" data-a="x">تم</button><button data-a="del" data-v="${C.id}" style="color:var(--fix)">حذف التثبيت${C.fx?'':' والحفظ'}</button>`,C.kid);cntUp()}
 function cntUp(){$('tap').textContent=N(C.n);$('tap').style.setProperty('--p',C.n/GOAL*100+'%');$('cl').textContent=C.n>=GOAL?'اكتمل التثبيت، بارك الله فيه':'اضغط الدائرة بعد كل تكرار، بقي '+N(GOAL-C.n)}
-const act={...extraActs,
+const act={...extraActs,hol:()=>holBox(),unhol:v=>{S.hol=S.hol.filter(x=>x.id!==v);save();$('cal').innerHTML=calView()},
   day:v=>{date=plus(date,+v);render();scrollTo(0,0)},now:()=>{date=now();render()},view:v=>{if(v===view||!['day','sum','me'].includes(view))date=now();view=v;render();scrollTo(0,0)},who:v=>{who=+v;render()},x:shut,
   rev:v=>{if(date<=now())rateDue(v)},list:v=>{if(v!==undefined)L=S.kids[v];listBox(v===undefined?LT:0)},
   one:(v,g,t,b)=>rateOne(S.kids[v],+b.dataset.s),
@@ -239,7 +241,7 @@ const act={...extraActs,
   restore:()=>box(`<h2>استعادة نسخة</h2><p class="mut">الصق النص هنا. سيحل محل السجل الحالي.</p><textarea id="rt" rows="6" aria-label="نص النسخة"></textarea><p id="re" style="color:var(--fix)" role="alert"></p><button class="pri" data-a="load">استعادة</button><button data-a="x">إلغاء</button>`),
   load:()=>{try{const y=JSON.parse($('rt').value),I=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b,ay=z=>I(z?.[0],1,114)&&I(z[1],1,cntA(z[0])),x=upgrade(y),day=d=>/^\d{4}-\d\d-\d\d$/.test(d),epk=x=>Object.entries(x).every(([g,n])=>I(+g,1,604)&&I(n,0,9999)),po=o=>ay(o.a)&&ay(o.b)&&I(o.p,1,604)&&I(o.q,1,604)&&(!o.c||I(o.c,1,240))&&(o.u===undefined||o.u===1)&&(o.bs===undefined||o.bs>0&&o.bs<2e4)&&(!o.e||ay(o.e))&&(!o.sk||o.sk.every(z=>I(z,1,114)))&&(!o.gs||Object.values(o.gs).every(g=>GR[g]))&&(!o.es||Object.values(o.es).every(n=>I(n,0,9999)))&&(!o.ep||Object.values(o.ep).every(epk))&&(!o.pg||I(o.pg,1,604)),
     ok=x.kids.length&&x.kids.every(k=>typeof k.name==='string'&&(k.color===undefined||I(k.color,0,5))&&/^k\d$/.test(k.id)&&I(k.from,1,114)&&I(k.to,k.from,114)&&I(k.n,1,8)&&k.o===1&&ay(k.at)&&(!k.cur||po(k.cur)))&&Object.values(x.rev).every(r=>Object.values(r).every(o=>po(o)&&GR[o.g]))&&x.more.every(m=>po(m)&&GR[m.g]&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.add.every(m=>po(m)&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.redo.every(m=>po(m)&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.mem.every(m=>(m.fx||GR[m.g])&&(m.e===undefined||I(m.e,0,9999))&&(!m.ep||epk(m.ep))&&(m.li===undefined||m.li>0&&m.li<9999)&&day(m.date)&&Object.values(m.d).every(n=>I(n,0,GOAL))&&SURAHS[m.s-1]&&/^[a-z0-9-]+$/.test(m.id)&&I(m.n,0,GOAL)&&(!m.p||I(m.p,1,604))&&(!m.r||m.r.every(z=>I(z,1,286))));
-    if(!ok||!extraOk(x,day))throw 0;S=x;save();view='day';shut();scrollTo(0,0)}catch{$('re').textContent='النص غير صحيح أو ناقص. انسخه كاملًا ثم أعد المحاولة.'}}};
+    if(!ok||!extraOk(x,day)||!calOk(x,day))throw 0;S=x;save();view='day';shut();scrollTo(0,0)}catch{$('re').textContent='النص غير صحيح أو ناقص. انسخه كاملًا ثم أعد المحاولة.'}}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v,+b.dataset.g,b.dataset.t,b)});
 $('d').addEventListener('close',render);
 document.addEventListener('change',e=>{const i=e.target.id;if(i==='ns'||i==='nw'){form(i);$(i).focus()}if(!$('nq')){}else if(i==='np'&&+$('nq').value<+$('np').value)$('nq').value=$('np').value;else if(i==='nq'&&+$('nq').value<+$('np').value)$('np').value=$('nq').value;
@@ -247,7 +249,7 @@ document.addEventListener('change',e=>{const i=e.target.id;if(i==='ns'||i==='nw'
     const me=e.target.closest('fieldset'),old=+me.className.slice(-1),v=+e.target.value;document.querySelectorAll('#f fieldset').forEach(f=>{if(f!==me&&+f.className.slice(-1)===v){f.className='kc c'+old;f.querySelector(`[value="${old}"][type=radio]`).checked=true}});me.className='kc c'+v;return}
   const m=/^([ab])(\d)$/.exec(i);if(m){const a=$('a'+m[2]),b=$('b'+m[2]);if(+a.value>+b.value)(m[1]==='a'?b:a).value=e.target.value}});
 document.addEventListener('submit',e=>{e.preventDefault();
-  if(e.target.id==='nf')return saveForm();
+  if(e.target.id==='nf')return saveForm();if(e.target.id==='hf')return saveHol();
   const ks=R(0,3).map(i=>({...S.kids[i],id:S.kids[i]?.id||'',name:$('n'+i).value.trim()||S.kids[i]?.name||'',from:+$('a'+i).value,to:+$('b'+i).value,n:+$('q'+i).value,av:+$('v'+i).value,color:+document.querySelector(`[name=col${i}]:checked`).value,o:1,at:S.kids[i]?.at||[+$('b'+i).value,1]})).filter(k=>k.name);
   if(!ks.length)return $('n0').focus();ks.forEach(k=>{if(k.at[0]<k.from||k.at[0]>k.to)k.at=[k.to,1];if(k.cur&&(k.cur.a[0]<k.from||k.cur.b[0]>k.to))k.cur=null;if(!k.id)k.id='k'+R(1,9).find(n=>!ks.some(x=>x.id==='k'+n))});S.kids=ks;S.mem.forEach(m=>{const k=ks.find(k=>k.id===m.kid);if(k&&!m.fx&&m.date===now())m.av=k.av});save();navigator.storage?.persist?.().catch(()=>{});view='day';date=now();render();scrollTo(0,0)});
 let seen=now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==now()){if(date===seen)date=now();seen=now();if(['day','sum','me','rep'].includes(view)&&!$('d').open)render()}});
