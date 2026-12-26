@@ -36,6 +36,7 @@ header .d{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;ga
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:sticky;top:env(safe-area-inset-top);z-index:2;background:var(--bg);padding-block:10px}.tabs button{font-weight:600;font-size:18px;min-height:52px}.tabs [aria-selected=true]{background:var(--btn);border-color:transparent;color:#fff}
 .er span{display:block}.er small{display:block;font-size:15px;font-weight:400;margin-top:10px}#eg{font-size:22px}
 .pt{display:flex;justify-content:space-between;gap:10px}.ch{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;align-items:center;margin-top:6px}.ch span{text-align:center}.ch .wide{grid-column:span 2}
+.pgs{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding:3px}.pgs button{flex:1 0 84px;padding:4px;line-height:1.3;border:2px solid var(--line);font-weight:600;font-size:16px}.pgs small{display:block;font-weight:400;font-size:13px}.pgs .rd{border-color:var(--fix);color:var(--fix)}.pgs .cur{background:var(--soft);border-color:var(--k)}.pgs .cur.rd{border-color:var(--fix)}
 .rest{text-align:center;padding:64px 0}.rest h2{font-size:32px;margin-bottom:8px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-block:8px calc(8px + env(safe-area-inset-bottom))}nav .w{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}nav button{border:0;padding-inline:2px;font-size:16px;color:var(--mut)}nav [aria-current=page]{background:var(--soft);color:var(--ink);font-weight:600}
 .chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-block:18px 8px}.chips button{padding:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.chips [aria-pressed=true]{background:var(--btn);color:#fff;border-color:transparent}
@@ -50,4 +51,4 @@ dialog{border:0;border-radius:20px;background:var(--bg);color:var(--ink);width:m
 <div class="tip" id="tip" hidden><p class="w">أضف الصفحة إلى شاشة هاتفك أولًا، ثم افتحها من الأيقونة وأدخل الأسماء. في الآيفون: زر المشاركة ثم «إضافة إلى الشاشة الرئيسية». في الأندرويد: قائمة المتصفح ثم «إضافة إلى الشاشة الرئيسية».</p></div>
 <main class="w" id="m"></main><nav aria-label="الأقسام" hidden><div class="w"><button data-a="view" data-v="day">اليوم</button><button data-a="view" data-v="sum">الخلاصة</button><button data-a="view" data-v="su">السور</button><button data-a="view" data-v="set">الإعدادات</button></div></nav>
 <dialog id="d" aria-label="نافذة"></dialog>
-<script src="data.js?v=13"></script><script src="app.js?v=13"></script></body></html>
+<script src="data.js?v=14"></script><script src="app.js?v=14"></script></body></html>
