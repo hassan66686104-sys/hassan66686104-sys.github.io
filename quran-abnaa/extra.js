@@ -7,14 +7,23 @@ const full=d=>new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',mont
 // ---- ما أُنجز في اليوم: المقرر كاملًا، أو حفظ جديد، أو تثبيت اكتمل (أو ٧٠ تكرارًا) ----
 function feats(k,d){const o=S.rev[d]?.[k.id],m=S.mem.filter(m=>m.kid===k.id),sum=(m,y)=>Object.entries(m.d).reduce((a,[x,c])=>a+(x<=y?c:0),0);
   return{rev:!!o&&!left(o).length,new:m.some(m=>!m.fx&&m.date===d),fix:m.some(m=>m.d[d]&&sum(m,d)>=GOAL&&sum(m,d)-m.d[d]<GOAL)||m.reduce((a,m)=>a+(m.d[d]||0),0)>=GOAL}}
-const wage=(k,d)=>{if(d<PAY0||off(d))return 0;const n=Object.values(feats(k,d)).filter(Boolean).length;return n>1?n:0};
+// ريال زيادة لمن حفظ ضعف متوسطه اليومي. المتوسط يُحفظ مع كل تسجيل، فلا يغيّر تعديله حساب الأيام السابقة
+const newL=(k,d)=>{const l=S.mem.filter(m=>m.kid===k.id&&!m.fx&&m.date===d);return{n:l.reduce((a,m)=>a+lines(mpart(m)),0),goal:2*(l.find(m=>m.av)?.av||k.av||5)}};
+const twice=(k,d)=>{const x=newL(k,d);return x.n>0&&x.n+.3>=x.goal};
+// ريال زيادة لضعف المراجعة: المقرر كاملًا ومثله معه. يوم جزء عمّ يكفي معه المقدار اليومي المعتاد. الإعادة لا تُحسب
+const need2=(k,x)=>{const std=k.n*37.5;if(x.u){let t=0;for(let s=k.from;s<=k.to;s++)t+=LINES[s-1][cntA(s)-1]/10;return 2*Math.min(std,t)}const L=live(x).reduce((a,p)=>a+lines(p),0);return L+Math.min(L,std)};
+const revL=(k,d)=>{const o=S.rev[d]?.[k.id],L=r=>(r.pg?[r]:live(r)).reduce((a,p)=>a+(gOf(r,p.a[0])?lines(p):0),0);return{n:(o?L(o):0)+S.more.filter(m=>m.kid===k.id&&m.date===d&&!m.re).reduce((a,m)=>a+L(m),0),goal:o?o.bs||need2(k,o):d===now()&&begun(k)?need2(k,due(k)):0}};
+const twiceR=(k,d)=>{const o=S.rev[d]?.[k.id];if(!o||left(o).length)return false;const x=revL(k,d);return x.n+.3>=x.goal};
+const wage=(k,d)=>{if(d<PAY0||off(d))return 0;const n=Object.values(feats(k,d)).filter(Boolean).length;return(n>1?n:0)+(twice(k,d)?1:0)+(twiceR(k,d)?1:0)};
+const twiceRT=(k,d)=>{if(d<PAY0||d>now()||off(d))return'';const x=revL(k,d);if(!x.goal)return'';return`<p class="mut tw">${twiceR(k,d)?'<b>✓ راجع الضعف: ريال زيادة</b>':`ضعف المراجعة (${pgT(x.goal/15)}) له ريال زيادة${x.n?'، سُمع منها '+pgT(x.n/15):''}`}</p>`};
+const twiceT=(k,d)=>{if(d<PAY0||d>now()||off(d))return'';const x=newL(k,d),g=N(x.goal)+(x.goal<11&&x.goal>2?' أسطر':x.goal===2?' (سطران)':' سطرًا');return`<p class="mut tw">${twice(k,d)?`<b>✓ حفظ الضعف: ريال زيادة</b>`:`ضعف الحفظ (${g}) له ريال زيادة${x.n?'، حفظ منها '+N(Math.floor(x.n)):''}`}</p>`};
 const paid=k=>S.pay.filter(p=>p.kid===k.id).reduce((a,p)=>a+p.n,0);
 function earned(k){const ds=new Set(Object.keys(S.rev).filter(d=>S.rev[d][k.id]));S.mem.forEach(m=>{if(m.kid===k.id){ds.add(m.date);Object.keys(m.d).forEach(d=>ds.add(d))}});let t=0;ds.forEach(d=>t+=wage(k,d));return t}
 const balance=k=>Math.max(0,earned(k)-paid(k));
 const head2=(k,i)=>`<h2 class="hb"><span>${esc(k.name)}</span><button data-a="bal" data-v="${i}" aria-label="رصيد ${esc(k.name)}">${riyal(balance(k))}</button></h2>`;
-function progress(k,d){if(d<PAY0||d>now()||off(d))return'';const f=feats(k,d),w=wage(k,d);return`<p class="fe">${SEC.map(([t,l])=>`<span class="${f[t]?'on':''}">${f[t]?'✓ ':''}${l}</span>`).join('')}<b>${riyal(w)}</b></p>`}
+function progress(k,d){if(d<PAY0||d>now()||off(d))return'';const f=feats(k,d),w=wage(k,d);return`<p class="fe">${SEC.map(([t,l])=>`<span class="${f[t]?'on':''}">${f[t]?'✓ ':''}${l}</span>`).join('')}${twice(k,d)?'<span class="on">✓ ضعف الجديد</span>':''}${twiceR(k,d)?'<span class="on">✓ ضعف المراجعة</span>':''}<b>${riyal(w)}</b></p>`}
 function payBox(i){const k=S.kids[i],b=balance(k),l=S.pay.filter(p=>p.kid===k.id).sort((a,b)=>b.at-a.at);
-  box(`<h2>رصيد ${esc(k.name)}</h2><p class="big1">${riyal(b)}</p><p class="mut">${now()<PAY0?'يبدأ الحساب '+full(PAY0)+'. ':''}إنجاز قسمين في اليوم: ريالان. إنجاز الثلاثة: ${riyal(3)}.</p>${b?`<button class="pri" data-a="pay" data-v="${i}">سلّمت المبلغ اليوم، ${full(now())}</button>`:''}<h3>ما استُلم حتى الآن: ${riyal(paid(k))}</h3>${payList(l,i)}<button data-a="x">إغلاق</button>`,k.id)}
+  box(`<h2>رصيد ${esc(k.name)}</h2><p class="big1">${riyal(b)}</p><p class="mut">${now()<PAY0?'يبدأ الحساب '+full(PAY0)+'. ':''}إنجاز قسمين في اليوم: ريالان. إنجاز الثلاثة: ${riyal(3)}. ضعف الجديد: ريال زيادة. ضعف المراجعة: ريال زيادة.</p>${b?`<button class="pri" data-a="pay" data-v="${i}">سلّمت المبلغ اليوم، ${full(now())}</button>`:''}<h3>ما استُلم حتى الآن: ${riyal(paid(k))}</h3>${payList(l,i)}<button data-a="x">إغلاق</button>`,k.id)}
 const payList=(l,i)=>l.map(p=>`<div class="pl"><span><b>${riyal(p.n)}</b><span class="mut">${full(p.date)}</span></span><button data-a="unpay" data-v="${p.id}" data-s="${i}">إلغاء</button></div>`).join('')||'<p class="mut">لم يُسلَّم مبلغ بعد.</p>';
 const doPay=k=>{const n=balance(k);if(n)S.pay.push({id:uid(),kid:k.id,date:now(),at:Date.now(),n})};
 
@@ -59,4 +68,4 @@ const extraActs={
   jz:v=>{const j=+v,w=week(date);if(w[j])S.me.j[w[j]]=S.me.j[w[j]].filter(x=>x!==j);else(S.me.j[date]??=[]).push(j);save();render()},
   jall:()=>{const w=week(date);jz(wi(date)).forEach(j=>{if(!w[j])(S.me.j[date]??=[]).push(j)});save();render()},
   q:v=>{S.me.q[date]=Math.max(0,(S.me.q[date]||0)+ +v);save();$('qn').textContent=N(S.me.q[date]);$('qa').textContent=N(Object.values(S.me.q).reduce((a,b)=>a+b,0));try{navigator.vibrate?.(12)}catch{}}};
-const extraOk=(x,day)=>{const I=(n,b)=>Number.isInteger(n)&&n>=0&&n<=b;return x.pay.every(p=>I(p.n,1e6)&&day(p.date)&&Number.isFinite(p.at)&&/^k\d$/.test(p.kid)&&/^[a-z0-9]+$/.test(p.id))&&Object.entries(x.me.j).every(([d,l])=>day(d)&&l.every(j=>I(j,30)&&j))&&Object.entries(x.me.q).every(([d,n])=>day(d)&&I(n,1e7))&&x.kids.every(k=>k.av===undefined||AV.includes(k.av))};
+const extraOk=(x,day)=>{const I=(n,b)=>Number.isInteger(n)&&n>=0&&n<=b;return x.pay.every(p=>I(p.n,1e6)&&day(p.date)&&Number.isFinite(p.at)&&/^k\d$/.test(p.kid)&&/^[a-z0-9]+$/.test(p.id))&&Object.entries(x.me.j).every(([d,l])=>day(d)&&l.every(j=>I(j,30)&&j))&&Object.entries(x.me.q).every(([d,n])=>day(d)&&I(n,1e7))&&x.kids.every(k=>k.av===undefined||AV.includes(k.av))&&x.mem.every(m=>m.av===undefined||AV.includes(m.av))};
