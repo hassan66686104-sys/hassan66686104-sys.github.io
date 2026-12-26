@@ -7,26 +7,35 @@ const N=x=>Number(x).toLocaleString('ar-EG',{useGrouping:false}),R=(a,b)=>Array.
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},now=()=>iso(new Date()),plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},off=s=>D(s).getDay()===REST;
 
-// ---- المراجعة بالأرباع: عدد يومي ثابت، ومن النبأ إلى الناس في يوم واحد ----
+// ---- المراجعة من الناس إلى البقرة: كل يوم بقدر k.n أرباع تقريبًا بسور كاملة، ومن الناس إلى النبأ في يوم واحد ----
 const AMMA=232,cntA=s=>SURAHS[s-1][3],at=([s,a])=>SURAHS[s-1][0]+' '+N(a);
 const rubOf=(s,a)=>RUBS.findLastIndex(r=>r[0]<s||r[0]===s&&r[1]<=a),lo=k=>rubOf(k.from,1),hi=k=>rubOf(k.to,cntA(k.to));
 const start=(k,i)=>RUBS[i][0]<k.from?[k.from,1]:[RUBS[i][0],RUBS[i][1]];
 const endOf=i=>{if(i===239)return[114,6];const[s,a]=RUBS[i+1];return a>1?[s,a-1]:[s-1,cntA(s-1)]};
 // المقدار يبدأ من آية محددة at ويمتد k.n أرباع، أو إلى آخر النطاق إذا كان من النبأ فما بعدها
 const make=(a,b)=>{const i=rubOf(...a),j=rubOf(...b);return{a,b,p:a[1]===1?SURAHS[a[0]-1][1]:RUBS[i][2],q:b[1]===cntA(b[0])?SURAHS[b[0]-1][2]:RUBS[j][3],c:j-i+1}};
-function portion(k,at){if(at[0]<k.from||at[0]>k.to)at=[k.from,1];const i=rubOf(...at),e=i>=AMMA?239:Math.min(i+k.n-1,AMMA-1),z=endOf(e);return make(at,z[0]>k.to?[k.to,cntA(k.to)]:z)}
-const after=(k,b)=>{const n=b[1]<cntA(b[0])?[b[0],b[1]+1]:[b[0]+1,1];return n[0]>k.to||n[0]<k.from?[k.from,1]:n};
+// حجم السورة بأسطر المصحف مع عنوانها والبسملة
+const size=s=>LINES[s-1][cntA(s)-1]/10+2;
+// at = [السورة، الآية]: تُضم إليها السور التي قبلها في المصحف ما دام المقدار يتسع، والسورة الطويلة تُقسم على أيام بالأرباع
+function portion(k,at){if(at[0]<k.from||at[0]>k.to)at=[k.to,1];const[s,a]=at,T=k.n*37.5+1,end=[s,cntA(s)];
+  if(s>=78&&a===1)return make([Math.max(78,k.from),1],end);
+  if(size(s)>T*1.25){const m=inS(s),c=Math.min(m.length,Math.max(2,Math.round(size(s)/T))),i=m.findLastIndex(x=>x[0]<=a),e=R(1,c).map(j=>Math.round(j*m.length/c)).find(x=>x>i);return make(at,[s,m[e-1][1]])}
+  if(a>1)return make(at,end);
+  let l=s,t=size(s);while(l>k.from&&t+size(l-1)<=T)t+=size(--l);return make([l,1],end)}
+// بداية المقدار التالي: بقية السورة، أو السورة التي قبلها في المصحف، ثم العودة إلى أول الدورة
+const after=(k,x)=>{const a=x.e||x.a,b=x.b;if(a[0]===b[0]&&b[1]<cntA(b[0]))return b;const l=a[0]-1;return l<k.from||l>k.to?[k.to,1]:[l,1]};
+const next=(k,x)=>{const n=after(k,x);return n===x.b?[n[0],n[1]+1]:n},head=x=>x.a[0]===x.b[0]?x.a:[x.b[0],1];
 // السور التي سُمعت في الدورة الحالية: {سورة: {g,date}}. إذا اكتمل النطاق بدأت دورة جديدة من اليوم التالي
 const history=k=>[...Object.entries(S.rev).filter(([,o])=>o[k.id]).map(([date,o])=>({...o[k.id],date})),...S.more.filter(m=>m.kid===k.id)].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 function heard(k,upto){let H={},day='';const full=()=>R(k.from,k.to).every(s=>H[s]);
   for(const o of history(k)){if(o.date>upto)break;if(o.date!==day&&full())H={};day=o.date;ends(o).forEach(s=>H[s]={g:gOf(o,s),date:o.date})}
   return day<upto&&full()?{}:H}
 // المقدار القادم: يتخطى ما سُمع في هذه الدورة
-function due(k){if(k.cur)return k.cur;const H=heard(k,now());let at=k.at;if(at[0]<k.from||at[0]>k.to)at=[k.from,1];if(R(k.from,k.to).every(s=>H[s]))return portion(k,at);
-  for(let i=k.from;i<=k.to&&H[at[0]];i++)at=after(k,[at[0],cntA(at[0])]);let x=portion(k,at);const ps=parts(x);while(ps.length>1&&H[ps[ps.length-1].a[0]])ps.pop();const e=x.b;x=make(x.a,ps[ps.length-1].b);if(e+''!==x.b+'')x.e=e; // نهاية المقدار قبل حذف ما سُمع
+function due(k){if(k.cur)return k.cur;const H=heard(k,now());let at=k.at;if(at[0]<k.from||at[0]>k.to)at=[k.to,1];if(R(k.from,k.to).every(s=>H[s]))return portion(k,at);
+  for(let i=k.from;i<=k.to&&H[at[0]];i++)at=next(k,make([at[0],1],[at[0],cntA(at[0])]));let x=portion(k,at);const ps=parts(x),e=x.a;while(ps.length>1&&H[ps[0].a[0]])ps.shift();x=make(ps[0].a,x.b);if(e+''!==x.a+'')x.e=e; // بداية المقدار قبل حذف ما سُمع
   const sk=ps.filter(p=>H[p.a[0]]).map(p=>p.a[0]);return sk.length?{...x,sk}:x}
 const begun=k=>!!k.cur||!k.fresh&&Object.values(S.rev).some(o=>o[k.id]);
-const name=({a,b,pg})=>{if(pg)return'سورة '+SURAHS[a[0]-1][0]+'، صفحة '+N(pg);const w=a[1]===1&&b[1]===cntA(b[0]),x=SURAHS[a[0]-1][0],y=SURAHS[b[0]-1][0];return a[0]===b[0]?'سورة '+x+(w?'':'، الآيات '+N(a[1])+' إلى '+N(b[1])):w?'من '+x+' إلى '+y:'من '+at(a)+' إلى '+at(b)};
+const name=({a,b,pg})=>{if(pg)return'سورة '+SURAHS[a[0]-1][0]+'، صفحة '+N(pg);const w=a[1]===1&&b[1]===cntA(b[0]),x=SURAHS[a[0]-1][0],y=SURAHS[b[0]-1][0];return a[0]===b[0]?'سورة '+x+(w?'':'، الآيات '+N(a[1])+' إلى '+N(b[1])):w?'من '+y+' إلى '+x:'من '+at(a)+' إلى '+at(b)};
 const rubs=n=>n===1?'ربع واحد':n===2?'ربعان':N(n)+(n<11?' أرباع':' ربعًا');
 const ends=o=>o.pg?[]:R(o.a[0],o.b[0]).filter(s=>(s<o.b[0]||o.b[1]===cntA(s))&&gOf(o,s));
 
@@ -34,7 +43,7 @@ const ends=o=>o.pg?[]:R(o.a[0],o.b[0]).filter(s=>(s<o.b[0]||o.b[1]===cntA(s))&&g
 // يحوّل نسخ البيانات الأقدم إلى الشكل الحالي دون فقد السجل
 function upgrade(x){const all={from:1,to:114,n:4},pos=u=>u===58?AMMA:u*4;
   if(x.v!==2)x={mem:x.mem,kids:x.kids.map(k=>({...k,from:RUBS[(k.from-1)*8][0],to:endOf(k.to*8-1)[0],n:4,pos:pos(k.pos)})),rev:Object.fromEntries(Object.entries(x.rev).map(([d,o])=>[d,Object.fromEntries(Object.entries(o).map(([k,r])=>[k,{...portion(all,start(all,pos(r.u))),g:r.g}]))]))};
-  return{v:2,rev:x.rev,more:x.more||[],redo:x.redo||[],mem:x.mem.map(m=>({...m,d:m.d||(m.n?{[m.date]:m.n}:{})})),kids:x.kids.map(({pos,...k})=>({...k,at:k.at||start(k,Math.max(lo(k),Math.min(hi(k),pos||0)))}))}}
+  return{v:2,rev:x.rev,more:x.more||[],redo:x.redo||[],mem:x.mem.map(m=>({...m,d:m.d||(m.n?{[m.date]:m.n}:{})})),kids:x.kids.map(({pos,...k})=>k.o===1?k:{...k,o:1,at:[k.to,1],...(k.cur?.e?{cur:null}:{})})}} // o:1 = الترتيب من الناس إلى البقرة
 let S={v:2,kids:[],rev:{},more:[],redo:[],mem:[]};try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.kids)S=upgrade(x)}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{box('<h2>لم يُحفظ</h2><p>مساحة المتصفح ممتلئة أو التخزين موقوف.</p><button data-a="x">إغلاق</button>')}};
 // لكل ابن لونه، ويمكن تغييره من الإعدادات
@@ -42,7 +51,7 @@ const COLORS=['أزرق','بنفسجي','وردي','برتقالي','أخضر','
 let view='day',date=now(),who=0;
 
 function unitFor(k,d){const o=S.rev[d]?.[k.id];if(o)return{x:o,g:o.g,done:true};const t=now();if(d<t)return{x:null};if(d===t)return{x:begun(k)?due(k):null};
-  if(!begun(k))return{x:null,later:true};let x=due(k);for(let y=t;y<d;y=plus(y,1))if(!off(y)&&!(y===t&&S.rev[t]?.[k.id]))x=portion(k,after(k,x.e||x.b));return{x,later:true}}
+  if(!begun(k))return{x:null,later:true};let x=due(k);for(let y=t;y<d;y=plus(y,1))if(!off(y)&&!(y===t&&S.rev[t]?.[k.id]))x=portion(k,next(k,x));return{x,later:true}}
 const what=m=>'سورة '+SURAHS[m.s-1][0]+(m.p?'، صفحة '+N(m.p):m.r?'، الآيات '+N(m.r[0])+' إلى '+N(m.r[1]):'');
 // التقييم بحسب طول المقدار في المصحف: خطآن لكل خمسة أسطر، أي ٦ في الصفحة الكاملة، وما زاد يُعاد
 const lim=L=>{const m=Math.max(1,Math.floor(L*.4+1e-6));return[Math.floor(m/2),Math.floor(m*5/6),m]};
@@ -58,14 +67,14 @@ const errs=e=>!e?'بلا أخطاء':e===1?'خطأ واحد':e===2?'خطآن':N(
 const grade=g=>`<span class="g g${g}">${GR[g]}</span>`;
 // ---- تقييم كل سورة على حدة ----
 const parts=x=>R(x.a[0],x.b[0]).map(s=>make(s===x.a[0]?x.a:[s,1],s===x.b[0]?x.b:[s,cntA(s)]));
-const whole=p=>p.a[1]===1&&p.b[1]===cntA(p.b[0]),live=x=>parts(x).filter(p=>!x.sk?.includes(p.a[0])),left=x=>live(x).filter(p=>!gOf(x,p.a[0]));
+const whole=p=>p.a[1]===1&&p.b[1]===cntA(p.b[0]),live=x=>parts(x).filter(p=>!x.sk?.includes(p.a[0])).reverse(),left=x=>live(x).filter(p=>!gOf(x,p.a[0]));
 const gOf=(r,s)=>r.gs?r.gs[s]:r.g,short=p=>SURAHS[p.a[0]-1][0]+(p.pg?' ص '+N(p.pg):p.a[1]===1&&p.b[1]===cntA(p.b[0])?'':' '+N(p.a[1])+'–'+N(p.b[1]));
 const avg=gs=>{const v=Object.values(gs);return v.every(g=>g===1)?1:Math.max(2,Math.round(v.reduce((a,g)=>a+g,0)/v.length))};
 // الصفحات (أو السورة القصيرة) التي تحتاج إعادة
 const bad=(r,p)=>{const e=r.ep?.[p.a[0]];return e?units(p).filter(u=>gr(e[u.pg]||0,lines(u))===1):gOf(r,p.a[0])===1?[p]:[]};
 const badTx=l=>{l=l.filter(u=>u.pg);return l.length?(l.length===1?'تُعاد صفحة ':'تُعاد الصفحات ')+l.map(u=>N(u.pg)).join('، '):''};
 const groups=r=>{const t=groups0(r),b=badTx(parts(r).flatMap(p=>bad(r,p)));return t+(b?'، '+b:'')};
-const groups0=r=>{const ps=parts(r),n=p=>r.es?.[p.a[0]],l=[4,3,2,1].map(g=>[g,ps.filter(p=>gOf(r,p.a[0])===g)]).filter(x=>x[1].length);
+const groups0=r=>{const ps=parts(r).reverse(),n=p=>r.es?.[p.a[0]],l=[4,3,2,1].map(g=>[g,ps.filter(p=>gOf(r,p.a[0])===g)]).filter(x=>x[1].length);
   if(l.length===1){const t=l[0][1].reduce((a,p)=>a+(n(p)||0),0);return GR[l[0][0]]+(t?'، '+errs(t):'')}
   return l.map(([g,p])=>GR[g]+': '+p.map(x=>short(x)+(n(x)?' ('+errs(n(x))+')':'')).join('، ')).join('؛ ')};
 // السور التي قُيّمت «يُعاد» تظهر في اليوم التالي حتى تُتقن
@@ -100,7 +109,7 @@ const redos=(k,x)=>S.redo.filter(m=>m.kid===k.id&&m.date<now()&&!(x&&live(x).som
 function revCard(k,i,x,later,past){const l=live(x),n=l.filter(p=>gOf(x,p.a[0])).length;
   return`<div class="rh"><b>${n===l.length?'✓ ':''}المراجعة: ${name(x)}</b><span class="mut">${x.c?rubs(x.c)+'، ':''}${pp(x)}${n&&n<l.length?'، سُمع '+N(n)+' من '+N(l.length):''}</span></div><div class="su">${l.map(p=>{const g=gOf(x,p.a[0]);return`<button class="${g?'on g'+g:''}" data-a="one" data-v="${i}" data-s="${p.a[0]}" ${later?'disabled':''}><b>${g?'✓ ':''}${short(p)}</b>${g?`<small>${GR[g]}</small>${x.es?.[p.a[0]]?`<small>${errs(x.es[p.a[0]])}</small>`:''}${badTx(bad(x,p))?`<small><b>${badTx(bad(x,p))}</b></small>`:''}`:''}</button>`}).join('')}</div>${later||past||n?'':`<button class="lnk" data-a="fresh" data-v="${i}">تغيير سور اليوم</button>`}${later||l.length<2?'':`<button class="lnk" data-a="rev" data-v="${i}">تقييم السور كلها في صفحة واحدة</button>`}`}
 let L=null; // قائمة كل السور المطلوبة من الابن
-function listBox(top=0){const k=L,H=heard(k,date),o=S.rev[date]?.[k.id],x=o||(date===now()&&begun(k)?due(k):null),td=x?live(x).map(p=>p.a[0]):[],all=R(k.from,k.to),n=all.filter(s=>H[s]).length,i=S.kids.indexOf(k);
+function listBox(top=0){const k=L,H=heard(k,date),o=S.rev[date]?.[k.id],x=o||(date===now()&&begun(k)?due(k):null),td=x?live(x).map(p=>p.a[0]):[],all=R(k.from,k.to).reverse(),n=all.filter(s=>H[s]).length,i=S.kids.indexOf(k);
   box(`<h2>سور ${esc(k.name)}</h2><p class="mut">اختر السورة التي سمعتها. سُمع ${N(n)} من ${N(all.length)} في هذه الدورة</p><button data-a="add" data-t="rev" data-v="${i}">اختيار من سورة إلى سورة، أو بالأرباع</button><div class="li">${all.map(s=>{const h=H[s],b=h&&h.g>1;return`<button class="r ${h?'done':''}" data-a="pick" data-v="${s}"><span><b>${SURAHS[s-1][0]}</b><span class="mut">${[td.includes(s)?'مقرر اليوم':'',h?(h.date===now()?'سُمعت اليوم':'سُمعت '+long(h.date)):''].filter(Boolean).join('، ')}</span></span>${h?grade(h.g):''}<i class="${b?'':'e'}"></i></button>`}).join('')}</div><div class="st"><button class="pri" data-a="x">تم</button></div>`,k.id);$('d').scrollTop=top}
 let sec='rev';const SEC=[['rev','مراجعة'],['new','جديد'],['fix','تثبيت']];
 function dayView(){
@@ -132,9 +141,9 @@ function suView(){const k=S.kids[who]||S.kids[0],c={},last={};const h=history(k)
   const l=R(1,114).filter(s=>c[s]).sort((a,b)=>c[b]-c[a]||a-b),mx=Math.max(1,...Object.values(c));
   return`<div class="chips">${S.kids.map((x,i)=>`<button class="${cls(x)}" data-a="who" data-v="${i}" aria-pressed="${x===k}">${esc(x.name)}</button>`).join('')}</div><p class="mut">كم مرة أتمّ مراجعة كل سورة، الأكثر أولًا، وآخر تقييم لها</p><div class="${cls(k)}">${l.map(s=>`<div class="s"><b>${SURAHS[s-1][0]}</b><div><i style="width:${c[s]/mx*100}%"></i></div><span>${c[s]===1?'مرة':c[s]===2?'مرتان':N(c[s])+(c[s]<11?' مرات':' مرة')}<br>${grade(last[s])}</span></div>`).join('')||'<p style="padding-block:24px">ستظهر السور هنا بعد تسجيل أول مراجعة تكتمل بها سورة.</p>'}</div>`}
 const opt=(l,v,f)=>l.map(x=>`<option value="${x}" ${x==v?'selected':''}>${f(x)}</option>`).join('');
-const so=(v,f=1)=>opt(R(f,114),v,x=>N(x)+'. '+SURAHS[x-1][0]);
+const so=(v,to=114)=>opt(R(1,to).reverse(),v,x=>N(x)+'. '+SURAHS[x-1][0]);
 function setView(){const first=!S.kids.length,ks=R(0,3).map(i=>S.kids[i]||{name:'',from:1,to:114,n:4});
-  return`<form id="f"><h2>${first?'أسماء الأبناء وما يراجعونه':'الإعدادات'}</h2>${ks.map((k,i)=>`<fieldset class="kc c${k.color??i}" id="k${i}"><label>الاسم<input id="n${i}" maxlength="24" autocomplete="off" value="${esc(k.name)}"></label><div class="sw" role="radiogroup" aria-label="اللون">${COLORS.map((c,j)=>`<input type="radio" class="kc c${j}" name="col${i}" value="${j}" aria-label="${c}" title="${c}" ${(k.color??i)===j?'checked':''}>`).join('')}</div><div class="two"><label>يراجع من سورة<select id="a${i}">${so(k.from)}</select></label><label>إلى سورة<select id="b${i}">${so(k.to)}</select></label></div><label>المقدار كل يوم<select id="q${i}">${opt([1,2,3,4,6,8],k.n,rubs)}</select></label></fieldset>`).join('')}<p class="mut">من النبأ إلى الناس تُراجع كاملة في يوم واحد. أول مراجعة لكل ابن تختارها من صفحة اليوم.</p><button class="pri">حفظ</button></form>
+  return`<form id="f"><h2>${first?'أسماء الأبناء وما يراجعونه':'الإعدادات'}</h2>${ks.map((k,i)=>`<fieldset class="kc c${k.color??i}" id="k${i}"><label>الاسم<input id="n${i}" maxlength="24" autocomplete="off" value="${esc(k.name)}"></label><div class="sw" role="radiogroup" aria-label="اللون">${COLORS.map((c,j)=>`<input type="radio" class="kc c${j}" name="col${i}" value="${j}" aria-label="${c}" title="${c}" ${(k.color??i)===j?'checked':''}>`).join('')}</div><div class="two"><label>يراجع من سورة<select id="b${i}">${so(k.to)}</select></label><label>إلى سورة<select id="a${i}">${so(k.from)}</select></label></div><label>المقدار كل يوم<select id="q${i}">${opt([1,2,3,4,6,8],k.n,rubs)}</select></label></fieldset>`).join('')}<p class="mut">تبدأ المراجعة من الناس وتصعد نحو البقرة، ومن الناس إلى النبأ تُراجع في يوم واحد. أول مراجعة لكل ابن تختارها من صفحة اليوم.</p><button class="pri">حفظ</button></form>
   <div style="display:grid;gap:10px;margin-top:28px"><p class="mut">السجل محفوظ في هذا الهاتف وحده. انسخ نسخة احتياطية من وقت لآخر.</p>${first?'':'<button data-a="copy">نسخ نسخة احتياطية</button>'}<button data-a="restore">استعادة نسخة</button></div>`}
 function render(){const t=now(),n=S.kids.length;if(!n)view='set';
   document.querySelector('nav').hidden=!n;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -149,8 +158,8 @@ const inS=s=>R(rubOf(s,1),rubOf(s,cntA(s))).map(i=>[RUBS[i][0]===s?RUBS[i][1]:1,
 const ro=(s,v)=>inS(s).map(([a,b],i)=>`<option value="${i}" ${i===v?'selected':''}>${N(a)} إلى ${N(b)}</option>`).join('');
 // نموذج واحد للمراجعة والجديد والتثبيت
 let K=null,T='new';const sel=(id,l,o)=>`<label>${l}<select id="${id}">${o}</select></label>`,val=(id,d)=>$(id)?+$(id).value:d;
-function form(ch,ps){const rv=T==='rev',d0=rv?due(K).a:[T==='new'&&K.from>1?K.from-1:K.last||K.from,1],s=ps||val('ns',d0[0]),[,p,q]=SURAHS[s-1],w=ps?'rb':$('nw')?.value||'all',fresh=ps||ch==='ns'||ch==='nw';
-  const has=rv&&S.rev[date]?.[K.id],r0=fresh?0:Math.max(0,rubOf(...d0)-rubOf(s,1)),nat=s>=K.from&&s<=K.to?portion(K,[s,1]).b[0]:s,to=Math.max(s,ch==='ns'?nat:val('nt',nat));
+function form(ch,ps){const rv=T==='rev',d0=rv?head(due(K)):[T==='new'&&K.from>1?K.from-1:K.last||K.from,1],s=ps||val('ns',d0[0]),[,p,q]=SURAHS[s-1],w=ps?'rb':$('nw')?.value||'all',fresh=ps||ch==='ns'||ch==='nw';
+  const has=rv&&S.rev[date]?.[K.id],r0=fresh?0:Math.max(0,rubOf(...d0)-rubOf(s,1)),nat=s>=K.from&&s<=K.to?portion(K,[s,1]).a[0]:s,to=Math.min(s,ch==='ns'?nat:val('nt',nat));
   const amt=[['all',rv?'سورة أو سور كاملة':'السورة كاملة'],['rb','أرباع'],...(rv?[]:[['pg','صفحات']])].map(([v,l])=>`<option value="${v}" ${v===w?'selected':''}>${l}</option>`).join('');
   const op=T==='fix'?S.mem.filter(m=>m.kid===K.id&&m.n<GOAL):[];
   box(`<form id="nf" style="padding:0"><h2>${{rev:has?'مراجعة إضافية':'مراجعة',new:'حفظ جديد',fix:'تثبيت'}[T]}: ${esc(K.name)}</h2>${op.length?`<p class="mut">أكمل تثبيتًا مفتوحًا</p>${op.map(m=>`<button type="button" class="r" style="margin:0" data-a="cnt" data-v="${m.id}"><span><b>${what(m)}</b></span><span class="n">${N(m.n)} / ${N(GOAL)}</span></button>`).join('')}<p class="mut">أو ابدأ تثبيتًا آخر</p>`:''}
@@ -161,14 +170,14 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 // تسجيل المراجعة المقررة وتحديد ما بعدها
 const pure=({a,b,p,q,c,sk,e})=>({a,b,p,q,c,...(sk?{sk}:{}),...(e?{e}:{})});
 function mark(k,gs,es={},ep={}){const o=S.rev[date]?.[k.id],x=pure(o||due(k)),z={...x,gs:{...(o?known(o):{}),...gs},es:{...o?.es,...es},ep:{...o?.ep,...ep}};z.g=avg(z.gs);redoSet(k.id,date,x,z,gs);
-  (S.rev[date]??={})[k.id]=z;if(!o||k.l===date){const f=left(z);k.l=date;k.cur=null;delete k.fresh;k.at=f.length?f[0].a:after(k,x.e||x.b)}}
+  (S.rev[date]??={})[k.id]=z;if(!o||k.l===date){const f=left(z);k.l=date;k.cur=null;delete k.fresh;k.at=f.length?f[0].a:next(k,x)}}
 // إلغاء تقييم سورة واحدة، أو المراجعة كلها إذا لم تُحدَّد سورة
 function unmark(k,s){const o=S.rev[date][k.id],x=pure(o),gs=known(o);parts(x).forEach(p=>{if(!s||p.a[0]===s)S.redo=S.redo.filter(m=>m.kid!==k.id||m.date!==date||m.a[0]!==p.a[0])});const es={...o.es},ep={...o.ep};if(s){delete gs[s];delete es[s];delete ep[s]}
   if(s&&Object.keys(gs).length){const z={...x,gs,es,ep,g:avg(gs)};S.rev[date][k.id]=z;if(k.l===date){k.cur=null;k.at=left(z)[0].a}}else{delete S.rev[date][k.id];if(k.l===date){k.cur=x;k.l=''}}}
 // حذف كل مراجعات اليوم لابن واحد لإدخالها من جديد، دون المساس بالحفظ والتثبيت
 function again(k,other){const mine=!!S.rev[date]?.[k.id],now_=k.l===date;if(mine)unmark(k);
   S.more.filter(m=>m.kid===k.id&&m.date===date).forEach(m=>parts(m).forEach(p=>{redoOff(k.id,p);if(m.re)S.redo.push({...p,...(m.pg?{pg:m.pg,p:m.pg,q:m.pg}:{}),id:uid(),kid:k.id,date:plus(date,-1)})}));S.more=S.more.filter(m=>m.kid!==k.id||m.date!==date);
-  if(other&&date===now()&&(now_||!mine)){if(k.cur)k.at=k.cur.a;k.cur=null;k.fresh=true}}
+  if(other&&date===now()&&(now_||!mine)){if(k.cur)k.at=head(k.cur);k.cur=null;k.fresh=true}}
 let LT=0;
 function rateOne(k,s,back){const o=S.rev[date]?.[k.id],x=o||due(k),p=parts(x).find(p=>p.a[0]===s),g=o&&gOf(o,s);rateBox({back,kid:k.id,title:'تقييم '+k.name,x:p,r:o,later:'إغلاق',done:(...a)=>mark(k,...a),extra:g?`<button data-a="un1" data-v="${s}" style="color:var(--fix)">إلغاء التقييم</button>`:''})}
 // العودة إلى المقرر التلقائي لمن لم يُسجَّل له شيء بعد
@@ -179,7 +188,7 @@ const addMore=(k,x,re,back)=>rateBox({back,kid:k.id,title:(re?'إعادة ':'م�
 // تقييم حفظ جديد من أعداد صفحاته
 const memG=(us,v)=>({e:us.reduce((t,u)=>t+v[u.k],0),g:avg(us.map(u=>gr(v[u.k],u.L))),...(us.length>1?{ep:Object.fromEntries(us.map(u=>[u.pg,v[u.k]]))}:{})});
 function saveForm(){const s=+$('ns').value,w=$('nw').value;
-  if(T==='rev'){let x;if(w==='all')x=make([s,1],[+$('nt').value,cntA(+$('nt').value)]);else{const i=rubOf(s,1)+ +$('np').value;x=make([s,inS(s)[+$('np').value][0]],endOf(Math.min(239,i+ +$('nc').value-1)))}
+  if(T==='rev'){let x;if(w==='all')x=make([+$('nt').value,1],[s,cntA(s)]);else{const i=rubOf(s,1)+ +$('np').value;const e=endOf(Math.min(239,i+ +$('nc').value-1));x=make([s,inS(s)[+$('np').value][0]],e[0]>s?[s,cntA(s)]:e)}
     if(S.rev[date]?.[K.id])return addMore(K,x);K.cur=x;save();render();return rateDue(S.kids.indexOf(K))}
   const k=K,np=$('np')?+$('np').value:0,nq=$('nq')?+$('nq').value:0,end=w==='all'||$('nq').selectedIndex===$('nq').options.length-1,items=w==='pg'?R(np,nq).map(p=>({p})):w==='rb'?inS(s).slice(np,nq+1).map(r=>({r})):[{}];
   const put=o=>items.forEach((x,i)=>S.mem.push({kid:k.id,s,date,n:0,d:{},p:0,id:uid(),...(typeof o==='function'?o(i):o),...x}));
@@ -207,7 +216,7 @@ const act={
   sec:(v,g,t)=>{sec=t;render();scrollTo(0,0)},
   un1:v=>{unmark(S.kids.find(k=>k.id===Q.kid),+v);save();if(Q.back)listBox(LT);else shut()},redo:v=>{const m=S.redo.find(x=>x.id===v);addMore(S.kids.find(k=>k.id===m.kid),m,true)},
 
-  fresh:v=>{const k=S.kids[v];if(k.cur)k.at=k.cur.a;k.cur=null;k.fresh=true;save();render();L=k;listBox()},unfresh:v=>{delete S.kids[v].fresh;k0(S.kids[v]);save();render()},
+  fresh:v=>{const k=S.kids[v];if(k.cur)k.at=head(k.cur);k.cur=null;k.fresh=true;save();render();L=k;listBox()},unfresh:v=>{delete S.kids[v].fresh;k0(S.kids[v]);save();render()},
   again:v=>{const k=S.kids[v],t=date===now();box(`<h2>إعادة إدخال مراجعة ${esc(k.name)}</h2><p>تُحذف تقييمات المراجعة في ${long(date)} فقط. الحفظ الجديد والتثبيت لا يتغيران.</p><button class="pri" data-a="again2" data-v="${v}" data-g="0">${t?'تقييم السور نفسها من جديد':'حذفها'}</button>${t?`<button data-a="again2" data-v="${v}" data-g="1">اختيار سور أخرى</button>`:''}<button data-a="x">إلغاء</button>`,k.id)},
   again2:(v,g)=>{const k=S.kids[v];again(k,!!g);save();if(g||date!==now()){L=k;listBox()}else shut()},
   unrev:v=>{unmark(S.kids[v]);save();shut()},
@@ -221,7 +230,7 @@ const act={
   copy:async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);box('<h2>نُسخت النسخة</h2><p>الصقها في الملاحظات أو أرسلها لنفسك.</p><button data-a="x">إغلاق</button>')}catch{box(`<h2>انسخ هذا النص</h2><textarea rows="8" readonly>${esc(t)}</textarea><button data-a="x">إغلاق</button>`)}},
   restore:()=>box(`<h2>استعادة نسخة</h2><p class="mut">الصق النص هنا. سيحل محل السجل الحالي.</p><textarea id="rt" rows="6" aria-label="نص النسخة"></textarea><p id="re" style="color:var(--fix)" role="alert"></p><button class="pri" data-a="load">استعادة</button><button data-a="x">إلغاء</button>`),
   load:()=>{try{const y=JSON.parse($('rt').value),I=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b,ay=z=>I(z?.[0],1,114)&&I(z[1],1,cntA(z[0])),x=upgrade(y),day=d=>/^\d{4}-\d\d-\d\d$/.test(d),epk=x=>Object.entries(x).every(([g,n])=>I(+g,1,604)&&I(n,0,9999)),po=o=>ay(o.a)&&ay(o.b)&&I(o.p,1,604)&&I(o.q,1,604)&&(!o.c||I(o.c,1,240))&&(!o.e||ay(o.e))&&(!o.sk||o.sk.every(z=>I(z,1,114)))&&(!o.gs||Object.values(o.gs).every(g=>GR[g]))&&(!o.es||Object.values(o.es).every(n=>I(n,0,9999)))&&(!o.ep||Object.values(o.ep).every(epk))&&(!o.pg||I(o.pg,1,604)),
-    ok=x.kids.length&&x.kids.every(k=>typeof k.name==='string'&&(k.color===undefined||I(k.color,0,5))&&/^k\d$/.test(k.id)&&I(k.from,1,114)&&I(k.to,k.from,114)&&I(k.n,1,8)&&ay(k.at)&&(!k.cur||po(k.cur)))&&Object.values(x.rev).every(r=>Object.values(r).every(o=>po(o)&&GR[o.g]))&&x.more.every(m=>po(m)&&GR[m.g]&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.redo.every(m=>po(m)&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.mem.every(m=>(m.fx||GR[m.g])&&(m.e===undefined||I(m.e,0,9999))&&(!m.ep||epk(m.ep))&&(m.li===undefined||m.li>0&&m.li<9999)&&day(m.date)&&Object.values(m.d).every(n=>I(n,0,GOAL))&&SURAHS[m.s-1]&&/^[a-z0-9-]+$/.test(m.id)&&I(m.n,0,GOAL)&&(!m.p||I(m.p,1,604))&&(!m.r||m.r.every(z=>I(z,1,286))));
+    ok=x.kids.length&&x.kids.every(k=>typeof k.name==='string'&&(k.color===undefined||I(k.color,0,5))&&/^k\d$/.test(k.id)&&I(k.from,1,114)&&I(k.to,k.from,114)&&I(k.n,1,8)&&k.o===1&&ay(k.at)&&(!k.cur||po(k.cur)))&&Object.values(x.rev).every(r=>Object.values(r).every(o=>po(o)&&GR[o.g]))&&x.more.every(m=>po(m)&&GR[m.g]&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.redo.every(m=>po(m)&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.mem.every(m=>(m.fx||GR[m.g])&&(m.e===undefined||I(m.e,0,9999))&&(!m.ep||epk(m.ep))&&(m.li===undefined||m.li>0&&m.li<9999)&&day(m.date)&&Object.values(m.d).every(n=>I(n,0,GOAL))&&SURAHS[m.s-1]&&/^[a-z0-9-]+$/.test(m.id)&&I(m.n,0,GOAL)&&(!m.p||I(m.p,1,604))&&(!m.r||m.r.every(z=>I(z,1,286))));
     if(!ok)throw 0;S=x;save();view='day';shut();scrollTo(0,0)}catch{$('re').textContent='النص غير صحيح أو ناقص. انسخه كاملًا ثم أعد المحاولة.'}}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v,+b.dataset.g,b.dataset.t,b)});
 $('d').addEventListener('close',render);
@@ -231,8 +240,8 @@ document.addEventListener('change',e=>{const i=e.target.id;if(i==='ns'||i==='nw'
   const m=/^([ab])(\d)$/.exec(i);if(m){const a=$('a'+m[2]),b=$('b'+m[2]);if(+a.value>+b.value)(m[1]==='a'?b:a).value=e.target.value}});
 document.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='nf')return saveForm();
-  const ks=R(0,3).map(i=>({...S.kids[i],id:S.kids[i]?.id||'',name:$('n'+i).value.trim()||S.kids[i]?.name||'',from:+$('a'+i).value,to:+$('b'+i).value,n:+$('q'+i).value,color:+document.querySelector(`[name=col${i}]:checked`).value,at:S.kids[i]?.at||[+$('a'+i).value,1]})).filter(k=>k.name);
-  if(!ks.length)return $('n0').focus();ks.forEach(k=>{if(k.at[0]<k.from||k.at[0]>k.to)k.at=[k.from,1];if(k.cur&&(k.cur.a[0]<k.from||k.cur.b[0]>k.to))k.cur=null;if(!k.id)k.id='k'+R(1,9).find(n=>!ks.some(x=>x.id==='k'+n))});S.kids=ks;save();navigator.storage?.persist?.().catch(()=>{});view='day';date=now();render();scrollTo(0,0)});
+  const ks=R(0,3).map(i=>({...S.kids[i],id:S.kids[i]?.id||'',name:$('n'+i).value.trim()||S.kids[i]?.name||'',from:+$('a'+i).value,to:+$('b'+i).value,n:+$('q'+i).value,color:+document.querySelector(`[name=col${i}]:checked`).value,o:1,at:S.kids[i]?.at||[+$('b'+i).value,1]})).filter(k=>k.name);
+  if(!ks.length)return $('n0').focus();ks.forEach(k=>{if(k.at[0]<k.from||k.at[0]>k.to)k.at=[k.to,1];if(k.cur&&(k.cur.a[0]<k.from||k.cur.b[0]>k.to))k.cur=null;if(!k.id)k.id='k'+R(1,9).find(n=>!ks.some(x=>x.id==='k'+n))});S.kids=ks;save();navigator.storage?.persist?.().catch(()=>{});view='day';date=now();render();scrollTo(0,0)});
 let seen=now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==now()){if(date===seen)date=now();seen=now();if(['day','sum'].includes(view)&&!$('d').open)render()}});
 render();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
