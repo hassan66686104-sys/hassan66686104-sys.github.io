@@ -1,0 +1,62 @@
+'use strict';
+// المكافآت، وعدّاد الختم، والتقارير، وورد ولي الأمر. يعتمد على app.js عند العرض فقط.
+const PAY0='2026-12-27'; // أول يوم تُحسب فيه الريالات
+const riyal=n=>n===1?'ريال واحد':n===2?'ريالان':N(n)+(n>2&&n%100>2&&n%100<11?' ريالات':n?' ريالًا':' ريال');
+const full=d=>new Intl.DateTimeFormat('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(D(d));
+
+// ---- ما أُنجز في اليوم: المقرر كاملًا، أو حفظ جديد، أو تثبيت اكتمل (أو ٧٠ تكرارًا) ----
+function feats(k,d){const o=S.rev[d]?.[k.id],m=S.mem.filter(m=>m.kid===k.id),sum=(m,y)=>Object.entries(m.d).reduce((a,[x,c])=>a+(x<=y?c:0),0);
+  return{rev:!!o&&!left(o).length,new:m.some(m=>!m.fx&&m.date===d),fix:m.some(m=>m.d[d]&&sum(m,d)>=GOAL&&sum(m,d)-m.d[d]<GOAL)||m.reduce((a,m)=>a+(m.d[d]||0),0)>=GOAL}}
+const wage=(k,d)=>{if(d<PAY0||off(d))return 0;const n=Object.values(feats(k,d)).filter(Boolean).length;return n>1?n:0};
+const paid=k=>S.pay.filter(p=>p.kid===k.id).reduce((a,p)=>a+p.n,0);
+function earned(k){const ds=new Set(Object.keys(S.rev).filter(d=>S.rev[d][k.id]));S.mem.forEach(m=>{if(m.kid===k.id){ds.add(m.date);Object.keys(m.d).forEach(d=>ds.add(d))}});let t=0;ds.forEach(d=>t+=wage(k,d));return t}
+const balance=k=>Math.max(0,earned(k)-paid(k));
+const head2=(k,i)=>`<h2 class="hb"><span>${esc(k.name)}</span><button data-a="bal" data-v="${i}" aria-label="رصيد ${esc(k.name)}">${riyal(balance(k))}</button></h2>`;
+function progress(k,d){if(d<PAY0||d>now()||off(d))return'';const f=feats(k,d),w=wage(k,d);return`<p class="fe">${SEC.map(([t,l])=>`<span class="${f[t]?'on':''}">${f[t]?'✓ ':''}${l}</span>`).join('')}<b>${riyal(w)}</b></p>`}
+function payBox(i){const k=S.kids[i],b=balance(k),l=S.pay.filter(p=>p.kid===k.id).sort((a,b)=>b.at-a.at);
+  box(`<h2>رصيد ${esc(k.name)}</h2><p class="big1">${riyal(b)}</p><p class="mut">${now()<PAY0?'يبدأ الحساب '+full(PAY0)+'. ':''}إنجاز قسمين في اليوم: ريالان. إنجاز الثلاثة: ${riyal(3)}.</p>${b?`<button class="pri" data-a="pay" data-v="${i}">سلّمت المبلغ اليوم، ${full(now())}</button>`:''}<h3>ما استُلم حتى الآن: ${riyal(paid(k))}</h3>${payList(l,i)}<button data-a="x">إغلاق</button>`,k.id)}
+const payList=(l,i)=>l.map(p=>`<div class="pl"><span><b>${riyal(p.n)}</b><span class="mut">${full(p.date)}</span></span><button data-a="unpay" data-v="${p.id}" data-s="${i}">إلغاء</button></div>`).join('')||'<p class="mut">لم يُسلَّم مبلغ بعد.</p>';
+const doPay=k=>{const n=balance(k);if(n)S.pay.push({id:uid(),kid:k.id,date:now(),at:Date.now(),n})};
+
+// ---- عدّاد الختم: ما بقي من البقرة إلى ما قبل نطاق المحفوظ، بمتوسط أسطر في اليوم ----
+const AV=[1,2,3,4,5,6,7,8,10,12,15,20,22,30,45,60,75],avT=n=>(n===1?'سطر واحد':n===2?'سطران':N(n)+(n<11?' أسطر':' سطرًا'))+(n===15?' (صفحة)':n===30?' (صفحتان)':n>30&&n%15===0?' ('+N(n/15)+' صفحات)':n===5?' (ثلث صفحة)':n===8?' (نصف صفحة تقريبًا)':'');
+function remain(k){const c={};S.mem.forEach(m=>{if(m.kid===k.id&&!m.fx&&m.s<k.from){const p=mpart(m);for(let a=p.a[1];a<=p.b[1];a++)c[m.s+'.'+a]=1}});let t=0;for(let s=1;s<k.from;s++)LINES[s-1].forEach((v,i,l)=>{if(!c[s+'.'+(i+1)])t+=v-(i?l[i-1]:0)});return t/10}
+const plr=(n,a)=>n===1?a[0]:n===2?a[1]:N(n)+' '+(n%100>2&&n%100<11?a[2]:a[3]),dayT=n=>plr(n,['يوم واحد','يومان','أيام','يومًا']);
+function period(n){const u=[[365,['سنة','سنتان','سنوات','سنة']],[30,['شهر','شهران','أشهر','شهرًا']],[7,['أسبوع','أسبوعان','أسابيع','أسبوعًا']],[1,['يوم','يومان','أيام','يومًا']]],o=[];for(const[d,a]of u){const c=Math.floor(n/d);if(c){o.push(plr(c,a));n-=c*d}if(o.length===2)break}return o.join(' و')}
+function khatm(k){const L=remain(k);if(L<.05)return{done:true};const work=Math.ceil(L/(k.av||5)),days=Math.ceil(work*7/6);return{L,work,days,end:plus(now(),days)}} // الثلاثاء إجازة
+const khT=k=>{const h=khatm(k);return h.done?'أتمّ حفظ القرآن كاملًا':`<b>${dayT(h.days)}</b> حتى الختم${h.days>13?' ('+period(h.days)+')':''}`};
+
+// ---- التقارير ----
+let rs='rev',rspan=7;
+function daily(k,t){const o={},put=(d,n)=>o[d]=(o[d]||0)+n;if(t==='rev')history(k).forEach(r=>(r.pg?[r]:parts(r)).forEach(p=>{if(gOf(r,p.a[0]))put(r.date,lines(p)/15)}));
+  else S.mem.forEach(m=>{if(m.kid!==k.id)return;if(t==='new'){if(!m.fx)put(m.date,lines(mpart(m))/15)}else Object.entries(m.d).forEach(([d,n])=>put(d,n))});return o}
+const r1=n=>Math.round(n*10)/10,pgT=n=>{n=r1(n);return n===1?'صفحة':n===2?'صفحتان':N(n)+(Number.isInteger(n)&&n>2&&n<11?' صفحات':' صفحة')},rpT=n=>n===1?'مرة':n===2?'مرتان':N(n)+(n>2&&n<11?' مرات':' مرة');
+const bars=(cols,mx)=>`<div class="ba">${cols.map(c=>`<div><small>${c.n?N(r1(c.n)):''}</small><i style="height:${c.n?Math.max(4,c.n/mx*100):1.5}px" class="${c.n?'':'z'}"></i><span class="${c.off?'of':''}">${c.l}</span></div>`).join('')}</div>`;
+function repView(){const t=now(),T=[...SEC,['pay','الرصيد']],tabs=`<div class="tabs four">${T.map(([v,l])=>`<button data-a="rs" data-t="${v}" aria-pressed="${v===rs}" aria-selected="${v===rs}">${l}</button>`).join('')}</div>`;
+  if(rs==='pay'){const tot=S.kids.reduce((a,k)=>a+balance(k),0);return tabs+`${now()<PAY0?`<p class="mut">يبدأ حساب الريالات ${full(PAY0)}.</p>`:''}${S.kids.map((k,i)=>`<section class="kid ${cls(k)}">${head2(k,i)}<p>استلم حتى الآن: <b>${riyal(paid(k))}</b></p>${balance(k)?`<button class="add" data-a="pay" data-v="${i}">سلّمت المبلغ (${riyal(balance(k))})</button>`:''}</section>`).join('')}${tot?`<button class="pri" data-a="payall" style="margin-top:20px">سلّمت الجميع: ${riyal(tot)}</button>`:''}<h3 style="margin-top:24px">سجل التسليم</h3>${S.pay.slice().sort((a,b)=>b.at-a.at).map(p=>`<div class="pl"><span><b>${esc(S.kids.find(k=>k.id===p.kid)?.name||'')}: ${riyal(p.n)}</b><span class="mut">${full(p.date)}</span></span><button data-a="unpay" data-v="${p.id}">إلغاء</button></div>`).join('')||'<p class="mut">لم يُسلَّم مبلغ بعد.</p>'}`}
+  const tx=rs==='fix'?rpT:pgT,data=S.kids.map(k=>{const o=daily(k,rs),sum=(a,b)=>{let n=0;for(let i=a;i<=b;i++)n+=o[plus(t,-i)]||0;return n};
+    const cols=rspan===7?R(0,6).map(i=>{const d=plus(t,i-6);return{n:o[d]||0,off:off(d),l:new Intl.DateTimeFormat('ar-EG',{weekday:'short'}).format(D(d))}}):R(0,7).map(i=>{const a=(7-i)*7;return{n:sum(a,a+6),l:new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'numeric'}).format(D(plus(t,-a-6)))}}),c=rspan===7?7:28;return{k,cols,cur:sum(0,c-1),prev:sum(c,2*c-1)}}),mx=Math.max(1,...data.flatMap(x=>x.cols.map(c=>c.n)));
+  const cmp=x=>{const d=r1(x.cur-x.prev),w=rspan===7?'الأيام السبعة السابقة':'الأسابيع الأربعة السابقة';return!x.cur&&!x.prev?'لا يوجد تسجيل بعد':!d?'مثل '+w:`<b class="${d>0?'up':'dn'}">${d>0?'▲ زاد':'▼ نقص'} ${tx(Math.abs(d))}</b> عن ${w}`};
+  return tabs+`<div class="sg"><button data-a="rspan" data-v="7" aria-pressed="${rspan===7}">آخر ٧ أيام</button><button data-a="rspan" data-v="56" aria-pressed="${rspan===56}">آخر ٨ أسابيع</button></div>${data.map(x=>`<section class="kid ${cls(x.k)}">${head2(x.k,S.kids.indexOf(x.k))}<p><b class="tt">${tx(x.cur)}</b> <span class="mut">${rspan===7?'في ٧ أيام':'في ٤ أسابيع'}</span></p><p class="mut">${cmp(x)}</p>${bars(x.cols,mx)}${rs==='new'?`<p class="kh">${khT(x.k)}${khatm(x.k).done?'':`<br><span class="mut">بقي ${pgT(Math.max(.1,remain(x.k)/15))}، بمعدل ${avT(x.k.av||5)} في اليوم. الختم المتوقع في ${new Intl.DateTimeFormat('ar-EG',{month:'long',year:'numeric'}).format(D(khatm(x.k).end))}</span>`}</p>`:''}</section>`).join('')}${rs==='rev'?`<h3 style="margin-top:24px">عدد مرات كل سورة</h3>${suView()}`:''}`}
+
+// ---- وردي: خمسة أجزاء من السبت إلى الخميس، والجمعة للصلاة على النبي ﷺ ----
+const wi=d=>(D(d).getDay()+1)%7,sat=d=>plus(d,-wi(d)),jz=i=>R(i*5+1,i*5+5),ME0='2026-12-26';
+const week=d=>{const o={};R(0,6).forEach(i=>{const x=plus(sat(d),i);(S.me.j[x]||[]).forEach(j=>o[j]=x)});return o};
+const juz=j=>{const a=RUBS[(j-1)*8],z=RUBS[j*8-1];return{l:SURAHS[a[0]-1][0]+(a[1]>1?' '+N(a[1]):''),p:N(a[2])+'–'+N(z[3])}};
+const khatmat=()=>[...new Set(Object.keys(S.me.j).map(sat))].filter(w=>Object.keys(week(w)).length===30).length;
+const jb=(j,w,dis)=>{const x=juz(j);return`<button class="${w[j]?'on':''}" data-a="jz" data-v="${j}" aria-pressed="${!!w[j]}" ${dis?'disabled':''}><b>${w[j]?'✓ ':''}الجزء ${N(j)}</b><small>${x.l}</small><small>ص ${x.p}</small></button>`};
+function meView(){const t=now(),i=wi(date),w=week(date),n=Object.keys(w).length,fut=date>t,miss=fut?[]:R(0,Math.min(i,6)-1).filter(x=>plus(sat(date),x)>=ME0).flatMap(jz).filter(j=>!w[j]||w[j]===date),
+    cols=R(0,5).map(x=>({n:jz(x).filter(j=>w[j]).length,l:new Intl.DateTimeFormat('ar-EG',{weekday:'short'}).format(D(plus(sat(date),x)))}));
+  const q=S.me.q[date]||0,all=Object.values(S.me.q).reduce((a,b)=>a+b,0),pq=S.me.q[plus(date,-7)]||0;
+  return`<section class="kc me">${i===6?`<div style="text-align:center;padding-top:18px"><h2>الصلاة على النبي ﷺ</h2><p style="font-size:20px;margin-top:8px">اللهم صلِّ وسلِّم على نبينا محمد</p>${fut?'<p class="mut">لم يأتِ هذا اليوم بعد.</p>':`<button id="tap" class="er qt" data-a="q" data-v="1" aria-label="أضف مرة"><span id="qn">${N(q)}</span><small>اضغط بعد كل صلاة</small></button><div class="three"><button data-a="q" data-v="-1">إنقاص ${N(1)}</button><button data-a="q" data-v="10">زيادة ${N(10)}</button><button data-a="q" data-v="100">زيادة ${N(100)}</button></div><p class="mut" style="margin-top:12px">الجمعة الماضية: ${N(pq)}، والمجموع: <span id="qa">${N(all)}</span></p>`}</div>`
+    :`<div class="rh"><b>${jz(i).every(j=>w[j])?'✓ ':''}وردك: من الجزء ${N(i*5+1)} إلى ${N(i*5+5)}</b></div><div class="su">${jz(i).map(j=>jb(j,w,fut)).join('')}</div>${fut||jz(i).every(j=>w[j])?'':'<button class="lnk" data-a="jall">قرأت الخمسة كلها</button>'}`}
+  ${miss.length?`<div class="rh"><b>بقي من الأيام السابقة</b><span class="mut">إذا قرأت جزءًا منها اليوم فاضغط عليه</span></div><div class="su">${miss.map(j=>jb(j,w,false)).join('')}</div>`:''}
+  <div class="rh" style="margin-top:26px"><b>هذا الأسبوع: ${N(n)} من ${N(30)} جزءًا</b></div><div class="s1"><i style="width:${n/30*100}%"></i></div>${bars(cols,5)}<p class="mut" style="margin-top:10px">الختمات المكتملة: ${N(khatmat())}</p></section>`}
+const extraActs={
+  bal:v=>payBox(+v),pay:v=>{doPay(S.kids[v]);save();if($('d').open)payBox(+v);else render()},payall:()=>{S.kids.forEach(doPay);save();render()},
+  unpay:(v,g,t,b)=>{S.pay=S.pay.filter(p=>p.id!==v);save();if(b.dataset.s)payBox(+b.dataset.s);else render()},
+  rs:(v,g,t)=>{rs=t;render();scrollTo(0,0)},rspan:v=>{rspan=+v;render()},
+  jz:v=>{const j=+v,w=week(date);if(w[j])S.me.j[w[j]]=S.me.j[w[j]].filter(x=>x!==j);else(S.me.j[date]??=[]).push(j);save();render()},
+  jall:()=>{const w=week(date);jz(wi(date)).forEach(j=>{if(!w[j])(S.me.j[date]??=[]).push(j)});save();render()},
+  q:v=>{S.me.q[date]=Math.max(0,(S.me.q[date]||0)+ +v);save();$('qn').textContent=N(S.me.q[date]);$('qa').textContent=N(Object.values(S.me.q).reduce((a,b)=>a+b,0));try{navigator.vibrate?.(12)}catch{}}};
+const extraOk=(x,day)=>{const I=(n,b)=>Number.isInteger(n)&&n>=0&&n<=b;return x.pay.every(p=>I(p.n,1e6)&&day(p.date)&&Number.isFinite(p.at)&&/^k\d$/.test(p.kid)&&/^[a-z0-9]+$/.test(p.id))&&Object.entries(x.me.j).every(([d,l])=>day(d)&&l.every(j=>I(j,30)&&j))&&Object.entries(x.me.q).every(([d,n])=>day(d)&&I(n,1e7))&&x.kids.every(k=>k.av===undefined||AV.includes(k.av))};
