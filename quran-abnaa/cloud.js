@@ -18,10 +18,11 @@ async function sync(){clearTimeout(ct);if(!acc||cbusy)return;cbusy=true;const me
   try{if(me.d&&S.kids.length){const n=me.d,r=await rpc('qw_save',{u:me.u,a:me.a,d:await seal(S,me.k),r:me.r});if(acc!==me)return;
       if(r.error==='conflict'){cerr='يوجد سجل أحدث من هاتف آخر.';if(!$('d').open)conflict()}else if(r.error)cerr=CE[r.error]||CE.net;else{me.r=r.rev;me.at=Date.now();if(me.d===n)me.d=0;else ct=setTimeout(sync,4000);cerr='';me.p=1}}
     else{const r=await rpc('qw_load',{u:me.u,a:me.a,r:me.r});if(acc!==me)return;if(r.error)cerr=CE[r.error]||CE.net;else{if(r.data&&!me.d&&!$('d').open&&view!=='set'){take(await unseal(r.data,me.k));me.r=r.rev;render()}me.at=Date.now();cerr=''}}
-    if(me.p&&!cerr)await pubShare(me)
+    if(me.p&&!cerr)await pubShare(me);if(!cerr&&!me.p)await picsSync(me).catch(()=>{})
   }catch{cerr=CE.net}finally{cbusy=false;keepAcc();const c=$('cloud');if(c)c.innerHTML=cloudView()}}
 // صفحة الأبناء: نسخة للقراءة فقط برمز مستقل، دون وردك أنت ودون إمكانية التعديل
-let shK=null;async function pubShare(me){if(!S.sh){me.p=0;return}if(shK?.c!==S.sh)shK={c:S.sh,...await derive('share',S.sh)};const{me:_,sh,...x}=S,r=await rpc('qw_share_set',{u:me.u,a:me.a,i:shK.a,d:await seal(x,shK.k)});if(r.ok)me.p=0;else throw Error('net')}
+let shK=null;async function shKey(){if(shK?.c!==S.sh){const c=S.sh;shK={c,...await derive('share',c)}}return shK}
+async function pubShare(me){if(!S.sh){me.p=0;return}await shKey();const{me:_,sh,...x}=S,r=await rpc('qw_share_set',{u:me.u,a:me.a,i:shK.a,d:await seal(x,shK.k)});if(r.ok)me.p=0;else throw Error('net')}
 const code10=()=>{const A='23456789ABCDEFGHJKMNPQRSTUVWXYZ',o=[];while(o.length<10){const b=crypto.getRandomValues(new Uint8Array(1))[0];if(b<248)o.push(A[b%31])}return o.join('')};
 const kidsUrl=()=>location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'')+'abna.html#'+S.sh;
 const kidsView=()=>`<h2 style="margin-top:18px">صفحة الأبناء</h2><p class="mut">يرون فيها واجباتهم وتقدمهم ورصيدهم، ولا يستطيعون تعديل شيء.</p>${!acc?'<p class="mut">فعّل الحفظ على الإنترنت أولًا.</p>':!S.sh?'<button class="pri" data-a="sh1">إنشاء صفحة الأبناء</button>':`<p>الرمز: <b dir="ltr" style="font-size:22px;letter-spacing:.06em">${S.sh.slice(0,5)}-${S.sh.slice(5)}</b></p><button class="pri" data-a="shsend">إرسال الرابط للأبناء</button><div class="sg"><button data-a="sh1">رمز جديد</button><button data-a="sh0">إيقاف الصفحة</button></div><p class="mut">من معه الرابط يرى الصفحة. الرمز الجديد يلغي القديم.</p>`}`;
@@ -37,7 +38,7 @@ async function cloudSubmit(f){const m=f.dataset.m,u=$('cu').value.trim().toLower
     const r=await rpc('qw_load',{u,a,r:0});if(r.error)return say(CE[r.error]||CE.net);const x=await unseal(r.data,k),used=S.kids.length&&(Object.keys(S.rev).length||S.mem.length||S.more.length||S.pay.length);acc={u,a,k,r:r.rev,d:0,at:Date.now()};cerr='';
     if(x.kids.length&&used){acc.d=1;acc.r=-1;keepAcc();return conflict()}if(x.kids.length){take(x);view='day';date=now()}else acc.d=1;keepAcc();shut();render();if(acc.d)sync()
   }catch{say(CE.net)}}
-const cloudActs={sh1:()=>{S.sh=code10();save();cloudFresh();sync()},sh0:async()=>{const m=acc;S.sh='';save();cloudFresh();try{await rpc('qw_share_set',{u:m.u,a:m.a,i:'',d:null})}catch{}},
+const cloudActs={sh1:()=>{S.sh=code10();if(acc)acc.pp=1;save();cloudFresh();sync()},sh0:async()=>{const m=acc;S.sh='';save();cloudFresh();try{await rpc('qw_share_set',{u:m.u,a:m.a,i:'',d:null})}catch{}},
   shsend:async()=>{const text='صفحة واجبات القرآن: '+kidsUrl()+'\nالرمز: '+S.sh.slice(0,5)+'-'+S.sh.slice(5);try{if(navigator.share)return await navigator.share({text});await navigator.clipboard.writeText(text);box('<h2>نُسخ الرابط</h2><p>الصقه في رسالة لأبنائك.</p><button data-a="x">إغلاق</button>')}catch(e){if(e.name!=='AbortError')box(`<h2>انسخ الرابط</h2><textarea rows="5" readonly>${esc(text)}</textarea><button data-a="x">إغلاق</button>`)}},
   cform:v=>cform(v),csync:()=>{if(acc){acc.d=acc.d||1;sync()}},cout:()=>box('<h2>خروج من هذا الهاتف؟</h2><p>يبقى السجل في الهاتف وعلى الإنترنت، ويتوقف الحفظ التلقائي حتى تدخل من جديد.</p><button data-a="cout2">خروج</button><button data-a="x">إلغاء</button>'),cout2:()=>{acc=null;keepAcc();shut()},
   cwin:async v=>{try{const r=await rpc('qw_load',{u:acc.u,a:acc.a,r:0});if(r.error)throw 0;if(v==='net'){take(await unseal(r.data,acc.k));acc.d=0}else acc.d=acc.d||1;acc.r=r.rev;cerr='';keepAcc();view='day';date=now();shut();render();if(acc.d)sync()}catch{box(`<h2>لم يكتمل</h2><p>${CE.net}</p><button data-a="x">إغلاق</button>`)}}};
