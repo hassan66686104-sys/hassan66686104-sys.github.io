@@ -1,6 +1,6 @@
 'use strict';
-// ورد الأبناء: البيانات تُحفظ في هذا الهاتف فقط (localStorage)، ولا تُرسل إلى أي مكان.
-const KEY='quran-abnaa-v1',GOAL=70,REST=2; // REST: الثلاثاء إجازة للجميع
+// ورد الأبناء: البيانات تُحفظ في الهاتف (localStorage)، ونسخة مشفّرة على الإنترنت لمن فعّلها (cloud.js).
+const KIDS=!!window.KIDS_PAGE,KEY=KIDS?'quran-abnaa-kids-none':'quran-abnaa-v1',GOAL=70,REST=2; // REST: الثلاثاء إجازة للجميع
 const GR={4:'ممتاز',3:'جيد جدًا',2:'جيد',1:'يُعاد'};
 const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const N=x=>Number(x).toLocaleString('ar-EG',{useGrouping:false}),R=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
@@ -43,8 +43,8 @@ const ends=o=>o.pg?[]:R(o.a[0],o.b[0]).filter(s=>(s<o.b[0]||o.b[1]===cntA(s))&&g
 // يحوّل نسخ البيانات الأقدم إلى الشكل الحالي دون فقد السجل
 function upgrade(x){const all={from:1,to:114,n:4},pos=u=>u===58?AMMA:u*4;
   if(x.v!==2)x={mem:x.mem,kids:x.kids.map(k=>({...k,from:RUBS[(k.from-1)*8][0],to:endOf(k.to*8-1)[0],n:4,pos:pos(k.pos)})),rev:Object.fromEntries(Object.entries(x.rev).map(([d,o])=>[d,Object.fromEntries(Object.entries(o).map(([k,r])=>[k,{...portion(all,start(all,pos(r.u))),g:r.g}]))]))};
-  return{v:2,adj:x.adj||[],hol:x.hol||[],hs:x.hs||{},pay:x.pay||[],me:{j:x.me?.j||{},q:x.me?.q||{}},rev:x.rev,more:x.more||[],redo:x.redo||[],add:x.add||[],mem:x.mem.map(m=>({...m,d:m.d||(m.n?{[m.date]:m.n}:{})})),kids:x.kids.map(({pos,...k})=>k.o===1?k:{...k,o:1,at:[k.to,1],...(k.cur?.e?{cur:null}:{})}).map(k=>k.one===undefined?{...k,one:k.id==='k4'?1:0}:k)}} // o:1 = الترتيب من الناس إلى البقرة
-let memo={};let S={v:2,adj:[],hol:[],hs:{},pay:[],me:{j:{},q:{}},kids:[],rev:{},more:[],redo:[],add:[],mem:[]};try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.kids)S=upgrade(x)}catch{}
+  return{v:2,sh:x.sh||'',adj:x.adj||[],hol:x.hol||[],hs:x.hs||{},pay:x.pay||[],me:{j:x.me?.j||{},q:x.me?.q||{}},rev:x.rev,more:x.more||[],redo:x.redo||[],add:x.add||[],mem:x.mem.map(m=>({...m,d:m.d||(m.n?{[m.date]:m.n}:{})})),kids:x.kids.map(({pos,...k})=>k.o===1?k:{...k,o:1,at:[k.to,1],...(k.cur?.e?{cur:null}:{})}).map(k=>k.one===undefined?{...k,one:k.id==='k4'?1:0}:k)}} // o:1 = الترتيب من الناس إلى البقرة
+let memo={};let S={v:2,sh:'',adj:[],hol:[],hs:{},pay:[],me:{j:{},q:{}},kids:[],rev:{},more:[],redo:[],add:[],mem:[]};try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.kids)S=upgrade(x)}catch{}
 const save=()=>{memo={};try{localStorage.setItem(KEY,JSON.stringify(S));dirty()}catch{box('<h2>لم يُحفظ</h2><p>مساحة المتصفح ممتلئة أو التخزين موقوف.</p><button data-a="x">إغلاق</button>')}};
 // لكل ابن لونه، ويمكن تغييره من الإعدادات
 const COLORS=['أزرق','بنفسجي','وردي','برتقالي','أخضر','بني'],col=k=>k.color??Math.max(0,S.kids.indexOf(k)),cls=k=>'kc c'+col(k);
@@ -221,7 +221,7 @@ function cntUp(){$('tap').textContent=N(C.n);$('tap').style.setProperty('--p',C.
 // يتحقق من سلامة أي سجل قبل اعتماده
 function valid(y){const I=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b,ay=z=>I(z?.[0],1,114)&&I(z[1],1,cntA(z[0])),x=upgrade(y),day=d=>/^\d{4}-\d\d-\d\d$/.test(d),epk=x=>Object.entries(x).every(([g,n])=>I(+g,1,604)&&I(n,0,9999)),po=o=>ay(o.a)&&ay(o.b)&&I(o.p,1,604)&&I(o.q,1,604)&&(!o.c||I(o.c,1,240))&&(o.u===undefined||o.u===1)&&(o.bs===undefined||o.bs>0&&o.bs<2e4)&&(!o.e||ay(o.e))&&(!o.sk||o.sk.every(z=>I(z,1,114)))&&(!o.gs||Object.values(o.gs).every(g=>GR[g]))&&(!o.es||Object.values(o.es).every(n=>I(n,0,9999)))&&(!o.ep||Object.values(o.ep).every(epk))&&(!o.pg||I(o.pg,1,604)),
     ok=x.kids.length&&x.kids.every(k=>typeof k.name==='string'&&(k.color===undefined||I(k.color,0,5))&&/^k\d$/.test(k.id)&&I(k.from,1,114)&&I(k.to,k.from,114)&&I(k.n,1,8)&&k.o===1&&ay(k.at)&&(!k.cur||po(k.cur)))&&Object.values(x.rev).every(r=>Object.values(r).every(o=>po(o)&&GR[o.g]))&&x.more.every(m=>po(m)&&GR[m.g]&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.add.every(m=>po(m)&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.redo.every(m=>po(m)&&day(m.date)&&/^[a-z0-9-]+$/.test(m.id))&&x.mem.every(m=>(m.fx||GR[m.g])&&(m.e===undefined||I(m.e,0,9999))&&(!m.ep||epk(m.ep))&&(m.li===undefined||m.li>0&&m.li<9999)&&day(m.date)&&Object.values(m.d).every(n=>I(n,0,GOAL))&&SURAHS[m.s-1]&&/^[a-z0-9-]+$/.test(m.id)&&I(m.n,0,GOAL)&&(!m.p||I(m.p,1,604))&&(!m.r||m.r.every(z=>I(z,1,286))));
-    if(!ok||!extraOk(x,day)||!calOk(x,day))throw Error('bad');return x}
+    if(!ok||!/^([A-Z0-9]{10})?$/.test(x.sh)||!extraOk(x,day)||!calOk(x,day))throw Error('bad');return x}
 const act={...extraActs,...cloudActs,hol:()=>holBox(),unhol:v=>{S.hol=S.hol.filter(x=>x.id!==v);save();$('cal').innerHTML=calView()},
   day:v=>{date=plus(date,+v);render();scrollTo(0,0)},now:()=>{date=now();render()},view:v=>{if(v===view||!['day','sum','me'].includes(view))date=now();view=v;render();scrollTo(0,0)},who:v=>{who=+v;render()},x:shut,
   rev:v=>{if(date<=now())rateDue(v)},list:v=>{if(v!==undefined)L=S.kids[v];listBox(v===undefined?LT:0)},
@@ -264,6 +264,6 @@ document.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='cf')return cloudSubmit(e.target);if(e.target.id==='nf')return saveForm();if(e.target.id==='hf')return saveHol();if(e.target.id==='af')return saveAdj(e.target);
   const ks=R(0,3).map(i=>({...S.kids[i],id:S.kids[i]?.id||'',name:$('n'+i).value.trim()||S.kids[i]?.name||'',from:+$('a'+i).value,to:+$('b'+i).value,n:+$('q'+i).value,av:+$('v'+i).value,gr:$('g'+i).value,one:+$('o'+i).value,color:+document.querySelector(`[name=col${i}]:checked`).value,o:1,at:S.kids[i]?.at||[+$('b'+i).value,1]})).filter(k=>k.name);
   if(!ks.length)return $('n0').focus();ks.forEach(k=>{if(k.at[0]<k.from||k.at[0]>k.to)k.at=[k.to,1];if(k.cur&&(k.cur.a[0]<k.from||k.cur.b[0]>k.to))k.cur=null;if(!k.id)k.id='k'+R(1,9).find(n=>!ks.some(x=>x.id==='k'+n))});S.kids=ks;S.mem.forEach(m=>{const k=ks.find(k=>k.id===m.kid);if(k&&!m.fx&&m.date===now())m.av=k.av});save();navigator.storage?.persist?.().catch(()=>{});view='day';date=now();render();scrollTo(0,0)});
-let seen=now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&seen!==now()){if(date===seen)date=now();seen=now();if(['day','sum','me','rep'].includes(view)&&!$('d').open)render()}});
-render();if(acc)sync();
-if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+let seen=now();document.addEventListener('visibilitychange',()=>{if(!KIDS&&!document.hidden&&seen!==now()){if(date===seen)date=now();seen=now();if(['day','sum','me','rep'].includes(view)&&!$('d').open)render()}});
+if(!KIDS){render();if(acc)sync()}
+if(!KIDS&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
