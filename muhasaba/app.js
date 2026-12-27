@@ -139,6 +139,7 @@ function streak(){
 function daysTracked(){ return Object.keys(state.days).filter(k=>score(k)!==null).length; }
 
 /* ---------- prayer times ---------- */
+const timeFail={};
 async function fetchTimes(k){
   if(state.times[k]) return state.times[k];
   const c = state.settings.city, d = parseKey(k);
@@ -152,9 +153,11 @@ async function fetchTimes(k){
     const cut = v => String(v).slice(0,5);
     state.times[k] = { fajr:cut(t.Fajr), sunrise:cut(t.Sunrise), dhuhr:cut(t.Dhuhr),
       asr:cut(t.Asr), maghrib:cut(t.Maghrib), isha:cut(t.Isha) };
+    delete timeFail[k];
     save();
     return state.times[k];
   }catch(e){
+    timeFail[k]=true;
     return state.times[k] || null;
   }
 }
@@ -245,7 +248,7 @@ function renderHeader(){
       '</div>'+
     '</div>'+
     '<div class="streakbar">'+
-      '<span class="chip gold">سلسلة '+st+' '+(st===1?'يوم':'أيام')+'</span>'+
+      '<span class="chip gold">سلسلة '+st+' '+(st===1?'يوم':st===2?'يومان':st<=10?'أيام':'يومًا')+'</span>'+
       '<span class="chip">'+daysTracked()+' يوم مُسجَّل</span>'+
       (nr? '<span class="chip">التالي: '+nr.label+' '+fmt12(nr.time)+'</span>' : '<span class="chip">انتهت تذكيرات اليوم</span>')+
     '</div>';
@@ -260,7 +263,7 @@ function rowTick(o){
 }
 function viewToday(){
   const k=todayKey(), d=day(k), t=timesFor(k);
-  const hasNet = !!state.times[k];
+  const hasNet = !!state.times[k] && !timeFail[k];
   const pct=score(k)||0;
   const np = PRAYERS.filter(p=>toMin(t[p.k])>nowMin())[0];
   const jh=hijriParts(addDays(new Date(),1));
@@ -272,11 +275,11 @@ function viewToday(){
   h+='<div class="card"><div class="card-head"><h2>مواقيت الصلاة</h2>'+
      '<span class="cnt">'+state.settings.city.n+'</span></div>'+
      '<div class="times">';
-  PRAYERS.forEach(p=>{
-    const cls = (np && np.k===p.k) ? ' next' : (toMin(t[p.k])<=nowMin()?' past':'');
+  const strip=[{k:'fajr',n:'الفجر'},{k:'sunrise',n:'الشروق'},{k:'dhuhr',n:'الظهر'},{k:'asr',n:'العصر'},{k:'maghrib',n:'المغرب'},{k:'isha',n:'العشاء'}];
+  strip.forEach(p=>{
+    const cls = (np && np.k===p.k) ? ' next' : '';
     h+='<div class="tpill'+cls+'"><b>'+p.n+'</b><span>'+fmt12(t[p.k])+'</span></div>';
   });
-  h+='<div class="tpill"><b>الشروق</b><span>'+fmt12(t.sunrise)+'</span></div>';
   h+='</div>';
   if(np){
     const left=toMin(t[np.k])-nowMin();
@@ -590,7 +593,7 @@ document.addEventListener('click', e=>{
   }
   else if(t==='askperm'){
     if(!window.Notification){ toast('هذا المتصفح لا يدعم التنبيهات'); return; }
-    Notification.requestPermission().then(()=>render());
+    try{ Notification.requestPermission().then(()=>render()).catch(()=>render()); }catch(e){ toast('لا يمكن طلب الإذن من هنا — ثبّت الموقع على الشاشة أولًا'); }
   }
   else if(t==='ics1'){ downloadICS('tadhkirat-ibadat', icsIbadat()); }
   else if(t==='ics2'){ icsPrayers().then(txt=>downloadICS('mawaqit-salah', txt)); }
