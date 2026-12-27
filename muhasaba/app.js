@@ -194,6 +194,7 @@ function day(k){
 function hasData(k){ return !!state.days[k]; }
 
 /* ---------- خطة الختمة: السبت ١-٥ … الخميس ٢٦-٣٠، والجمعة للصلاة على النبي ---------- */
+function rngStr(a,b){ return String.fromCharCode(0x2066)+a+'–'+b+String.fromCharCode(0x2069); }
 function quranPlan(d){
   const map = {6:0, 0:1, 1:2, 2:3, 3:4, 4:5, 5:-1};
   const idx = map[d.getDay()];
@@ -264,7 +265,7 @@ function schedule(k){
   out.push({key:'morning', label:'أذكار الصباح', group:'adhkar', time:plusMin(t.fajr, R.morning.off), on:R.morning.on, hint:'بعد الفجر بـ'+R.morning.off+' د'});
   out.push({key:'duha', label:'صلاة الضحى', group:'nawafil', time:plusMin(t.sunrise, R.duha.off), on:R.duha.on, hint:'بعد الشروق بـ'+R.duha.off+' د'});
   const pl=quranPlan(parseKey(k));
-  out.push({key:'quran', label: pl? ('ورد القرآن — الجزء '+pl.start+'–'+pl.end) : 'الصلاة على النبي ﷺ', group:'quran', time:R.quran.at, on:R.quran.on, hint:'وقت ثابت'});
+  out.push({key:'quran', label: pl? ('ورد القرآن — الجزء '+rngStr(pl.start,pl.end)) : 'الصلاة على النبي ﷺ', group:'quran', time:R.quran.at, on:R.quran.on, hint:'وقت ثابت'});
   out.push({key:'tafsir', label:'ربع تفسير', group:'quran', time:R.tafsir.at, on:R.tafsir.on, hint:'وقت ثابت'});
   out.push({key:'lecture', label:'سماع محاضرة', group:'quran', time:R.lecture.at, on:R.lecture.on, hint:'وقت ثابت'});
   out.push({key:'evening', label:'أذكار المساء', group:'adhkar', time:plusMin(t.asr, R.evening.off), on:R.evening.on, hint:'بعد العصر بـ'+R.evening.off+' د'});
@@ -432,7 +433,7 @@ function viewToday(){
   h+='<div class="card"><div class="card-head"><h2>القرآن والعلم</h2></div><div class="card-body">';
   h+='<div class="row'+(qOn?' done':'')+'">'+
      '<button class="tick'+(qOn?' on':'')+'" data-t="'+(qIsQuran?'qtick':'item')+'"'+(qIsQuran?'':' data-k="salawat"')+'>✓</button>'+
-     '<div class="lbl"><b>'+(qIsQuran?'ورد القرآن':'الصلاة على النبي ﷺ')+'</b><small>'+(qIsQuran?('ورد اليوم: الجزء '+plan.start+'–'+plan.end):'الجمعة للصلاة على النبي، والختمة تنتهي الخميس')+'</small></div>'+
+     '<div class="lbl"><b>'+(qIsQuran?'ورد القرآن':'الصلاة على النبي ﷺ')+'</b><small>'+(qIsQuran?('ورد اليوم: الجزء '+rngStr(plan.start,plan.end)):'الجمعة للصلاة على النبي، والختمة تنتهي الخميس')+'</small></div>'+
      (qIsQuran? '<div class="stepper"><button data-t="qminus">−</button><span class="n" dir="ltr">'+qn+' / '+qt+'</span><button data-t="qplus">+</button></div>' : '')+'</div>';
   h+=rowTick({t:'item',k:'tafsir',label:'ربع تفسير',sub:'قراءة ربع مع التفسير',on:!!d.tafsir});
   h+=rowTick({t:'item',k:'lecture',label:'سماع محاضرة',sub:'محاضرة أو درس مسموع',on:!!d.lecture});
