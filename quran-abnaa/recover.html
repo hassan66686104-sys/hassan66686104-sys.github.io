@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>استرجاع السجل</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c3fa0">
+<link rel="stylesheet" href="style.css?v=43">
+<style>
+  .rc{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+  .rc h1{font-size:22px;margin:14px 0 6px}
+  .rc p{font-size:15px;line-height:1.7}
+  .rc .cd{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .rc input[type=text]{flex:1;text-align:center;letter-spacing:.18em;font-size:20px;font-weight:600;direction:ltr}
+  .rc .row{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px}
+  .rc .ok{color:var(--grn);font-weight:600}
+  .rc .bad{color:var(--fix);font-weight:600}
+  .rc ul{padding-inline-start:20px}
+</style></head><body>
+<div class="rc">
+  <h1>استرجاع السجل من رموز الأبناء</h1>
+  <p class="mut">اكتب رمز كل ابن (المكتوب في صفحته أو في الرسالة اللي أرسلتها له، مثل <b dir="ltr">39PQ-QH9R</b>). يُسترجع كل ابن عنده رمز، والباقي يُضاف لاحقًا بنفس الطريقة.</p>
+  <p class="mut">الرمز يُستخدم في هذا الجهاز فقط لفتح نسخة ابنك المشفّرة، وما ينرسل ولا ينحفظ في أي مكان.</p>
+  <div id="rows"></div>
+  <button class="add" id="more" type="button" style="margin-top:10px">+ رمز ابن آخر</button>
+  <p id="msg" class="bad" role="alert"></p>
+  <button class="pri" id="go" style="margin-top:14px">استرجاع</button>
+  <div id="out" style="margin-top:16px"></div>
+</div>
+<script>
+'use strict';
+const SBURL='https://pqkaotqtwdaoolbjzpyk.supabase.co/rest/v1/rpc/';
+const SK='sb_publishable_6TUp8IMl-Br4lmWOxZ-JHQ_hVFHr85v';
+const KEY='quran-abnaa-v1';
+const $=s=>document.querySelector(s);
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const un64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function rpc(f,body){
+  const r=await fetch(SBURL+f,{method:'POST',headers:{apikey:SK,'content-type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw Error('net');
+  return r.json();
+}
+async function derive(u,p){
+  const e=new TextEncoder();
+  const k=await crypto.subtle.importKey('raw',e.encode(p.normalize('NFKC')),'PBKDF2',false,['deriveBits']);
+  const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('quran-abnaa|'+u),iterations:310000},k,512));
+  return {a:[...b.subarray(0,32)].map(x=>x.toString(16).padStart(2,'0')).join(''),k:b64(b.subarray(32))};
+}
+const pipe=async(u,s)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+const aes=k=>crypto.subtle.importKey('raw',un64(k),'AES-GCM',false,['decrypt']);
+async function unseal(t,k){
+  const[g,iv,d]=t.split('.');
+  let u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(iv)},await aes(k),un64(d)));
+  if(g==='g')u=await pipe(u,new DecompressionStream('gzip'));
+  return JSON.parse(new TextDecoder().decode(u));
+}
+function mergeBlobs(list){
+  const out={v:2,kids:[],mem:[],rev:{},more:[],redo:[],add:[],pay:[],adj:[],hol:[],hs:{},me:{j:{},q:{}}};
+  list.sort((a,b)=>(a.blob.kids[0].color??0)-(b.blob.kids[0].color??0));
+  const holIds=new Set();
+  for(const {code,blob} of list){
+    out.kids.push(Object.assign({},blob.kids[0],{sh:code}));
+    ['mem','more','redo','add','pay','adj'].forEach(f=>out[f].push(...(blob[f]||[])));
+    (blob.hol||[]).forEach(h=>{if(!holIds.has(h.id)){holIds.add(h.id);out.hol.push(h)}});
+    Object.assign(out.hs,blob.hs||{});
+    Object.entries(blob.rev||{}).forEach(([d,o])=>{out.rev[d]=out.rev[d]||{};Object.assign(out.rev[d],o)});
+  }
+  return out;
+}
+const norm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function addRow(v){
+  const d=document.createElement('div');
+  d.className='cd';
+  d.innerHTML='<input type="text" inputmode="latin" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" dir="ltr"><button class="add" type="button">حذف</button>';
+  d.querySelector('input').value=v||'';
+  d.querySelector('button').onclick=()=>d.remove();
+  $('#rows').appendChild(d);
+}
+$('#more').onclick=()=>addRow('');
+addRow('');addRow('');
+$('#go').onclick=async()=>{
+  const codes=[...document.querySelectorAll('#rows input')].map(i=>norm(i.value)).filter(Boolean);
+  $('#out').innerHTML='';$('#msg').textContent='';
+  if(!codes.length){$('#msg').textContent='اكتب رمزًا واحدًا على الأقل.';return}
+  $('#go').disabled=true;$('#go').textContent='جاري الاسترجاع…';
+  const got=[],bad=[];
+  for(const code of codes){
+    try{
+      const s=await derive('share',code);
+      const r=await rpc('qw_kid_get',{i:s.a,h:0});
+      if(!r||!r.data){bad.push(code);continue}
+      const blob=await unseal(r.data,s.k);
+      if(!blob||!blob.kids||!blob.kids[0]){bad.push(code);continue}
+      got.push({code,blob});
+    }catch(e){bad.push(code)}
+  }
+  if(!got.length){
+    $('#msg').textContent='ما قدرت أسترجع أي ابن. تأكد من الرموز (٨ حروف أو أرقام) ومن الإنترنت.';
+    $('#go').disabled=false;$('#go').textContent='استرجاع';return;
+  }
+  const S=mergeBlobs(got);
+  const prev=localStorage.getItem(KEY);
+  let hadData=false;
+  try{const p=JSON.parse(prev);hadData=!!(p&&p.kids&&p.kids.length)}catch(e){}
+  localStorage.setItem(KEY,JSON.stringify(S));
+  const names=S.kids.map(k=>'<li><b>'+k.name+'</b> — جديد '+S.mem.filter(m=>m.kid===k.id&&!m.us).length+'، تثبيت '+S.mem.filter(m=>m.kid===k.id&&m.us).length+'، أيام مراجعة '+Object.keys(S.rev).filter(d=>S.rev[d][k.id]).length+'</li>').join('');
+  $('#out').innerHTML='<div class="row"><p class="ok">تم استرجاع '+S.kids.length+' ابن</p><ul>'+names+'</ul>'+
+    (bad.length?'<p class="bad">رموز ما انفتحت: '+bad.join('، ')+'</p>':'')+
+    (hadData?'<p class="mut">حلّ هذا السجل محل السجل اللي كان في هذا الجهاز.</p>':'')+
+    '<p class="mut">افتح التطبيق من أيقونته في الشاشة الرئيسية، وستجد السجل والأبناء كما كانوا.</p>'+
+    '<a class="pri" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">افتح التطبيق</a></div>';
+  $('#go').disabled=false;$('#go').textContent='استرجاع مرة أخرى';
+};
+</script></body></html>
