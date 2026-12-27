@@ -218,7 +218,7 @@ const k0=k=>{if(!begun(k))k.cur=due(k)};
 // ---- الإسناد التلقائي أول اليوم: مراجعة وتثبيت بلا اختيار من الأب ----
 // أعلى سورة محفوظة للابن: منها يبدأ التثبيت ويتابع وحده بعدها
 const memTop=k=>{const l=S.mem.filter(m=>m.kid===k.id&&!m.fx);return l.length?Math.max(...l.map(m=>m.us?m.us[0][0]:m.s)):0};
-function autoAssign(){let ch=0;
+function autoAssign(){if(KIDS)return;let ch=0;
   S.kids.forEach(k=>{if(k.ty)return;
     if(!k.fresh&&!begun(k)&&k.from>1){k0(k);ch=1}
     if(!k.fp&&fqOf(k)){const t=memTop(k);if(t>1){k.fp=[t,1];ch=1}}});
