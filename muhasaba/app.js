@@ -136,7 +136,7 @@ function streak(){
   }
   return n;
 }
-function daysTracked(){ return Object.keys(state.days).filter(k=>score(k)!==null).length; }
+function daysTracked(){ return Object.keys(state.days).filter(k=>{ const s=score(k); return s!==null && s>0; }).length; }
 
 /* ---------- prayer times ---------- */
 const timeFail={};
@@ -248,7 +248,7 @@ function renderHeader(){
       '</div>'+
     '</div>'+
     '<div class="streakbar">'+
-      '<span class="chip gold">سلسلة '+st+' '+(st===1?'يوم':st===2?'يومان':st<=10?'أيام':'يومًا')+'</span>'+
+      '<span class="chip gold">'+(st===0?'لا سلسلة بعد':'سلسلة '+st+' '+(st===1?'يوم':st===2?'يومان':st<=10?'أيام':'يومًا'))+'</span>'+
       '<span class="chip">'+daysTracked()+' يوم مُسجَّل</span>'+
       (nr? '<span class="chip">التالي: '+nr.label+' '+fmt12(nr.time)+'</span>' : '<span class="chip">انتهت تذكيرات اليوم</span>')+
     '</div>';
