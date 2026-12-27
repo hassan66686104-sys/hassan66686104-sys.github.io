@@ -180,7 +180,7 @@ function newDay(){
   return { fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0, jam:{},
     s_fajr:0,s_dhuhr_pre:0,s_dhuhr_post:0,s_maghrib:0,s_isha:0,witr:0,
     morning:0,evening:0,sleep:0, duha:0, qiyam:0, fast:0, fastSkip:0,
-    qpages:0, tafsir:0, lecture:0, tak:{} };
+    qpages:0, tafsir:0, lecture:0, salawat:0, tak:{} };
 }
 function day(k){
   if(!state.days[k]) state.days[k] = newDay();
@@ -193,6 +193,15 @@ function day(k){
 }
 function hasData(k){ return !!state.days[k]; }
 
+/* ---------- خطة الختمة: السبت ١-٥ … الخميس ٢٦-٣٠، والجمعة للصلاة على النبي ---------- */
+function quranPlan(d){
+  const map = {6:0, 0:1, 1:2, 2:3, 3:4, 4:5, 5:-1};
+  const idx = map[d.getDay()];
+  if(idx < 0) return null;
+  const t = state.settings.quranTarget || 5;
+  return { idx: idx, start: idx*t+1, end: idx*t+t };
+}
+
 /* ---------- scoring ---------- */
 function score(k){
   if(!state.days[k]) return null;
@@ -204,7 +213,10 @@ function score(k){
   tot+=5; if(d.qiyam) got+=5;
   (state.settings.custom||[]).forEach(c=>{ tot+=5; if(d['c_'+c.id]) got+=5; });
   if(!d.fastSkip){ tot+=5; if(d.fast) got+=5; }
-  tot+=10; if((d.qpages||0) >= state.settings.quranTarget) got+=10;
+  const plan = quranPlan(parseKey(k));
+  tot+=10;
+  if(plan){ if((d.qpages||0) >= (state.settings.quranTarget||5)) got+=10; }
+  else { if(d.salawat) got+=10; }
   tot+=5; if(d.tafsir) got+=5;
   tot+=5; if(d.lecture) got+=5;
   return tot? Math.round(got/tot*100) : 0;
@@ -251,7 +263,8 @@ function schedule(k){
   const t = timesFor(k), R = state.settings.reminders, out=[];
   out.push({key:'morning', label:'أذكار الصباح', group:'adhkar', time:plusMin(t.fajr, R.morning.off), on:R.morning.on, hint:'بعد الفجر بـ'+R.morning.off+' د'});
   out.push({key:'duha', label:'صلاة الضحى', group:'nawafil', time:plusMin(t.sunrise, R.duha.off), on:R.duha.on, hint:'بعد الشروق بـ'+R.duha.off+' د'});
-  out.push({key:'quran', label:'ورد القرآن', group:'quran', time:R.quran.at, on:R.quran.on, hint:'وقت ثابت'});
+  const pl=quranPlan(parseKey(k));
+  out.push({key:'quran', label: pl? ('ورد القرآن — الجزء '+pl.start+'–'+pl.end) : 'الصلاة على النبي ﷺ', group:'quran', time:R.quran.at, on:R.quran.on, hint:'وقت ثابت'});
   out.push({key:'tafsir', label:'ربع تفسير', group:'quran', time:R.tafsir.at, on:R.tafsir.on, hint:'وقت ثابت'});
   out.push({key:'lecture', label:'سماع محاضرة', group:'quran', time:R.lecture.at, on:R.lecture.on, hint:'وقت ثابت'});
   out.push({key:'evening', label:'أذكار المساء', group:'adhkar', time:plusMin(t.asr, R.evening.off), on:R.evening.on, hint:'بعد العصر بـ'+R.evening.off+' د'});
@@ -412,14 +425,18 @@ function viewToday(){
   h+='</div></div>';
 
   /* quran + knowledge */
-  const qn=d.qpages||0, qt=state.settings.quranTarget, qDone=qn>=qt;
+  const qn=d.qpages||0, qt=state.settings.quranTarget||5, qDone=qn>=qt;
+  const plan=quranPlan(new Date());
+  const qIsQuran = !!plan;
+  const qOn = qIsQuran ? qDone : !!d.salawat;
   h+='<div class="card"><div class="card-head"><h2>القرآن والعلم</h2></div><div class="card-body">';
-  h+='<div class="row'+(qDone?' done':'')+'">'+
-     '<button class="tick'+(qDone?' on':'')+'" data-t="qtick">✓</button>'+
-     '<div class="lbl"><b>ورد القرآن</b><small>الهدف '+qt+' '+(qt===1?'جزء':'أجزاء')+' يوميًا</small></div>'+
-     '<div class="stepper"><button data-t="qminus">−</button><span class="n">'+qn+' / '+qt+'</span><button data-t="qplus">+</button></div></div>';
+  h+='<div class="row'+(qOn?' done':'')+'">'+
+     '<button class="tick'+(qOn?' on':'')+'" data-t="'+(qIsQuran?'qtick':'item')+'"'+(qIsQuran?'':' data-k="salawat"')+'>✓</button>'+
+     '<div class="lbl"><b>'+(qIsQuran?'ورد القرآن':'الصلاة على النبي ﷺ')+'</b><small>'+(qIsQuran?('ورد اليوم: الجزء '+plan.start+'–'+plan.end):'الجمعة للصلاة على النبي، والختمة تنتهي الخميس')+'</small></div>'+
+     (qIsQuran? '<div class="stepper"><button data-t="qminus">−</button><span class="n" dir="ltr">'+qn+' / '+qt+'</span><button data-t="qplus">+</button></div>' : '')+'</div>';
   h+=rowTick({t:'item',k:'tafsir',label:'ربع تفسير',sub:'قراءة ربع مع التفسير',on:!!d.tafsir});
   h+=rowTick({t:'item',k:'lecture',label:'سماع محاضرة',sub:'محاضرة أو درس مسموع',on:!!d.lecture});
+  if(plan) h+='<div class="note">الختمة: السبت ١–٥، الأحد ٦–١٠، الاثنين ١١–١٥، الثلاثاء ١٦–٢٠، الأربعاء ٢١–٢٥، الخميس ٢٦–٣٠، والجمعة للصلاة على النبي ﷺ.</div>';
   h+=quoteLine('quran');
   h+='</div></div>';
 
@@ -453,13 +470,14 @@ function itemList(){
     {k:'duha',n:'صلاة الضحى',w:'نافلة'},{k:'qiyam',n:'قيام الليل',w:'نافلة'},{k:'fast',n:'الصيام',w:'صيام'},
     ...(state.settings.custom||[]).map(c=>({k:'c_'+c.id,n:c.name,w:'إضافة'})),
     {k:'quran',n:'ورد القرآن',w:'قرآن'},{k:'tafsir',n:'ربع تفسير',w:'علم'},{k:'lecture',n:'محاضرة',w:'علم'},
-    {k:'tak',n:'تكبيرة الإحرام',w:'صلاة'}
+    {k:'tak',n:'تكبيرة الإحرام',w:'صلاة'},{k:'salawat',n:'الصلاة على النبي (الجمعة)',w:'ذكر'}
   ];
 }
 function itemDone(k,key){
   const d=state.days[key]; if(!d) return false;
   if(k==='quran') return (d.qpages||0)>=state.settings.quranTarget;
   if(k==='tak') return !!(d.tak && Object.keys(d.tak).some(x=>d.tak[x]));
+  if(k==='salawat') return !!d.salawat;
   return !!d[k];
 }
 function itemStats(keys){
@@ -468,6 +486,9 @@ function itemStats(keys){
     keys.forEach(k=>{
       if(!state.days[k]) return;
       if(it.k==='fast' && state.days[k].fastSkip) return;
+      const pl=quranPlan(parseKey(k));
+      if(it.k==='quran' && !pl) return;
+      if(it.k==='salawat' && pl) return;
       den++; if(itemDone(it.k,k)) n++;
     });
     return {n:it.n, c:n, den:den};
@@ -675,7 +696,7 @@ function viewSettings(){
   h+='<div class="set"><div class="lbl"><b>الاسم</b><small>يظهر في الأعلى</small></div><input type="text" data-s="name" value="'+(s.name||'').replace(/"/g,'&quot;')+'" placeholder="اسمك"></div>';
   h+='<div class="set"><div class="lbl"><b>المدينة</b><small>لمواقيت الصلاة</small></div><select data-s="city">'+
      CITIES.map(c=>'<option value="'+c.n+'"'+(s.city.n===c.n?' selected':'')+'>'+c.n+'</option>').join('')+'</select></div>';
-  h+='<div class="set"><div class="lbl"><b>هدف ورد القرآن</b><small>عدد الأجزاء يوميًا</small></div><input type="number" min="1" max="30" data-s="quranTarget" value="'+s.quranTarget+'"></div>';
+  h+='<div class="set"><div class="lbl"><b>ورد القرآن يوميًا</b><small>الختمة من السبت إلى الخميس، والجمعة للصلاة على النبي</small></div><input type="number" min="1" max="30" data-s="quranTarget" value="'+s.quranTarget+'"></div>';
   h+='</div></div>';
 
   h+='<div class="card"><div class="card-head"><h2>التذكيرات</h2></div><div class="card-body">';
@@ -742,8 +763,8 @@ document.addEventListener('click', e=>{
   if(t==='item'){ const d=D(); d[k]=d[k]?0:1; if(k==='fast'&&d[k]) d.fastSkip=0; save(); render(); }
   else if(t==='tak'){ const d=D(); d.tak=d.tak||{}; d.tak[k]=d.tak[k]?0:1; if(d.tak[k]){ d[k]=1; } save(); render(); }
   else if(t==='jam'){ const d=D(); if(!d[k]){ d[k]=1; d.jam[k]=1; } else { d.jam[k]=d.jam[k]?0:1; } save(); render(); }
-  else if(t==='qtick'){ const d=D(); d.qpages=(d.qpages||0)>=state.settings.quranTarget?0:state.settings.quranTarget; save(); render(); }
-  else if(t==='qplus'){ const d=D(); d.qpages=clamp((d.qpages||0)+1,0,30); save(); render(); }
+  else if(t==='qtick'){ const d=D(); d.qpages=(d.qpages||0)>=(state.settings.quranTarget||5)?0:(state.settings.quranTarget||5); save(); render(); }
+  else if(t==='qplus'){ const d=D(); d.qpages=clamp((d.qpages||0)+1,0,state.settings.quranTarget||5); save(); render(); }
   else if(t==='qminus'){ const d=D(); d.qpages=clamp((d.qpages||0)-1,0,60); save(); render(); }
   else if(t==='addcustom'){
     const name=prompt('اسم الأمر الذي تريد متابعته:');
