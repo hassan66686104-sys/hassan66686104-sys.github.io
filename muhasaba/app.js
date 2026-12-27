@@ -28,6 +28,75 @@ const CITIES = [
   {n:'دخان', lat:25.4167, lon:50.7833}
 ];
 
+
+/* ---------- أحاديث وأقوال (مصادرها مذكورة) ---------- */
+const QUOTES = {
+  prayers: [
+    {t:'مَن صلّى الصبحَ فهو في ذمّةِ الله', s:'رواه مسلم'},
+    {t:'مَن صلّى البَردَينِ دخلَ الجنّة', s:'متفق عليه'},
+    {t:'أقربُ ما يكونُ العبدُ من ربّه وهو ساجد', s:'رواه مسلم'},
+    {t:'الصلواتُ الخمسُ، والجمعةُ إلى الجمعةِ، كفّارةٌ لما بينهنّ ما لم تُغْشَ الكبائر', s:'رواه مسلم'}
+  ],
+  sunan: [
+    {t:'مَن صلّى اثنتَي عشرةَ ركعةً في يومٍ وليلةٍ بُنيَ له بيتٌ في الجنّة', s:'رواه مسلم'},
+    {t:'ركعتا الفجرِ خيرٌ من الدنيا وما فيها', s:'رواه مسلم'},
+    {t:'بين كل أذانينِ صلاة، بين كل أذانينِ صلاة — ثم قال في الثالثة: لمن شاء', s:'متفق عليه'}
+  ],
+  adhkar: [
+    {t:'مَن قال: سبحان الله وبحمده، في يومٍ مئةَ مرة، حُطّت خطاياه وإن كانت مثل زبد البحر', s:'متفق عليه'},
+    {t:'كلمتانِ خفيفتانِ على اللسان، ثقيلتانِ في الميزان، حبيبتانِ إلى الرحمن: سبحان الله وبحمده، سبحان الله العظيم', s:'متفق عليه'},
+    {t:'مَن قال: لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، في يومٍ مئةَ مرة، كانت له عدلَ عشرِ رقاب', s:'متفق عليه'},
+    {t:'إذا أخذتَ مضجعَك فتوضّأ وضوءَك للصلاة ثم اضطجع على شقّك الأيمن', s:'متفق عليه'}
+  ],
+  nawafil: [
+    {t:'أوصاني خليلي بثلاث: صيام ثلاثة أيام من كل شهر، وركعتي الضحى، وأن أوتر قبل أن أنام', s:'متفق عليه'},
+    {t:'مَن صام يومًا في سبيل الله بعّد الله وجهه عن النار سبعين خريفًا', s:'متفق عليه'},
+    {t:'صلاةُ الأوّابين حين تَرمَضُ الفِصال', s:'رواه مسلم'}
+  ],
+  quran: [
+    {t:'مَن قرأ حرفًا من كتاب الله فله به حسنة', s:'رواه الترمذي'},
+    {t:'خيركم من تعلّم القرآن وعلّمه', s:'رواه البخاري'},
+    {t:'مَن سلك طريقًا يبتغي فيه علمًا سهّل الله له طريقًا إلى الجنة', s:'رواه مسلم'},
+    {t:'ما اجتمع قومٌ في بيتٍ من بيوت الله يتلون كتاب الله ويتدارسونه بينهم إلا نزلت عليهم السكينة', s:'رواه مسلم'}
+  ],
+  qiyam: [
+    {t:'كان النبي ﷺ يقوم من الليل حتى تتفطّر قدماه', s:'متفق عليه'},
+    {t:'أفضلُ الصلاةِ بعد المكتوبةِ صلاةُ الليل', s:'رواه مسلم'},
+    {t:'مَن قام بعشرِ آياتٍ لم يُكتب من الغافلين', s:'رواه أبو داود'}
+  ],
+  custom: [
+    {t:'أحبُّ الأعمالِ إلى الله أدومُها وإن قلّ', s:'متفق عليه'},
+    {t:'بادروا بالأعمال الصالحة', s:'رواه مسلم'},
+    {t:'اتقِ الله حيثما كنت، وأتبع السيئةَ الحسنةَ تمحُها، وخالقِ الناسَ بخلقٍ حسن', s:'رواه الترمذي'}
+  ]
+};
+function quoteFor(group){
+  const list = QUOTES[group] || QUOTES.custom;
+  const d = new Date();
+  const idx = (d.getFullYear()*372 + d.getMonth()*31 + d.getDate()) % list.length;
+  return list[idx];
+}
+let AUDIO = {};
+function quoteIdx(group){
+  const list = QUOTES[group] || QUOTES.custom;
+  const d = new Date();
+  return (d.getFullYear()*372 + d.getMonth()*31 + d.getDate()) % list.length;
+}
+function audioSrc(group){
+  const i = quoteIdx(group);
+  const have = AUDIO[group] || [];
+  return have.indexOf(i)>=0 ? 'sawt/'+group+'-'+i+'.mp3' : null;
+}
+function quoteLine(group){
+  const q = quoteFor(group);
+  const src = audioSrc(group);
+  return '<div class="quote">«'+q.t+'» <span>'+q.s+'</span>'+
+    (src? ' <button class="pill" data-t="play" data-v="'+src+'">اسمع الفضل</button>' : '')+'</div>';
+}
+function loadAudio(){
+  fetch('sawt/manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{ AUDIO=j||{}; render(); }).catch(()=>{});
+}
+
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2,'0');
@@ -61,6 +130,7 @@ function defaultState(){
       name: '',
       city: {n:'الدوحة', lat:25.2854, lon:51.5310},
       quranTarget: 4,
+      custom: [],
       reminders: {
         enabled: true,
         morning:{on:true, off:30},
@@ -88,6 +158,7 @@ function load(){
       state.settings = Object.assign(d.settings, s.settings||{});
       state.settings.reminders = Object.assign(d.settings.reminders, (s.settings||{}).reminders||{});
       state.settings.city = Object.assign({}, d.settings.city, (s.settings||{}).city||{});
+      if(!Array.isArray(state.settings.custom)) state.settings.custom=[];
       ['days','times','ac','notified'].forEach(k=>{ if(!state[k]||typeof state[k]!=='object') state[k]={}; });
     }
   }catch(e){ console.warn('load failed', e); }
@@ -99,7 +170,7 @@ function save(){
 function newDay(){
   return { fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0, jam:{},
     s_fajr:0,s_dhuhr_pre:0,s_dhuhr_post:0,s_maghrib:0,s_isha:0,witr:0,
-    morning:0,evening:0,sleep:0, duha:0, fast:0, fastSkip:0,
+    morning:0,evening:0,sleep:0, duha:0, qiyam:0, fast:0, fastSkip:0,
     qpages:0, tafsir:0, lecture:0 };
 }
 function day(k){
@@ -120,6 +191,8 @@ function score(k){
   SUNAN.forEach(s=>{ tot+=2.5; if(d[s.k]) got+=2.5; });
   ['morning','evening','sleep'].forEach(a=>{ tot+=5; if(d[a]) got+=5; });
   tot+=5; if(d.duha) got+=5;
+  tot+=5; if(d.qiyam) got+=5;
+  (state.settings.custom||[]).forEach(c=>{ tot+=5; if(d['c_'+c.id]) got+=5; });
   if(!d.fastSkip){ tot+=5; if(d.fast) got+=5; }
   tot+=10; if((d.qpages||0) >= state.settings.quranTarget) got+=10;
   tot+=5; if(d.tafsir) got+=5;
@@ -166,14 +239,14 @@ function timesFor(k){ return state.times[k] || DEFAULT_TIMES; }
 /* ---------- reminders ---------- */
 function schedule(k){
   const t = timesFor(k), R = state.settings.reminders, out=[];
-  out.push({key:'morning', label:'أذكار الصباح', time:plusMin(t.fajr, R.morning.off), on:R.morning.on, hint:'بعد الفجر بـ'+R.morning.off+' د'});
-  out.push({key:'duha', label:'صلاة الضحى', time:plusMin(t.sunrise, R.duha.off), on:R.duha.on, hint:'بعد الشروق بـ'+R.duha.off+' د'});
-  out.push({key:'quran', label:'ورد القرآن', time:R.quran.at, on:R.quran.on, hint:'وقت ثابت'});
-  out.push({key:'tafsir', label:'ربع تفسير', time:R.tafsir.at, on:R.tafsir.on, hint:'وقت ثابت'});
-  out.push({key:'lecture', label:'سماع محاضرة', time:R.lecture.at, on:R.lecture.on, hint:'وقت ثابت'});
-  out.push({key:'evening', label:'أذكار المساء', time:plusMin(t.asr, R.evening.off), on:R.evening.on, hint:'بعد العصر بـ'+R.evening.off+' د'});
-  out.push({key:'sleep', label:'أذكار النوم', time:plusMin(t.isha, R.sleep.off), on:R.sleep.on, hint:'بعد العشاء بـ'+R.sleep.off+' د'});
-  out.push({key:'fast', label:'تذكير صيام الغد', time:plusMin(t.maghrib, R.fast.off), on:R.fast.on, hint:'بعد المغرب بـ'+R.fast.off+' د'});
+  out.push({key:'morning', label:'أذكار الصباح', group:'adhkar', time:plusMin(t.fajr, R.morning.off), on:R.morning.on, hint:'بعد الفجر بـ'+R.morning.off+' د'});
+  out.push({key:'duha', label:'صلاة الضحى', group:'nawafil', time:plusMin(t.sunrise, R.duha.off), on:R.duha.on, hint:'بعد الشروق بـ'+R.duha.off+' د'});
+  out.push({key:'quran', label:'ورد القرآن', group:'quran', time:R.quran.at, on:R.quran.on, hint:'وقت ثابت'});
+  out.push({key:'tafsir', label:'ربع تفسير', group:'quran', time:R.tafsir.at, on:R.tafsir.on, hint:'وقت ثابت'});
+  out.push({key:'lecture', label:'سماع محاضرة', group:'quran', time:R.lecture.at, on:R.lecture.on, hint:'وقت ثابت'});
+  out.push({key:'evening', label:'أذكار المساء', group:'adhkar', time:plusMin(t.asr, R.evening.off), on:R.evening.on, hint:'بعد العصر بـ'+R.evening.off+' د'});
+  out.push({key:'sleep', label:'أذكار النوم', group:'adhkar', time:plusMin(t.isha, R.sleep.off), on:R.sleep.on, hint:'بعد العشاء بـ'+R.sleep.off+' د'});
+  out.push({key:'fast', label:'تذكير صيام الغد', group:'nawafil', time:plusMin(t.maghrib, R.fast.off), on:R.fast.on, hint:'بعد المغرب بـ'+R.fast.off+' د'});
   if(R.adhan && R.adhan.on){
     PRAYERS.forEach(p=>out.push({key:'adhan_'+p.k, label:'أذان '+p.n, time:t[p.k], on:true, hint:'وقت الأذان'}));
   }
@@ -211,7 +284,8 @@ function silentCatchUp(){
   save();
 }
 function notify(r){
-  const body = 'حان وقت '+r.label;
+  const q=quoteFor(r.group||'custom');
+  const body = 'حان وقت '+r.label+' — «'+q.t.slice(0,90)+'»';
   toast(body);
   try{
     if(window.Notification && Notification.permission==='granted'){
@@ -302,6 +376,7 @@ function viewToday(){
   const sd = SUNAN.filter(s=>d[s.k]).length;
   h+='<div class="card"><div class="card-head"><h2>السنن الرواتب</h2><span class="cnt">'+sd+' / 6</span></div><div class="card-body">';
   SUNAN.forEach(s=>{ h+=rowTick({t:'item',k:s.k,label:s.n,sub:s.s,on:!!d[s.k]}); });
+  h+=quoteLine('sunan');
   h+='</div></div>';
 
   /* adhkar */
@@ -311,14 +386,17 @@ function viewToday(){
   h+=rowTick({t:'item',k:'morning',label:'أذكار الصباح',sub:'بعد الفجر',on:!!d.morning});
   h+=rowTick({t:'item',k:'evening',label:'أذكار المساء',sub:'بعد العصر',on:!!d.evening});
   h+=rowTick({t:'item',k:'sleep',label:'أذكار النوم',sub:'قبل النوم',on:!!d.sleep});
+  h+=quoteLine('adhkar');
   h+='</div></div>';
 
   /* nawafil */
   h+='<div class="card"><div class="card-head"><h2>النوافل والصيام</h2></div><div class="card-body">';
   h+=rowTick({t:'item',k:'duha',label:'صلاة الضحى',sub:'من الشروق إلى قبيل الظهر',on:!!d.duha});
+  h+=rowTick({t:'item',k:'qiyam',label:'قيام الليل',sub:'ركعات في جوف الليل',on:!!d.qiyam});
   h+=rowTick({t:'item',k:'fast',label:'الصيام',sub:fastDay?'غدًا يوم يُسنّ صيامه':'اليوم',on:!!d.fast,
     extra:'<button class="pill'+(d.fastSkip?' on':'')+'" data-t="fastskip">'+(d.fastSkip?'لا أصوم':'ليس اليوم')+'</button>'});
   if(fastDay) h+='<div class="note">غدًا '+AR_DAYS[tomorrow.getDay()]+(jh.day&&[13,14,15].includes(jh.day)?' ('+jh.day+' من الشهر الهجري)':'')+'، ويُسنّ صيامه.</div>';
+  h+=quoteLine('nawafil');
   h+='</div></div>';
 
   /* quran + knowledge */
@@ -330,6 +408,21 @@ function viewToday(){
      '<div class="stepper"><button data-t="qminus">−</button><span class="n">'+qn+' / '+qt+'</span><button data-t="qplus">+</button></div></div>';
   h+=rowTick({t:'item',k:'tafsir',label:'ربع تفسير',sub:'قراءة ربع مع التفسير',on:!!d.tafsir});
   h+=rowTick({t:'item',k:'lecture',label:'سماع محاضرة',sub:'محاضرة أو درس مسموع',on:!!d.lecture});
+  h+=quoteLine('quran');
+  h+='</div></div>';
+
+  /* custom items */
+  const cs=state.settings.custom||[];
+  h+='<div class="card"><div class="card-head"><h2>أمور أضفتها</h2><span class="cnt" dir="ltr">'+cs.length+'</span>'+
+     '<button class="pill" data-t="addcustom">+ إضافة</button></div><div class="card-body">';
+  if(!cs.length) h+='<div class="note">أضف ما تريد متابعته: قراءة، رياضة، بر الوالدين، صدقة…</div>';
+  cs.forEach(c=>{
+    h+='<div class="row'+(d['c_'+c.id]?' done':'')+'">'+
+       '<button class="tick'+(d['c_'+c.id]?' on':'')+'" data-t="item" data-k="c_'+c.id+'">✓</button>'+
+       '<div class="lbl"><b>'+c.name+'</b></div>'+
+       '<button class="pill" data-t="delcustom" data-k="'+c.id+'">حذف</button></div>';
+  });
+  h+=quoteLine('custom');
   h+='</div></div>';
 
   h+='<div class="note" style="text-align:center;padding-bottom:18px">يُحفظ تلقائيًا على جهازك · '+pct+'% اليوم</div>';
@@ -345,7 +438,8 @@ function itemList(){
     ...PRAYERS.map(p=>({k:p.k,n:p.n,w:'صلاة'})),
     ...SUNAN.map(s=>({k:s.k,n:s.n,w:'سنة'})),
     {k:'morning',n:'أذكار الصباح',w:'ذكر'},{k:'evening',n:'أذكار المساء',w:'ذكر'},{k:'sleep',n:'أذكار النوم',w:'ذكر'},
-    {k:'duha',n:'صلاة الضحى',w:'نافلة'},{k:'fast',n:'الصيام',w:'صيام'},
+    {k:'duha',n:'صلاة الضحى',w:'نافلة'},{k:'qiyam',n:'قيام الليل',w:'نافلة'},{k:'fast',n:'الصيام',w:'صيام'},
+    ...(state.settings.custom||[]).map(c=>({k:'c_'+c.id,n:c.name,w:'إضافة'})),
     {k:'quran',n:'ورد القرآن',w:'قرآن'},{k:'tafsir',n:'ربع تفسير',w:'علم'},{k:'lecture',n:'محاضرة',w:'علم'}
   ];
 }
@@ -380,6 +474,22 @@ function barsHTML(keys){
   });
   return h+'</div>';
 }
+function gradeOf(p){
+  if(p===null) return {g:'لا سجل', c:'var(--muted)'};
+  if(p>=85) return {g:'ممتاز', c:'#12603f'};
+  if(p>=70) return {g:'جيد جدًا', c:'#1a6f4c'};
+  if(p>=55) return {g:'جيد', c:'#8a6d17'};
+  if(p>=40) return {g:'مقبول', c:'#b4453a'};
+  return {g:'يحتاج مجاهدة', c:'#b4453a'};
+}
+function gradeBanner(label, p){
+  const g=gradeOf(p);
+  return '<div class="card"><div class="card-head"><h2>تقييم '+label+'</h2></div>'+
+    '<div style="display:flex;align-items:center;gap:14px;padding:0 16px 14px">'+
+      '<div style="font-size:26px;font-weight:800;color:'+g.c+'">'+g.g+'</div>'+
+      '<div style="font-size:13px;color:var(--muted);font-weight:700">'+(p===null?'ابدأ التسجيل ليظهر تقييمك':p+'% من العبادات')+'</div>'+
+    '</div></div>';
+}
 function viewReports(){
   const k=todayKey();
   const seg='<div class="seg">'+
@@ -399,6 +509,7 @@ function viewReports(){
     h+='<div class="card"><div class="card-head"><h2>آخر ١٤ يومًا</h2></div>'+
        (anyData? barsHTML(lastN(14)) : '<div class="note" style="padding:6px 14px 18px">لا يوجد سجل بعد. ابدأ من تبويب «اليوم» بتسجيل صلواتك وأذكارك، وسيظهر تقدمك هنا.</div>')+
        '<div style="height:10px"></div></div>';
+    h+=gradeBanner('اليوم', score(k));
     const st=itemStats([k]);
     h+='<div class="card"><div class="card-head"><h2>تفصيل اليوم</h2></div><div class="card-body"><table class="pt">';
     st.forEach(r=>{ h+='<tr><td>'+r.n+'</td><td>'+(r.c? '✓':'—')+'</td></tr>'; });
@@ -453,6 +564,7 @@ function viewReports(){
      '<div class="stat"><b>'+mkeys.filter(x=>{const s=score(x);return s!==null&&s>=60;}).length+'</b><small>أيام فوق ٦٠٪</small></div>'+
      '<div class="stat"><b>'+mkeys.filter(x=>score(x)!==null).length+'</b><small>أيام مُسجَّلة</small></div>'+
      '</div>'+grid+'</div>';
+  h+=gradeBanner('هذا الشهر', ma);
   const st=itemStats(mkeys);
   h+='<div class="card"><div class="card-head"><h2>التزام كل بند</h2></div><div class="card-body"><table class="pt">';
   st.forEach(r=>{ h+='<tr><td>'+r.n+'</td><td>'+(r.den? r.c+' / '+r.den : '—')+'</td></tr>'; });
@@ -575,6 +687,20 @@ document.addEventListener('click', e=>{
   else if(t==='qtick'){ const d=D(); d.qpages=(d.qpages||0)>=state.settings.quranTarget?0:state.settings.quranTarget; save(); render(); }
   else if(t==='qplus'){ const d=D(); d.qpages=clamp((d.qpages||0)+1,0,60); save(); render(); }
   else if(t==='qminus'){ const d=D(); d.qpages=clamp((d.qpages||0)-1,0,60); save(); render(); }
+  else if(t==='addcustom'){
+    const name=prompt('اسم الأمر الذي تريد متابعته:');
+    if(name && name.trim()){
+      state.settings.custom=state.settings.custom||[];
+      state.settings.custom.push({id:'c'+Date.now().toString(36), name:name.trim().slice(0,40)});
+      save(); render(); toast('أُضيف: '+name.trim());
+    }
+  }
+  else if(t==='delcustom'){
+    if(confirm('حذف هذا الأمر؟')){
+      state.settings.custom=(state.settings.custom||[]).filter(c=>c.id!==k);
+      save(); render();
+    }
+  }
   else if(t==='fastskip'){ const d=D(); d.fastSkip=d.fastSkip?0:1; if(d.fastSkip) d.fast=0; save(); render(); }
   else if(t==='go'){ tab=v; render(); }
   else if(t==='seg'){ repTab=v; render(); }
@@ -594,6 +720,9 @@ document.addEventListener('click', e=>{
   else if(t==='askperm'){
     if(!window.Notification){ toast('هذا المتصفح لا يدعم التنبيهات'); return; }
     try{ Notification.requestPermission().then(()=>render()).catch(()=>render()); }catch(e){ toast('لا يمكن طلب الإذن من هنا — ثبّت الموقع على الشاشة أولًا'); }
+  }
+  else if(t==='play'){
+    try{ const a=new Audio(v); a.play(); toast('يُشغّل فضل اليوم'); }catch(e){}
   }
   else if(t==='ics1'){ downloadICS('tadhkirat-ibadat', icsIbadat()); }
   else if(t==='ics2'){ icsPrayers().then(txt=>downloadICS('mawaqit-salah', txt)); }
@@ -760,6 +889,7 @@ function init(){
   if(['today','reports','adhkar','settings'].indexOf(h)>=0) tab=h;
   render();
   initTimes().then(render);
+  loadAudio();
   setInterval(()=>{ tick(); if(tab==='today') renderHeader(); }, 20000);
   setTimeout(()=>{ silentCatchUp(); tick(); }, 2500);
   if('serviceWorker' in navigator){

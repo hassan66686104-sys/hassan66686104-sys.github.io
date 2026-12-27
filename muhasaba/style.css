@@ -140,3 +140,6 @@ nav.tabs button.on svg{stroke:var(--green)}
 .cnt,.stepper .n,.adh .prog b,.adh .rep{direction:ltr;unicode-bidi:isolate}
 
 .fill.fut{background:repeating-linear-gradient(45deg,#efeadd,#efeadd 4px,#f8f4e9 4px,#f8f4e9 8px)}
+
+.quote{font-size:12.5px;color:#5c6b62;line-height:1.9;padding:8px 10px 4px;border-top:1px dashed var(--line);margin-top:6px}
+.quote span{color:#8a6d17;font-weight:700}
