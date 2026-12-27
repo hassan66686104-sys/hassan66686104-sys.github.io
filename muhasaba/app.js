@@ -136,7 +136,8 @@ function defaultState(){
     settings: {
       name: '',
       city: {n:'الدوحة', lat:25.2854, lon:51.5310},
-      quranTarget: 4,
+      quranTarget: 5,
+      quranUnit: 'juz',
       custom: [],
       reminders: {
         enabled: true,
@@ -166,6 +167,7 @@ function load(){
       state.settings.reminders = Object.assign(d.settings.reminders, (s.settings||{}).reminders||{});
       state.settings.city = Object.assign({}, d.settings.city, (s.settings||{}).city||{});
       if(!Array.isArray(state.settings.custom)) state.settings.custom=[];
+      if(!state.settings.quranUnit){ state.settings.quranUnit='juz'; state.settings.quranTarget=5; }
       ['days','times','ac','notified'].forEach(k=>{ if(!state[k]||typeof state[k]!=='object') state[k]={}; });
     }
   }catch(e){ console.warn('load failed', e); }
@@ -414,7 +416,7 @@ function viewToday(){
   h+='<div class="card"><div class="card-head"><h2>القرآن والعلم</h2></div><div class="card-body">';
   h+='<div class="row'+(qDone?' done':'')+'">'+
      '<button class="tick'+(qDone?' on':'')+'" data-t="qtick">✓</button>'+
-     '<div class="lbl"><b>ورد القرآن</b><small>الهدف '+qt+' صفحات يوميًا</small></div>'+
+     '<div class="lbl"><b>ورد القرآن</b><small>الهدف '+qt+' '+(qt===1?'جزء':'أجزاء')+' يوميًا</small></div>'+
      '<div class="stepper"><button data-t="qminus">−</button><span class="n">'+qn+' / '+qt+'</span><button data-t="qplus">+</button></div></div>';
   h+=rowTick({t:'item',k:'tafsir',label:'ربع تفسير',sub:'قراءة ربع مع التفسير',on:!!d.tafsir});
   h+=rowTick({t:'item',k:'lecture',label:'سماع محاضرة',sub:'محاضرة أو درس مسموع',on:!!d.lecture});
@@ -673,7 +675,7 @@ function viewSettings(){
   h+='<div class="set"><div class="lbl"><b>الاسم</b><small>يظهر في الأعلى</small></div><input type="text" data-s="name" value="'+(s.name||'').replace(/"/g,'&quot;')+'" placeholder="اسمك"></div>';
   h+='<div class="set"><div class="lbl"><b>المدينة</b><small>لمواقيت الصلاة</small></div><select data-s="city">'+
      CITIES.map(c=>'<option value="'+c.n+'"'+(s.city.n===c.n?' selected':'')+'>'+c.n+'</option>').join('')+'</select></div>';
-  h+='<div class="set"><div class="lbl"><b>هدف ورد القرآن</b><small>عدد الصفحات يوميًا</small></div><input type="number" min="1" max="60" data-s="quranTarget" value="'+s.quranTarget+'"></div>';
+  h+='<div class="set"><div class="lbl"><b>هدف ورد القرآن</b><small>عدد الأجزاء يوميًا</small></div><input type="number" min="1" max="30" data-s="quranTarget" value="'+s.quranTarget+'"></div>';
   h+='</div></div>';
 
   h+='<div class="card"><div class="card-head"><h2>التذكيرات</h2></div><div class="card-body">';
@@ -741,7 +743,7 @@ document.addEventListener('click', e=>{
   else if(t==='tak'){ const d=D(); d.tak=d.tak||{}; d.tak[k]=d.tak[k]?0:1; if(d.tak[k]){ d[k]=1; } save(); render(); }
   else if(t==='jam'){ const d=D(); if(!d[k]){ d[k]=1; d.jam[k]=1; } else { d.jam[k]=d.jam[k]?0:1; } save(); render(); }
   else if(t==='qtick'){ const d=D(); d.qpages=(d.qpages||0)>=state.settings.quranTarget?0:state.settings.quranTarget; save(); render(); }
-  else if(t==='qplus'){ const d=D(); d.qpages=clamp((d.qpages||0)+1,0,60); save(); render(); }
+  else if(t==='qplus'){ const d=D(); d.qpages=clamp((d.qpages||0)+1,0,30); save(); render(); }
   else if(t==='qminus'){ const d=D(); d.qpages=clamp((d.qpages||0)-1,0,60); save(); render(); }
   else if(t==='addcustom'){
     const name=prompt('اسم الأمر الذي تريد متابعته:');
@@ -803,7 +805,7 @@ document.addEventListener('change', e=>{
     state.settings.city={n:c.n,lat:c.lat,lon:c.lon};
     state.times={}; save(); initTimes().then(render); render(); return;
   }
-  if(s==='quranTarget'){ state.settings.quranTarget=clamp(parseInt(el.value||'4',10),1,60); save(); render(); return; }
+  if(s==='quranTarget'){ state.settings.quranTarget=clamp(parseInt(el.value||'5',10),1,30); save(); render(); return; }
   if(s.startsWith('rem.')){
     const p=s.split('.'); // rem,key,prop
     const kk=p[1], prop=p[2];
@@ -858,7 +860,7 @@ function icsIbadat(){
   const rows=[
     ['morning','أذكار الصباح', plusMin(t.fajr,R.morning.off)],
     ['duha','صلاة الضحى', plusMin(t.sunrise,R.duha.off)],
-    ['quran','ورد القرآن ('+state.settings.quranTarget+' صفحات)', R.quran.at],
+    ['quran','ورد القرآن ('+state.settings.quranTarget+' أجزاء)', R.quran.at],
     ['tafsir','ربع تفسير', R.tafsir.at],
     ['lecture','سماع محاضرة', R.lecture.at],
     ['evening','أذكار المساء', plusMin(t.asr,R.evening.off)],
