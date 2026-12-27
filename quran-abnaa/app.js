@@ -318,4 +318,4 @@ document.addEventListener('submit',e=>{e.preventDefault();
   if(!ks.length)return $('n0').focus();ks.forEach(k=>{if(k.at[0]<k.from||k.at[0]>k.to)k.at=[k.to,1];if(k.cur&&(k.cur.a[0]<k.from||k.cur.b[0]>k.to))k.cur=null;if(!k.id)k.id='k'+R(1,9).find(n=>!ks.some(x=>x.id==='k'+n))});S.kids=ks;S.mem.forEach(m=>{const k=ks.find(k=>k.id===m.kid);if(k&&!m.fx&&m.date===now())m.av=k.av});save();navigator.storage?.persist?.().catch(()=>{});view='day';date=now();render();scrollTo(0,0)});
 let seen=now();document.addEventListener('visibilitychange',()=>{if(!KIDS&&!document.hidden&&seen!==now()){if(date===seen)date=now();seen=now();if(['day','sum','me','rep'].includes(view)&&!$('d').open){autoAssign();render()}}});
 if(!KIDS){render();if(acc)sync()}
-if(!KIDS&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!KIDS&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
