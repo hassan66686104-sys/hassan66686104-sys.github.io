@@ -149,7 +149,7 @@ const mbad=m=>m.ep?badTx(units(mpart(m)).filter(u=>gr(m.ep[u.pg]||0,lines(u))===
 const sm=m=>m.us?usT(m.us):SURAHS[m.s-1][0]+(m.p?' ص '+N(m.p):m.r?' '+N(m.r[0])+(m.r[1]>m.r[0]?'–'+N(m.r[1]):''):''),plusB=(i,t,l)=>`<button class="plus" data-a="add" data-t="${t}" data-v="${i}" aria-label="${l}">+</button>`;
 // المطلوب من الجديد: يكمل من آخر آية حفظها بقدر متوسطه اليومي
 // ---- مقرر الأيام القادمة: يُحسب من سجلات آخر تسميع ----
-const qBlocks=k=>S.mem.filter(m=>m.kid===k.id&&m.q).sort((x,y)=>x.date<y.date?-1:1);
+const qBlocks=k=>S.mem.filter(m=>m.kid===k.id&&(m.q||m.us)).sort((x,y)=>x.date<y.date?-1:1);
 function pfix(k,d){const q=qBlocks(k),o=q.filter(m=>openF(m));if(o.length)return o[o.length-1];
   const nx=q.filter(m=>m.date>now()).sort((x,y)=>x.date<y.date?-1:1);return nx[0]||null}
 function pnew(k,d){if(k.from<2)return null;const s=k.from-1,cs=cntA(s);let a=lastAy(k,s);if(a>=cs)return null;
