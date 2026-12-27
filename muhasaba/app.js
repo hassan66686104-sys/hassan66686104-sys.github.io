@@ -85,6 +85,10 @@ function quoteIdx(group){
   const d = new Date();
   return (d.getFullYear()*372 + d.getMonth()*31 + d.getDate()) % list.length;
 }
+function audioSrcIdx(group,i){
+  const have = AUDIO[group] || [];
+  return have.indexOf(i)>=0 ? 'sawt/'+group+'-'+i+'.mp3?v=2' : null;
+}
 function audioSrc(group){
   const i = quoteIdx(group);
   const have = AUDIO[group] || [];
@@ -174,7 +178,7 @@ function newDay(){
   return { fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0, jam:{},
     s_fajr:0,s_dhuhr_pre:0,s_dhuhr_post:0,s_maghrib:0,s_isha:0,witr:0,
     morning:0,evening:0,sleep:0, duha:0, qiyam:0, fast:0, fastSkip:0,
-    qpages:0, tafsir:0, lecture:0 };
+    qpages:0, tafsir:0, lecture:0, tak:{} };
 }
 function day(k){
   if(!state.days[k]) state.days[k] = newDay();
@@ -182,6 +186,7 @@ function day(k){
   const base = newDay();
   for(const key in base) if(d[key]===undefined) d[key]=base[key];
   if(!d.jam || typeof d.jam!=='object') d.jam={};
+  if(!d.tak || typeof d.tak!=='object') d.tak={};
   return d;
 }
 function hasData(k){ return !!state.days[k]; }
@@ -190,7 +195,7 @@ function hasData(k){ return !!state.days[k]; }
 function score(k){
   if(!state.days[k]) return null;
   const d = day(k); let got=0, tot=0;
-  PRAYERS.forEach(p=>{ tot+=8; if(d[p.k]) got+=8; });
+  PRAYERS.forEach(p=>{ tot+=8; if(d[p.k]) got+=8; tot+=1; if(d.tak && d.tak[p.k]) got+=1; });
   SUNAN.forEach(s=>{ tot+=2.5; if(d[s.k]) got+=2.5; });
   ['morning','evening','sleep'].forEach(a=>{ tot+=5; if(d[a]) got+=5; });
   tot+=5; if(d.duha) got+=5;
@@ -370,8 +375,10 @@ function viewToday(){
   h+='<div class="card"><div class="card-head"><h2>الصلوات الخمس</h2><span class="cnt">'+pd+' / 5</span></div><div class="card-body">';
   PRAYERS.forEach(p=>{
     const jam = d.jam && d.jam[p.k];
+    const tak = d.tak && d.tak[p.k];
     h+=rowTick({t:'item',k:p.k,label:p.n,sub:fmt12(t[p.k]),on:!!d[p.k],
-      extra:'<button class="pill'+(jam?' on':'')+'" data-t="jam" data-k="'+p.k+'">جماعة</button>'});
+      extra:'<button class="pill'+(tak?' on':'')+'" data-t="tak" data-k="'+p.k+'">إحرام</button>'+
+            '<button class="pill'+(jam?' on':'')+'" data-t="jam" data-k="'+p.k+'">جماعة</button>'});
   });
   h+='</div></div>';
 
@@ -443,12 +450,14 @@ function itemList(){
     {k:'morning',n:'أذكار الصباح',w:'ذكر'},{k:'evening',n:'أذكار المساء',w:'ذكر'},{k:'sleep',n:'أذكار النوم',w:'ذكر'},
     {k:'duha',n:'صلاة الضحى',w:'نافلة'},{k:'qiyam',n:'قيام الليل',w:'نافلة'},{k:'fast',n:'الصيام',w:'صيام'},
     ...(state.settings.custom||[]).map(c=>({k:'c_'+c.id,n:c.name,w:'إضافة'})),
-    {k:'quran',n:'ورد القرآن',w:'قرآن'},{k:'tafsir',n:'ربع تفسير',w:'علم'},{k:'lecture',n:'محاضرة',w:'علم'}
+    {k:'quran',n:'ورد القرآن',w:'قرآن'},{k:'tafsir',n:'ربع تفسير',w:'علم'},{k:'lecture',n:'محاضرة',w:'علم'},
+    {k:'tak',n:'تكبيرة الإحرام',w:'صلاة'}
   ];
 }
 function itemDone(k,key){
   const d=state.days[key]; if(!d) return false;
   if(k==='quran') return (d.qpages||0)>=state.settings.quranTarget;
+  if(k==='tak') return !!(d.tak && Object.keys(d.tak).some(x=>d.tak[x]));
   return !!d[k];
 }
 function itemStats(keys){
@@ -611,6 +620,49 @@ function viewAdhkar(){
   return h;
 }
 
+
+/* ---------- فضائل وفوائد (نصوص متحققة) ---------- */
+const FADL = [
+  { sec:'فضل الصلاة', items:[
+    {t:'مثلُ الصلواتِ الخمسِ كمثلِ نهرٍ غَمْرٍ ببابِ أحدِكم يغتسلُ منه كلَّ يومٍ خمسَ مرات', s:'متفق عليه — البخاري ٥٢٨، مسلم ٦٦٨', a:'الصلوات تُغسل الذنوب كل يوم، فلا تُؤجَّل واحدة عن وقتها.'},
+    {t:'الصلواتُ الخمسُ، والجمعةُ إلى الجمعةِ، كفّارةٌ لما بينهنّ ما لم تُغْشَ الكبائر', s:'رواه مسلم ٢٣٣', a:'ما بين الصلوات كفارة، فاحرص أن تكون على وقتها.'},
+    {t:'أقربُ ما يكونُ العبدُ من ربّه وهو ساجد', s:'رواه مسلم ٤٨٢', a:'أطل السجود، ففيه أقرب موضع لك من ربك.'},
+    {t:'مَن صلّى الصبحَ فهو في ذمّةِ الله', s:'رواه مسلم ٦٥٧', a:'صلاة الفجر أمانُ يومك كله.'}
+  ]},
+  { sec:'فضل الجماعة', items:[
+    {t:'صلاةُ الجماعةِ تفضُلُ صلاةَ الفَذِّ بسبعٍ وعشرينَ درجة', s:'رواه البخاري ٦٤٥', a:'بين البيت والمسجد سبعٌ وعشرون درجة، فقليلُ الطريق كثيرُ الأجر.'},
+    {t:'مَن صلّى العشاءَ في جماعةٍ فكأنما قام نصفَ الليل، ومَن صلّى الصبحَ في جماعةٍ فكأنما صلّى الليلَ كلَّه', s:'رواه مسلم ٦٥٦', a:'عشاءٌ وفجرٌ في جماعة = ليلة كاملة في ميزانك.'},
+    {t:'بشِّرِ المشّائينَ في الظُّلَمِ إلى المساجدِ بالنورِ التامِّ يومَ القيامة', s:'رواه أبو داود ٥٦١، وصحّحه الألباني', a:'الظلمة في الدنيا نورٌ في الآخرة، فأبشِر.'}
+  ]},
+  { sec:'فضل تكبيرة الإحرام', items:[
+    {t:'مَن صلّى لله أربعينَ يومًا في جماعةٍ يُدركُ التكبيرةَ الأولى كُتبت له براءتان: براءةٌ من النار، وبراءةٌ من النفاق', s:'رواه الترمذي ٢٤١، وفي إسناده كلام وحسّنه بعض أهل العلم', a:'أربعون يومًا فقط، فاجعل التكبيرة الأولى عادةً لا استثناء.'},
+    {t:'مَن صلّى البردَينِ دخلَ الجنّة', s:'متفق عليه — البخاري ٥٧٤، مسلم ٦٣٥', a:'الفجر والعصر أشدّ الصلوات على النفس، وأعظمها أجرًا.'}
+  ]},
+  { sec:'عبر وتنبيهات', items:[
+    {t:'العهدُ الذي بيننا وبينهم الصلاةُ، فمَن تركها فقد كفر', s:'رواه الترمذي ٢٦٢١، وصحّحه الألباني', a:'ليست الصلاة عادةً تُؤجَّل، بل هي العهد، فحافظ على العهد.'},
+    {t:'قال عمر بن الخطاب: حاسبوا أنفسَكم قبل أن تُحاسَبوا، وزِنوا أنفسَكم قبل أن تُوزَنوا', s:'مصنف ابن أبي شيبة — كتاب الزهد', a:'هذا الموقع نفسه محاسبة، فاجعله صدقًا لا أرقامًا.'},
+    {t:'قال الحسن البصري: ابنَ آدم، إنما أنت أيام، كلما مضى يومٌ ذهب بعضُك', s:'حلية الأولياء لأبي نعيم ٢/١٤٨', a:'كل يوم يُسجَّل هنا هو يومٌ من عمرك، لا يُرجَع إليه.'},
+    {t:'لا صلاةَ لمن لم يقرأ بفاتحةِ الكتاب', s:'متفق عليه — البخاري ٧٥٦، مسلم ٣٩٤', a:'تنبيه: الفاتحة ركن في كل ركعة، فلا تستعجلها.'}
+  ]}
+];
+function viewFadl(){
+  let h='<div class="note">نصوص مختارة في فضل الصلاة والجماعة وتكبيرة الإحرام، ومع كل نص عبرة. المصادر مذكورة، وما في إسناده كلام بيّنّاه.</div>';
+  let idx=0;
+  FADL.forEach(sec=>{
+    h+='<div class="card"><div class="card-head"><h2>'+sec.sec+'</h2><span class="cnt" dir="ltr">'+sec.items.length+'</span></div><div class="card-body" style="padding:6px 12px 12px">';
+    sec.items.forEach(it=>{
+      const src=audioSrcIdx('fadl',idx);
+      h+='<div class="adh"><div class="txt" style="font-size:15.5px;line-height:1.9">'+it.t+'</div>'+
+         '<div class="foot"><span class="rep" style="background:#f3f6f3;border-color:#dbe6dd;color:#3c5b49">'+it.s+'</span>'+
+         (src? '<button class="pill" data-t="play" data-v="'+src+'">اسمع</button>':'')+'</div>'+
+         '<div class="quote" style="border-top:1px dashed var(--line);margin-top:8px">عبرة: '+it.a+'</div></div>';
+      idx++;
+    });
+    h+='</div></div>';
+  });
+  return h;
+}
+
 /* ---------- settings ---------- */
 function viewSettings(){
   const s=state.settings, R=s.reminders;
@@ -672,7 +724,7 @@ let tab='today', repTab='day', adhTab='morning';
 function render(){
   renderHeader();
   const app=$('#app');
-  app.innerHTML = tab==='today'? viewToday() : tab==='reports'? viewReports() : tab==='adhkar'? viewAdhkar() : viewSettings();
+  app.innerHTML = tab==='today'? viewToday() : tab==='reports'? viewReports() : tab==='adhkar'? viewAdhkar() : tab==='fadl'? viewFadl() : viewSettings();
   [...document.querySelectorAll('#tabs button')].forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
 }
 
@@ -686,6 +738,7 @@ document.addEventListener('click', e=>{
   const t=el.dataset.t, k=el.dataset.k, v=el.dataset.v, i=el.dataset.i;
   const D=()=>day(todayKey());
   if(t==='item'){ const d=D(); d[k]=d[k]?0:1; if(k==='fast'&&d[k]) d.fastSkip=0; save(); render(); }
+  else if(t==='tak'){ const d=D(); d.tak=d.tak||{}; d.tak[k]=d.tak[k]?0:1; if(d.tak[k]){ d[k]=1; } save(); render(); }
   else if(t==='jam'){ const d=D(); if(!d[k]){ d[k]=1; d.jam[k]=1; } else { d.jam[k]=d.jam[k]?0:1; } save(); render(); }
   else if(t==='qtick'){ const d=D(); d.qpages=(d.qpages||0)>=state.settings.quranTarget?0:state.settings.quranTarget; save(); render(); }
   else if(t==='qplus'){ const d=D(); d.qpages=clamp((d.qpages||0)+1,0,60); save(); render(); }
@@ -889,7 +942,7 @@ async function initTimes(){
 function init(){
   load();
   const h=(location.hash||'').replace('#','');
-  if(['today','reports','adhkar','settings'].indexOf(h)>=0) tab=h;
+  if(['today','reports','adhkar','fadl','settings'].indexOf(h)>=0) tab=h;
   render();
   initTimes().then(render);
   loadAudio();

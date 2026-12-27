@@ -1,4 +1,4 @@
-const CACHE = 'muhasaba-v12';
+const CACHE = 'muhasaba-v13';
 const ASSETS = ['./','./index.html','./style.css','./app.js','./adhkar-data.js','./manifest.webmanifest','./icon-192.png','./icon-180.png','./icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()).catch(()=>self.skipWaiting()));
