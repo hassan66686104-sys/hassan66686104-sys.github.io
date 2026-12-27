@@ -1,4 +1,4 @@
-const CACHE = 'muhasaba-v9';
+const CACHE = 'muhasaba-v10';
 const ASSETS = ['./','./index.html','./style.css','./app.js','./adhkar-data.js','./manifest.webmanifest','./icon-192.png','./icon-180.png','./icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()).catch(()=>self.skipWaiting()));
@@ -11,6 +11,10 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   let u; try { u = new URL(req.url); } catch (err) { return; }
   if (u.hostname.indexOf('aladhan.com') >= 0) {
+    e.respondWith(fetch(req).then(r => { const cl = r.clone(); caches.open(CACHE).then(c => c.put(req, cl)); return r; }).catch(() => caches.match(req)));
+    return;
+  }
+  if (u.pathname.indexOf('manifest.json') >= 0) {
     e.respondWith(fetch(req).then(r => { const cl = r.clone(); caches.open(CACHE).then(c => c.put(req, cl)); return r; }).catch(() => caches.match(req)));
     return;
   }
