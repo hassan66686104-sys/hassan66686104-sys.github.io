@@ -5,16 +5,16 @@ const picOk=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z
 try{PX=Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(PK))||{}).filter(([k,v])=>/^k[1-9]$/.test(k)&&picOk(v.u)))}catch{}
 const keepP=()=>{try{localStorage.setItem(PK,JSON.stringify(PX))}catch{}};
 const pic=(k,c='')=>PX[k.id]?`<img class="av ${c}" src="${PX[k.id].u}" alt="">`:'';
-// ينزّل الجديد فقط. ما شُفّر برمز قديم يبقى على نسخته المحلية
-async function picsPull(i,key){const r=await rpc('qw_pic_get',{i,h:Object.fromEntries(Object.entries(PX).map(([k,v])=>[k,v.at]))});if(r.error)return false;let ch=false;
-  for(const k in PX)if(!r.p[k]){delete PX[k];ch=true}
-  for(const k in r.p){const{at,d}=r.p[k];if(!d)continue;try{const u=await unseal(d,key);if(picOk(u)){PX[k]={u,at};ch=true}}catch{}}
+// ما وصل من الصور: r.p = {ابن: {at, d}}، وd فارغ إذا كانت الصورة عندنا. ما شُفّر برمز قديم يبقى على نسخته المحلية
+async function picsPull(r,key){if(r.error)return false;let ch=false;for(const k in PX)if(!r.p[k]&&!r.keep){delete PX[k];ch=true}
+  for(const k in r.p){const{at,d}=r.p[k];if(!d)continue;try{const u=await unseal(d,key(k));if(picOk(u)){PX[k]={u,at};ch=true}}catch{}}
   if(ch)keepP();return ch}
-async function picSend(i,key,kid,u){const r=await rpc('qw_pic_set',{i,k:kid,d:u?await seal(u,key):null});if(!r.ok)throw Error('net');if(u)PX[kid]={u,at:r.at};else delete PX[kid];keepP()}
-// عند الأب: بعد كل مزامنة. وإذا تغيّر الرمز أُعيد تشفير الصور بالرمز الجديد
-async function picsSync(me){if(!S.sh)return;const s=await shKey();if(me.pp){for(const k in PX)await picSend(s.a,s.k,k,PX[k].u);me.pp=0}if(await picsPull(s.a,s.k)&&!$('d').open&&view!=='set')render()}
+async function picSend(i,key,kid,u){const r=await rpc('qw_kid_pic',{i,d:u?await seal(u,key):null});if(!r.ok)throw Error('net');if(u)PX[kid]={u,at:r.at};else delete PX[kid];keepP()}
+// عند الأب: بعد كل مزامنة. وإذا تغيّر رمز أُعيد تشفير الصور بالرموز الجديدة
+async function picsSync(me){const l=coded();if(!l.length)return;const K={};for(const k of l)K[k.id]=await keyOf(me,k.sh);if(me.pp){for(const k of l)if(PX[k.id])await picSend(K[k.id].a,K[k.id].k,k.id,PX[k.id].u);me.pp=0}
+  if(await picsPull(await rpc('qw_kids_pics',{u:me.u,a:me.a,h:Object.fromEntries(Object.entries(PX).map(([k,v])=>[k,v.at]))}),k=>K[k].k)&&!$('d').open&&view!=='set')render()}
 const picActs={picd:v=>{const k=S.kids[v];box(`<h2>حذف صورة ${esc(k.name)}</h2><p>تُحذف من هنا ومن صفحة الأبناء، ويمكنه اختيار غيرها.</p><p id="pe" class="g1" role="alert"></p><button data-a="picd2" data-v="${v}" style="color:var(--fix)">حذف الصورة</button><button data-a="x">إلغاء</button>`,k.id)},
-  picd2:async v=>{try{const s=await shKey();await picSend(s.a,s.k,S.kids[v].id,null);shut()}catch{if($('pe'))$('pe').textContent='تعذّر الاتصال. حاول مرة أخرى.'}}};
+  picd2:async v=>{try{const k=S.kids[v],s=await keyOf(acc,k.sh);await picSend(s.a,s.k,k.id,null);shut()}catch{if($('pe'))$('pe').textContent='تعذّر الاتصال. حاول مرة أخرى.'}}};
 // في صفحة الابن: اختيار الصورة وضبطها داخل الدائرة بالسحب والتكبير
 let CR=null;
 function cropOpen(file){const im=new Image(),url=URL.createObjectURL(file);im.onerror=()=>{URL.revokeObjectURL(url);box('<h2>لم تُفتح الصورة</h2><p>اختر صورة أخرى.</p><button data-a="x">إغلاق</button>')};
