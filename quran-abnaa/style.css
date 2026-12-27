@@ -449,6 +449,7 @@ dialog.kc h2{color:var(--ink)}
   --top:light-dark(#0f2748,#0b1a33);
   --top2:light-dark(#173a63,#0f2748);
   --gold:#b8923f;
+  --grn:light-dark(#1c9b58,#4ecf8b);
   --nav:light-dark(#fffdf9,#0d1524);
 }
 body{
@@ -512,10 +513,11 @@ h1,h2,h3,.tt{letter-spacing:0}
   margin:1px 0 0;align-self:end;text-align:end;white-space:nowrap;
 }
 .tl i{
-  grid-area:bar;position:static;inset:auto;height:3px;width:96px;margin-top:9px;
-  border-radius:3px;
-  background:linear-gradient(to left,var(--k) var(--w),color-mix(in srgb,var(--k) 14%,transparent) 0);
+  grid-area:bar;position:static;inset:auto;height:4px;width:100%;margin-top:9px;
+  border-radius:2px;
+  background:var(--hair);
 }
+.tl.ok i{background:var(--grn)}
 .tl::after{content:none}
 
 .tl.ok{background:none;border-color:var(--hair)}
