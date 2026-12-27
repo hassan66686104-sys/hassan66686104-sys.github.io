@@ -12,7 +12,7 @@ function counted(k,d,r,p){const e=r.es?.[p.a[0]];if(d<PAY0||r.pg||r.re||e===unde
 const pvT=e=>e?`المرة السابقة: ${errs(e)}. تُحتسب إذا كانت ${e===1?'بلا أخطاء':'أقل'}.`:'المرة السابقة بلا أخطاء. تُحتسب إذا بقيت بلا أخطاء.';
 
 // ---- التثبيت: عدد التكرار لكل مقطع (m.t)، والمطلوب في اليوم (k.fh: من تاريخ كذا العدد كذا، حتى لا يتغير حساب الأيام السابقة) ----
-const goal=m=>m.t||GOAL,openF=m=>m.n<goal(m)&&!m.h,fday=(k,d)=>{const x=Object.keys(k.fh||{}).filter(y=>y<=d).sort().pop();return x?k.fh[x]:GOAL},reps=(k,d)=>S.mem.reduce((a,m)=>a+(m.kid===k.id?m.d[d]||0:0),0);
+const DAYF=10,goal=m=>m.t||GOAL,openF=m=>m.n<goal(m)&&!m.h,fday=(k,d)=>{const x=Object.keys(k.fh||{}).filter(y=>y<=d).sort().pop();return x?k.fh[x]:DAYF},reps=(k,d)=>S.mem.reduce((a,m)=>a+(m.kid===k.id?m.d[d]||0:0),0);
 // التثبيت المتتابع: يبدأ من السورة التي يختارها الأب (k.fp = بداية المقطع القادم)، ثم كل صفحتين (k.fq) بترتيب الحفظ متى اكتمل حفظهما، مقطعًا بعد مقطع
 const fqOf=k=>k.fq??2,known1=k=>{const c={};S.mem.forEach(m=>{if(m.kid===k.id&&!m.fx){const p=mpart(m);for(let a=p.a[1];a<=p.b[1];a++)c[m.s+'.'+a]=1}});return(s,a)=>s>=k.from||!!c[s+'.'+a]};
 function chunk(k,[s,a],only){const T=fqOf(k)*15,us=[];let L=0,best=null;if(only){const x=[s,a,cntA(s)];if(lines({a:[s,a],b:[s,x[2]]})<=T*1.3)return{us:[x],to:[s-1,1]}}for(;s>0;s--,a=1){const a0=a;for(;a<=cntA(s);a++){L+=lines({a:[s,a],b:[s,a]});const end=a===cntA(s);if(end||pageOf([s,a+1])!==pageOf([s,a])){const df=Math.abs(L-T);if(!best||df<=best.df)best={df,us:[...us,[s,a0,a]],to:end?[s-1,1]:[s,a+1]};if(L>T)return best}}us.push([s,a0,cntA(s)])}return best}
