@@ -1,6 +1,6 @@
 'use strict';
 // ورد الأبناء: البيانات تُحفظ في الهاتف (localStorage)، ونسخة مشفّرة على الإنترنت لمن فعّلها (cloud.js).
-const KIDS=!!window.KIDS_PAGE,KEY=KIDS?'quran-abnaa-kids-none':'quran-abnaa-v1',GOAL=70,REST=2; // REST: الثلاثاء إجازة للجميع
+const KIDS=!!window.KIDS_PAGE,KEY=KIDS?'quran-abnaa-kids-none':'quran-abnaa-v1',GOAL=70,REST=1; // REST: الاثنين إجازة للجميع
 const GR={4:'ممتاز',3:'جيد جدًا',2:'جيد',1:'يُعاد'};
 const $=i=>document.getElementById(i),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const N=x=>Number(x).toLocaleString('ar-EG',{useGrouping:false}),R=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
@@ -218,7 +218,7 @@ const k0=k=>{if(!begun(k))k.cur=due(k)};
 // ---- الإسناد التلقائي أول اليوم: مراجعة وتثبيت بلا اختيار من الأب ----
 // أعلى سورة محفوظة للابن: منها يبدأ التثبيت ويتابع وحده بعدها
 const memTop=k=>{const l=S.mem.filter(m=>m.kid===k.id&&!m.fx);return l.length?Math.max(...l.map(m=>m.us?m.us[0][0]:m.s)):0};
-function autoAssign(){if(KIDS)return;let ch=0;
+function autoAssign(){let ch=0;
   S.kids.forEach(k=>{if(k.ty)return;
     if(!k.fresh&&!begun(k)&&k.from>1){k0(k);ch=1}
     if(!k.fp&&fqOf(k)){const t=memTop(k);if(t>1){k.fp=[t,1];ch=1}}});

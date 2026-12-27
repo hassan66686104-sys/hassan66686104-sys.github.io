@@ -15,7 +15,7 @@ const EID=[['عيد الفطر',10,0],['عيد الأضحى',12,9]];
 const eid=d=>EID.find(([,m,o])=>near(d,y=>{const s=plus(hstart(y,m),o);return d>=s&&d<=plus(s,2)}))?.[0];
 // الاختبارات والإجازات المضافة: تسري من يوم إضافتها، فلا تغيّر ريالات الأيام الماضية
 const hols=()=>[...EXAMS.map(x=>({...x,t:'exam'})),...S.hol],mineH=(x,k,d)=>(x.g?!!k&&!k.ty&&x.g===gradeOf(k):!x.kid||x.kid===k?.id)&&d>=x.s;
-function offName(d,k){const e=eid(d);if(e)return'إجازة '+e;if(D(d).getDay()===REST)return'إجازة الثلاثاء';const x=hols().find(x=>d>=x.from&&d<=x.to&&mineH(x,k,d));return x?x.t==='exam'?'إجازة اختبارات':'إجازة':''}
+function offName(d,k){const e=eid(d);if(e)return'إجازة '+e;if(D(d).getDay()===REST)return'إجازة الاثنين';const x=hols().find(x=>d>=x.from&&d<=x.to&&mineH(x,k,d));return x?x.t==='exam'?'إجازة اختبارات':'إجازة':''}
 // قبل الاختبارات بأسبوعين: مراجعة وتثبيت، وقبلها بأسبوع: مراجعة فقط
 function before(k,d){const x=hols().filter(x=>x.t==='exam'&&mineH(x,k,d)&&d<x.from&&d>=plus(x.from,-14)).sort((a,b)=>a.from<b.from?-1:1)[0];return x?Math.round((D(x.from)-D(d))/864e5):0}
 const allowed=(k,d)=>{if(k.ty)return['rev'];const n=before(k,d);return!n?['rev','new','fix']:n<=7?['rev']:['rev','fix']};

@@ -64,7 +64,7 @@ const AV=[1,2,3,4,5,6,7,8,10,12,15,20,22,30,45,60,75],avT=n=>(n===1?'سطر وا
 function remain(k){const c={};S.mem.forEach(m=>{if(m.kid===k.id&&!m.fx&&m.s<k.from){const p=mpart(m);for(let a=p.a[1];a<=p.b[1];a++)c[m.s+'.'+a]=1}});let t=0;for(let s=1;s<k.from;s++)LINES[s-1].forEach((v,i,l)=>{if(!c[s+'.'+(i+1)])t+=v-(i?l[i-1]:0)});return t/10}
 const plr=(n,a)=>n===1?a[0]:n===2?a[1]:N(n)+' '+(n%100>2&&n%100<11?a[2]:a[3]),dayT=n=>plr(n,['يوم واحد','يومان','أيام','يومًا']);
 function period(n){const u=[[365,['سنة','سنتان','سنوات','سنة']],[30,['شهر','شهران','أشهر','شهرًا']],[7,['أسبوع','أسبوعان','أسابيع','أسبوعًا']],[1,['يوم','يومان','أيام','يومًا']]],o=[];for(const[d,a]of u){const c=Math.floor(n/d);if(c){o.push(plr(c,a));n-=c*d}if(o.length===2)break}return o.join(' و')}
-function khatm(k){const L=remain(k);if(L<.05)return{done:true};const work=Math.ceil(L/(k.av||5)),days=Math.ceil(work*7/6);return{L,work,days,end:plus(now(),days)}} // الثلاثاء إجازة
+function khatm(k){const L=remain(k);if(L<.05)return{done:true};const work=Math.ceil(L/(k.av||5)),days=Math.ceil(work*7/6);return{L,work,days,end:plus(now(),days)}} // الاثنين إجازة
 const khT=k=>{const h=khatm(k);return h.done?'أتمّ حفظ القرآن كاملًا':`<b>${dayT(h.days)}</b> حتى الختم${h.days>13?' ('+period(h.days)+')':''}`};
 
 // ---- التقارير ----
