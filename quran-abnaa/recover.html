@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1c3fa0">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=45">
 <style>
   .rc{max-width:560px;margin:0 auto;padding:16px 16px 40px}
   .rc h1{font-size:23px;margin:10px 0 8px;line-height:1.35}
@@ -108,6 +108,7 @@ $('#go').onclick=async()=>{
   const prev=localStorage.getItem(KEY);
   let hadData=false;
   try{const p=JSON.parse(prev);hadData=!!(p&&p.kids&&p.kids.length)}catch(e){}
+  if(hadData)localStorage.setItem(KEY+'-prev',prev);
   localStorage.setItem(KEY,JSON.stringify(S));
   const names=S.kids.map(k=>'<li><b>'+k.name+'</b> — جديد '+S.mem.filter(m=>m.kid===k.id&&!m.us).length+'، تثبيت '+S.mem.filter(m=>m.kid===k.id&&m.us).length+'، أيام مراجعة '+Object.keys(S.rev).filter(d=>S.rev[d]&&S.rev[d][k.id]).length+'</li>').join('');
   $('#out').innerHTML='<div class="box"><p class="ok">تم استرجاع '+S.kids.length+' ابن</p><ul>'+names+'</ul>'+
