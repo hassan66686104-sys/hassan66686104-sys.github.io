@@ -62,7 +62,7 @@ const QUOTES = {
   qiyam: [
     {t:'كان النبي ﷺ يقوم من الليل حتى تتفطّر قدماه', s:'متفق عليه'},
     {t:'أفضلُ الصلاةِ بعد المكتوبةِ صلاةُ الليل', s:'رواه مسلم'},
-    {t:'مَن قام بعشرِ آياتٍ لم يُكتب من الغافلين', s:'رواه أبو داود'}
+    {t:'مَن قام رمضانَ إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه', s:'متفق عليه'}
   ],
   custom: [
     {t:'أحبُّ الأعمالِ إلى الله أدومُها وإن قلّ', s:'متفق عليه'},
@@ -524,7 +524,7 @@ function viewReports(){
     const pkeys=[...Array(7)].map((_,i)=>keyOf(addDays(pws,i)));
     const w=avg(keys), pw=avg(pkeys);
     const delta = (w!==null&&pw!==null)? w-pw : null;
-    h+='<div class="card"><div class="card-head"><h2>هذا الأسبوع</h2><span class="cnt">'+greg(ws)+' — '+greg(addDays(ws,6))+'</span></div>'+
+    h+='<div class="card"><div class="card-head"><h2>هذا الأسبوع</h2><span class="cnt">من '+greg(ws)+' إلى '+greg(addDays(ws,6))+'</span></div>'+
        '<div class="statgrid">'+
        '<div class="stat"><b>'+(w===null?'—':w+'%')+'</b><small>متوسط الأسبوع</small></div>'+
        '<div class="stat"><b>'+(pw===null?'—':pw+'%')+'</b><small>الأسبوع الماضي</small></div>'+
