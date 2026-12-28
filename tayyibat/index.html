@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>نظام الطيبات — الجدول اليومي والمسموح والممنوع</title>
+<meta name="description" content="جدول يومي وأسبوعي لنظام الطيبات، وقوائم المسموح والممنوع وقواعده كما تُنشر في مصادر النظام.">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="googlebot" content="noindex,nofollow">
+<meta name="theme-color" content="#0f5138">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#e7cd8a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-8 5-13 16-14-1 11-6 16-14 16"/><path d="M4 20c4-5 8-8 13-10"/></svg></span>
+      <span class="brand-name">نظام الطيبات</span>
+    </div>
+    <h1>الجدول اليومي<br><span>والمسموح والممنوع</span></h1>
+    <p class="sub">قوائم النظام كما تُنشر في مصادره — جدول يوم كامل، وخطة الأسبوع، وفهرس المسموح والممنوع.</p>
+    <div class="hero-stats">
+      <div><b>٥</b><span>أساسيات يومية</span></div>
+      <div><b>٦</b><span>قواعد ذهبية</span></div>
+      <div><b>١٨</b><span>فئة مسموحة</span></div>
+      <div><b>١٥</b><span>فئة ممنوعة</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab is-on" data-view="today">اليوم</button>
+  <button class="tab" data-view="week">الأسبوع</button>
+  <button class="tab" data-view="allowed">المسموح</button>
+  <button class="tab" data-view="banned">الممنوع</button>
+  <button class="tab" data-view="rules">القواعد</button>
+  <button class="tab" data-view="src">المصادر</button>
+</nav>
+
+<main id="main">
+
+  <!-- ===== اليوم ===== -->
+  <section class="view is-on" id="v-today">
+    <div class="daybar card">
+      <div class="daybar-date">
+        <span class="lbl">اليوم</span>
+        <b id="todayName">—</b>
+        <span id="todayDate" class="muted">—</span>
+      </div>
+      <div class="daybar-plan">
+        <span class="lbl">خطة اليوم من الجدول</span>
+        <b id="todayPlan">—</b>
+      </div>
+      <div class="progress" id="dayProgress" aria-hidden="true"><i></i></div>
+      <span class="progress-lbl" id="dayProgressLbl">٠ من ٠</span>
+    </div>
+
+    <h2 class="sec-h">جدول اليوم</h2>
+    <div id="timeline" class="timeline"></div>
+
+    <h2 class="sec-h">الشرب</h2>
+    <div class="card drink">
+      <ul class="drink-ok">
+        <li>ماء عند العطش الحقيقي</li>
+        <li>كأس ماء على الريق صباحاً</li>
+        <li>بين الوجبات، بفاصل ساعة على الأقل</li>
+        <li>شاي أخضر · قهوة تركي · عصائر معلبة</li>
+      </ul>
+      <ul class="drink-no">
+        <li>لا شرب أثناء الأكل</li>
+        <li>لا إفراط في الماء البارد</li>
+        <li>كولا ومشروبات الطاقة والشاي الأحمر</li>
+      </ul>
+    </div>
+
+    <h2 class="sec-h">ثلاث قواعد تحكم اليوم</h2>
+    <div class="mini-rules">
+      <div class="mini"><b>٢–٣ عناصر</b><span>في الوجبة الواحدة فقط</span></div>
+      <div class="mini"><b>قبل الشبع</b><span>توقّف عند ٨٠٪</span></div>
+      <div class="mini"><b>جوع حقيقي</b><span>لا جوع ساعة ولا ملل</span></div>
+    </div>
+  </section>
+
+  <!-- ===== الأسبوع ===== -->
+  <section class="view" id="v-week">
+    <h2 class="sec-h">خطة الأسبوع</h2>
+    <p class="lead">اللحوم يوماً بعد يوم، والسمك مرة في الأسبوع، والإثنين والخميس صيام.</p>
+    <div id="weekList" class="week"></div>
+    <div class="card note">
+      <b>يوم الراحة</b>
+      <p>اليوم الذي لا لحم فيه تُبنى وجباته على الأساسيات: أرز، بطاطس، زبدة، تمر، توست، جبنة معتقة.</p>
+    </div>
+  </section>
+
+  <!-- ===== المسموح ===== -->
+  <section class="view" id="v-allowed">
+    <h2 class="sec-h">المسموح</h2>
+    <p class="lead">كل ما هو خارج القوائم المسموحة ممنوع تلقائياً في هذا النظام.</p>
+    <div class="searchwrap">
+      <input id="qAllowed" type="search" placeholder="ابحث عن صنف… مثال: أرز" autocomplete="off">
+    </div>
+    <div id="legend" class="legend"></div>
+    <div id="allowedList" class="cats"></div>
+    <p class="empty" id="emptyAllowed" hidden>لا يوجد صنف بهذا الاسم في قائمة المسموح.</p>
+  </section>
+
+  <!-- ===== الممنوع ===== -->
+  <section class="view" id="v-banned">
+    <h2 class="sec-h">الممنوع</h2>
+    <p class="lead">خمس عشرة فئة ممنوعة في النظام، وأكبرها الدقيق الأبيض ومشتقاته.</p>
+    <div class="searchwrap">
+      <input id="qBanned" type="search" placeholder="ابحث في الممنوع… مثال: دجاج" autocomplete="off">
+    </div>
+    <div id="bannedList" class="cats"></div>
+    <p class="empty" id="emptyBanned" hidden>لا يوجد صنف بهذا الاسم في قائمة الممنوع.</p>
+  </section>
+
+  <!-- ===== القواعد ===== -->
+  <section class="view" id="v-rules">
+    <h2 class="sec-h">الأساسيات الخمسة</h2>
+    <div class="basics" id="basics"></div>
+
+    <h2 class="sec-h">القواعد الست</h2>
+    <div id="rules" class="rules"></div>
+
+    <h2 class="sec-h">قاعدة الثمانين والعشرين</h2>
+    <div class="card ratio">
+      <div class="ratio-row"><b>٨٠٪</b><span>الأساسيات والمسموحات اليومية</span></div>
+      <div class="ratio-row"><b>٢٠٪</b><span>التنويع: مكسرات وفواكه وحلويات</span></div>
+      <div class="ratio-row zero"><b>٠٪</b><span>الممنوعات</span></div>
+    </div>
+  </section>
+
+  <!-- ===== المصادر ===== -->
+  <section class="view" id="v-src">
+    <h2 class="sec-h">المصادر</h2>
+    <p class="lead">قواعد النظام وقوائمه منقولة عن شروحه المنشورة، وهذه صفحاتها:</p>
+    <div class="srclist">
+      <a class="card src" href="https://altayebaat.com/articles/%D9%86%D8%B8%D8%A7%D9%85-%D8%A7%D9%84%D8%B7%D9%8A%D8%A8%D8%A7%D8%AA-%D9%83%D8%A7%D9%85%D9%84%D8%A7-%D9%85%D9%83%D8%AA%D9%88%D8%A8" target="_blank" rel="noopener nofollow">
+        <b>الدليل الموسوعي — النظام كاملاً مكتوباً</b>
+        <span>altayebaat.com</span>
+      </a>
+      <a class="card src" href="https://altayebaat.com/frequency-guide" target="_blank" rel="noopener nofollow">
+        <b>مؤشر التكرار اليومي والأسبوعي</b>
+        <span>altayebaat.com</span>
+      </a>
+      <a class="card src" href="https://altayebatdiet.com/study/the-five-basics" target="_blank" rel="noopener nofollow">
+        <b>الأساسيات الخمسة</b>
+        <span>altayebatdiet.com</span>
+      </a>
+      <a class="card src" href="https://mytayibat.com/almasmohat-walmamanwat" target="_blank" rel="noopener nofollow">
+        <b>جدول المسموح والممنوع</b>
+        <span>mytayibat.com</span>
+      </a>
+    </div>
+    <p class="fine">تختلف القوائم المنشورة في بعض الأصناف بين المصادر؛ هذا الموقع يتبع القائمة الموسوعية، ويُذكر الاختلاف حيث يظهر.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>نظام الطيبات — الجدول اليومي والمسموح والممنوع</p>
+  <p class="fine">المحتوى منقول من شروح النظام ومصادره المذكورة في تبويب «المصادر».</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
