@@ -29,7 +29,7 @@ button{font-family:inherit}
 }
 .hero-inner{position:relative; z-index:1; max-width:720px; margin:0 auto}
 .brand{display:flex; align-items:center; gap:8px; font-size:14px; letter-spacing:.2px; color:#dcecdf}
-.brand-mark{display:flex; align-items:center}
+.brand-mark{width:24px; height:24px; border-radius:7px; display:block; box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .brand-name{font-weight:600}
 .hero h1{
   font-size:29px; line-height:1.35; font-weight:800; margin:12px 0 8px; letter-spacing:-.2px;
