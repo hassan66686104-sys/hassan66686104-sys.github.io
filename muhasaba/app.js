@@ -1,7 +1,7 @@
 'use strict';
 /* ============ محاسبة — متابعة العبادات اليومية ============ */
 const LS_KEY = 'muhasaba.v2';
-const VERSION = '1.0';
+const VERSION = '1.1';
 const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const AR_DAYS_SHORT = ['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
 const DEFAULT_TIMES = { fajr:'04:56', sunrise:'06:18', dhuhr:'11:35', asr:'14:32', maghrib:'16:52', isha:'18:22' };
@@ -116,6 +116,7 @@ const toMin = t => { const a=String(t).split(':'); return (+a[0])*60+(+a[1]); };
 const plusMin = (t,n) => { let m=(toMin(t)+n)%1440; if(m<0)m+=1440; return pad2(Math.floor(m/60))+':'+pad2(m%60); };
 const fmt12 = t => { const a=String(t).split(':'); let h=+a[0]; const m=a[1]; const ap=h<12?'ص':'م'; h=h%12; if(h===0)h=12; return h+':'+m+' '+ap; };
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function hijri(d){
   try{
     return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(d);
@@ -138,6 +139,7 @@ function defaultState(){
       city: {n:'الدوحة', lat:25.2854, lon:51.5310},
       quranTarget: 5,
       quranUnit: 'juz',
+      kitabSince: todayKey(),
       custom: [],
       reminders: {
         enabled: true,
@@ -146,6 +148,7 @@ function defaultState(){
         quran:{on:true, at:'07:30'},
         tafsir:{on:true, at:'20:30'},
         lecture:{on:true, at:'21:00'},
+        kitab:{on:true, at:'22:00'},
         evening:{on:true, off:30},
         sleep:{on:true, off:60},
         fast:{on:true, off:90},
@@ -162,12 +165,13 @@ function load(){
     if(raw){
       const s = JSON.parse(raw);
       const d = defaultState();
-      state = Object.assign(d, s);
-      state.settings = Object.assign(d.settings, s.settings||{});
-      state.settings.reminders = Object.assign(d.settings.reminders, (s.settings||{}).reminders||{});
+      state = Object.assign({}, d, s);
+      state.settings = Object.assign({}, d.settings, s.settings||{});
+      state.settings.reminders = Object.assign({}, d.settings.reminders, (s.settings||{}).reminders||{});
       state.settings.city = Object.assign({}, d.settings.city, (s.settings||{}).city||{});
       if(!Array.isArray(state.settings.custom)) state.settings.custom=[];
       if(!state.settings.quranUnit){ state.settings.quranUnit='juz'; state.settings.quranTarget=5; }
+      if(!state.settings.kitabSince) state.settings.kitabSince=todayKey();
       ['days','times','ac','notified'].forEach(k=>{ if(!state[k]||typeof state[k]!=='object') state[k]={}; });
     }
   }catch(e){ console.warn('load failed', e); }
@@ -180,7 +184,7 @@ function newDay(){
   return { fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0, jam:{},
     s_fajr:0,s_dhuhr_pre:0,s_dhuhr_post:0,s_maghrib:0,s_isha:0,witr:0,
     morning:0,evening:0,sleep:0, duha:0, qiyam:0, fast:0, fastSkip:0,
-    qpages:0, tafsir:0, lecture:0, salawat:0, tak:{} };
+    qpages:0, tafsir:0, lecture:0, lectureTitle:'', kitab:0, salawat:0, tak:{} };
 }
 function day(k){
   if(!state.days[k]) state.days[k] = newDay();
@@ -220,6 +224,8 @@ function score(k){
   else { if(d.salawat) got+=10; }
   tot+=5; if(d.tafsir) got+=5;
   tot+=5; if(d.lecture) got+=5;
+  const since = state.settings.kitabSince;
+  if(!since || k >= since){ tot+=5; if(d.kitab) got+=5; }
   return tot? Math.round(got/tot*100) : 0;
 }
 function streak(){
@@ -268,6 +274,8 @@ function schedule(k){
   out.push({key:'quran', label: pl? ('ورد القرآن — الجزء '+rngStr(pl.start,pl.end)) : 'الصلاة على النبي ﷺ', group:'quran', time:R.quran.at, on:R.quran.on, hint:'وقت ثابت'});
   out.push({key:'tafsir', label:'ربع تفسير', group:'quran', time:R.tafsir.at, on:R.tafsir.on, hint:'وقت ثابت'});
   out.push({key:'lecture', label:'سماع محاضرة', group:'quran', time:R.lecture.at, on:R.lecture.on, hint:'وقت ثابت'});
+  const K = R.kitab || {on:false, at:'22:00'};
+  out.push({key:'kitab', label:'قراءة كتاب', group:'quran', time:K.at, on:K.on, hint:'وقت ثابت'});
   out.push({key:'evening', label:'أذكار المساء', group:'adhkar', time:plusMin(t.asr, R.evening.off), on:R.evening.on, hint:'بعد العصر بـ'+R.evening.off+' د'});
   out.push({key:'sleep', label:'أذكار النوم', group:'adhkar', time:plusMin(t.isha, R.sleep.off), on:R.sleep.on, hint:'بعد العشاء بـ'+R.sleep.off+' د'});
   out.push({key:'fast', label:'تذكير صيام الغد', group:'nawafil', time:plusMin(t.maghrib, R.fast.off), on:R.fast.on, hint:'بعد المغرب بـ'+R.fast.off+' د'});
@@ -309,7 +317,9 @@ function silentCatchUp(){
 }
 function notify(r){
   const q=quoteFor(r.group||'custom');
-  const body = 'حان وقت '+r.label+' — «'+q.t.slice(0,90)+'»';
+  let lbl=r.label;
+  if(r.key==='lecture'){ const lt=(state.days[todayKey()]||{}).lectureTitle; if(lt) lbl='سماع محاضرة: «'+lt+'»'; }
+  const body = 'حان وقت '+lbl+' — «'+q.t.slice(0,90)+'»';
   toast(body);
   try{
     if(window.Notification && Notification.permission==='granted'){
@@ -436,7 +446,11 @@ function viewToday(){
      '<div class="lbl"><b>'+(qIsQuran?'ورد القرآن':'الصلاة على النبي ﷺ')+'</b><small>'+(qIsQuran?('ورد اليوم: الجزء '+rngStr(plan.start,plan.end)):'الجمعة للصلاة على النبي، والختمة تنتهي الخميس')+'</small></div>'+
      (qIsQuran? '<div class="stepper"><button data-t="qminus">−</button><span class="n" dir="ltr">'+qn+' / '+qt+'</span><button data-t="qplus">+</button></div>' : '')+'</div>';
   h+=rowTick({t:'item',k:'tafsir',label:'ربع تفسير',sub:'قراءة ربع مع التفسير',on:!!d.tafsir});
-  h+=rowTick({t:'item',k:'lecture',label:'سماع محاضرة',sub:'محاضرة أو درس مسموع',on:!!d.lecture});
+  h+='<div class="row'+(d.lecture?' done':'')+'">'+
+     '<button class="tick'+(d.lecture?' on':'')+'" data-t="item" data-k="lecture" aria-label="سماع محاضرة">✓</button>'+
+     '<div class="lbl"><b>سماع محاضرة</b><small>محاضرة أو درس مسموع</small></div></div>'+
+     '<div class="tfield"><input type="text" maxlength="80" data-s="lectureTitle" value="'+esc(d.lectureTitle||'')+'" placeholder="عنوان المحاضرة" aria-label="عنوان المحاضرة"></div>';
+  h+=rowTick({t:'item',k:'kitab',label:'قراءة كتاب',sub:'ولو صفحات قليلة',on:!!d.kitab});
   if(plan) h+='<div class="note">الختمة: السبت ١–٥، الأحد ٦–١٠، الاثنين ١١–١٥، الثلاثاء ١٦–٢٠، الأربعاء ٢١–٢٥، الخميس ٢٦–٣٠، والجمعة للصلاة على النبي ﷺ.</div>';
   h+=quoteLine('quran');
   h+='</div></div>';
@@ -471,6 +485,7 @@ function itemList(){
     {k:'duha',n:'صلاة الضحى',w:'نافلة'},{k:'qiyam',n:'قيام الليل',w:'نافلة'},{k:'fast',n:'الصيام',w:'صيام'},
     ...(state.settings.custom||[]).map(c=>({k:'c_'+c.id,n:c.name,w:'إضافة'})),
     {k:'quran',n:'ورد القرآن',w:'قرآن'},{k:'tafsir',n:'ربع تفسير',w:'علم'},{k:'lecture',n:'محاضرة',w:'علم'},
+    {k:'kitab',n:'قراءة كتاب',w:'علم'},
     {k:'tak',n:'تكبيرة الإحرام',w:'صلاة'},{k:'salawat',n:'الصلاة على النبي (الجمعة)',w:'ذكر'}
   ];
 }
@@ -486,6 +501,7 @@ function itemStats(keys){
     let n=0, den=0;
     keys.forEach(k=>{
       if(!state.days[k]) return;
+      if(it.k==='kitab' && state.settings.kitabSince && k < state.settings.kitabSince) return;
       if(it.k==='fast' && state.days[k].fastSkip) return;
       const pl=quranPlan(parseKey(k));
       if(it.k==='quran' && !pl) return;
@@ -549,7 +565,9 @@ function viewReports(){
     const st=itemStats([k]);
     h+='<div class="card"><div class="card-head"><h2>تفصيل اليوم</h2></div><div class="card-body"><table class="pt">';
     st.forEach(r=>{ h+='<tr><td>'+r.n+'</td><td>'+(r.c? '✓':'—')+'</td></tr>'; });
-    h+='</table></div></div>';
+    h+='</table>';
+    if(day(k).lectureTitle) h+='<div class="note" style="padding:8px 6px 4px">محاضرة اليوم: «'+esc(day(k).lectureTitle)+'»</div>';
+    h+='</div></div>';
     return h;
   }
 
@@ -707,15 +725,15 @@ function viewSettings(){
      (perm==='default'?'<button class="pill on" data-t="askperm">اسمح</button>':'<span class="pill ghost">'+perm+'</span>')+'</div>';
   const rows=[
     ['morning','أذكار الصباح','off'],['duha','صلاة الضحى','off'],['quran','ورد القرآن','at'],
-    ['tafsir','ربع تفسير','at'],['lecture','سماع محاضرة','at'],['evening','أذكار المساء','off'],
+    ['tafsir','ربع تفسير','at'],['lecture','سماع محاضرة','at'],['kitab','قراءة كتاب','at'],['evening','أذكار المساء','off'],
     ['sleep','أذكار النوم','off'],['fast','تذكير صيام الغد','off']
   ];
   const sch=schedule(todayKey());
   rows.forEach(([k,label,kind])=>{
-    const r=R[k]; const tm=(sch.find(x=>x.key===k)||{}).time||'';
+    const r=R[k]||{}; const tm=(sch.find(x=>x.key===k)||{}).time||'';
     h+='<div class="set"><div class="lbl"><b>'+label+'</b><small>'+(tm?fmt12(tm):'')+'</small></div>';
-    if(kind==='at') h+='<input type="time" data-s="rem.'+k+'.at" value="'+r.at+'">';
-    else h+='<input type="number" min="0" max="300" step="5" data-s="rem.'+k+'.off" value="'+r.off+'">';
+    if(kind==='at') h+='<input type="time" data-s="rem.'+k+'.at" value="'+(r.at||'22:00')+'">';
+    else h+='<input type="number" min="0" max="300" step="5" data-s="rem.'+k+'.off" value="'+(r.off||0)+'">';
     h+='<button class="sw '+(r.on?'on':'')+'" data-t="sw" data-k="reminders.'+k+'.on"></button>';
     h+='</div>';
   });
@@ -818,6 +836,12 @@ function setPath(path,val){
   for(let i=0;i<parts.length-1;i++){ if(!o[parts[i]]) o[parts[i]]={}; o=o[parts[i]]; }
   o[parts[parts.length-1]]=val;
 }
+document.addEventListener('input', e=>{
+  const el=e.target.closest('[data-s="lectureTitle"]'); if(!el) return;
+  const d=day(todayKey());
+  d.lectureTitle=String(el.value||'').slice(0,80);
+  save();
+});
 document.addEventListener('change', e=>{
   const el=e.target.closest('[data-s]'); if(!el) return;
   const s=el.dataset.s;
@@ -828,6 +852,13 @@ document.addEventListener('change', e=>{
     state.times={}; save(); initTimes().then(render); render(); return;
   }
   if(s==='quranTarget'){ state.settings.quranTarget=clamp(parseInt(el.value||'5',10),1,30); save(); render(); return; }
+  if(s==='lectureTitle'){
+    const d=day(todayKey());
+    d.lectureTitle=String(el.value||'').trim().slice(0,80);
+    el.value=d.lectureTitle;
+    save();
+    return;
+  }
   if(s.startsWith('rem.')){
     const p=s.split('.'); // rem,key,prop
     const kk=p[1], prop=p[2];
@@ -885,9 +916,10 @@ function icsIbadat(){
     ['quran','ورد القرآن ('+state.settings.quranTarget+' أجزاء)', R.quran.at],
     ['tafsir','ربع تفسير', R.tafsir.at],
     ['lecture','سماع محاضرة', R.lecture.at],
+    ['kitab','قراءة كتاب', (R.kitab||{}).at||'22:00'],
     ['evening','أذكار المساء', plusMin(t.asr,R.evening.off)],
     ['sleep','أذكار النوم', plusMin(t.isha,R.sleep.off)]
-  ].filter(r=>R[r[0]].on);
+  ].filter(r=>R[r[0]] && R[r[0]].on);
   if(R.adhan && R.adhan.on){
     PRAYERS.forEach(p=>rows.push(['adhan_'+p.k,'أذان '+p.n,t[p.k]]));
     rows.sort((a,b)=>toMin(a[2])-toMin(b[2]));
