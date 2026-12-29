@@ -25,6 +25,7 @@
   --radius:20px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
   font-family:'Cairo',-apple-system,'SF Arabic','Geeza Pro',system-ui,sans-serif;
@@ -324,7 +325,7 @@ footer{text-align:center;color:var(--muted);font-size:11.5px;padding:6px 20px 24
     var t = totals(), max = 0;
     CATS.forEach(function(c){ if((t.byCat[c.id]||0)>max) max = t.byCat[c.id]; });
     var used = CATS.filter(function(c){ return (t.byCat[c.id]||0) > 0; }).length;
-    document.getElementById('catCount').textContent = used + ' / ' + CATS.length;
+    document.getElementById('catCount').textContent = used + ' من ' + CATS.length;
     var box = document.getElementById('catList');
     box.innerHTML = '';
     CATS.slice().sort(function(a,b){ return (t.byCat[b.id]||0)-(t.byCat[a.id]||0); }).forEach(function(c){
